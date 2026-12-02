@@ -1,7 +1,7 @@
 // 모아타 시연 서버: 화면·자료는 public/ 그대로 보내고, AI 두 가지만 서버에서 Claude를 부름
 //   POST /api/plan   AI 밤 귀가 비서: 「홍대에서 2시까지 놀고 화정 가고 싶어」 → 막차·출발편·묶일 확률·요금·가게 할인 계획
 //   POST /api/report 서울시 보고서 AI: 못 묶인 귀가(도착 동별 숫자) → 주간 심야버스 증차·임시 승차대 제안서
-// 열쇠는 Cloudflare 비밀 값 ANTHROPIC_API_KEY에만 둠(화면·저장소에 없음). 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
+// 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠(화면·저장소에 없음). 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
 import Anthropic from "@anthropic-ai/sdk";
 import AI from "./ai.json";
 
@@ -41,14 +41,15 @@ function lookup({ origin_area, destination, leave_after, party }) {
   if (!d) return { error: `「${destination}」를 시연 자료의 서울 행정동·경기 시군구에서 찾지 못함, 동 이름이나 시·구 이름으로 다시 찾으세요` };
   const o = AI.org[org];
   const km = Math.hypot(o[0] - d.xy[0], o[1] - d.xy[1]) * AI.mpp / 1000 * ROAD;
-  const solo = fare(km), share = (n) => fare(km * 1.15) / n + 3000;
+  const out = d.out ? 1.2 : 1; // 서울 밖으로 나가면 시계 밖 할증 20%
+  const solo = fare(km) * out, share = (n) => fare(km * 1.15) * out / n + 3000;
   const fc = AI.fc[org] || [];
   const hh = String(leave_after || "01:00").slice(0, 2);
   const slots = SLOTS.filter((h) => !(hh >= "01" && hh <= "03") || h >= hh).map((h) => {
     const r = fc.find((x) => x[0] === h && x[1] === d.gu);
     const lam = r ? r[2] : 0;
     const p = lam >= 3 ? Math.floor(lam / 3) * 3 / lam : lam >= 2 ? 0.5 : 0;
-    return { 출발편: `${+h}:00, ${+h}:30`, 같은_방향_예보_신청: Math.round(lam * 10) / 10, 묶일_확률: Math.round(p * 100) + "%" };
+    return { 출발편: `${+h}시대(${+h}:00·${+h}:30)`, 같은_방향_예보_신청: Math.round(lam * 10) / 10, 묶일_확률: Math.round(p * 100) + "%" };
   });
   const lt = AI.last[org];
   return {
@@ -59,7 +60,7 @@ function lookup({ origin_area, destination, leave_after, party }) {
     거리_km: Math.round(km * 10) / 10,
     막차: lt ? { 역: lt.역, 평일_방향별: `${lt.평일[0]}~${lt.평일[1]}`, 토요일_방향별: `${lt.토요일[0]}~${lt.토요일[1]}`, 신청_마감: "그 방향 막차 30분 전" } : "이 권역 막차 자료 없음, 역 시간표 확인",
     출발편_예보: slots,
-    요금: { 혼자_심야택시: won(solo), "3명_묶음_1인": won(share(3)), "2명_묶음_1인": won(share(2)), 근거: "서울 택시 미터 요금(심야 할증 전)으로 낸 추정, 묶음은 돌아가는 길 15% 더한 미터 요금을 나누고 1인 호출료 3,000원을 더함" },
+    요금: { 혼자_심야택시: won(solo), "3명_묶음_1인": won(share(3)), "2명_묶음_1인": won(share(2)), 근거: "서울 택시 미터 요금(심야 할증 전)으로 낸 추정" + (d.out ? ", 서울 밖이라 시계 밖 할증 20% 넣음" : "") + ", 묶음은 돌아가는 길 15% 더한 미터 요금을 나누고 1인 호출료 3,000원을 더함" },
     가게_할인: "제휴 가게에서 3만 원 결제마다 귀가비 할인권 2,000원(일행에게 나눠 보낼 수 있음), 모아타 규칙 예시",
     인원: party || 1,
     기준_밤: "2026-10-30(금) 밤 예보, 서울 열린데이터 수도권 생활이동(OA-22300), 신청 10% 가정",
@@ -109,8 +110,10 @@ const TOOL = {
   },
 };
 
+const apiKey = (env) => env.CLAUDE_API_KEY || env.ANTHROPIC_API_KEY;
+
 function client(env) {
-  return new Anthropic({ apiKey: env.ANTHROPIC_API_KEY, maxRetries: 1, timeout: 45000 });
+  return new Anthropic({ apiKey: apiKey(env), maxRetries: 1, timeout: 45000 });
 }
 const textOf = (msg) => msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
 const base = (env, max) => ({
@@ -162,8 +165,9 @@ function planFallback(q, why) {
   if (f.error) return { text: f.error, facts: null, fallback: why };
   const best = f.출발편_예보.slice().sort((a, b) => parseInt(b.묶일_확률) - parseInt(a.묶일_확률))[0];
   const lt = typeof f.막차 === "string" ? f.막차 : `막차 ${f.막차.평일_방향별}(방향마다 다름), 모아타 신청 마감은 그 방향 막차 30분 전`;
+  const low = !best || parseInt(best.묶일_확률) < 30;
   const text = [
-    `${f.출발_권역}에서 ${f.도착}까지 약 ${f.거리_km}km, ${best ? best.출발편 + " 출발편(묶일 확률 " + best.묶일_확률 + ")" : "출발편 예보 없음"}을 권해요`,
+    `${f.출발_권역}에서 ${f.도착}까지 약 ${f.거리_km}km, ` + (low ? `이 시간대는 같은 방향 신청이 적어 묶이기 어려워요(가장 높은 ${best ? best.출발편 + " " + best.묶일_확률 : "예보 없음"}), 막차나 더 이른 출발편을 권해요` : `${best.출발편} 출발편(묶일 확률 ${best.묶일_확률})을 권해요`),
     `- ${lt}`,
     `- 노는 동안: ${f.가게_할인}`,
     `- 요금: 혼자 ${f.요금.혼자_심야택시}, 3명 묶이면 1인 ${f.요금["3명_묶음_1인"]}(추정)`,
@@ -215,7 +219,7 @@ async function handle(req, env, kind) {
     const q = String(body.q || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
     if (!q) return json({ error: "질문을 넣어 주세요" }, 400);
     return cached(req, "plan|" + q, async () => {
-      if (!env.ANTHROPIC_API_KEY) return planFallback(q, "AI 열쇠 연결 전이라 계산 결과로 만든 예시 답");
+      if (!apiKey(env)) return planFallback(q, "AI 열쇠 연결 전이라 계산 결과로 만든 예시 답");
       const stop = allow(ip);
       if (stop) return planFallback(q, stop);
       try { return { ...(await plan(env, q)), model: env.MODEL || "claude-opus-5-5" }; } catch (e) { return planFallback(q, "AI 호출이 잠시 안 돼 계산 결과로 만든 답"); }
@@ -231,7 +235,7 @@ async function handle(req, env, kind) {
   const input = { night: NIGHTS[body.night] || "금요일 밤(10/30)", apply: Math.round(+body.apply || 0), unbundled: Math.round(+body.unbundled || 0), rows };
   if (!rows.length) return json({ error: "못 묶인 귀가 자료가 없어요" }, 400);
   return cached(req, "report|" + JSON.stringify(input), async () => {
-    if (!env.ANTHROPIC_API_KEY) return reportFallback(input, "AI 열쇠 연결 전이라 계산 결과로 만든 예시 답");
+    if (!apiKey(env)) return reportFallback(input, "AI 열쇠 연결 전이라 계산 결과로 만든 예시 답");
     const stop = allow(ip);
     if (stop) return reportFallback(input, stop);
     try { return { ...(await report(env, input)), model: env.MODEL || "claude-opus-5-5" }; } catch (e) { return reportFallback(input, "AI 호출이 잠시 안 돼 계산 결과로 만든 답"); }
@@ -243,7 +247,7 @@ export default {
     const u = new URL(req.url);
     if (u.pathname === "/api/plan" && req.method === "POST") return handle(req, env, "plan");
     if (u.pathname === "/api/report" && req.method === "POST") return handle(req, env, "report");
-    if (u.pathname === "/api/status") return json({ ai: !!env.ANTHROPIC_API_KEY, model: env.MODEL || "claude-opus-5-5" });
+    if (u.pathname === "/api/status") return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5" });
     return env.ASSETS.fetch(req);
   },
 };

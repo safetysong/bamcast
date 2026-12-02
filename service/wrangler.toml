@@ -1,5 +1,5 @@
 # 모아타 시연 페이지(서울 야간경제 해커톤 예선 기획안 QR). 화면·자료는 public/, AI 귀가 비서·보고서 AI만 src/index.js가 Claude를 부름
-# 열쇠는 Cloudflare 비밀 값 ANTHROPIC_API_KEY(대시보드 Settings → Variables and Secrets)에만 둠
+# 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(대시보드 Settings → Variables and Secrets)에만 둠
 name = "moata-demo"
 main = "src/index.js"
 compatibility_date = "2026-10-01"
