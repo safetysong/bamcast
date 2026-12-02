@@ -1,0 +1,7 @@
+# 모아타 시연 페이지(서울 야간경제 해커톤 예선 기획안 QR). 화면과 자료만 올림(서버 계산 없음, 묶기 계산은 보는 사람 브라우저에서 함)
+name = "moata-demo"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[assets]
+directory = "./public"

@@ -152,14 +152,14 @@ input[type=range]{width:180px;vertical-align:middle}
  <section class="section" id="s4">
   <div class="guide">
    <div><b>여기서 볼 것</b><span>모아타로도 못 묶인 귀가가 어느 동으로 가는지, 심야버스가 없는 동은 어디인지</span></div>
-   <div><b>AI가 한 일</b><span>3단계 결과에서 못 묶인 신청을 도착 동별로 모아 심야버스 정류소 없는 동과 겹쳐 노선 후보를 고름</span></div>
+   <div><b>AI가 한 일</b><span>번화가 19곳 모두 묶어 본 뒤 못 묶인 신청을 도착 동별로 모아 심야버스 정류소 없는 동과 겹쳐 노선 후보를 고름</span></div>
    <div><b>그래서 좋은 점</b><span>서울시는 매주 「어디로 가는 귀가가 막히는지」를 숫자로 받아 심야버스·임시 승차대를 정함</span></div>
   </div>
   <div class="row">
    <div style="flex:1.6;min-width:300px"><svg class="map" id="map2"></svg>
-    <div class="legend"><span><i style="background:#f08a5d"></i>못 묶인 귀가 많음, 심야버스 없음</span><span><i style="background:#f7c2a3"></i>못 묶인 귀가 있음</span><span><i style="background:#fbe3d6"></i>심야버스 정류소 없는 동</span></div></div>
+    <div class="legend"><span><i style="background:#f08a5d"></i>못 묶인 귀가 많음, 심야버스 없음</span><span><i style="background:#f7c2a3"></i>못 묶인 귀가 있음</span><span><i style="background:#fbe3d6"></i>심야버스 정류소 없는 동</span><span><i style="background:#f08a5d;border-radius:50%"></i>서울 밖 못 묶인 귀가(원 크기)</span></div></div>
    <div class="card" style="flex:1;min-width:280px">
-    <b>노선·승차대 후보 (3단계에서 고른 권역·밤)</b>
+    <b>노선·승차대 후보 (번화가 19곳 전체, 3단계에서 고른 밤)</b>
     <table style="margin-top:6px"><thead><tr><th>도착 동</th><th>심야버스</th><th>못 묶인 사람</th></tr></thead><tbody id="gapBody"></tbody></table>
     <p class="note" id="gapNote"></p>
    </div>
@@ -275,15 +275,17 @@ function draw(anim){const svg=$('map');base(svg);const {B,o}=last;const L=docume
  if(!anim){items.forEach(put);return}
  $('smRun').disabled=true;timer=setInterval(()=>{for(let k=0;k<6&&i<items.length;k++)put(items[i++]);if(i>=items.length){clearInterval(timer);$('smRun').disabled=false}},30);}
 // ---------- 4. 지도 ----------
-function gap(){if(!last)run(false);const svg=$('map2');base(svg);star(svg,last.o);const cnt={};
- last.B.filter(b=>b.solo&&!b.short).forEach(b=>{const c=b.m[0].c;cnt[c]=(cnt[c]||0)+1});
- const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);
- const mx=top.length?top[0][1]:1;
- svg.querySelectorAll('path.dong').forEach(p=>{const c=p.dataset.c,v=cnt[c]||0;if(!v)return;p.classList.add(v>=Math.max(2,mx*.4)&&D.dongs[c].n0?'hot':'warm')});
- const n0=top.filter(([c])=>D.dongs[c]&&D.dongs[c].n0);
- $('gapBody').innerHTML=top.slice(0,10).map(([c,v])=>`<tr><td>${nm(c)}</td><td>${D.dongs[c]?(D.dongs[c].n0?'<span style="color:#c2410c">없음</span>':'있음'):'서울 밖'}</td><td>${v}명</td></tr>`).join('');
- const tot=top.reduce((s,x)=>s+x[1],0);
- $('gapNote').textContent=`${last.k}·${$('smNight').selectedOptions[0].text}: 5km 넘는데 못 묶인 신청 ${tot}명 중 심야버스 정류소 없는 동으로 가는 사람 ${n0.reduce((s,x)=>s+x[1],0)}명. 이 줄들이 서울시에 매주 가는 「귀가 실패 지도」의 바탕이에요.`;}
+function gap(){if(!last)run(false);const svg=$('map2');base(svg);const night=$('smNight').value,rate=+$('smRate').value/100;const cnt={};let tot=0,all=0;
+ // 번화가 19곳(10개 권역) 모두 묶어 보고, 5km 넘는데 못 묶인 신청을 도착 동별로 셈
+ for(const k of Object.keys(D.org)){const P=people(k,night,rate),B=bundle(P,D.org[k].c);all+=P.length;star(svg,D.org[k].c);
+  B.filter(b=>b.solo&&!b.short).forEach(b=>{const c=b.m[0].c;cnt[c]=(cnt[c]||0)+1;tot++})}
+ const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const mx=top.length?top[0][1]:1;
+ svg.querySelectorAll('path.dong').forEach(p=>{const c=p.dataset.c,v=cnt[c]||0;if(!v)return;p.classList.add(v>=Math.max(3,mx*.4)&&D.dongs[c].n0?'hot':'warm')});
+ for(const [c,v] of top)if(D.outs[c]){const o=D.outs[c].c;svg.insertAdjacentHTML('beforeend',`<circle cx="${o[0]}" cy="${o[1]}" r="${4+Math.sqrt(v)*3}" fill="#f08a5d" fill-opacity=".75"/>`)}
+ const n0=top.filter(([c])=>D.dongs[c]&&D.dongs[c].n0).reduce((s,x)=>s+x[1],0);
+ const rows=[...top.filter(([c])=>D.dongs[c]&&D.dongs[c].n0).slice(0,6),...top.filter(([c])=>!(D.dongs[c]&&D.dongs[c].n0)).slice(0,4)];
+ $('gapBody').innerHTML=rows.map(([c,v])=>`<tr><td>${nm(c)}</td><td>${D.dongs[c]?(D.dongs[c].n0?'<span style="color:#c2410c">없음</span>':'있음'):'서울 밖'}</td><td>${v}명</td></tr>`).join('');
+ $('gapNote').textContent=`번화가 19곳·${$('smNight').selectedOptions[0].text}·참여 ${Math.round(rate*100)}%: 신청 ${fmt(all)}명 중 못 묶인 ${fmt(tot)}명, 그중 심야버스 정류소 없는 동으로 가는 사람 ${fmt(n0)}명. 이 표가 서울시에 매주 가는 「귀가 실패 지도」의 바탕이에요(위 6줄은 심야버스 없는 동, 아래 4줄은 그 밖).`;}
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;
  const os=orgs().map(k=>`<option>${k}</option>`).join('');$('fcOrg').innerHTML=os;$('smOrg').innerHTML=os;
  $('fcOrg').onchange=fc;$('smOrg').onchange=()=>{phSel=null;phInit();last=null;if(cur===3)run(false)};
