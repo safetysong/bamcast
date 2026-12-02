@@ -51,5 +51,12 @@ r = await post("/api/plan", { q: "사당 1시 반에 봉천동" }, noKey); ok("�
 r = await post("/api/plan", { q: "홍대 2시 신사동" }, noKey); ok("옛 이름: 신사동은 강남구로", r.facts?.도착?.startsWith("강남구"), r);
 r = await post("/api/plan", { q: "이태원 1시 잠실3동" }, noKey); ok("번호 동은 그대로(잠실3동)", r.facts?.도착?.includes("잠실3동"), r);
 ok("이태원 막차 자료 있음", typeof r.facts?.막차 === "object" && /\d\d:\d\d/.test(r.facts.막차.평일_방향별), r.facts?.막차);
+r = await post("/api/plan", { q: "홍대에서 개화동" }, noKey); ok("개화동 → 방화2동", r.facts?.도착?.includes("방화2동"), r);
+r = await post("/api/plan", { q: "강남에서 2시까지 놀고 잠실 가" }, noKey); ok("출발 강남·도착 잠실(번화가 이름이 도착)", r.facts?.출발_권역 === "강남역" && r.facts?.도착?.includes("잠실"), r.facts);
+r = await post("/api/plan", { q: "이태원 2시 홍대" }, noKey); ok("「에서」 없어도 앞이 출발", r.facts?.출발_권역 === "이태원" && r.facts?.도착?.includes("서교동"), r.facts);
+r = await post("/api/plan", { q: "화곡 가고 싶어 강남에서 2시까지" }, noKey); ok("도착이 앞에 와도 찾음", r.facts?.출발_권역 === "강남역" && r.facts?.도착?.includes("화곡"), r.facts);
+r = await post("/api/plan", { q: "신림에서 1시까지 놀다 노원 갈래" }, noKey); ok("구 이름만: 가운데 동", r.facts?.도착?.includes("중계1동"), r.facts);
+r = await post("/api/plan", { q: "을지로에서 3시쯤 일산 가" }, noKey); ok("낮은 확률이면 더 이른 편 권함", /더 이른 1시대/.test(r.text) && r.facts?.더_이른_출발편?.length === 2, r.text);
+r = await post("/api/plan", { q: "사당에서 1시 반에 봉천동 둘이" }, noKey); ok("둘이면 한 대 나눠 요금", r.facts?.인원 === 2 && /일행 2명이 한 대로 나누면 1인 4,400원/.test(r.text), r.text);
 fs.unlinkSync(tmp);
 console.log(fail ? `실패 ${fail}건` : "모두 통과(실제 API 부름 0번)"); process.exit(fail ? 1 : 0);
