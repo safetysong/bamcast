@@ -90,6 +90,9 @@ for n in TEST:
                         ('학습 모델(AI), 3명 예보면 엶', pm, 3), ('학습 모델(AI), 2.5명 예보면 엶', pm, 2.5)]:
         res.append(dict(밤=str(n)[:10], 요일='월화수목금토일'[C.loc[n, '요일']], 다음날쉼=C.loc[n, '다음날쉼'], 방법=name, **score(p, te.y, th)))
 R = pd.DataFrame(res)
+# 시연 2단계 표: 마지막 시험 밤(그 앞 밤으로만 배운 모델)의 칸별 예보, service/tools/시연자료.py가 읽음
+last = te[['권역', 'h', '도착구', 'y']].assign(예보=pm.round(2))
+last.to_csv(f'{OUT}/14_학습예측_마지막밤.csv', index=False, encoding='utf-8-sig')
 R.to_csv(f'{OUT}/14_학습예측_밤별.csv', index=False, encoding='utf-8-sig')
 def summ(df):
     g = df.groupby('방법', sort=False).agg(칸오차=('칸오차', 'mean'), 연편=('연편', 'sum'), 맞은편=('맞은편', 'sum'), 실제편=('실제편', 'sum'))

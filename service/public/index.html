@@ -116,12 +116,12 @@ input[type=range]{width:180px;vertical-align:middle}
  <section class="section" id="s1">
   <div class="guide">
    <div><b>여기서 볼 것</b><span>오늘 밤 어느 방향·몇 시 출발편을 열지 미리 알리는 「귀가 예보」</span></div>
-   <div><b>AI가 한 일</b><span>지난 두 밤의 귀가 모양에 오늘 0시대 실제 이동으로 배율을 고쳐 1~3시 출발편 신청 수를 예측</span></div>
-   <div><b>그래서 좋은 점</b><span>「지난 금요일 그대로」보다 놓친 출발편 <span class="num">30% → 13%</span>, 칸 오차 <span class="num">49% → 41%</span> (10/30 금요일 밤 시험)</span></div>
+   <div><b>AI가 한 일</b><span>63일 밤 이동에 요일·연휴·날씨·0시대 실적을 넣어 배운 학습 모델이 1~3시 출발편 귀가 수를 예보</span></div>
+   <div><b>그래서 좋은 점</b><span>통계 규칙보다 놓친 출발편 <span class="num">26% → 18%</span>, 칸 오차 <span class="num">63% → 49%</span> (마지막 14밤 시험, 밤마다 그 앞 밤으로만 학습)</span></div>
   </div>
   <div class="card">
    <div class="ctrl"><b>출발 권역</b><select id="fcOrg"></select><span class="small">오늘 밤: 2026-10-30(금) 밤, 신청 10% 가정, 서울 열린데이터 수도권 생활이동(OA-22300)</span></div>
-   <table><thead><tr><th>출발편</th><th>방향(도착 구·시)</th><th>지난 금요일 그대로</th><th>모아타 예보</th><th>실제 신청(사후)</th><th>예보 판정</th></tr></thead><tbody id="fcBody"></tbody></table>
+   <table><thead><tr><th>출발편</th><th>방향(도착 구·시)</th><th>지난 금요일 그대로</th><th>AI 예보(학습 모델)</th><th>실제 신청(사후)</th><th>예보 판정</th></tr></thead><tbody id="fcBody"></tbody></table>
    <div class="note" id="fcNote"></div>
   </div>
   <div class="next"><button class="act amber" onclick="go(3)">다음: 승객이 신청하기 →</button></div>
@@ -236,7 +236,7 @@ function fc(){const k=$('fcOrg').value;const rows=(D.fc[k]||[]).slice(0,10);let 
  $('fcBody').innerHTML=rows.map(r=>{const ok=r.a>=3,ob=r.b>=3,om=r.m>=3;n+=ok?1:0;hitB+=(ok&&ob)?1:0;hitM+=(ok&&om)?1:0;
   const j=om&&ok?'<td class="hit">맞음, 열어 둠</td>':om&&!ok?'<td class="miss">열었으나 모자람</td>':!om&&ok?'<td class="miss">놓침</td>':'<td>안 엶</td>';
   return `<tr><td>${+r.h}:00</td><td>${r.g}</td><td>${r.b.toFixed(0)}명${ob?'':' (안 엶)'}</td><td><b>${r.m.toFixed(0)}명</b></td><td>${r.a.toFixed(0)}명</td>${j}</tr>`}).join('');
- $('fcNote').textContent=`${k}: 오늘 0시대 실제 이동이 두 밤 평균의 ${D.scale[k]}배여서 1~3시 예보를 그만큼 고침. 위 ${rows.length}개 중 실제 3명 넘은 출발편 ${n}개를 지난 금요일 그대로는 ${hitB}개, 모아타 예보는 ${hitM}개 미리 엶.`}
+ $('fcNote').textContent=`${k}: 학습 모델이 10/30 앞 밤들로만 배워, 오늘 0시대 실제 이동(지난 금·토 평균의 ${D.scale[k]}배)까지 넣어 1~3시를 예보. 위 ${rows.length}개 중 실제 3명 넘은 출발편 ${n}개를 지난 금요일 그대로는 ${hitB}개, AI 예보는 ${hitM}개 미리 엶.`}
 // ---------- 2. 승객 ----------
 let phSel=null;
 function phInit(){const k=$('smOrg').value||'홍대·합정';$('phOrg').textContent=k+' 출발';
