@@ -73,9 +73,9 @@ for i, n in enumerate(nights):
     if i < 7: continue
     df = rows_for(n, nights[:i]); df['밤'] = n; df['권역c'] = df['권역'].map(orgs.index); allrows[n] = df
 RATE = 0.10
-def score(p, a):
+def score(p, a, th=3):
     p = np.asarray(p) * RATE; a = np.asarray(a) * RATE
-    op, ok = p >= 3, a >= 3
+    op, ok = p >= th, a >= 3
     return dict(칸오차=(abs(p - a)).sum() / a.sum() * 100, 연편=op.sum(), 맞은편=(op & ok).sum(), 실제편=ok.sum())
 res = []
 for n in TEST:
@@ -85,8 +85,10 @@ for n in TEST:
                                         categorical_features=[FEAT.index('권역c')], random_state=0)
     mdl.fit(tr[FEAT], tr.y)
     rule = (te.same2 * te.org00_ratio.clip(0.3, 3).fillna(1)).fillna(0)
-    for name, p in [('지난주 같은 요일 그대로', te.lag7.fillna(0)), ('지금 규칙(같은 요일 두 밤 × 0시대 배율)', rule), ('학습 모델(AI)', mdl.predict(te[FEAT]))]:
-        res.append(dict(밤=str(n)[:10], 요일='월화수목금토일'[C.loc[n, '요일']], 다음날쉼=C.loc[n, '다음날쉼'], 방법=name, **score(p, te.y)))
+    pm = mdl.predict(te[FEAT])
+    for name, p, th in [('지난주 같은 요일 그대로', te.lag7.fillna(0), 3), ('지금 규칙(같은 요일 두 밤 × 0시대 배율)', rule, 3),
+                        ('학습 모델(AI), 3명 예보면 엶', pm, 3), ('학습 모델(AI), 2.5명 예보면 엶', pm, 2.5)]:
+        res.append(dict(밤=str(n)[:10], 요일='월화수목금토일'[C.loc[n, '요일']], 다음날쉼=C.loc[n, '다음날쉼'], 방법=name, **score(p, te.y, th)))
 R = pd.DataFrame(res)
 R.to_csv(f'{OUT}/14_학습예측_밤별.csv', index=False, encoding='utf-8-sig')
 def summ(df):
