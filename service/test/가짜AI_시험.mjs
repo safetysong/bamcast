@@ -46,5 +46,10 @@ ok("보고서: 모르는 코드 빼고 1줄로 AI에 보냄", r.text === "## 가
 r = await post("/api/report", { rows: [] }); ok("보고서: 자료 없으면 막음", r.error === "못 묶인 귀가 자료가 없어요", r);
 let lim = null; for (let i = 0; i < 14; i++) { const x = await post("/api/plan", { q: "홍대 화곡 " + i }, env, "9.9.9.9"); if (x.fallback) { lim = i; break; } }
 ok("지킴이: 한 사람 10분 12번 넘으면 예시 답", lim === 12, lim);
+mode = "ok"; const noKey = { ...env, CLAUDE_API_KEY: undefined };
+r = await post("/api/plan", { q: "사당 1시 반에 봉천동" }, noKey); ok("옛 이름: 봉천동 → 관악구 청룡동", r.facts?.도착?.includes("청룡동"), r);
+r = await post("/api/plan", { q: "홍대 2시 신사동" }, noKey); ok("옛 이름: 신사동은 강남구로", r.facts?.도착?.startsWith("강남구"), r);
+r = await post("/api/plan", { q: "이태원 1시 잠실3동" }, noKey); ok("번호 동은 그대로(잠실3동)", r.facts?.도착?.includes("잠실3동"), r);
+ok("이태원 막차 자료 있음", typeof r.facts?.막차 === "object" && /\d\d:\d\d/.test(r.facts.막차.평일_방향별), r.facts?.막차);
 fs.unlinkSync(tmp);
 console.log(fail ? `실패 ${fail}건` : "모두 통과(실제 API 부름 0번)"); process.exit(fail ? 1 : 0);

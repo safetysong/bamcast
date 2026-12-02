@@ -18,9 +18,19 @@ const fare = (km) => { const m = km * 1000; return m <= 1600 ? 6700 : 6700 + Mat
 const won = (n) => (Math.round(n / 100) * 100).toLocaleString("ko-KR") + "원";
 const norm = (s) => String(s || "").replace(/\s/g, "").replace(/(특별시|광역시|서울)/g, "");
 
+// 행정동 이름이 아닌 흔한 동네 이름(법정동·옛 이름) → 대표 행정동, 구 이름이 같이 오면 이 표를 안 씀
+const ALIAS = { 봉천: "관악구 청룡동", 마곡: "강서구 발산1동", 금호: "성동구 금호2·3가동", 홍제: "서대문구 홍제1동", 성수: "성동구 성수2가3동",
+  신천: "송파구 잠실6동", 자곡: "강남구 세곡동", 율현: "강남구 세곡동", 명륜: "종로구 혜화동", 동빙고: "용산구 서빙고동", 신사: "강남구 신사동",
+  압구정: "강남구 압구정동", 잠실: "송파구 잠실본동", 이촌: "용산구 이촌1동", 가양: "강서구 가양1동", 방화: "강서구 방화1동" };
+const GUS = [...new Set(Object.values(AI.dongs).map((v) => v[1]))];
 function findDest(name) {
   const q = norm(name);
   if (!q) return null;
+  if (!GUS.some((g) => q.includes(norm(g)))) {
+    const k = Object.keys(ALIAS).find((x) => q === x || q === x + "동");
+    if (k) { const [g, n] = ALIAS[k].split(" "); const c = Object.keys(AI.dongs).find((c) => AI.dongs[c][0] === n && AI.dongs[c][1] === g);
+      if (c) { const [, , xy, n0] = AI.dongs[c]; return { code: c, name: g + " " + n + `(${name.trim()})`, gu: g, xy, n0 }; } }
+  }
   for (const [c, [n, xy]] of Object.entries(AI.outs)) if (norm(n) === q || norm(n).includes(q) || q.includes(norm(n))) return { code: c, name: n, gu: n, xy, n0: 0, out: true };
   const base = q.replace(/(제?\d+동|동)$/, "");
   let best = null;
@@ -31,8 +41,12 @@ function findDest(name) {
     if (s && q.includes(norm(g))) s += 1;
     if (s && (!best || s > best.s)) best = { s, code: c, name: g + " " + n, gu: g, xy, n0 };
   }
+  if (!best) { const g = GUS.find((g) => q === norm(g) || q === norm(g).replace(/구$/, ""));
+    if (g) { const c = Object.keys(AI.dongs).find((c) => AI.dongs[c][1] === g); const [n, , xy, n0] = AI.dongs[c]; best = { s: 0, code: c, name: g + " " + n + "(구 대표)", gu: g, xy, n0 }; } }
   return best;
 }
+
+const span = ([a, b]) => (a === b ? a : `${a}~${b}`);
 
 function lookup({ origin_area, destination, leave_after, party }) {
   const org = ORGS.includes(origin_area) ? origin_area : null;
@@ -58,7 +72,7 @@ function lookup({ origin_area, destination, leave_after, party }) {
     도착_방향: d.gu,
     도착_동_심야버스: d.out ? "서울 밖이라 서울 심야버스 해당 없음" : d.n0 ? "심야버스 정류소 없는 동" : "심야버스 정류소 있음",
     거리_km: Math.round(km * 10) / 10,
-    막차: lt ? { 역: lt.역, 평일_방향별: `${lt.평일[0]}~${lt.평일[1]}`, 토요일_방향별: `${lt.토요일[0]}~${lt.토요일[1]}`, 신청_마감: "그 방향 막차 30분 전" } : "이 권역 막차 자료 없음, 역 시간표 확인",
+    막차: lt ? { 역: lt.역, 평일_방향별: span(lt.평일), 토요일_방향별: span(lt.토요일), 신청_마감: "그 방향 막차 30분 전" } : "이 권역 막차 자료 없음, 역 시간표 확인",
     출발편_예보: slots,
     요금: { 혼자_심야택시: won(solo), "3명_묶음_1인": won(share(3)), "2명_묶음_1인": won(share(2)), 근거: "서울 택시 미터 요금(심야 할증 전)으로 낸 추정" + (d.out ? ", 서울 밖이라 시계 밖 할증 20% 넣음" : "") + ", 묶음은 돌아가는 길 15% 더한 미터 요금을 나누고 1인 호출료 3,000원을 더함" },
     가게_할인: "제휴 가게에서 3만 원 결제마다 귀가비 할인권 2,000원(일행에게 나눠 보낼 수 있음), 모아타 규칙 예시",
@@ -156,15 +170,16 @@ function guessPlanInput(q) {
   const k = Object.keys(A).find((x) => q.includes(x));
   const OUT = { "화정": "고양 덕양구", "일산": "고양 일산동구", "김포": "김포시", "부천": "부천 원미구", "분당": "성남 분당구", "수원": "수원 영통구" };
   let dest = Object.keys(OUT).find((x) => q.includes(x));
-  dest = dest ? OUT[dest] : (q.match(/([가-힣]{1,6}\d{0,2}동)/) || [])[1] || "";
+  dest = dest ? OUT[dest] : (q.match(/([가-힣]{1,6}\d{0,2}동)/) || [])[1] || Object.keys(ALIAS).find((x) => q.includes(x) && !Object.keys(A).includes(x)) || "";
   const t = q.match(/(\d{1,2})\s*시/);
   return { origin_area: k ? A[k] : "홍대·합정", destination: dest, leave_after: t ? String(t[1]).padStart(2, "0") + ":00" : "01:00", party: 1 };
 }
 function planFallback(q, why) {
   const f = lookup(guessPlanInput(q));
   if (f.error) return { text: f.error, facts: null, fallback: why };
-  const best = f.출발편_예보.slice().sort((a, b) => parseInt(b.묶일_확률) - parseInt(a.묶일_확률))[0];
-  const lt = typeof f.막차 === "string" ? f.막차 : `막차 ${f.막차.평일_방향별}(방향마다 다름), 모아타 신청 마감은 그 방향 막차 30분 전`;
+  // 원하는 시각에 가장 가까운(앞선) 출발편 중 묶일 확률 50% 이상을 먼저, 없으면 가장 높은 것
+  const best = f.출발편_예보.find((x) => parseInt(x.묶일_확률) >= 50) || f.출발편_예보.slice().sort((a, b) => parseInt(b.묶일_확률) - parseInt(a.묶일_확률))[0];
+  const lt = typeof f.막차 === "string" ? f.막차 : `막차 ${f.막차.평일_방향별}${f.막차.평일_방향별.includes("~") ? "(방향마다 다름)" : ""}, 모아타 신청 마감은 그 방향 막차 30분 전`;
   const low = !best || parseInt(best.묶일_확률) < 30;
   const text = [
     `${f.출발_권역}에서 ${f.도착}까지 약 ${f.거리_km}km, ` + (low ? `이 시간대는 같은 방향 신청이 적어 묶이기 어려워요(가장 높은 ${best ? best.출발편 + " " + best.묶일_확률 : "예보 없음"}), 막차나 더 이른 출발편을 권해요` : `${best.출발편} 출발편(묶일 확률 ${best.묶일_확률})을 권해요`),
