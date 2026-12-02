@@ -63,6 +63,16 @@ svg.map{width:100%;height:auto;background:#eef1f6;border-radius:10px;display:blo
 .small{font-size:14px;color:var(--mute)}
 .note{font-size:14px;color:var(--mute);margin-top:8px}
 .pill{display:inline-block;background:#eef2f8;border-radius:12px;padding:2px 10px;font-size:14px;margin:2px 4px 2px 0}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.chips button{font:inherit;font-size:15px;border:1px solid var(--line);background:#f3f5f9;border-radius:16px;padding:4px 12px;cursor:pointer}
+textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #c8cfdb;border-radius:8px;resize:vertical}
+.answer{white-space:pre-wrap;font-size:16px;line-height:1.7;margin-top:10px}
+.answer.md{white-space:normal}
+.answer h3{font-size:17px;margin:14px 0 4px}
+.answer ul{margin:4px 0;padding-left:20px}
+.badge{display:inline-block;font-size:14px;border-radius:10px;padding:2px 10px;margin-bottom:6px}
+.badge.ai{background:#e8f5ec;color:var(--green)}.badge.ex{background:#fdeee6;color:var(--red)}
+.facts td,.facts th{font-size:15px}
 .section{display:none}.section.on{display:block}
 .next{margin-top:14px;text-align:right}
 input[type=range]{width:180px;vertical-align:middle}
@@ -77,10 +87,32 @@ input[type=range]{width:180px;vertical-align:middle}
 </head>
 <body>
 <header><div class="in">
- <h1>모아타 시연<small>막차 전에 미리 모아, 새벽에 같이 타는 심야 합승 택시</small></h1>
+ <h1>모아타 시연<small>AI 귀가 플랫폼, 막차 걱정 없이 더 머무는 밤</small></h1>
  <nav class="steps" id="nav"></nav>
 </div></header>
 <main>
+ <section class="section" id="s0">
+  <div class="guide">
+   <div><b>여기서 볼 것</b><span>시민이 한 줄로 물으면 오늘 밤 귀가 계획(막차·출발편·묶일 확률·요금·가게 할인)을 받음</span></div>
+   <div><b>AI가 한 일</b><span>말에서 출발지·도착지·시각을 알아듣고, 모아타 예보 자료를 직접 찾아본 뒤 숫자는 찾은 것만 써서 계획을 짬</span></div>
+   <div><b>그래서 좋은 점</b><span>막차 걱정 없이 더 머물 수 있음, 예: 홍대→화정 혼자 <span class="num" id="aiEx1">약 2.4만 원</span> → 3명 묶이면 <span class="num" id="aiEx2">약 1.2만 원</span></span></div>
+  </div>
+  <div class="row">
+   <div class="card" style="flex:1.3;min-width:300px">
+    <b>AI 밤 귀가 비서에게 묻기</b>
+    <div class="chips" id="aiChips"></div>
+    <textarea id="aiQ" maxlength="200" rows="2">홍대에서 2시까지 놀고 화정 가고 싶어</textarea>
+    <div class="ctrl" style="margin-top:8px"><button class="act amber" id="aiRun">계획 받기</button><span class="small" id="aiState"></span></div>
+    <div class="answer" id="aiOut"></div>
+   </div>
+   <div class="card" style="flex:1;min-width:280px">
+    <b>AI가 찾아본 자료</b>
+    <div id="aiFacts" class="small" style="margin-top:6px">계획을 받으면 AI가 쓴 숫자의 출처가 여기에 떠요.</div>
+   </div>
+  </div>
+  <div class="next"><button class="act amber" onclick="go(2)">다음: 이 계획을 만드는 귀가 예보 →</button></div>
+ </section>
+
  <section class="section" id="s1">
   <div class="guide">
    <div><b>여기서 볼 것</b><span>오늘 밤 어느 방향·몇 시 출발편을 열지 미리 알리는 「귀가 예보」</span></div>
@@ -92,7 +124,7 @@ input[type=range]{width:180px;vertical-align:middle}
    <table><thead><tr><th>출발편</th><th>방향(도착 구·시)</th><th>지난 금요일 그대로</th><th>모아타 예보</th><th>실제 신청(사후)</th><th>예보 판정</th></tr></thead><tbody id="fcBody"></tbody></table>
    <div class="note" id="fcNote"></div>
   </div>
-  <div class="next"><button class="act amber" onclick="go(2)">다음: 승객이 신청하기 →</button></div>
+  <div class="next"><button class="act amber" onclick="go(3)">다음: 승객이 신청하기 →</button></div>
  </section>
 
  <section class="section" id="s2">
@@ -118,7 +150,7 @@ input[type=range]{width:180px;vertical-align:middle}
     <p class="note">신청하면 3단계 묶기에 「나」로 들어가 내가 누구와 묶였는지 지도에서 볼 수 있어요</p>
    </div>
   </div>
-  <div class="next"><button class="act amber" onclick="go(3)">다음: 마감하고 묶기 →</button></div>
+  <div class="next"><button class="act amber" onclick="go(4)">다음: 마감하고 묶기 →</button></div>
  </section>
 
  <section class="section" id="s3">
@@ -146,7 +178,7 @@ input[type=range]{width:180px;vertical-align:middle}
     <p class="note">귀가 실패: 그 시각 빈 택시보다 필요한 택시가 많아 못 탄 사람(빈 택시 수는 가정). 길이는 직선 거리×1.3, 밤 시속 30km로 셈.</p>
    </div>
   </div>
-  <div class="next"><button class="act amber" onclick="go(4)">다음: 서울시가 받는 귀가 실패 지도 →</button></div>
+  <div class="next"><button class="act amber" onclick="go(5)">다음: 서울시가 받는 귀가 실패 지도 →</button></div>
  </section>
 
  <section class="section" id="s4">
@@ -164,18 +196,31 @@ input[type=range]{width:180px;vertical-align:middle}
     <p class="note" id="gapNote"></p>
    </div>
   </div>
+  <div class="next"><button class="act amber" onclick="go(6)">다음: 서울시 보고서 AI →</button></div>
+ </section>
+
+ <section class="section" id="s6">
+  <div class="guide">
+   <div><b>여기서 볼 것</b><span>5단계 귀가 실패 지도를 받아 AI가 쓴 서울시 담당자용 주간 증차·승차대 제안서</span></div>
+   <div><b>AI가 한 일</b><span>못 묶인 귀가 상위 20개 동과 심야버스 유무를 읽고, 어디→어디·몇 시대·근거 숫자·할 일로 제안을 씀(숫자는 받은 것만)</span></div>
+   <div><b>그래서 좋은 점</b><span id="rpGood">담당자가 지도를 해석하는 일을 줄이고 매주 같은 틀로 받음</span></div>
+  </div>
+  <div class="card">
+   <div class="ctrl"><button class="act amber" id="rpRun">이번 주 보고서 만들기</button><span class="small" id="rpIn"></span></div>
+   <div class="answer md" id="rpOut"><span class="small">단추를 누르면 5단계 표(번화가 19곳 전체)를 AI에게 보내 보고서를 받아요.</span></div>
+  </div>
   <div class="next"><button class="act" onclick="go(1)">처음으로</button></div>
  </section>
 </main>
 <script>
-const STEPS=['1 귀가 예보','2 승객 신청','3 묶기와 비교','4 서울시 지도'];
-let D,cur=1,me=null,last=null;
+const STEPS=['1 AI 귀가 비서','2 귀가 예보','3 승객 신청','4 묶기와 비교','5 서울시 지도','6 보고서 AI'];
+let D,cur=1,me=null,last=null,GAP=null;
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const won=n=>(Math.round(n/10)*10).toLocaleString('ko-KR')+'원';
 function go(n){cur=n;document.querySelectorAll('.section').forEach((s,i)=>s.classList.toggle('on',i+1===n));
  [...$('nav').children].forEach((b,i)=>b.classList.toggle('on',i+1===n));window.scrollTo(0,0);
- if(n===3&&!last)run(false);if(n===4)gap();}
+ if(n===4&&!last)run(false);if(n===5||(n===6&&!GAP))gap();if(n===6)rpInfo();}
 STEPS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>go(i+1);$('nav').appendChild(b)});
 const SLOTS=['00:00','00:30','01:00','01:30','02:00','02:30','03:00','03:30'];
 const KM=60/1000, ROAD=1.3, SPEED=30, STOP=1;   // STOP: 앞사람 내릴 때마다 1km(2분)만큼 늦어짐   // 1px=60m, 도로 길이=직선×1.3, 시속 30km
@@ -285,7 +330,47 @@ function gap(){if(!last)run(false);const svg=$('map2');base(svg);const night=$('
  const n0=top.filter(([c])=>D.dongs[c]&&D.dongs[c].n0).reduce((s,x)=>s+x[1],0);
  const rows=[...top.filter(([c])=>D.dongs[c]&&D.dongs[c].n0).slice(0,6),...top.filter(([c])=>!(D.dongs[c]&&D.dongs[c].n0)).slice(0,4)];
  $('gapBody').innerHTML=rows.map(([c,v])=>`<tr><td>${nm(c)}</td><td>${D.dongs[c]?(D.dongs[c].n0?'<span style="color:#c2410c">없음</span>':'있음'):'서울 밖'}</td><td>${v}명</td></tr>`).join('');
+ GAP={night,nightName:$('smNight').selectedOptions[0].text,rate,all,tot,n0,top};
  $('gapNote').textContent=`번화가 19곳·${$('smNight').selectedOptions[0].text}·참여 ${Math.round(rate*100)}%: 신청 ${fmt(all)}명 중 못 묶인 ${fmt(tot)}명, 그중 심야버스 정류소 없는 동으로 가는 사람 ${fmt(n0)}명. 이 표가 서울시에 매주 가는 「귀가 실패 지도」의 바탕이에요(위 6줄은 심야버스 없는 동, 아래 4줄은 그 밖).`;}
+
+// ---------- 1. AI 귀가 비서 · 6. 보고서 AI (서버가 Claude 호출, 열쇠 없으면 계산 결과로 만든 예시 답) ----------
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const badge=r=>r.fallback?`<span class="badge ex">AI 연결 전 예시 답: ${esc(r.fallback)}</span>`:`<span class="badge ai">AI 답 (Claude${r.cached?', 같은 질문 저장본':''})</span>`;
+const EX=['홍대에서 2시까지 놀고 화정 가고 싶어','강남역에서 1시 반쯤 화곡1동 가려고, 친구 둘이랑','을지로에서 회식 끝나면 12시 반, 노원 상계동 가야 해','잠실 야구 끝나고 술 한잔 더, 성남 분당 가는 방법'];
+$('aiChips').innerHTML=EX.map(q=>`<button>${esc(q)}</button>`).join('');
+[...$('aiChips').children].forEach((b,i)=>b.onclick=()=>{$('aiQ').value=EX[i];ask()});
+async function ask(){const q=$('aiQ').value.trim();if(!q)return;$('aiRun').disabled=true;$('aiState').textContent='AI가 자료를 찾아보는 중…';$('aiOut').innerHTML='';
+ try{const r=await (await fetch('api/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q})})).json();
+  if(r.error)throw new Error(r.error);
+  $('aiOut').innerHTML=badge(r)+'\n'+esc(r.text);facts(r.facts);$('aiState').textContent='';
+ }catch(e){$('aiState').textContent='잠시 뒤에 다시 눌러 주세요 ('+e.message+')'}
+ $('aiRun').disabled=false}
+function facts(f){if(!f){$('aiFacts').textContent='찾은 자료 없음';return}
+ const lt=typeof f.막차==='string'?f.막차:`${f.막차.역}, 평일 ${f.막차.평일_방향별}, 토 ${f.막차.토요일_방향별}`;
+ $('aiFacts').innerHTML=`<table class="facts"><tbody>
+ <tr><td>출발 → 도착</td><td>${esc(f.출발_권역)} → ${esc(f.도착)}, ${f.거리_km}km</td></tr>
+ <tr><td>막차(방향별)</td><td>${esc(lt)}</td></tr>
+ ${f.출발편_예보.map(x=>`<tr><td>출발편 ${esc(x.출발편)}</td><td>같은 방향 예보 ${x.같은_방향_예보_신청}명, 묶일 확률 <b>${esc(x.묶일_확률)}</b></td></tr>`).join('')}
+ <tr><td>요금(추정)</td><td>혼자 ${esc(f.요금.혼자_심야택시)}, 3명 1인 ${esc(f.요금['3명_묶음_1인'])}, 2명 1인 ${esc(f.요금['2명_묶음_1인'])}</td></tr>
+ <tr><td>도착 동</td><td>${esc(f.도착_동_심야버스)}</td></tr></tbody></table>
+ <p class="note">${esc(f.기준_밤)}, 요금은 ${esc(f.요금.근거)}</p>`}
+$('aiRun').onclick=ask;
+function md(t){const L=esc(t).split('\n');let h='',inL=false,tb=[];
+ const flushT=()=>{if(!tb.length)return;const rows=tb.filter(r=>!/^\|?\s*:?-{2,}/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|'));
+  h+='<table>'+rows.map((c,i)=>'<tr>'+c.map(x=>i?`<td>${x.trim()}</td>`:`<th>${x.trim()}</th>`).join('')+'</tr>').join('')+'</table>';tb=[]};
+ for(let l of L){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
+  if(/^\s*\|/.test(l)){if(inL){h+='</ul>';inL=false}tb.push(l.trim());continue}flushT();
+  if(/^#{1,4}\s/.test(l)){if(inL){h+='</ul>';inL=false}h+=`<h3>${l.replace(/^#+\s/,'')}</h3>`}
+  else if(/^\s*[-·*]\s|^\s*\d+[.)]\s/.test(l)){if(!inL){h+='<ul>';inL=true}h+=`<li>${l.replace(/^\s*([-·*]|\d+[.)])\s/,'')}</li>`}
+  else if(l.trim()){if(inL){h+='</ul>';inL=false}h+=`<p>${l}</p>`}}
+ flushT();if(inL)h+='</ul>';return h}
+function rpInfo(){if(!GAP)return;$('rpGood').innerHTML=`못 묶인 <span class="num">${fmt(GAP.tot)}명</span> 중 심야버스 없는 동으로 가는 <span class="num">${fmt(GAP.n0)}명</span>을 동별로 짚어 매주 같은 틀로 받음`;$('rpIn').textContent=`보낼 자료: ${GAP.nightName}, 참여 ${Math.round(GAP.rate*100)}%, 신청 ${fmt(GAP.all)}명 중 5km 넘는데 못 묶인 ${fmt(GAP.tot)}명(심야버스 없는 동 ${fmt(GAP.n0)}명), 도착 상위 20곳`}
+$('rpRun').onclick=async()=>{if(!GAP)gap();rpInfo();$('rpRun').disabled=true;$('rpOut').innerHTML='<span class="small">AI가 보고서를 쓰는 중… (30초쯤)</span>';
+ const body={night:GAP.night,apply:GAP.all,unbundled:GAP.tot,rows:GAP.top.slice(0,20).map(([code,cnt])=>({code,cnt}))};
+ try{const r=await (await fetch('api/report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})).json();
+  if(r.error)throw new Error(r.error);$('rpOut').innerHTML=badge(r)+md(r.text);
+ }catch(e){$('rpOut').innerHTML='<span class="small">잠시 뒤에 다시 눌러 주세요 ('+esc(e.message)+')</span>'}
+ $('rpRun').disabled=false};
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;
  const os=orgs().map(k=>`<option>${k}</option>`).join('');$('fcOrg').innerHTML=os;$('smOrg').innerHTML=os;
  $('fcOrg').onchange=fc;$('smOrg').onchange=()=>{phSel=null;phInit();last=null;if(cur===3)run(false)};

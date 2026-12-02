@@ -1,7 +1,14 @@
-# 모아타 시연 페이지(서울 야간경제 해커톤 예선 기획안 QR). 화면과 자료만 올림(서버 계산 없음, 묶기 계산은 보는 사람 브라우저에서 함)
+# 모아타 시연 페이지(서울 야간경제 해커톤 예선 기획안 QR). 화면·자료는 public/, AI 귀가 비서·보고서 AI만 src/index.js가 Claude를 부름
+# 열쇠는 Cloudflare 비밀 값 ANTHROPIC_API_KEY(대시보드 Settings → Variables and Secrets)에만 둠
 name = "moata-demo"
+main = "src/index.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+
+[vars]
+MODEL = "claude-opus-5-5"
+EFFORT = "low"
