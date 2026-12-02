@@ -44,7 +44,7 @@ function lookup({ origin_area, destination, leave_after, party }) {
   const out = d.out ? 1.2 : 1; // 서울 밖으로 나가면 시계 밖 할증 20%
   const solo = fare(km) * out, share = (n) => fare(km * 1.15) * out / n + 3000;
   const fc = AI.fc[org] || [];
-  const hh = String(leave_after || "01:00").slice(0, 2);
+  const hh = String((String(leave_after || "01:00").match(/\d{1,2}/) || ["01"])[0]).padStart(2, "0");
   const slots = SLOTS.filter((h) => !(hh >= "01" && hh <= "03") || h >= hh).map((h) => {
     const r = fc.find((x) => x[0] === h && x[1] === d.gu);
     const lam = r ? r[2] : 0;
