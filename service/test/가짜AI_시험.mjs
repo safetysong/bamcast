@@ -62,5 +62,7 @@ r = await post("/api/plan", { q: "건대에서 2시까지 놀고 고덕 가려�
 r = await post("/api/plan", { q: "홍대에서 2시까지 놀고 화곡 가고 싶어" }, noKey); ok("근처에 없으면 달빛야장 안 씀", !/달빛야장/.test(r.text) && typeof r.facts?.서울시_밤_행사?.근처_달빛야장 === "string", r.text);
 { const { nightEvents } = await import(tmp); const before = nightEvents("사당", Date.parse("2026-12-04T12:00:00+09:00")), after = nightEvents("사당", Date.parse("2026-12-06T00:00:00+09:00"));
   ok("사당 사전 행사는 끝나면 빠짐", before.근처_달빛야장[0].행사.length === 1 && after.근처_달빛야장[0].행사.length === 0 && before.근처_달빛야장.length === 2, [before, after]); }
+{ const { eventTag } = await import(tmp); const b = eventTag(Date.parse("2026-12-05T21:00:00+09:00")), a = eventTag(Date.parse("2026-12-05T22:01:00+09:00"));
+  ok("행사가 끝나면 답 보관 열쇠가 바뀜(끝난 행사가 든 보관 답을 안 씀)", b !== a && a === "none", [b, a]); }
 fs.unlinkSync(tmp);
 console.log(fail ? `실패 ${fail}건` : "모두 통과(실제 API 부름 0번)"); process.exit(fail ? 1 : 0);

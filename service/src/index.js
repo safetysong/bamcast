@@ -25,6 +25,10 @@ function nightEvents(org, now = Date.now()) {
     안내: "서울시 달빛야장(밤에 골목에서 야외 장사하는 야간 명소) 6곳 2026년 9월 선정, 2028년까지 25곳으로 늘림, 영업 끝나는 시각은 상권마다 상인·주민 협약으로 정함",
   };
 }
+// 아직 안 끝난 달빛야장 행사 표시, 답 보관 열쇠에 넣어 행사가 끝나면 보관된 답 대신 새 답을 만듦
+function eventTag(now = Date.now()) {
+  return DALBIT.flatMap((x) => (x.행사 || []).filter((e) => Date.parse(e.끝) > now).map((e) => e.끝)).join(",") || "none";
+}
 const SLOTS = ["01", "02", "03"];
 const ROAD = 1.3;
 const DAY_LIMIT = 400; // 한 서버 조각(isolate)이 하루에 부르는 AI 횟수 상한
@@ -292,7 +296,7 @@ async function handle(req, env, kind) {
   if (kind === "plan") {
     const q = String(body.q || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
     if (!q) return json({ error: "질문을 넣어 주세요" }, 400);
-    return cached(req, "plan|" + q, async () => {
+    return cached(req, "plan|" + eventTag() + "|" + q, async () => {
       if (!apiKey(env)) return planFallback(q, "AI 열쇠 연결 전이라 계산 결과로 만든 예시 답");
       const stop = allow(ip);
       if (stop) return planFallback(q, stop);
@@ -326,4 +330,4 @@ export default {
   },
 };
 
-export { lookup, findDest, guessPlanInput, planFallback, nightEvents };
+export { lookup, findDest, guessPlanInput, planFallback, nightEvents, eventTag };
