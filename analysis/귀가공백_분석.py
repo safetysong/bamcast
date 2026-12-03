@@ -187,9 +187,9 @@ for _, r in dg.iterrows():
     for pg in polys:
         xs, ys = pg.exterior.xy
         ax.fill(xs, ys, facecolor=AMBER_T if isgap else LAND, edgecolor='white', linewidth=0.4)
-ax.scatter(NX, NY, s=3, c=NAVY, alpha=0.55, linewidths=0, label='심야버스 정류소')
+ax.scatter(NX, NY, s=2.4, c=NAVY, alpha=0.45, linewidths=0, label='심야버스 정류소')
 sizes = dg['새벽1to4시_평균생활인구'].fillna(0)
-ax.scatter(dg['XCNTS_VALU'], dg['YDNTS_VALU'], s=sizes/250, facecolors='none', edgecolors=GRAY, linewidths=0.5,
+ax.scatter(dg['XCNTS_VALU'], dg['YDNTS_VALU'], s=sizes/250, facecolors='none', edgecolors=GRAY, linewidths=0.45, alpha=0.45,
            label='새벽 1~4시 머무는 사람(원 크기)')
 tx, ty, tl = [], [], []
 for _, r in top.head(8).iterrows():
@@ -197,10 +197,13 @@ for _, r in top.head(8).iterrows():
         x, y = to5181.transform(stc.loc[r['역'], 'lon'], stc.loc[r['역'], 'lat']); tx.append(x); ty.append(y); tl.append(r['역'])
 ax.scatter(tx, ty, marker='*', s=170, c=NAVY, edgecolors='white', linewidths=0.8, zorder=5, label='자정 뒤 승차 많은 역 8곳')
 # 가까운 역끼리 이름이 겹치지 않게 역마다 글자 자리를 정함(없으면 오른쪽 아래)
-LABEL_POS = {'합정': (-7, -16, 'right'), '홍대입구': (-7, 6, 'right'), '서울역': (4, -20, 'left'), '을지로3가': (6, 4, 'left')}
+LABEL_POS = {'합정': (-7, -16, 'right'), '홍대입구': (-7, 6, 'right'), '서울역': (5, -19, 'left'), '을지로3가': (6, 6, 'left'),
+             '강남': (7, -6, 'left'), '사당': (-7, -14, 'right'), '건대입구': (7, -4, 'left'), '잠실': (7, -4, 'left')}
+from matplotlib import patheffects as pe
 for x, y, t in zip(tx, ty, tl):
     dx, dy, ha = LABEL_POS.get(t, (6, -11, 'left'))
-    ax.annotate(t, (x, y), fontsize=17, fontweight='bold', color=NAVY, xytext=(dx, dy), textcoords='offset points', ha=ha, zorder=6)
+    ax.annotate(t, (x, y), fontsize=17, fontweight='bold', color=NAVY, xytext=(dx, dy), textcoords='offset points', ha=ha, zorder=6,
+                path_effects=[pe.withStroke(linewidth=3.2, foreground='white')])   # 흰 테두리로 원·정류소 위에서도 읽힘
 # 범례는 그림에 넣지 않고 기획안 페이지 글로 단다(인쇄 크기에서 글씨가 너무 작아짐)
 ax.set_aspect('equal'); ax.axis('off')
 plt.savefig(f'{OUT}/귀가공백지도.png', facecolor='white', bbox_inches='tight', pad_inches=0.03); plt.close()
