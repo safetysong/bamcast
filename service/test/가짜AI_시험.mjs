@@ -58,5 +58,9 @@ r = await post("/api/plan", { q: "화곡 가고 싶어 강남에서 2시까지" 
 r = await post("/api/plan", { q: "신림에서 1시까지 놀다 노원 갈래" }, noKey); ok("구 이름만: 가운데 동", r.facts?.도착?.includes("중계1동"), r.facts);
 r = await post("/api/plan", { q: "을지로에서 3시쯤 일산 가" }, noKey); ok("낮은 확률이면 더 이른 편 권함", /더 이른 1시대/.test(r.text) && r.facts?.더_이른_출발편?.length === 2, r.text);
 r = await post("/api/plan", { q: "사당에서 1시 반에 봉천동 둘이" }, noKey); ok("둘이면 한 대 나눠 요금", r.facts?.인원 === 2 && /일행 2명이 한 대로 나누면 1인 4,400원/.test(r.text), r.text);
+r = await post("/api/plan", { q: "건대에서 2시까지 놀고 고덕 가려고" }, noKey); ok("건대입구면 근처 달빛야장 건대맛의거리", /달빛야장 건대맛의거리/.test(r.text) && r.facts?.서울시_밤_행사?.근처_달빛야장?.[0]?.곳?.startsWith("건대맛의거리"), r.text);
+r = await post("/api/plan", { q: "홍대에서 2시까지 놀고 화곡 가고 싶어" }, noKey); ok("근처에 없으면 달빛야장 안 씀", !/달빛야장/.test(r.text) && typeof r.facts?.서울시_밤_행사?.근처_달빛야장 === "string", r.text);
+{ const { nightEvents } = await import(tmp); const before = nightEvents("사당", Date.parse("2026-12-04T12:00:00+09:00")), after = nightEvents("사당", Date.parse("2026-12-06T00:00:00+09:00"));
+  ok("사당 사전 행사는 끝나면 빠짐", before.근처_달빛야장[0].행사.length === 1 && after.근처_달빛야장[0].행사.length === 0 && before.근처_달빛야장.length === 2, [before, after]); }
 fs.unlinkSync(tmp);
 console.log(fail ? `실패 ${fail}건` : "모두 통과(실제 API 부름 0번)"); process.exit(fail ? 1 : 0);

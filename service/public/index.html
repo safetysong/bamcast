@@ -72,6 +72,8 @@ select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1p
 .kv s{color:var(--mu);font-size:15px}
 .cta{display:block;width:calc(100% - 24px);margin:2px 12px 10px;font-size:16px;padding:13px;border-radius:14px}
 .ticket{margin:0 12px 10px;border:1px dashed var(--or);background:rgba(255,122,26,.08);border-radius:14px;padding:10px 13px;font-size:15px;line-height:1.55}
+.box.moon{background:linear-gradient(160deg,#1b1830,#14141c);border-color:#3a3360}.box.moon .h em{color:#c9b8ff}.box.moon .kv{flex-wrap:wrap}.box.moon .kv b{color:var(--tx);font-weight:600}
+.box.moon .ev{font-size:14px;color:#e8dcff;background:rgba(201,184,255,.1);border-radius:10px;padding:6px 9px;margin-top:4px;line-height:1.5}
 .ticket b{color:var(--or2)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 2px;scrollbar-width:none}
 .chips button{flex:none;font-size:14px;border:1px solid var(--line);background:var(--card);color:#d6d6e0;border-radius:16px;padding:5px 12px}
@@ -432,7 +434,7 @@ function findCode(name){if(!name)return null;return Object.keys(D.dongs).find(c=
 
 // ---------- 1. AI 귀가 비서 ----------
 const badge=r=>r.fallback?`<span class="badge ex">AI 연결 전 예시 답: ${esc(r.fallback)}</span>`:`<span class="badge ai">✦ Claude 답${r.cached?' · 같은 질문 저장본':''}</span>`;
-const EX=['홍대에서 2시까지 놀고 화곡 가고 싶어','강남역에서 1시 반쯤 화곡1동 가려고, 친구 둘이랑','을지로에서 회식 끝나면 12시 반, 노원 상계동 가야 해','잠실 야구 끝나고 술 한잔 더, 성남 분당 가는 방법'];
+const EX=['홍대에서 2시까지 놀고 화곡 가고 싶어','강남역에서 1시 반쯤 화곡1동 가려고, 친구 둘이랑','을지로에서 회식 끝나면 12시 반, 노원 상계동 가야 해','잠실 야구 끝나고 술 한잔 더, 성남 분당 가는 방법','건대에서 2시까지 놀고 고덕 가려고'];
 $('aiChips').innerHTML=EX.map(q=>`<button>${esc(q)}</button>`).join('');
 [...$('aiChips').children].forEach((b,i)=>b.onclick=()=>{$('aiQ').value=EX[i];ask()});
 const hourOf=s=>{const m=String(s).match(/(\d+)시대/);return m?String(m[1]).padStart(2,'0'):null};
@@ -454,7 +456,11 @@ function plan(f){const all=[...(f.더_이른_출발편||[]),...f.출발편_예�
  return `<div class="box" id="fcBox"><div class="h">출발편별 묶일 확률<em>AI 예보</em></div><div class="bars">${bars}</div></div>
  <div class="box"><div class="h">3명 묶이면 1인</div><div class="fare"><b>${esc(f.요금['3명_묶음_1인'])}</b><span>${saveOf(f)}% 덜</span></div>
   <div class="kv">혼자 타면<s>${esc(f.요금.혼자_심야택시)}</s></div><div class="kv">신청 마감<b>막차 30분 전</b></div><div class="kv">${esc(st||'막차')} 막차<b>${esc(lt)}</b></div></div>
+ ${dalbitBox(f)}
  ${bh&&best&&num(best.묶일_확률)>=30?`<button class="btn or cta" id="cta" data-h="${bh}">${+bh}시대 출발편 신청</button>`:''}`}
+function dalbitBox(f){const n=f.서울시_밤_행사&&f.서울시_밤_행사.근처_달빛야장;if(!Array.isArray(n)||!n.length)return'';
+ return `<div class="box moon"><div class="h">근처 서울시 달빛야장<em>밤 행사</em></div>${n.map(x=>`<div class="kv">${esc(short2(x.곳))}<b>${esc(x.상태)}</b></div>${(x.행사||[]).map(e=>`<div class="ev">${esc(e)}</div>`).join('')}`).join('')}</div>`}
+const short2=t=>String(t).replace(/\(.*\)/,'').trim();
 function apply(){const f=FACTS,h=$('cta').dataset.h,c=findCode(f.도착);if(!c||!D.org[f.출발_권역])return;
  me={org:f.출발_권역,h,c};last=null;$('smOrg').value=me.org;
  $('cta').outerHTML=`<div class="ticket"><b>신청 완료</b><br>${esc(f.출발_권역)} → ${esc(f.도착)}, 새벽 ${+h}:00 출발편<br>마감 뒤 묶이면 탈 택시·좌석·요금 알림, 못 묶이면 막차 30분 전에 알림</div>`;
@@ -467,8 +473,11 @@ function facts(f){if(!f){$('aiFacts').textContent='찾은 자료 없음';return}
  ${[...(f.더_이른_출발편||[]),...f.출발편_예보].map(x=>`<tr><td>출발편 ${esc(x.출발편)}</td><td>같은 방향 예보 ${esc(x.같은_방향_예보_신청)}, 묶일 확률 <b>${esc(x.묶일_확률)}</b></td></tr>`).join('')}
  <tr><td>요금(추정)</td><td>혼자 ${esc(f.요금.혼자_심야택시)}, 3명 1인 ${esc(f.요금['3명_묶음_1인'])}, 2명 1인 ${esc(f.요금['2명_묶음_1인'])}</td></tr>
  <tr><td>가게 할인</td><td>${esc(f.가게_할인)}</td></tr>
+ <tr><td>서울시 밤 행사</td><td>${esc(dalbitTxt(f))}</td></tr>
  <tr><td>도착 동</td><td>${esc(f.도착_동_심야버스)}</td></tr></tbody></table>
  <p class="note">${esc(f.기준_밤)}, 요금은 ${esc(f.요금.근거)}</p>`}
+function dalbitTxt(f){const e=f.서울시_밤_행사;if(!e)return'자료 없음';const n=e.근처_달빛야장;
+ return Array.isArray(n)?n.map(x=>`${x.곳} ${x.상태}${x.행사&&x.행사.length?', '+x.행사.join(', '):''}`).join(' / '):`근처 달빛야장 ${n}`}
 $('aiRun').onclick=ask;
 $('aiQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}});
 
