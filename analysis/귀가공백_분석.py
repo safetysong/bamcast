@@ -169,40 +169,41 @@ with open(f'{OUT}/요약숫자.txt', 'w', encoding='utf-8') as f:
 import matplotlib; matplotlib.use('Agg')
 import matplotlib.pyplot as plt
 from matplotlib import font_manager as fm
-for fp in glob.glob('/usr/share/fonts/truetype/nanum/NanumGothic*.ttf'): fm.fontManager.addfont(fp)
-plt.rcParams['font.family'] = 'NanumGothic'; plt.rcParams['axes.unicode_minus'] = False
-fig, ax = plt.subplots(figsize=(11, 9), dpi=150)
+# 기획안 v4 디자인 규칙: 글꼴 Pretendard 한 벌, 색은 밤 남색·달빛 노랑·회색(글꼴 폴더는 셋째 인자, 없으면 나눔고딕)
+FONTDIR = sys.argv[3] if len(sys.argv) > 3 else None
+if FONTDIR:
+    for fp in glob.glob(f'{FONTDIR}/Pretendard-*.otf'): fm.fontManager.addfont(fp)
+    plt.rcParams['font.family'] = 'Pretendard'
+else:
+    for fp in glob.glob('/usr/share/fonts/truetype/nanum/NanumGothic*.ttf'): fm.fontManager.addfont(fp)
+    plt.rcParams['font.family'] = 'NanumGothic'
+plt.rcParams['axes.unicode_minus'] = False
+NAVY, AMBER_T, GRAY, LAND = '#15203b', '#f7d57e', '#6b7385', '#eceef3'
+fig, ax = plt.subplots(figsize=(8, 6.6), dpi=170)
 gapset = set(gap['행정동코드'])
-top5 = set(gap.head(10)['행정동코드'])
 for _, r in dg.iterrows():
     g = r['geom']; polys = [g] if g.geom_type == 'Polygon' else list(g.geoms)
     isgap = r['ADSTRD_CD'] in gapset
     for pg in polys:
         xs, ys = pg.exterior.xy
-        ax.fill(xs, ys, facecolor='#F2C4B8' if isgap else '#EDEDED', edgecolor='white', linewidth=0.4)
-ax.scatter(NX, NY, s=3, c='#2A6FDB', alpha=0.6, linewidths=0, label='심야버스(N노선) 정류소')
+        ax.fill(xs, ys, facecolor=AMBER_T if isgap else LAND, edgecolor='white', linewidth=0.4)
+ax.scatter(NX, NY, s=3, c=NAVY, alpha=0.55, linewidths=0, label='심야버스 정류소')
 sizes = dg['새벽1to4시_평균생활인구'].fillna(0)
-ax.scatter(dg['XCNTS_VALU'], dg['YDNTS_VALU'], s=sizes/250, facecolors='none', edgecolors='#555555', linewidths=0.5,
-           label='행정동 새벽 1~4시 생활인구(원 크기)')
-for _, r in dg[dg['ADSTRD_CD'].isin(top5)].iterrows():
-    ax.annotate(r['ADSTRD_NM'], (r['XCNTS_VALU'], r['YDNTS_VALU']), fontsize=8, color='#7A1F0E', ha='center', va='bottom',
-                xytext=(0, 4), textcoords='offset points')
+ax.scatter(dg['XCNTS_VALU'], dg['YDNTS_VALU'], s=sizes/250, facecolors='none', edgecolors=GRAY, linewidths=0.5,
+           label='새벽 1~4시 머무는 사람(원 크기)')
 tx, ty, tl = [], [], []
 for _, r in top.head(8).iterrows():
     if r['역'] in stc.index:
         x, y = to5181.transform(stc.loc[r['역'], 'lon'], stc.loc[r['역'], 'lat']); tx.append(x); ty.append(y); tl.append(r['역'])
-ax.scatter(tx, ty, marker='*', s=140, c='#111111', edgecolors='white', linewidths=0.6, zorder=5, label='자정 이후 승차 많은 역 상위 8')
+ax.scatter(tx, ty, marker='*', s=170, c=NAVY, edgecolors='white', linewidths=0.8, zorder=5, label='자정 뒤 승차 많은 역 8곳')
+# 가까운 역끼리 이름이 겹치지 않게 역마다 글자 자리를 정함(없으면 오른쪽 아래)
+LABEL_POS = {'합정': (-7, -16, 'right'), '홍대입구': (-7, 6, 'right'), '서울역': (4, -20, 'left'), '을지로3가': (6, 4, 'left')}
 for x, y, t in zip(tx, ty, tl):
-    ax.annotate(t, (x, y), fontsize=8.5, fontweight='bold', xytext=(5, -10), textcoords='offset points', zorder=6)
-from matplotlib.patches import Patch
-h, lb = ax.get_legend_handles_labels()
-h.append(Patch(facecolor='#F2C4B8', edgecolor='white')); lb.append('동 안에 심야버스 정류소 0개')
-ax.legend(h, lb, loc='lower left', fontsize=8.5, frameon=True, markerscale=1.5)
-ax.set_title('귀가 공백 지도: 새벽 1~4시 머무는 사람 vs 심야버스 정류소 (2026년 10월)', fontsize=13, loc='left')
-ax.text(0.0, -0.03, '자료: 서울 열린데이터광장 OA-23016 생활인구(서울특별시·KT), OA-12913 버스 승하차(N노선 정류소), OA-15067 정류소 위치, '
-        'OA-12252 지하철 승하차, OA-21232 역 좌표, OA-22160 행정동 영역', transform=ax.transAxes, fontsize=6.5, color='#555555')
+    dx, dy, ha = LABEL_POS.get(t, (6, -11, 'left'))
+    ax.annotate(t, (x, y), fontsize=17, fontweight='bold', color=NAVY, xytext=(dx, dy), textcoords='offset points', ha=ha, zorder=6)
+# 범례는 그림에 넣지 않고 기획안 페이지 글로 단다(인쇄 크기에서 글씨가 너무 작아짐)
 ax.set_aspect('equal'); ax.axis('off')
-plt.tight_layout(); plt.savefig(f'{OUT}/귀가공백지도.png', facecolor='white'); plt.close()
+plt.savefig(f'{OUT}/귀가공백지도.png', facecolor='white', bbox_inches='tight', pad_inches=0.03); plt.close()
 
 fig, ax = plt.subplots(figsize=(9, 6), dpi=150)
 t2 = top.iloc[::-1]
