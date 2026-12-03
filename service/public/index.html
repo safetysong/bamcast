@@ -4,226 +4,397 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>모아타 시연</title>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<meta name="theme-color" content="#09090e">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
-:root{--night:#14213d;--amber:#f5a524;--blue:#2f6fd6;--green:#15803d;--red:#c2410c;--ink:#1f2937;--mute:#5b6473;--line:#e3e7ee;--bg:#f6f7fa;--card:#fff}
+:root{--bg:#09090e;--card:#14141c;--card2:#1b1b25;--line:#2a2a37;--tx:#f4f4f7;--mu:#a3a3b5;--or:#ff7a1a;--or2:#ffb347;--blue:#6ea8ff;--grad:linear-gradient(135deg,#ff8a2a,#ff5a1f)}
 *{box-sizing:border-box}
-body{margin:0;font-family:Pretendard,system-ui,sans-serif;font-size:16px;line-height:1.55;color:var(--ink);background:var(--bg)}
-header{background:var(--night);color:#fff;padding:14px 20px}
-header .in{max-width:1280px;margin:0 auto;display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-header h1{margin:0;font-size:22px;letter-spacing:-.3px}
-header h1 small{font-size:15px;font-weight:500;color:#c9d3e6;margin-left:8px}
-nav.steps{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
-nav.steps button{font:inherit;font-size:15px;border:1px solid #3a4a6b;background:transparent;color:#dfe6f3;border-radius:20px;padding:6px 14px;cursor:pointer}
-nav.steps button.on{background:var(--amber);border-color:var(--amber);color:var(--night);font-weight:700}
-main{max-width:1280px;margin:0 auto;padding:16px 20px 40px}
-.guide{background:#fff;border-left:6px solid var(--amber);border-radius:10px;padding:12px 16px;margin-bottom:14px;display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.guide div b{display:block;font-size:14px;color:var(--mute);font-weight:600}
-.guide div span{font-size:16px}
-.guide .num{color:var(--green);font-weight:700}
-.row{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap}
-.card{background:var(--card);border-radius:12px;border:1px solid var(--line);padding:14px 16px}
-.ctrl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
-select,button.act{font:inherit;font-size:16px;padding:7px 12px;border-radius:8px;border:1px solid #c8cfdb;background:#fff}
-button.act{background:var(--night);color:#fff;border-color:var(--night);cursor:pointer;font-weight:600}
-button.act.amber{background:var(--amber);border-color:var(--amber);color:var(--night)}
-button.act:disabled{opacity:.45;cursor:default}
+html{background:var(--bg)}
+body{margin:0;font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;font-size:16px;line-height:1.55;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased;word-break:keep-all;min-height:100vh;position:relative;overflow-x:hidden}
+.glow{position:fixed;inset:0;background:radial-gradient(ellipse 60% 55% at 72% 108%,rgba(255,106,26,.30),transparent 70%),radial-gradient(ellipse 40% 35% at 8% -8%,rgba(255,140,60,.10),transparent 70%);pointer-events:none;z-index:0}
+button{font:inherit;cursor:pointer}
+select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--tx)}
+.btn{border:0;border-radius:12px;padding:10px 18px;font-weight:700;font-size:16px;background:var(--card2);color:var(--tx);border:1px solid var(--line)}
+.btn.or{background:var(--grad);border:0;color:#fff;box-shadow:0 10px 28px -10px rgba(255,106,26,.8)}
+.btn:disabled{opacity:.45;cursor:default}
+.lg{display:flex;gap:9px;align-items:center;font-weight:900;font-size:20px;color:#fff}
+.lg b{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;font-size:14px}
+/* ---------- 첫 화면 ---------- */
+#home{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:0 56px 48px;min-height:100vh;display:flex;flex-direction:column}
+#home .top{height:72px;display:flex;align-items:center;gap:24px}
+#home .top .r{margin-left:auto;color:#fff;border:1px solid #33333f;background:transparent;padding:8px 16px;border-radius:20px;font-size:15px}
+.hero{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:center}
+.chip{display:inline-flex;gap:8px;align-items:center;font-size:15px;color:#ffcf9a;border:1px solid rgba(255,140,60,.35);background:rgba(255,122,26,.08);padding:6px 14px;border-radius:20px;font-weight:600}
+.chip i{width:7px;height:7px;border-radius:50%;background:var(--or);box-shadow:0 0 10px var(--or);animation:pulse 1.8s infinite}
+.copy h1{font-size:62px;line-height:1.14;font-weight:850;letter-spacing:-2px;margin:22px 0 20px}
+.copy h1 em{font-style:normal;background:linear-gradient(90deg,#ffb347,#ff5a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
+.copy p{font-size:19px;line-height:1.65;color:#bdbdcc;margin:0;max-width:520px}
+.go{display:inline-flex;gap:12px;align-items:center;margin-top:32px;font-size:19px;padding:18px 30px;border-radius:16px}
+.go small{font-weight:600;opacity:.85;font-size:16px}
+.stats{display:flex;margin-top:52px}
+.stats div{padding:0 28px;border-left:1px solid #2c2c38;font-size:15px;color:var(--mu)}
+.stats div:first-child{padding-left:0;border:0}
+.stats b{display:block;font-size:32px;color:#fff;font-weight:800;margin-bottom:2px;letter-spacing:-.5px}
+.stats b em{font-style:normal;color:var(--or)}
+.visual{position:relative;height:640px}
+.visual svg{position:absolute;left:-40px;top:20px;width:640px;opacity:.95}
+.visual .phone{position:absolute;right:0;top:0}
+.anim{opacity:0;transform:translateY(14px);animation:up .7s cubic-bezier(.2,.8,.2,1) forwards}
+@keyframes up{to{opacity:1;transform:none}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes dash{to{stroke-dashoffset:0}}
+@keyframes grow{from{transform:scaleY(0)}}
+/* ---------- 휴대폰 ---------- */
+.phone{width:340px;height:660px;border-radius:48px;background:#000;padding:10px;box-shadow:0 0 0 1.5px #3a3a46,0 40px 80px -20px rgba(0,0,0,.8),0 0 120px -30px rgba(255,122,26,.45);flex:none}
+.scr{width:100%;height:100%;border-radius:39px;background:#0e0e14;overflow:hidden;display:flex;flex-direction:column;position:relative}
+.notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:90px;height:25px;background:#000;border-radius:14px;z-index:2}
+.sb{display:flex;justify-content:space-between;padding:13px 26px 2px;font-size:14px;font-weight:600}
+.ah{display:flex;align-items:center;gap:8px;padding:10px 18px 8px;font-weight:800;font-size:17px;border-bottom:1px solid #1d1d27}
+.ah i{font-style:normal;color:var(--or)}.ah span{margin-left:auto;font-size:14px;color:var(--mu);font-weight:600}
+.chat{flex:1;overflow-y:auto;padding:12px 0 6px;display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-color:#2a2a37 transparent}
+.me{align-self:flex-end;margin:4px 14px 10px 46px;background:var(--grad);color:#fff;font-size:15px;font-weight:600;padding:10px 14px;border-radius:16px 16px 4px 16px;line-height:1.45}
+.ai{margin:0 14px 10px;font-size:15px;line-height:1.6;color:#dcdce4;white-space:pre-wrap}
+.ai b{color:#fff}
+.box{margin:0 12px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.box .h{font-size:14px;color:var(--mu);font-weight:600;display:flex;justify-content:space-between}
+.box .h em{font-style:normal;color:var(--or2)}
+.bars{display:flex;gap:10px;align-items:flex-end;height:96px;margin-top:10px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;gap:5px;font-size:14px;color:var(--mu)}
+.bars s{display:block;width:100%;border-radius:7px;background:#2a2a37;transform-origin:bottom;animation:grow .8s cubic-bezier(.2,.8,.2,1)}
+.bars .on s{background:linear-gradient(180deg,#ffb347,#ff6a1a);box-shadow:0 0 18px rgba(255,122,26,.5)}
+.bars .on{color:#fff;font-weight:700}
+.bars b{font-size:15px;color:#fff}
+.fare{display:flex;align-items:baseline;gap:8px;margin-top:2px}
+.fare b{font-size:28px;font-weight:850}
+.fare span{margin-left:auto;font-size:14px;color:var(--or2);font-weight:700;background:rgba(255,122,26,.14);padding:3px 9px;border-radius:20px}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mu);padding:4px 0}
+.kv b{color:#fff;font-size:15px;text-align:right}
+.kv s{color:var(--mu);font-size:15px}
+.cta{display:block;width:calc(100% - 24px);margin:2px 12px 10px;font-size:16px;padding:13px;border-radius:14px}
+.ticket{margin:0 12px 10px;border:1px dashed var(--or);background:rgba(255,122,26,.08);border-radius:14px;padding:10px 13px;font-size:15px;line-height:1.55}
+.ticket b{color:var(--or2)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 2px;scrollbar-width:none}
+.chips button{flex:none;font-size:14px;border:1px solid var(--line);background:var(--card);color:#d6d6e0;border-radius:16px;padding:5px 12px}
+.inp{display:flex;gap:8px;align-items:flex-end;padding:8px 12px 18px}
+.inp textarea{flex:1;font:inherit;font-size:15px;line-height:1.4;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--tx);resize:none;height:64px}
+.inp button{width:48px;height:48px;border-radius:50%;border:0;background:var(--grad);color:#fff;font-size:20px;font-weight:800;flex:none;box-shadow:0 6px 18px -6px rgba(255,106,26,.9)}
+.inp button:disabled{opacity:.4}
+.typing{margin:0 14px 10px;display:flex;gap:5px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--mu);animation:pulse 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
+.badge{display:inline-block;font-size:13px;border-radius:10px;padding:2px 9px;margin:0 14px 6px;font-weight:600}
+.badge.ai{background:rgba(255,179,71,.12);color:var(--or2)}.badge.ex{background:#26262f;color:var(--mu)}
+/* ---------- 둘러보기 ---------- */
+#tour{position:relative;z-index:1;display:none}
+#tour.on{display:block}
+.tb{position:sticky;top:0;z-index:20;background:rgba(9,9,14,.86);backdrop-filter:blur(10px);border-bottom:1px solid #1d1d27}
+.tb .in{max-width:1440px;margin:0 auto;padding:12px 28px;display:flex;gap:18px;align-items:center}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin:0 auto}
+.pills button{border:1px solid var(--line);background:transparent;color:var(--mu);border-radius:22px;padding:7px 15px;font-size:15px;font-weight:600}
+.pills button i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#22222c;font-size:13px;margin-right:6px}
+.pills button.on{background:var(--grad);color:#fff;border-color:transparent}
+.pills button.on i{background:rgba(255,255,255,.25)}
+.pills button.done{color:#e6e6ee}.pills button.done i{background:rgba(255,122,26,.25);color:var(--or2)}
+.tb .x{border:1px solid var(--line);background:transparent;color:var(--mu);border-radius:20px;padding:7px 14px;font-size:15px}
+.tw{max-width:1440px;margin:0 auto;padding:20px 28px 40px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
+.stage{position:relative;min-height:600px;padding:8px;margin:-8px}
+.pane{display:none}.pane.on{display:block;animation:up .45s cubic-bezier(.2,.8,.2,1)}
+.side{position:sticky;top:84px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 22px 20px}
+.side .who{font-size:15px;color:var(--or2);font-weight:700}
+.side h2{font-size:25px;line-height:1.35;margin:8px 0 16px;letter-spacing:-.5px}
+.side .blk{border-top:1px solid var(--line);padding:12px 0}
+.side .blk b{display:block;font-size:14px;color:var(--mu);font-weight:600;margin-bottom:3px}
+.side .blk span{font-size:16px;line-height:1.55}
+.side .big{border-top:1px solid var(--line);padding:14px 0 6px}
+.side .big b{display:block;font-size:14px;color:var(--mu);font-weight:600}
+.side .big strong{display:block;font-size:52px;line-height:1.1;font-weight:850;letter-spacing:-1.5px;background:linear-gradient(90deg,#ffb347,#ff5a1f);-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0 4px}
+.side .big span{font-size:15px;color:#cfcfda}
+.side .nv{display:flex;gap:8px;margin-top:16px}
+.side .nv .btn{flex:none}.side .nv .btn.or{flex:1}
+.side .again{background:none;border:0;color:var(--mu);font-size:14px;text-decoration:underline;padding:8px 0 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
+.card h3{margin:0 0 10px;font-size:17px}
+.row{display:flex;gap:18px;align-items:flex-start}
+.ctrl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-size:16px}
+.ctrl b{color:var(--mu);font-weight:600;font-size:15px}
+.small{font-size:14px;color:var(--mu)}
+.note{font-size:14px;color:var(--mu);margin:10px 0 0;line-height:1.6}
 table{border-collapse:collapse;width:100%;font-size:15.5px}
-th,td{padding:7px 8px;border-bottom:1px solid var(--line);text-align:right}
-th{font-size:14px;color:var(--mute);font-weight:600}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
+th{font-size:14px;color:var(--mu);font-weight:600}
 td:first-child,th:first-child,td:nth-child(2),th:nth-child(2){text-align:left}
-td.hit{color:var(--green);font-weight:700}
-td.miss{color:var(--red)}
-.k{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:12px}
-.k div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
-.k b{display:block;font-size:24px;letter-spacing:-.5px}
-.k span{font-size:14px;color:var(--mute)}
+td.hit{color:var(--or2);font-weight:700}td.miss{color:#8f8fa3}
+td b{color:#fff}
+.k{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.k div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
+.k b{display:block;font-size:26px;letter-spacing:-.5px;font-weight:800}
+.k b.o{color:var(--or2)}
+.k span{font-size:14px;color:var(--mu)}
+.k2{grid-template-columns:repeat(3,1fr)}
 .vs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.vs div{border-radius:10px;padding:10px 12px}
-.vs .no{background:#fdeee6}.vs .yes{background:#e8f5ec}
-.vs b{font-size:26px;display:block}
-svg.map{width:100%;height:auto;background:#eef1f6;border-radius:10px;display:block}
-.dong{fill:#fff;stroke:#cfd6e2;stroke-width:.6}
-.dong.n0{fill:#fbe3d6}
-.dong.hot{fill:#f08a5d}
-.dong.warm{fill:#f7c2a3}
-.legend{font-size:14px;color:var(--mute);display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
-.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
-.phone{width:330px;max-width:100%;border:10px solid var(--night);border-radius:30px;background:#fff;overflow:hidden}
-.phone .bar{background:var(--night);color:#fff;padding:8px 14px;font-weight:700;display:flex;justify-content:space-between}
-.phone .in{padding:14px}
-.phone label{display:block;font-size:14px;color:var(--mute);margin:8px 0 4px}
-.phone select{width:100%}
-.opt{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer}
-.opt.on{border:2px solid var(--amber);background:#fff8ea}
-.opt .t{display:flex;justify-content:space-between;font-weight:700}
-.prob{height:8px;border-radius:4px;background:#e5e9f0;margin-top:6px;overflow:hidden}
-.prob i{display:block;height:100%;background:var(--green)}
-.ticket{background:#fff8ea;border:1px dashed var(--amber);border-radius:10px;padding:10px 12px;margin-top:10px}
-.small{font-size:14px;color:var(--mute)}
-.note{font-size:14px;color:var(--mute);margin-top:8px}
-.pill{display:inline-block;background:#eef2f8;border-radius:12px;padding:2px 10px;font-size:14px;margin:2px 4px 2px 0}
-.chips{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
-.chips button{font:inherit;font-size:15px;border:1px solid var(--line);background:#f3f5f9;border-radius:16px;padding:4px 12px;cursor:pointer}
-textarea{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid #c8cfdb;border-radius:8px;resize:vertical}
-.answer{white-space:pre-wrap;font-size:16px;line-height:1.7;margin-top:10px}
-.answer.md{white-space:normal}
-.answer h3{font-size:17px;margin:14px 0 4px}
+.vs div{border-radius:14px;padding:12px 14px;background:var(--card2)}
+.vs .yes{background:rgba(255,122,26,.12);border:1px solid rgba(255,122,26,.3)}
+.vs b{font-size:28px;display:block;font-weight:800}
+.vs .yes b{color:var(--or2)}
+svg.seoul{width:100%;height:auto;display:block}
+.mapbox{background:#0c0c12;border:1px solid var(--line);border-radius:18px;padding:8px;position:relative}
+.dong{fill:#16161f;stroke:#2a2a37;stroke-width:.6}
+.dong.n0{fill:#1f1b29}
+.dong.hot{fill:#ff7a1a}
+.dong.warm{fill:#4a2a18}
+.out{fill:#1b1b25;stroke:#3a3a48}
+.outt{fill:#8a8a9e}
+.legend{font-size:14px;color:var(--mu);display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;padding:0 4px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+input[type=range]{width:150px;vertical-align:middle;accent-color:var(--or)}
+.answer{font-size:16px;line-height:1.75;margin-top:12px}
+.answer h3{font-size:18px;margin:16px 0 4px;color:#fff}
 .answer ul{margin:4px 0;padding-left:20px}
-.badge{display:inline-block;font-size:14px;border-radius:10px;padding:2px 10px;margin-bottom:6px}
-.badge.ai{background:#e8f5ec;color:var(--green)}.badge.ex{background:#fdeee6;color:var(--red)}
-.facts td,.facts th{font-size:15px}
-.section{display:none}.section.on{display:block}
-.next{margin-top:14px;text-align:right}
-input[type=range]{width:180px;vertical-align:middle}
+.answer table{margin:8px 0}
+.answer .badge{margin:0 0 6px}
+.facts td,.facts th{font-size:15px;vertical-align:top}
+.facts td:first-child{color:var(--mu);white-space:nowrap}
+.facts td{text-align:left}
+/* 볼 곳 표시 */
+#hl{position:absolute;z-index:10;border:2px dashed var(--or2);border-radius:18px;box-shadow:0 0 0 4000px rgba(4,4,8,.55),0 0 30px rgba(255,140,40,.35);pointer-events:none;transition:all .35s cubic-bezier(.2,.8,.2,1);display:none}
+.stage.dim{overflow:hidden;border-radius:18px}
+#hl .tip{position:absolute;left:0;top:calc(100% + 12px);width:max-content;max-width:330px;background:#fff;color:#14141c;font-size:15px;font-weight:600;line-height:1.5;padding:11px 14px;border-radius:12px;pointer-events:auto;box-shadow:0 12px 30px -8px rgba(0,0,0,.6)}
+#hl .tip.up{top:auto;bottom:calc(100% + 12px)}
+#hl .tip.in{top:auto;bottom:12px;left:12px!important}
+#hl .tip button{display:block;margin-top:6px;border:0;background:none;color:#d4590f;font-weight:700;font-size:14px;padding:0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.anim{opacity:1;transform:none}}
+@media (max-width:1100px){
+ .tw{grid-template-columns:1fr}
+ .side{position:static;order:-1}
+ .hero{grid-template-columns:1fr}
+ .visual{height:auto;display:flex;justify-content:center}
+ .visual svg{display:none}
+ .visual .phone{position:static}
+}
 @media (max-width:760px){
- .guide{grid-template-columns:1fr}
- .k{grid-template-columns:1fr 1fr}
- main{padding:12px 16px 30px}
- header{padding:12px 16px}
- nav.steps{margin-left:0}
+ #home{padding:0 16px 32px}
+ .copy h1{font-size:40px;letter-spacing:-1px}
+ .copy p{font-size:17px}
+ .stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:34px}
+ .stats div{padding:0 10px;font-size:14px}
+ .stats b{font-size:24px}
+ .tb .in{padding:10px 16px;flex-wrap:wrap;gap:10px}
+ .tb .lg{display:none}
+ .pills{margin:0;flex-wrap:nowrap;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
+ .tb .in{flex-wrap:nowrap}
+ .tb .x span{display:none}
+ #p1 .phone{order:-1}
+ .side .nv{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;padding:10px 16px 14px;background:rgba(9,9,14,.92);backdrop-filter:blur(10px);border-top:1px solid #1d1d27}
+ .tw{padding-bottom:90px}
+ .pills button{flex:none;padding:6px 12px}
+ .tb .x{padding:6px 10px}
+ .tw{padding:14px 16px 30px}
+ .row{flex-direction:column}
+ .row>*{width:100%}
+ .k,.k2{grid-template-columns:1fr 1fr}
+ .phone{width:100%;max-width:340px;margin:0 auto}
+ .side h2{font-size:22px}
+ .side .big strong{font-size:44px}
+ table{font-size:15px}
+ .scrollx{overflow-x:auto}
+ #hl .tip{max-width:260px}
 }
 </style>
 </head>
 <body>
-<header><div class="in">
- <h1>모아타 시연<small>AI 귀가 플랫폼, 막차 걱정 없이 더 머무는 밤</small></h1>
- <nav class="steps" id="nav"></nav>
-</div></header>
-<main>
- <section class="section" id="s0">
-  <div class="guide">
-   <div><b>여기서 볼 것</b><span>시민이 한 줄로 물으면 오늘 밤 귀가 계획(막차·출발편·묶일 확률·요금·가게 할인)을 받음</span></div>
-   <div><b>AI가 한 일</b><span>말에서 출발지·도착지·시각을 알아듣고, 모아타 예보 자료를 직접 찾아본 뒤 숫자는 찾은 것만 써서 계획을 짬</span></div>
-   <div><b>그래서 좋은 점</b><span>막차 걱정 없이 더 머물 수 있음, 예: 홍대→화정 혼자 <span class="num" id="aiEx1">약 2.4만 원</span> → 3명 묶이면 <span class="num" id="aiEx2">약 1.2만 원</span></span></div>
-  </div>
-  <div class="row">
-   <div class="card" style="flex:1.3;min-width:300px">
-    <b>AI 밤 귀가 비서에게 묻기</b>
-    <div class="chips" id="aiChips"></div>
-    <textarea id="aiQ" maxlength="200" rows="2">홍대에서 2시까지 놀고 화정 가고 싶어</textarea>
-    <div class="ctrl" style="margin-top:8px"><button class="act amber" id="aiRun">계획 받기</button><span class="small" id="aiState"></span></div>
-    <div class="answer" id="aiOut"></div>
-   </div>
-   <div class="card" style="flex:1;min-width:280px">
-    <b>AI가 찾아본 자료</b>
-    <div id="aiFacts" class="small" style="margin-top:6px">계획을 받으면 AI가 쓴 숫자의 출처가 여기에 떠요.</div>
+<div class="glow"></div>
+<svg width="0" height="0" style="position:absolute"><defs>
+ <radialGradient id="hg"><stop offset="0" stop-color="#ff7a1a" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a1a" stop-opacity="0"/></radialGradient>
+ <filter id="bl"><feGaussianBlur stdDeviation="4"/></filter>
+</defs></svg>
+
+<!-- ================= 첫 화면 ================= -->
+<section id="home">
+ <div class="top"><div class="lg"><b>모</b>모아타</div><button class="r" onclick="go(1)">둘러보기 ▸</button></div>
+ <div class="hero">
+  <div class="copy">
+   <span class="chip anim"><i></i>서울 심야 귀가 AI 플랫폼</span>
+   <h1 class="anim" style="animation-delay:.1s">막차 뒤에도<br><em>더 머무는 밤</em></h1>
+   <p class="anim" style="animation-delay:.2s">막차 전에 귀가 신청을 모아, AI가 오늘 밤 출발편을 예보하고 같은 방향 사람끼리 합승 택시로 묶어요. 서울시는 매주 귀가가 막힌 동을 받아요.</p>
+   <button class="btn or go anim" style="animation-delay:.3s" onclick="go(1)">서비스 둘러보기 시작 <small>5단계 · 5분</small></button>
+   <div class="stats anim" style="animation-delay:.45s">
+    <div><b><em>10</em>곳</b>심야 출발 권역(번화가 19곳)</div>
+    <div><b>85%</b>홍대→화곡 2시대 묶일 확률</div>
+    <div><b>43%</b>혼자 탈 때보다 덜 냄</div>
    </div>
   </div>
-  <div class="next"><button class="act amber" onclick="go(2)">다음: 이 계획을 만드는 귀가 예보 →</button></div>
- </section>
+  <div class="visual">
+   <svg class="seoul" id="heroMap" viewBox="355 255 640 530"></svg>
+   <div class="phone anim" style="animation-delay:.35s"><div class="scr"><div class="notch"></div><div class="sb"><span>1:12</span><span>5G ▮</span></div>
+    <div class="ah"><i>✦</i>모아타 AI<span>10/30 금요일 밤</span></div>
+    <div class="chat" style="overflow:hidden">
+     <div class="me anim" style="animation-delay:.9s">홍대에서 2시까지 놀고 화곡 가고 싶어</div>
+     <div class="ai anim" style="animation-delay:1.5s"><b>2시대 묶음 택시</b>로 화곡1동까지 가세요, 같은 방향 신청이 14명 안팎 예보돼요</div>
+     <div class="box anim" style="animation-delay:1.9s"><div class="h">출발편별 묶일 확률<em>AI 예보</em></div>
+      <div class="bars"><div><b>87%</b><s style="height:52px"></s>1시대</div><div class="on"><b>85%</b><s style="height:51px"></s>2시대</div><div><b>86%</b><s style="height:51.5px"></s>3시대</div></div></div>
+     <div class="box anim" style="animation-delay:2.3s"><div class="h">3명 묶이면 1인</div><div class="fare"><b>8,400원</b><span>43% 덜</span></div>
+      <div class="kv">혼자 타면<s>14,700원</s></div><div class="kv">홍대입구 막차<b>00:43~00:58</b></div></div>
+     <button class="btn or cta anim" style="animation-delay:2.6s" onclick="go(1)">2시대 출발편 신청</button>
+    </div></div></div>
+  </div>
+ </div>
+</section>
 
- <section class="section" id="s1">
-  <div class="guide">
-   <div><b>여기서 볼 것</b><span>오늘 밤 어느 방향·몇 시 출발편을 열지 미리 알리는 「귀가 예보」</span></div>
-   <div><b>AI가 한 일</b><span>63일 밤 이동에 요일·연휴·날씨·0시대 실적을 넣어 배운 학습 모델이 1~3시 출발편 귀가 수를 예보</span></div>
-   <div><b>그래서 좋은 점</b><span>통계 규칙보다 놓친 출발편 <span class="num">26% → 18%</span>, 칸 오차 <span class="num">63% → 49%</span> (마지막 14밤 시험, 밤마다 그 앞 밤으로만 학습)</span></div>
-  </div>
-  <div class="card">
-   <div class="ctrl"><b>출발 권역</b><select id="fcOrg"></select><span class="small">오늘 밤: 2026-10-30(금) 밤, 신청 10% 가정, 서울 열린데이터 수도권 생활이동(OA-22300)</span></div>
-   <table><thead><tr><th>출발편</th><th>방향(도착 구·시)</th><th>지난 금요일 그대로</th><th>AI 예보(학습 모델)</th><th>실제 신청(사후)</th><th>예보 판정</th></tr></thead><tbody id="fcBody"></tbody></table>
-   <div class="note" id="fcNote"></div>
-  </div>
-  <div class="next"><button class="act amber" onclick="go(3)">다음: 승객이 신청하기 →</button></div>
- </section>
+<!-- ================= 둘러보기 ================= -->
+<section id="tour">
+ <div class="tb"><div class="in"><div class="lg"><b>모</b>모아타</div><nav class="pills" id="nav"></nav><button class="x" onclick="go(0)" aria-label="처음 화면"><span>처음 화면 </span>✕</button></div></div>
+ <div class="tw">
+  <div class="stage" id="stage">
+   <div id="hl"><div class="tip"><span id="hlT"></span><button onclick="hlOff()">알겠어요</button></div></div>
 
- <section class="section" id="s2">
-  <div class="guide">
-   <div><b>여기서 볼 것</b><span>승객은 도착 동을 고르면 출발편마다 「묶일 확률」과 요금을 미리 봄</span></div>
-   <div><b>AI가 한 일</b><span>1단계 예보로 그 출발편에 같은 방향 신청이 몇 명 올지 보고 3명이 될 확률을 계산, 낮으면 막차를 권함</span></div>
-   <div><b>그래서 좋은 점</b><span>못 묶이면 막차를 탈 수 있게 <span class="num">막차 30분 전</span> 마감, 묶이면 혼자보다 <span class="num">약 30~40%</span> 덜 냄</span></div>
-  </div>
-  <div class="row">
-   <div class="phone"><div class="bar"><span>모아타</span><span id="phOrg"></span></div><div class="in">
-    <label>어디로 가세요? (도착 동)</label><select id="phDest"></select>
-    <div id="phOpts"></div>
-    <button class="act amber" id="phApply" style="width:100%;margin-top:12px">이 출발편 신청</button>
-    <div id="phTicket"></div>
+   <!-- 1 AI 귀가 비서 -->
+   <div class="pane" id="p1"><div class="row">
+    <div style="flex:1;min-width:0">
+     <div class="mapbox"><svg class="seoul" id="m1"></svg></div>
+     <div class="card" style="margin-top:14px" id="factsCard"><h3>AI가 찾아본 자료</h3><div id="aiFacts" class="small">휴대폰에서 물으면 AI가 모아타 예보 도구로 찾은 숫자가 여기에 떠요.</div></div>
+    </div>
+    <div class="phone"><div class="scr"><div class="notch"></div><div class="sb"><span>1:12</span><span>5G ▮</span></div>
+     <div class="ah"><i>✦</i>모아타 AI<span>10/30 금요일 밤</span></div>
+     <div class="chat" id="chat"><div class="ai">오늘 밤 어디서 놀다가 어디로 가세요?</div></div>
+     <div class="chips" id="aiChips"></div>
+     <div class="inp" id="inp"><textarea id="aiQ" maxlength="200">홍대에서 2시까지 놀고 화곡 가고 싶어</textarea><button id="aiRun" aria-label="보내기">↑</button></div>
+    </div></div>
    </div></div>
-   <div class="card" style="flex:1;min-width:280px">
-    <b>묶일 확률은 이렇게 셈</b>
-    <ul style="margin:8px 0 0;padding-left:20px">
-     <li>예보한 같은 방향 신청 수가 λ명이면 3명씩 묶이는 몫은 ⌊λ÷3⌋×3÷λ</li>
-     <li>예보가 3명 아래면 「낮음」, 막차 시각과 함께 막차를 먼저 권함</li>
-     <li>요금: 서울 심야 요금(기본 6,700원·1.6km, 131m당 140원)으로 낸 미터 요금을 거리 비율로 나눔, 1인 호출료 3,000원(기사 2,000·이용료 1,000)</li>
-    </ul>
-    <p class="note">신청하면 3단계 묶기에 「나」로 들어가 내가 누구와 묶였는지 지도에서 볼 수 있어요</p>
+
+   <!-- 2 귀가 예보 -->
+   <div class="pane" id="p2">
+    <div class="ctrl"><b>출발 권역</b><select id="fcOrg"></select><span class="small">2026-10-30(금) 밤 · 서울 열린데이터 수도권 생활이동(OA-22300) · 신청 10% 가정</span></div>
+    <div class="k k2" id="fcK"></div>
+    <div class="card scrollx"><table><thead><tr><th>출발편</th><th>방향(도착 구·시)</th><th>지난 금요일 그대로</th><th>AI 예보</th><th>실제 신청(사후)</th><th>예보 판정</th></tr></thead><tbody id="fcBody"></tbody></table>
+     <p class="note" id="fcNote"></p></div>
+   </div>
+
+   <!-- 3 같이 탈 사람 묶기 -->
+   <div class="pane" id="p3">
+    <div class="ctrl">
+     <b>권역</b><select id="smOrg"></select>
+     <b>밤</b><select id="smNight"><option value="fri">금요일(10/30)</option><option value="sat">토요일(10/24)</option><option value="wed">수요일(10/28)</option></select>
+     <span><b>참여율</b> <input type="range" id="smRate" min="5" max="20" step="5" value="10"> <b id="smRateV" style="color:#fff">10%</b></span>
+     <button class="btn or" id="smRun">▶ 마감하고 묶기</button>
+    </div>
+    <div class="k" id="smK"></div>
+    <div class="row">
+     <div style="flex:1.5;min-width:0"><div class="mapbox"><svg class="seoul" id="map"></svg></div>
+      <div class="legend"><span><i style="background:#ffb347"></i>3명 묶음</span><span><i style="background:#6ea8ff"></i>2명 묶음</span><span><i style="background:#4a4a5c"></i>못 묶임(막차·혼자)</span><span><i style="background:#fff"></i>나</span><span><i style="background:#1f1b29;border:1px solid #3a3a48"></i>심야버스 없는 동</span></div></div>
+     <div class="card" style="flex:1;min-width:0" id="vsCard">
+      <h3>모아타 없을 때와 있을 때</h3>
+      <div class="small">빈 택시 가정: 출발편마다 신청자 수의 <input type="range" id="smSup" min="20" max="80" step="10" value="40"> <b id="smSupV" style="color:#fff">40%</b></div>
+      <div class="vs"><div><span class="small">없을 때 귀가 실패</span><b id="fNo">-</b><span class="small" id="fNo2"></span></div><div class="yes"><span class="small">있을 때 귀가 실패</span><b id="fYes">-</b><span class="small" id="fYes2"></span></div></div>
+      <table style="margin-top:10px"><thead><tr><th>출발편</th><th>신청</th><th>택시(없을 때)</th><th>택시(모아타)</th></tr></thead><tbody id="smHours"></tbody></table>
+      <div id="myBox"></div>
+      <p class="note">귀가 실패: 그 시각 빈 택시보다 필요한 택시가 많아 못 탄 사람(빈 택시 수는 가정), 길이는 직선 거리×1.3, 밤 시속 30km로 셈</p>
+     </div>
+    </div>
+   </div>
+
+   <!-- 4 서울시 귀가 지도 -->
+   <div class="pane" id="p4"><div class="row">
+    <div style="flex:1.5;min-width:0"><div class="mapbox"><svg class="seoul" id="map2"></svg></div>
+     <div class="legend"><span><i style="background:#ff7a1a"></i>못 묶인 귀가 많음, 심야버스 없음</span><span><i style="background:#4a2a18"></i>못 묶인 귀가 있음</span><span><i style="background:#1f1b29;border:1px solid #3a3a48"></i>심야버스 없는 동</span><span><i style="background:#ff7a1a;border-radius:50%"></i>서울 밖(원 크기)</span></div></div>
+    <div class="card" style="flex:1;min-width:0" id="gapCard">
+     <h3>노선·승차대 후보</h3>
+     <table><thead><tr><th>도착 동</th><th>심야버스</th><th>못 묶인 사람</th></tr></thead><tbody id="gapBody"></tbody></table>
+     <p class="note" id="gapNote"></p>
+    </div>
+   </div></div>
+
+   <!-- 5 서울시 보고서 AI -->
+   <div class="pane" id="p5">
+    <div class="card" id="rpCard">
+     <div class="ctrl" style="margin:0"><button class="btn or" id="rpRun">이번 주 보고서 만들기</button><span class="small" id="rpIn"></span></div>
+     <div class="answer" id="rpOut"></div>
+     <div id="rpData" style="margin-top:14px"></div>
+    </div>
    </div>
   </div>
-  <div class="next"><button class="act amber" onclick="go(4)">다음: 마감하고 묶기 →</button></div>
- </section>
 
- <section class="section" id="s3">
-  <div class="guide">
-   <div><b>여기서 볼 것</b><span>실제 귀가 자료로 만든 가상 신청자가 출발편마다 3명씩 묶이는 장면과 「모아타 없을 때·있을 때」</span></div>
-   <div><b>AI가 한 일</b><span>30분 단위 출발편 안에서 같은 성별(법 조건)·방향이 비슷한 사람끼리, 각자 더 걸리는 시간이 15분 이하(자기 거리의 40% 이하)인 조합만 골라 가까운 집부터 내리는 길로 묶음(누를 때마다 실제 계산)</span></div>
-   <div><b>그래서 좋은 점</b><span id="s3good">택시 대수와 귀가 실패가 줄고, 승객은 덜 내고 기사는 더 받음</span></div>
-  </div>
-  <div class="ctrl">
-   <b>권역</b><select id="smOrg"></select>
-   <b>밤</b><select id="smNight"><option value="fri">금요일(10/30)</option><option value="sat">토요일(10/24)</option><option value="wed">수요일(10/28)</option></select>
-   <span>참여율 <input type="range" id="smRate" min="5" max="20" step="5" value="10"> <b id="smRateV">10%</b></span>
-   <button class="act amber" id="smRun">▶ 마감하고 묶기</button>
-  </div>
-  <div class="k" id="smK"></div>
-  <div class="row">
-   <div style="flex:1.6;min-width:300px"><svg class="map" id="map"></svg>
-    <div class="legend"><span><i style="background:#fbe3d6"></i>심야버스 정류소 없는 동</span><span><i style="background:var(--green)"></i>3명 묶음</span><span><i style="background:var(--blue)"></i>2명 묶음</span><span><i style="background:#9aa3b2"></i>못 묶임(막차·혼자)</span><span>★ 출발 권역</span></div></div>
-   <div class="card" style="flex:1;min-width:280px">
-    <b>모아타 없을 때와 있을 때</b>
-    <div class="small">빈 택시 가정: 출발편 시각마다 신청자 수의 <input type="range" id="smSup" min="20" max="80" step="10" value="40"> <b id="smSupV">40%</b></div>
-    <div class="vs"><div class="no"><span class="small">없을 때 귀가 실패</span><b id="fNo">-</b><span class="small" id="fNo2"></span></div><div class="yes"><span class="small">있을 때 귀가 실패</span><b id="fYes">-</b><span class="small" id="fYes2"></span></div></div>
-    <table style="margin-top:10px"><thead><tr><th>출발편</th><th>신청</th><th>택시(없을 때)</th><th>택시(모아타)</th></tr></thead><tbody id="smHours"></tbody></table>
-    <div id="myBox"></div>
-    <p class="note">귀가 실패: 그 시각 빈 택시보다 필요한 택시가 많아 못 탄 사람(빈 택시 수는 가정). 길이는 직선 거리×1.3, 밤 시속 30km로 셈.</p>
-   </div>
-  </div>
-  <div class="next"><button class="act amber" onclick="go(5)">다음: 서울시가 받는 귀가 실패 지도 →</button></div>
- </section>
+  <aside class="side">
+   <div class="who" id="sWho"></div>
+   <h2 id="sTitle"></h2>
+   <div class="blk"><b>여기서 볼 것</b><span id="sSee"></span></div>
+   <div class="blk"><b>AI가 한 일</b><span id="sAi"></span></div>
+   <div class="big"><b id="sGoodL"></b><strong id="sGood"></strong><span id="sGoodS"></span></div>
+   <div class="nv"><button class="btn" id="sPrev">← 이전</button><button class="btn or" id="sNext"></button></div>
+   <button class="again" onclick="hlStep()">볼 곳 다시 보기</button>
+  </aside>
+ </div>
+</section>
 
- <section class="section" id="s4">
-  <div class="guide">
-   <div><b>여기서 볼 것</b><span>모아타로도 못 묶인 귀가가 어느 동으로 가는지, 심야버스가 없는 동은 어디인지</span></div>
-   <div><b>AI가 한 일</b><span>번화가 19곳 모두 묶어 본 뒤 못 묶인 신청을 도착 동별로 모아 심야버스 정류소 없는 동과 겹쳐 노선 후보를 고름</span></div>
-   <div><b>그래서 좋은 점</b><span>서울시는 매주 「어디로 가는 귀가가 막히는지」를 숫자로 받아 심야버스·임시 승차대를 정함</span></div>
-  </div>
-  <div class="row">
-   <div style="flex:1.6;min-width:300px"><svg class="map" id="map2"></svg>
-    <div class="legend"><span><i style="background:#f08a5d"></i>못 묶인 귀가 많음, 심야버스 없음</span><span><i style="background:#f7c2a3"></i>못 묶인 귀가 있음</span><span><i style="background:#fbe3d6"></i>심야버스 정류소 없는 동</span><span><i style="background:#f08a5d;border-radius:50%"></i>서울 밖 못 묶인 귀가(원 크기)</span></div></div>
-   <div class="card" style="flex:1;min-width:280px">
-    <b>노선·승차대 후보 (번화가 19곳 전체, 3단계에서 고른 밤)</b>
-    <table style="margin-top:6px"><thead><tr><th>도착 동</th><th>심야버스</th><th>못 묶인 사람</th></tr></thead><tbody id="gapBody"></tbody></table>
-    <p class="note" id="gapNote"></p>
-   </div>
-  </div>
-  <div class="next"><button class="act amber" onclick="go(6)">다음: 서울시 보고서 AI →</button></div>
- </section>
-
- <section class="section" id="s6">
-  <div class="guide">
-   <div><b>여기서 볼 것</b><span>5단계 귀가 실패 지도를 받아 AI가 쓴 서울시 담당자용 주간 증차·승차대 제안서</span></div>
-   <div><b>AI가 한 일</b><span>못 묶인 귀가 상위 20개 동과 심야버스 유무를 읽고, 어디→어디·몇 시대·근거 숫자·할 일로 제안을 씀(숫자는 받은 것만)</span></div>
-   <div><b>그래서 좋은 점</b><span id="rpGood">담당자가 지도를 해석하는 일을 줄이고 매주 같은 틀로 받음</span></div>
-  </div>
-  <div class="card">
-   <div class="ctrl"><button class="act amber" id="rpRun">이번 주 보고서 만들기</button><span class="small" id="rpIn"></span></div>
-   <div class="answer md" id="rpOut"><span class="small">단추를 누르면 5단계 표(번화가 19곳 전체)를 AI에게 보내 보고서를 받아요.</span></div>
-  </div>
-  <div class="next"><button class="act" onclick="go(1)">처음으로</button></div>
- </section>
-</main>
 <script>
-const STEPS=['1 AI 귀가 비서','2 귀가 예보','3 승객 신청','4 묶기와 비교','5 서울시 지도','6 보고서 AI'];
-let D,cur=1,me=null,last=null,GAP=null;
+let D,cur=0,me=null,last=null,GAP=null,FACTS=null,seen=new Set();
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const won=n=>(Math.round(n/10)*10).toLocaleString('ko-KR')+'원';
-function go(n){cur=n;document.querySelectorAll('.section').forEach((s,i)=>s.classList.toggle('on',i+1===n));
- [...$('nav').children].forEach((b,i)=>b.classList.toggle('on',i+1===n));window.scrollTo(0,0);
- if(n===4&&!last)run(false);if(n===5||(n===6&&!GAP))gap();if(n===6)rpInfo();}
-STEPS.forEach((s,i)=>{const b=document.createElement('button');b.textContent=s;b.onclick=()=>go(i+1);$('nav').appendChild(b)});
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const NS='http://www.w3.org/2000/svg';
+const SEOUL_VB=[355,255,640,530], WIDE_VB=[185,95,870,965];
+
+// ---------- 단계 설명(여기서 볼 것 · AI가 한 일 · 좋은 점 숫자) ----------
+const STEPS=[
+ {name:'AI 귀가 비서',who:'시민',title:'한 줄로 물으면 오늘 밤 귀가 계획이 나와요',
+  see:'시민이 한 줄로 물으면 막차, 출발편별 묶일 확률, 요금, 가게 할인까지 한 번에 받음',
+  ai:'말에서 출발지·도착지·시각을 알아듣고 모아타 예보 도구로 자료를 직접 찾은 뒤, 숫자는 찾은 것만 써서 계획을 짬',
+  goodL:'혼자 탈 때보다',good:()=>FACTS?saveOf(FACTS)+'% 덜 냄':'43% 덜 냄',
+  goodS:()=>FACTS?`${FACTS.출발_권역}→${short(FACTS.도착)} 혼자 ${FACTS.요금.혼자_심야택시} → 3명 묶이면 1인 ${FACTS.요금['3명_묶음_1인']}`:'홍대→화곡1동 혼자 14,700원 → 3명 묶이면 1인 8,400원',
+  hl:()=>FACTS?['#fcBox','AI가 도구로 찾은 숫자만 씀, 출발편마다 같은 방향 신청 예보로 묶일 확률을 냄']:['#inp','보내기를 누르면 AI가 자료를 찾아 오늘 밤 귀가 계획을 짜요, 위 예시 질문을 눌러도 돼요']},
+ {name:'귀가 예보',who:'모아타 AI',title:'오늘 밤 열 출발편을 미리 예보해요',
+  see:'어느 방향·몇 시 출발편에 3명 넘게 모일지 미리 알려 그 출발편만 엶',
+  ai:'63일 밤 이동에 요일·연휴·날씨·0시대 실적을 넣어 배운 학습 모델이 1~3시 출발편 귀가 수를 예보',
+  goodL:'놓친 출발편(통계 규칙 → AI)',good:()=>'26% → 18%',goodS:()=>'칸 오차 63% → 49%, 마지막 14밤 시험, 밤마다 그 앞 밤으로만 학습',
+  hl:()=>['#fcK','실제로 3명 넘게 모인 출발편을 AI 예보가 얼마나 미리 열었는지 봐요']},
+ {name:'같이 탈 사람 묶기',who:'모아타',title:'마감하면 같은 방향끼리 3명씩 묶어요',
+  see:'실제 귀가 자료로 만든 신청자가 출발편마다 묶이는 장면과 모아타 없을 때·있을 때',
+  ai:'30분 출발편 안에서 같은 성별(법 조건)·비슷한 방향끼리, 각자 더 걸리는 시간이 15분 이하인 조합만 골라 가까운 집부터 내리는 길로 묶음',
+  goodL:'묶인 승객 1인 평균',good:()=>last?last.save+'% 덜 냄':'-',goodS:()=>last?`기사는 한 번 운행에 평균 ${won(last.drvB)}(혼자 태우면 ${won(last.drvS)})`:'',
+  hl:()=>last&&last.ran?['#smK','누를 때마다 실제로 계산, 지도에 묶인 길이 그려져요']:['#smRun','누르면 신청을 마감하고 출발편마다 실제로 묶어요']},
+ {name:'서울시 귀가 지도',who:'서울시',title:'못 묶인 귀가가 어디로 가는지 매주 받아요',
+  see:'모아타로도 못 묶인 귀가가 어느 동으로 가는지, 그중 심야버스가 없는 동은 어디인지',
+  ai:'번화가 19곳 모두 묶어 본 뒤 못 묶인 신청을 도착 동별로 모아 심야버스 정류소 없는 동과 겹쳐 노선 후보를 고름',
+  goodL:'심야버스 없는 동으로 가는 못 묶인 귀가',good:()=>GAP?fmt(GAP.n0)+'명':'-',goodS:()=>GAP?`${GAP.nightName} 신청 ${fmt(GAP.all)}명 중 못 묶인 ${fmt(GAP.tot)}명, 이 동들이 심야버스·승차대 후보`:'',
+  hl:()=>['#gapCard','위 줄은 심야버스가 없는 동, 서울시가 증차·승차대를 정할 곳이에요']},
+ {name:'서울시 보고서 AI',who:'서울시',title:'지도를 AI가 주간 제안서로 써 줘요',
+  see:'4단계 귀가 지도를 받아 AI가 쓴 서울시 담당자용 주간 증차·승차대 제안서',
+  ai:'못 묶인 귀가 상위 20개 동과 심야버스 유무를 읽고, 어디→어디·몇 시대·근거 숫자·할 일로 제안을 씀(숫자는 받은 것만)',
+  goodL:'매주 같은 틀로 받는 귀가 실패',good:()=>GAP?fmt(GAP.tot)+'명':'-',goodS:()=>'담당자가 지도를 해석하는 일을 줄이고 증차·승차대를 바로 정함',
+  hl:()=>['#rpRun','누르면 4단계 표를 AI에게 보내 제안서를 받아요(30초쯤)']}
+];
+STEPS.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<i>${i+1}</i>${s.name}`;b.onclick=()=>go(i+1);$('nav').appendChild(b)});
+$('sPrev').onclick=()=>go(cur-1);
+$('sNext').onclick=()=>go(cur<5?cur+1:0);
+
+function side(){const s=STEPS[cur-1];
+ $('sWho').textContent=`${cur} / 5 · ${s.who}`;$('sTitle').textContent=s.title;$('sSee').textContent=s.see;$('sAi').textContent=s.ai;
+ $('sGoodL').textContent=s.goodL;$('sGood').textContent=s.good();$('sGoodS').textContent=s.goodS();
+ $('sPrev').disabled=cur===1;$('sNext').textContent=cur<5?`다음: ${STEPS[cur].name} →`:'처음 화면으로';}
+function go(n){cur=n;$('home').style.display=n?'none':'';$('tour').classList.toggle('on',!!n);window.scrollTo(0,0);
+ if(!n){hlOff();return}
+ seen.add(n);
+ document.querySelectorAll('.pane').forEach((p,i)=>p.classList.toggle('on',i+1===n));
+ [...$('nav').children].forEach((b,i)=>{b.classList.toggle('on',i+1===n);b.classList.toggle('done',seen.has(i+1)&&i+1!==n)});
+ if(n===3&&!last)run(false);
+ if(n===4||(n===5&&!GAP))gap();
+ if(n===5)rpInfo();
+ side();requestAnimationFrame(()=>setTimeout(hlStep,60));}
+// ---------- 볼 곳 표시 ----------
+let hlSel=null;
+function hlStep(){if(!cur)return;const [sel,tip]=STEPS[cur-1].hl();hlOn(sel,tip)}
+function hlOn(sel,tip){const t=document.querySelector(sel);if(!t||!t.offsetParent){hlOff();return}hlSel=sel;
+ {const r0=t.getBoundingClientRect();if(r0.top<80||r0.bottom>innerHeight-90)t.scrollIntoView({block:'center'});}
+ const st=$('stage'),r=t.getBoundingClientRect(),s=st.getBoundingClientRect(),h=$('hl');
+ Object.assign(h.style,{display:'block',left:(r.left-s.left-8)+'px',top:(r.top-s.top-8)+'px',width:(r.width+16)+'px',height:(r.height+16)+'px'});
+ $('hlT').textContent=tip;st.classList.add('dim');
+ const below=s.bottom-r.bottom,above=r.top-s.top,tp=h.querySelector('.tip');tp.classList.toggle('up',below<130&&above>=130);tp.classList.toggle('in',below<130&&above<130);
+ const tipEl=h.querySelector('.tip');tipEl.style.left='0px';const tw=tipEl.offsetWidth,ov=(r.left-s.left-8)+tw-s.width;if(ov>0)tipEl.style.left=(-ov-4)+'px';}
+
+function hlOff(){hlSel=null;$('hl').style.display='none';$('stage').classList.remove('dim')}
+addEventListener('resize',()=>{if(hlSel)hlStep()});
+
+// ---------- 공통 계산 ----------
 const SLOTS=['00:00','00:30','01:00','01:30','02:00','02:30','03:00','03:30'];
-const KM=60/1000, ROAD=1.3, SPEED=30, STOP=1;   // STOP: 앞사람 내릴 때마다 1km(2분)만큼 늦어짐   // 1px=60m, 도로 길이=직선×1.3, 시속 30km
+const KM=60/1000, ROAD=1.3, SPEED=30, STOP=1;   // 1px=60m, 도로 길이=직선×1.3, 밤 시속 30km, STOP: 앞사람 내릴 때마다 1km(2분)만큼 늦어짐
 function fare(km){const m=km*1000;return m<=1600?6700:6700+Math.ceil((m-1600)/131)*140}
 function dkm(a,b){return Math.hypot(a[0]-b[0],a[1]-b[1])*KM*ROAD}
 function pt(code){return (D.dongs[code]||D.outs[code]).c}
@@ -231,31 +402,84 @@ function nm(code){const d=D.dongs[code];return d?d.g+' '+d.n:D.outs[code].n}
 function pois(l,r){let L=Math.exp(-l),k=0,p=1;do{k++;p*=r()}while(p>L);return k-1}
 function rng(seed){return()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296}}
 function orgs(){return Object.keys(D.org).sort((a,b)=>a==='홍대·합정'?-1:b==='홍대·합정'?1:a.localeCompare(b,'ko'))}
-// ---------- 1. 예보 ----------
+const short=t=>String(t).replace(/\(.*\)/,'').trim().split(' ').pop();
+const num=s=>parseInt(String(s).replace(/[^0-9]/g,''))||0;
+const saveOf=f=>Math.round((1-num(f.요금['3명_묶음_1인'])/num(f.요금.혼자_심야택시))*100);
+
+// ---------- 지도 ----------
+function base(svg,vb,outs=true){svg.setAttribute('viewBox',vb.join(' '));let s='';
+ for(const c in D.dongs){const d=D.dongs[c];s+=`<path class="dong${d.n0?' n0':''}" data-c="${c}" d="${d.d}"/>`}
+ if(outs)for(const c in D.outs){const o=D.outs[c];s+=`<circle class="out" cx="${o.c[0]}" cy="${o.c[1]}" r="5"/><text class="outt" font-size="${Math.round(vb[2]/48)}" x="${o.c[0]+8}" y="${o.c[1]+5}">${o.n}</text>`}
+ svg.innerHTML=s;}
+function hubs(svg,labels,skip){let s='';for(const [n,v] of Object.entries(D.org)){const [x,y]=v.c;
+  s+=`<circle cx="${x}" cy="${y}" r="16" fill="url(#hg)"/><circle cx="${x}" cy="${y}" r="3.6" fill="#ffb347"/>`;
+  if(labels&&n!==skip)s+=`<text x="${x+7}" y="${y-8}" font-size="13" fill="#9a9aae" font-weight="600">${n}</text>`}
+ svg.insertAdjacentHTML('beforeend',s)}
+function route(svg,o,p,lo,lp){const mx=(o[0]+p[0])/2,my=Math.min(o[1],p[1])-Math.max(40,Math.hypot(o[0]-p[0],o[1]-p[1])*.35);
+ const d=`M${o[0]},${o[1]} Q${mx},${my} ${p[0]},${p[1]}`;
+ svg.insertAdjacentHTML('beforeend',`<path d="${d}" fill="none" stroke="#ff7a1a" stroke-width="7" opacity=".35" filter="url(#bl)"/>
+  <path d="${d}" fill="none" stroke="#ffb347" stroke-width="3" stroke-linecap="round" pathLength="100" stroke-dasharray="100" stroke-dashoffset="100" style="animation:dash 1.2s .1s ease forwards"/>
+  <circle cx="${o[0]}" cy="${o[1]}" r="6" fill="#fff"/><text x="${o[0]+10}" y="${o[1]-10}" font-size="17" font-weight="800" fill="#fff">${esc(lo)}</text>
+  <circle cx="${p[0]}" cy="${p[1]}" r="7" fill="#ff7a1a" stroke="#fff" stroke-width="2"/><text x="${p[0]-30}" y="${p[1]+26}" font-size="17" font-weight="800" fill="#fff">${esc(lp)}</text>`)}
+function fitVB(pts){let [x,y,w,h]=SEOUL_VB;let x2=x+w,y2=y+h;for(const p of pts){x=Math.min(x,p[0]-50);y=Math.min(y,p[1]-50);x2=Math.max(x2,p[0]+50);y2=Math.max(y2,p[1]+50)}return [x,y,x2-x,y2-y]}
+function heroMap(){const svg=$('heroMap');base(svg,SEOUL_VB,false);hubs(svg,true,'홍대·합정');
+ const home=Object.keys(D.dongs).find(c=>nm(c)==='강서구 화곡1동');if(home){svg.querySelector(`path[data-c="${home}"]`).style.fill='#ff7a1a';route(svg,D.org['홍대·합정'].c,pt(home),'홍대','화곡1동')}}
+function m1(f){const svg=$('m1');let code=f?findCode(f.도착):null;
+ const o=f&&D.org[f.출발_권역]?D.org[f.출발_권역].c:null;
+ base(svg,code&&o?fitVB([pt(code),o]):SEOUL_VB,!!(code&&D.outs[code]));hubs(svg,!f);
+ if(code&&o){const p=svg.querySelector(`path[data-c="${code}"]`);if(p)p.style.fill='#ff7a1a';route(svg,o,pt(code),f.출발_권역.split('·')[0],short(f.도착))}}
+function findCode(name){if(!name)return null;return Object.keys(D.dongs).find(c=>nm(c)===name)||Object.keys(D.outs).find(c=>D.outs[c].n===name||name.includes(D.outs[c].n))||null}
+
+// ---------- 1. AI 귀가 비서 ----------
+const badge=r=>r.fallback?`<span class="badge ex">AI 연결 전 예시 답: ${esc(r.fallback)}</span>`:`<span class="badge ai">✦ Claude 답${r.cached?' · 같은 질문 저장본':''}</span>`;
+const EX=['홍대에서 2시까지 놀고 화곡 가고 싶어','강남역에서 1시 반쯤 화곡1동 가려고, 친구 둘이랑','을지로에서 회식 끝나면 12시 반, 노원 상계동 가야 해','잠실 야구 끝나고 술 한잔 더, 성남 분당 가는 방법'];
+$('aiChips').innerHTML=EX.map(q=>`<button>${esc(q)}</button>`).join('');
+[...$('aiChips').children].forEach((b,i)=>b.onclick=()=>{$('aiQ').value=EX[i];ask()});
+const hourOf=s=>{const m=String(s).match(/(\d+)시대/);return m?String(m[1]).padStart(2,'0'):null};
+async function ask(){const q=$('aiQ').value.trim();if(!q)return;hlOff();$('aiRun').disabled=true;
+ const chat=$('chat');chat.innerHTML=`<div class="me">${esc(q)}</div><div class="typing"><i></i><i></i><i></i></div>`;
+ try{const r=await (await fetch('api/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q})})).json();
+  if(r.error)throw new Error(r.error);
+  FACTS=r.facts||null;
+  chat.innerHTML=`<div class="me">${esc(q)}</div>${badge(r)}<div class="ai">${esc(r.text)}</div>`+(FACTS?plan(FACTS):'');
+  const c=$('cta');if(c)c.onclick=apply;
+  facts(FACTS);m1(FACTS);chat.scrollTop=0;
+  if(cur===1){side();setTimeout(()=>{if(FACTS&&$('fcBox')){$('fcBox').scrollIntoView({block:'nearest'});chat.scrollTop=Math.max(0,$('fcBox').offsetTop-chat.offsetTop-80)}hlStep()},120)}
+ }catch(e){chat.insertAdjacentHTML('beforeend',`<div class="ai">잠시 뒤에 다시 보내 주세요 (${esc(e.message)})</div>`);chat.querySelector('.typing')?.remove()}
+ $('aiRun').disabled=false}
+function plan(f){const all=[...(f.더_이른_출발편||[]),...f.출발편_예보].map(x=>({h:hourOf(x.출발편),p:num(x.묶일_확률),n:x.같은_방향_예보_신청})).filter(x=>x.h).sort((a,b)=>a.h.localeCompare(b.h));
+ const best=f.출발편_예보.find(x=>num(x.묶일_확률)>=50)||f.출발편_예보[0];const bh=best?hourOf(best.출발편):null;
+ const bars=all.map(x=>`<div class="${x.h===bh?'on':''}"><b>${x.p}%</b><s style="height:${Math.max(4,x.p*.6)}px"></s>${+x.h}시대</div>`).join('');
+ const lt=typeof f.막차==='string'?f.막차:f.막차.평일_방향별;const st=typeof f.막차==='string'?'':f.막차.역.split(',')[0];
+ return `<div class="box" id="fcBox"><div class="h">출발편별 묶일 확률<em>AI 예보</em></div><div class="bars">${bars}</div></div>
+ <div class="box"><div class="h">3명 묶이면 1인</div><div class="fare"><b>${esc(f.요금['3명_묶음_1인'])}</b><span>${saveOf(f)}% 덜</span></div>
+  <div class="kv">혼자 타면<s>${esc(f.요금.혼자_심야택시)}</s></div><div class="kv">신청 마감<b>막차 30분 전</b></div><div class="kv">${esc(st||'막차')} 막차<b>${esc(lt)}</b></div></div>
+ ${bh&&best&&num(best.묶일_확률)>=30?`<button class="btn or cta" id="cta" data-h="${bh}">${+bh}시대 출발편 신청</button>`:''}`}
+function apply(){const f=FACTS,h=$('cta').dataset.h,c=findCode(f.도착);if(!c||!D.org[f.출발_권역])return;
+ me={org:f.출발_권역,h,c};last=null;$('smOrg').value=me.org;
+ $('cta').outerHTML=`<div class="ticket"><b>신청 완료</b><br>${esc(f.출발_권역)} → ${esc(f.도착)}, 새벽 ${+h}:00 출발편<br>마감 뒤 묶이면 탈 택시·좌석·요금 알림, 못 묶이면 막차 30분 전에 알림</div>`;
+ const ch=$('chat');ch.scrollTop=ch.scrollHeight;hlOn('#chat .ticket','3단계 「같이 탈 사람 묶기」에서 내가 누구와 묶였는지 지도에 하얀 선으로 떠요')}
+function facts(f){if(!f){$('aiFacts').textContent='찾은 자료 없음';return}
+ const lt=typeof f.막차==='string'?f.막차:`${f.막차.역}, 평일 ${f.막차.평일_방향별}, 토 ${f.막차.토요일_방향별}`;
+ $('aiFacts').innerHTML=`<table class="facts"><tbody>
+ <tr><td>출발 → 도착</td><td>${esc(f.출발_권역)} → ${esc(f.도착)}, ${f.거리_km}km</td></tr>
+ <tr><td>막차(방향별)</td><td>${esc(lt)}</td></tr>
+ ${[...(f.더_이른_출발편||[]),...f.출발편_예보].map(x=>`<tr><td>출발편 ${esc(x.출발편)}</td><td>같은 방향 예보 ${esc(x.같은_방향_예보_신청)}, 묶일 확률 <b>${esc(x.묶일_확률)}</b></td></tr>`).join('')}
+ <tr><td>요금(추정)</td><td>혼자 ${esc(f.요금.혼자_심야택시)}, 3명 1인 ${esc(f.요금['3명_묶음_1인'])}, 2명 1인 ${esc(f.요금['2명_묶음_1인'])}</td></tr>
+ <tr><td>가게 할인</td><td>${esc(f.가게_할인)}</td></tr>
+ <tr><td>도착 동</td><td>${esc(f.도착_동_심야버스)}</td></tr></tbody></table>
+ <p class="note">${esc(f.기준_밤)}, 요금은 ${esc(f.요금.근거)}</p>`}
+$('aiRun').onclick=ask;
+$('aiQ').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask()}});
+
+// ---------- 2. 귀가 예보 ----------
 function fc(){const k=$('fcOrg').value;const rows=(D.fc[k]||[]).slice(0,10);let hitB=0,hitM=0,n=0;
  $('fcBody').innerHTML=rows.map(r=>{const ok=r.a>=3,ob=r.b>=3,om=r.m>=3;n+=ok?1:0;hitB+=(ok&&ob)?1:0;hitM+=(ok&&om)?1:0;
-  const j=om&&ok?'<td class="hit">맞음, 열어 둠</td>':om&&!ok?'<td class="miss">열었으나 모자람</td>':!om&&ok?'<td class="miss">놓침</td>':'<td>안 엶</td>';
+  const j=om&&ok?'<td class="hit">맞음, 열어 둠</td>':om&&!ok?'<td class="miss">열었으나 모자람</td>':!om&&ok?'<td class="miss">놓침</td>':'<td class="miss">안 엶</td>';
   return `<tr><td>${+r.h}:00</td><td>${r.g}</td><td>${r.b.toFixed(0)}명${ob?'':' (안 엶)'}</td><td><b>${r.m.toFixed(0)}명</b></td><td>${r.a.toFixed(0)}명</td>${j}</tr>`}).join('');
- $('fcNote').textContent=`${k}: 학습 모델이 10/30 앞 밤들로만 배워, 오늘 0시대 실제 이동(지난 금·토 평균의 ${D.scale[k]}배)까지 넣어 1~3시를 예보. 위 ${rows.length}개 중 실제 3명 넘은 출발편 ${n}개를 지난 금요일 그대로는 ${hitB}개, AI 예보는 ${hitM}개 미리 엶.`}
-// ---------- 2. 승객 ----------
-let phSel=null;
-function phInit(){const k=$('smOrg').value||'홍대·합정';$('phOrg').textContent=k+' 출발';
- const od=D.od.fri[k],tot={};Object.values(od).forEach(l=>l.forEach(([c,v])=>tot[c]=(tot[c]||0)+v));
- const top=Object.entries(tot).sort((a,b)=>b[1]-a[1]).slice(0,40).map(x=>x[0]).sort((a,b)=>nm(a).localeCompare(nm(b),'ko'));
- $('phDest').innerHTML=top.map(c=>`<option value="${c}">${nm(c)}</option>`).join('');
- const pick=top.find(c=>nm(c).includes('화곡'))||top[0];$('phDest').value=pick;phOpts();}
-function gName(code){const d=D.dongs[code];return d?d.g:D.outs[code].n}
-function phOpts(){const k=$('smOrg').value||'홍대·합정',c=$('phDest').value,g=gName(c);
- const km=dkm(D.org[k].c,pt(c)),solo=fare(km);
- $('phOpts').innerHTML=['01','02','03'].map(h=>{const r=(D.fc[k]||[]).find(x=>x.h===h&&x.g===g);const l=r?r.m:0;
-  const p=l<3?Math.min(l/3*0.5,0.4):Math.floor(l/3)*3/l;const pc=Math.round(p*100);
-  return `<div class="opt${phSel===h?' on':''}" data-h="${h}"><div class="t"><span>새벽 ${+h}:00 출발</span><span>${pc}%</span></div>
-   <div class="small">같은 방향(${g}) 예보 ${l.toFixed(0)}명 · ${p<0.5?'묶일 확률 낮음, 막차를 먼저 권해요':'묶일 확률 높음'}</div><div class="prob"><i style="width:${pc}%"></i></div>
-   <div class="small">혼자 타면 약 ${won(solo)} → 모아타 예상 약 ${won(fare(km*1.15)/3+3000)}</div></div>`}).join('');
- [...$('phOpts').children].forEach(o=>o.onclick=()=>{phSel=o.dataset.h;phOpts()});
- if(!phSel)phSel='02';[...$('phOpts').children].forEach(o=>o.classList.toggle('on',o.dataset.h===phSel));}
-$('phApply').onclick=()=>{const k=$('smOrg').value||'홍대·합정';me={org:k,h:phSel,c:$('phDest').value};
- $('phTicket').innerHTML=`<div class="ticket"><b>신청 완료</b><br>${k} → ${nm(me.c)}, 새벽 ${+me.h}:00 출발편<br><span class="small">마감 뒤 묶이면 탈 택시·좌석·요금을 알림, 못 묶이면 막차 30분 전에 알림</span></div>`;last=null;}
+ $('fcK').innerHTML=`<div><b>${n}개</b><span>실제 3명 넘게 모인 출발편</span></div><div><b>${hitB}개</b><span>지난 금요일 그대로 미리 엶</span></div><div><b class="o">${hitM}개</b><span>AI 예보가 미리 엶</span></div>`;
+ $('fcNote').textContent=`${k}: 학습 모델이 10/30 앞 밤들로만 배워, 오늘 0시대 실제 이동(지난 금·토 평균의 ${D.scale[k]}배)까지 넣어 1~3시를 예보(위 ${rows.length}개 출발편)`;}
+
 // ---------- 3. 묶기 ----------
 function people(k,night,rate){const r=rng(20261030),od=D.od[night][k],P=[];
  for(const h of ['00','01','02','03'])for(const [c,v] of (od[h]||[])){const n=pois(v*rate,r);for(let i=0;i<n;i++){const q=pt(c),ang=r()*6.283,rad=Math.sqrt(r())*(D.dongs[c]?18:60);P.push({h:h+(r()<.5?':00':':30'),c,s:r()<.5?'m':'f',p:[q[0]+Math.cos(ang)*rad,q[1]+Math.sin(ang)*rad]})}}
@@ -278,19 +502,20 @@ function bundle(P,o){ // 같은 출발편 안에서, 먼 사람부터 각도 가
   b.m.forEach(q=>{q.pay=b.meter*q.d/sd+3000;q.alone=fare(q.d)})});
  return out}
 function run(anim){const k=$('smOrg').value,night=$('smNight').value,rate=+$('smRate').value/100;
- const o=D.org[k].c,P=people(k,night,rate),B=bundle(P,o);last={k,night,B,P,o};draw(anim);stats();}
-function stats(){const {B,P}=last;const g3=B.filter(b=>b.m.length===3),g2=B.filter(b=>b.m.length===2),solo=B.filter(b=>b.solo);
+ const o=D.org[k].c,P=people(k,night,rate),B=bundle(P,o);last={k,night,B,P,o,ran:anim};draw(anim);stats();
+ if(anim&&cur===3){side();hlOff()}}
+function stats(){const {B,P}=last;const g3=B.filter(b=>b.m.length===3),g2=B.filter(b=>b.m.length===2);
  const far=P.filter(p=>p.d>=5).length,inB=g3.length*3+g2.length*2;
- const pay=[],save=[];B.filter(b=>!b.solo).forEach(b=>b.m.forEach(q=>{save.push(1-q.pay/q.alone)}));
+ const save=[];B.filter(b=>!b.solo).forEach(b=>b.m.forEach(q=>{save.push(1-q.pay/q.alone)}));
  const drvB=B.filter(b=>!b.solo).map(b=>b.meter+b.m.length*2000),drvS=B.filter(b=>!b.solo).map(b=>fare(Math.max(...b.m.map(q=>q.d))));
  const avg=a=>a.reduce((s,x)=>s+x,0)/Math.max(a.length,1);
  const ext=B.filter(b=>!b.solo).flatMap(b=>{const s=b.m;let pos=last.o,run=0;return s.map((q,i)=>{run+=dkm(pos,q.p);pos=q.p;return (run-q.d+i*STOP)/SPEED*60})});
- $('smK').innerHTML=`<div><b>${fmt(P.length)}명</b><span>가상 신청(5km 넘는 귀가 ${fmt(far)}명)</span></div>
-  <div><b>${fmt(inB)}명 · ${far?Math.round(inB/far*100):0}%</b><span>묶여 탐(3명 ${g3.length}대, 2명 ${g2.length}대)</span></div>
+ last.save=Math.round(avg(save)*100);last.drvB=avg(drvB);last.drvS=avg(drvS);
+ $('smK').innerHTML=`<div><b>${fmt(P.length)}명</b><span>신청(5km 넘는 귀가 ${fmt(far)}명)</span></div>
+  <div><b class="o">${fmt(inB)}명 · ${far?Math.round(inB/far*100):0}%</b><span>묶여 탐(3명 ${g3.length}대, 2명 ${g2.length}대)</span></div>
   <div><b>${fmt(inB-g3.length-g2.length)}대 덜 씀</b><span>같은 사람을 태우는 택시 수</span></div>
-  <div><b>${Math.round(avg(save)*100)}% 덜 냄</b><span>묶인 승객 1인 평균, 더 걸린 시간 평균 ${avg(ext).toFixed(0)}분·최대 ${Math.max(0,...ext).toFixed(0)}분</span></div>`;
- $('s3good').innerHTML=`묶인 승객은 평균 <span class="num">${Math.round(avg(save)*100)}%</span> 덜 내고, 기사는 한 번 운행에 평균 <span class="num">${won(avg(drvB))}</span>(혼자 태우면 ${won(avg(drvS))})`;
- sup();my();}
+  <div><b class="o">${last.save}% 덜 냄</b><span>묶인 1인 평균, 더 걸린 시간 평균 ${avg(ext).toFixed(0)}분·최대 ${Math.max(0,...ext).toFixed(0)}분</span></div>`;
+ sup();my();if(cur===3)side();}
 function sup(){if(!last)return;const s=+$('smSup').value/100;$('smSupV').textContent=Math.round(s*100)+'%';let fn=0,fy=0,rows='';
  for(const h of SLOTS){const ph=last.P.filter(p=>p.h===h).length;if(!ph)continue;const cap=Math.round(ph*s);
   const bs=last.B.filter(b=>b.h===h);const need=bs.length;
@@ -303,58 +528,36 @@ function sup(){if(!last)return;const s=+$('smSup').value/100;$('smSupV').textCon
  $('smHours').innerHTML=rows;}
 function my(){const b=last.B.find(b=>b.m.some(q=>q.me));if(!b){$('myBox').innerHTML='';return}
  const q=b.m.find(q=>q.me);
- $('myBox').innerHTML=`<div class="ticket"><b>나의 결과</b> (2단계에서 신청)<br>${b.solo?'이번엔 못 묶임, 막차·혼자 타기 안내':`${b.m.length}명이 같이 탐, 내리는 순서 ${b.m.indexOf(q)+1}번째<br>내 요금 ${won(q.pay)} (혼자면 ${won(q.alone)})`}</div>`}
-const NS='http://www.w3.org/2000/svg';
-function base(svg){const [W,H]=D.size;svg.setAttribute('viewBox',`0 0 ${W} ${H}`);let s='';
- for(const c in D.dongs){const d=D.dongs[c];s+=`<path class="dong${d.n0?' n0':''}" data-c="${c}" d="${d.d}"/>`}
- for(const c in D.outs){const o=D.outs[c];s+=`<circle cx="${o.c[0]}" cy="${o.c[1]}" r="5" fill="#fff" stroke="#b8c0cd"/><text x="${o.c[0]+7}" y="${o.c[1]+4}" font-size="13" fill="#8a93a3">${o.n}</text>`}
- svg.innerHTML=s;}
-function star(svg,o){const g=document.createElementNS(NS,'text');g.setAttribute('x',o[0]-11);g.setAttribute('y',o[1]+9);g.setAttribute('font-size','28');g.setAttribute('fill','#14213d');g.textContent='★';svg.appendChild(g)}
+ $('myBox').innerHTML=`<div class="ticket" style="margin:12px 0 0"><b>나의 결과</b> (1단계에서 신청)<br>${b.solo?'이번엔 못 묶임, 막차·혼자 타기 안내':`${b.m.length}명이 같이 탐, 내리는 순서 ${b.m.indexOf(q)+1}번째<br>내 요금 ${won(q.pay)} (혼자면 ${won(q.alone)})`}</div>`}
+function star(svg,o){svg.insertAdjacentHTML('beforeend',`<circle cx="${o[0]}" cy="${o[1]}" r="22" fill="url(#hg)"/><circle cx="${o[0]}" cy="${o[1]}" r="6" fill="#fff"/>`)}
 let timer=null;
-function draw(anim){const svg=$('map');base(svg);const {B,o}=last;const L=document.createElementNS(NS,'g');svg.appendChild(L);star(svg,o);
- const items=B.filter(b=>!b.short);let i=0;clearInterval(timer);
- const put=b=>{const col=b.solo?'#9aa3b2':b.m.length===3?'#15803d':'#2f6fd6';const isMe=b.m.some(q=>q.me);
+function draw(anim){const svg=$('map');base(svg,WIDE_VB);const {B,o}=last;const L=document.createElementNS(NS,'g');svg.appendChild(L);
+ const items=B.filter(b=>!b.short).sort((a,b)=>a.m.some(q=>q.me)-b.m.some(q=>q.me));let i=0;clearInterval(timer);
+ const put=b=>{const col=b.solo?'#4a4a5c':b.m.length===3?'#ffb347':'#6ea8ff';const isMe=b.m.some(q=>q.me);
   let d=`M${o[0]},${o[1]}`;b.m.forEach(q=>d+=`L${q.p[0]},${q.p[1]}`);
-  L.insertAdjacentHTML('beforeend',`<path d="${d}" fill="none" stroke="${isMe?'#f5a524':col}" stroke-width="${isMe?4:b.solo?.8:1.6}" stroke-opacity="${b.solo?.35:.7}"/>`+
-   b.m.map(q=>`<circle cx="${q.p[0]+(Math.random()-.5)*6}" cy="${q.p[1]+(Math.random()-.5)*6}" r="${q.me?7:3}" fill="${q.me?'#f5a524':col}"/>`).join(''))};
+  L.insertAdjacentHTML('beforeend',`<path d="${d}" fill="none" stroke="${isMe?'#fff':col}" stroke-width="${isMe?4:b.solo?.8:1.4}" stroke-opacity="${isMe?1:b.solo?.45:.55}"/>`+
+   b.m.map(q=>`<circle cx="${q.p[0]}" cy="${q.p[1]}" r="${q.me?7:2.6}" fill="${q.me?'#fff':col}"/>`).join(''))};
+ star(svg,o);
  if(!anim){items.forEach(put);return}
  $('smRun').disabled=true;timer=setInterval(()=>{for(let k=0;k<6&&i<items.length;k++)put(items[i++]);if(i>=items.length){clearInterval(timer);$('smRun').disabled=false}},30);}
-// ---------- 4. 지도 ----------
-function gap(){if(!last)run(false);const svg=$('map2');base(svg);const night=$('smNight').value,rate=+$('smRate').value/100;const cnt={};let tot=0,all=0;
+
+// ---------- 4. 서울시 귀가 지도 ----------
+function gap(){if(!last)run(false);const svg=$('map2');base(svg,WIDE_VB);const night=$('smNight').value,rate=+$('smRate').value/100;const cnt={};let tot=0,all=0;
  // 번화가 19곳(10개 권역) 모두 묶어 보고, 5km 넘는데 못 묶인 신청을 도착 동별로 셈
- for(const k of Object.keys(D.org)){const P=people(k,night,rate),B=bundle(P,D.org[k].c);all+=P.length;star(svg,D.org[k].c);
+ for(const k of Object.keys(D.org)){const P=people(k,night,rate),B=bundle(P,D.org[k].c);all+=P.length;
   B.filter(b=>b.solo&&!b.short).forEach(b=>{const c=b.m[0].c;cnt[c]=(cnt[c]||0)+1;tot++})}
  const top=Object.entries(cnt).sort((a,b)=>b[1]-a[1]);const mx=top.length?top[0][1]:1;
  svg.querySelectorAll('path.dong').forEach(p=>{const c=p.dataset.c,v=cnt[c]||0;if(!v)return;p.classList.add(v>=Math.max(3,mx*.4)&&D.dongs[c].n0?'hot':'warm')});
- for(const [c,v] of top)if(D.outs[c]){const o=D.outs[c].c;svg.insertAdjacentHTML('beforeend',`<circle cx="${o[0]}" cy="${o[1]}" r="${4+Math.sqrt(v)*3}" fill="#f08a5d" fill-opacity=".75"/>`)}
+ for(const [c,v] of top)if(D.outs[c]){const o=D.outs[c].c;svg.insertAdjacentHTML('beforeend',`<circle cx="${o[0]}" cy="${o[1]}" r="${4+Math.sqrt(v)*3}" fill="#ff7a1a" fill-opacity=".75"/>`)}
+ for(const k of Object.keys(D.org))star(svg,D.org[k].c);
  const n0=top.filter(([c])=>D.dongs[c]&&D.dongs[c].n0).reduce((s,x)=>s+x[1],0);
  const rows=[...top.filter(([c])=>D.dongs[c]&&D.dongs[c].n0).slice(0,6),...top.filter(([c])=>!(D.dongs[c]&&D.dongs[c].n0)).slice(0,4)];
- $('gapBody').innerHTML=rows.map(([c,v])=>`<tr><td>${nm(c)}</td><td>${D.dongs[c]?(D.dongs[c].n0?'<span style="color:#c2410c">없음</span>':'있음'):'서울 밖'}</td><td>${v}명</td></tr>`).join('');
+ $('gapBody').innerHTML=rows.map(([c,v])=>`<tr><td>${nm(c)}</td><td>${D.dongs[c]?(D.dongs[c].n0?'<span style="color:#ffb347;font-weight:700">없음</span>':'있음'):'서울 밖'}</td><td>${v}명</td></tr>`).join('');
  GAP={night,nightName:$('smNight').selectedOptions[0].text,rate,all,tot,n0,top};
- $('gapNote').textContent=`번화가 19곳·${$('smNight').selectedOptions[0].text}·참여 ${Math.round(rate*100)}%: 신청 ${fmt(all)}명 중 못 묶인 ${fmt(tot)}명, 그중 심야버스 정류소 없는 동으로 가는 사람 ${fmt(n0)}명. 이 표가 서울시에 매주 가는 「귀가 실패 지도」의 바탕이에요(위 6줄은 심야버스 없는 동, 아래 4줄은 그 밖).`;}
+ $('gapNote').textContent=`번화가 19곳·${GAP.nightName}·참여 ${Math.round(rate*100)}%: 신청 ${fmt(all)}명 중 못 묶인 ${fmt(tot)}명, 그중 심야버스 정류소 없는 동으로 가는 사람 ${fmt(n0)}명(위 6줄은 심야버스 없는 동, 아래 4줄은 그 밖, 3단계에서 고른 밤·참여율 기준)`;
+ if(cur===4||cur===5)side();}
 
-// ---------- 1. AI 귀가 비서 · 6. 보고서 AI (서버가 Claude 호출, 열쇠 없으면 계산 결과로 만든 예시 답) ----------
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const badge=r=>r.fallback?`<span class="badge ex">AI 연결 전 예시 답: ${esc(r.fallback)}</span>`:`<span class="badge ai">AI 답 (Claude${r.cached?', 같은 질문 저장본':''})</span>`;
-const EX=['홍대에서 2시까지 놀고 화정 가고 싶어','강남역에서 1시 반쯤 화곡1동 가려고, 친구 둘이랑','을지로에서 회식 끝나면 12시 반, 노원 상계동 가야 해','잠실 야구 끝나고 술 한잔 더, 성남 분당 가는 방법'];
-$('aiChips').innerHTML=EX.map(q=>`<button>${esc(q)}</button>`).join('');
-[...$('aiChips').children].forEach((b,i)=>b.onclick=()=>{$('aiQ').value=EX[i];ask()});
-async function ask(){const q=$('aiQ').value.trim();if(!q)return;$('aiRun').disabled=true;$('aiState').textContent='AI가 자료를 찾아보는 중…';$('aiOut').innerHTML='';
- try{const r=await (await fetch('api/plan',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({q})})).json();
-  if(r.error)throw new Error(r.error);
-  $('aiOut').innerHTML=badge(r)+'\n'+esc(r.text);facts(r.facts);$('aiState').textContent='';
- }catch(e){$('aiState').textContent='잠시 뒤에 다시 눌러 주세요 ('+e.message+')'}
- $('aiRun').disabled=false}
-function facts(f){if(!f){$('aiFacts').textContent='찾은 자료 없음';return}
- const lt=typeof f.막차==='string'?f.막차:`${f.막차.역}, 평일 ${f.막차.평일_방향별}, 토 ${f.막차.토요일_방향별}`;
- $('aiFacts').innerHTML=`<table class="facts"><tbody>
- <tr><td>출발 → 도착</td><td>${esc(f.출발_권역)} → ${esc(f.도착)}, ${f.거리_km}km</td></tr>
- <tr><td>막차(방향별)</td><td>${esc(lt)}</td></tr>
- ${f.출발편_예보.map(x=>`<tr><td>출발편 ${esc(x.출발편)}</td><td>같은 방향 예보 ${x.같은_방향_예보_신청}명, 묶일 확률 <b>${esc(x.묶일_확률)}</b></td></tr>`).join('')}
- <tr><td>요금(추정)</td><td>혼자 ${esc(f.요금.혼자_심야택시)}, 3명 1인 ${esc(f.요금['3명_묶음_1인'])}, 2명 1인 ${esc(f.요금['2명_묶음_1인'])}</td></tr>
- <tr><td>도착 동</td><td>${esc(f.도착_동_심야버스)}</td></tr></tbody></table>
- <p class="note">${esc(f.기준_밤)}, 요금은 ${esc(f.요금.근거)}</p>`}
-$('aiRun').onclick=ask;
+// ---------- 5. 보고서 AI ----------
 function md(t){const L=esc(t).split('\n');let h='',inL=false,tb=[];
  const flushT=()=>{if(!tb.length)return;const rows=tb.filter(r=>!/^\|?\s*:?-{2,}/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|'));
   h+='<table>'+rows.map((c,i)=>'<tr>'+c.map(x=>i?`<td>${x.trim()}</td>`:`<th>${x.trim()}</th>`).join('')+'</tr>').join('')+'</table>';tb=[]};
@@ -364,19 +567,22 @@ function md(t){const L=esc(t).split('\n');let h='',inL=false,tb=[];
   else if(/^\s*[-·*]\s|^\s*\d+[.)]\s/.test(l)){if(!inL){h+='<ul>';inL=true}h+=`<li>${l.replace(/^\s*([-·*]|\d+[.)])\s/,'')}</li>`}
   else if(l.trim()){if(inL){h+='</ul>';inL=false}h+=`<p>${l}</p>`}}
  flushT();if(inL)h+='</ul>';return h}
-function rpInfo(){if(!GAP)return;$('rpGood').innerHTML=`못 묶인 <span class="num">${fmt(GAP.tot)}명</span> 중 심야버스 없는 동으로 가는 <span class="num">${fmt(GAP.n0)}명</span>을 동별로 짚어 매주 같은 틀로 받음`;$('rpIn').textContent=`보낼 자료: ${GAP.nightName}, 참여 ${Math.round(GAP.rate*100)}%, 신청 ${fmt(GAP.all)}명 중 5km 넘는데 못 묶인 ${fmt(GAP.tot)}명(심야버스 없는 동 ${fmt(GAP.n0)}명), 도착 상위 20곳`}
-$('rpRun').onclick=async()=>{if(!GAP)gap();rpInfo();$('rpRun').disabled=true;$('rpOut').innerHTML='<span class="small">AI가 보고서를 쓰는 중… (30초쯤)</span>';
+function rpInfo(){if(!GAP)return;$('rpData').innerHTML=`<h3 style="margin:0 0 6px;font-size:17px">AI에게 보낼 표(4단계 귀가 지도, 상위 10곳)</h3><table><thead><tr><th>도착 동</th><th>심야버스</th><th>못 묶인 사람</th></tr></thead><tbody>${GAP.top.slice(0,10).map(([c,v])=>`<tr><td>${nm(c)}</td><td>${D.dongs[c]?(D.dongs[c].n0?'없음':'있음'):'서울 밖'}</td><td>${v}명</td></tr>`).join('')}</tbody></table>`;$('rpIn').textContent=`보낼 자료: ${GAP.nightName}, 참여 ${Math.round(GAP.rate*100)}%, 신청 ${fmt(GAP.all)}명 중 5km 넘는데 못 묶인 ${fmt(GAP.tot)}명(심야버스 없는 동 ${fmt(GAP.n0)}명), 도착 상위 20곳`}
+$('rpRun').onclick=async()=>{hlOff();if(!GAP)gap();rpInfo();$('rpRun').disabled=true;$('rpOut').innerHTML='<div class="typing" style="margin:6px 0"><i></i><i></i><i></i></div><span class="small">AI가 보고서를 쓰는 중 (30초쯤)</span>';
  const body={night:GAP.night,apply:GAP.all,unbundled:GAP.tot,rows:GAP.top.slice(0,20).map(([code,cnt])=>({code,cnt}))};
  try{const r=await (await fetch('api/report',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)})).json();
   if(r.error)throw new Error(r.error);$('rpOut').innerHTML=badge(r)+md(r.text);
  }catch(e){$('rpOut').innerHTML='<span class="small">잠시 뒤에 다시 눌러 주세요 ('+esc(e.message)+')</span>'}
  $('rpRun').disabled=false};
+
+// ---------- 시작 ----------
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;
  const os=orgs().map(k=>`<option>${k}</option>`).join('');$('fcOrg').innerHTML=os;$('smOrg').innerHTML=os;
- $('fcOrg').onchange=fc;$('smOrg').onchange=()=>{phSel=null;phInit();last=null;if(cur===3)run(false)};
+ $('fcOrg').onchange=fc;$('smOrg').onchange=()=>{last=null;if(cur===3)run(false)};
  $('smNight').onchange=()=>run(false);$('smRate').oninput=()=>{$('smRateV').textContent=$('smRate').value+'%'};$('smRate').onchange=()=>run(false);
- $('smSup').oninput=sup;$('smRun').onclick=()=>run(true);$('phDest').onchange=()=>{phSel=null;phOpts()};
- fc();phInit();go(1);});
+ $('smSup').oninput=sup;$('smRun').onclick=()=>run(true);
+ heroMap();m1(null);fc();
+ const n=+(location.hash.match(/^#step(\d)$/)||[])[1];if(n>=1&&n<=5)go(n);});
 </script>
 </body>
 </html>
