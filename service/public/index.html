@@ -495,7 +495,7 @@ const STEPS=[
   hl:()=>F3?['#factsCard','AI가 도구로 찾은 숫자예요, 답에는 이 숫자만 써요']:['#inp3','보내기를 누르면 AI가 예보를 찾아 태국어로 답해요(다른 말 예시도 있어요)']},
  {name:'청년 넷',t:'22:00',who:'22:00 · 행사를 마친 청년 넷',title:'「한식, 넷이서 1인 2만 원」이면 바로 앉을 곳부터',
   see:'조건에 맞는 가게만 남기고, 바로 앉을 수 있는 골목 가게(사장님이 올린 빈자리) 먼저, 큰길은 그 동 예보로 짐작한 대기 시간, 1회용 QR 쿠폰과 사장님 화면',
-  ai:'AI가 말에서 메뉴·예산·인원을 뽑아 도구를 부르고, 도구는 화면 왼쪽 표와 같은 규칙(rank.js 한 파일)으로 순서를 정함, AI는 그 순서를 바꾸지 않음',
+  ai:'AI가 말에서 메뉴·예산·인원을 뽑아 도구를 부르고, 도구는 화면 왼쪽 표와 같은 계산 규칙으로 순서를 정함, AI는 그 순서를 바꾸지 않음',
   goodL:'조건에 맞는 가게 중 바로 앉을 곳',good:()=>{const r=rankAt(22,22,COND);return `${r.list.filter(s=>!s.wait).length}곳 / ${r.list.length}곳`},
   goodS:()=>CP&&CP.used?`쿠폰 사용 완료로 사장님 화면에 바로 반영(남은 자리 ${BILL.left}, 청구 ${fmt(BILL.used*1000)}원)`:'수수료·혜택 금액은 순서에 넣지 않음(광고 없는 추천), 뺀 가게는 까닭과 함께 보여 줌',
   hl:()=>CP&&!CP.used?['#cpBox','계산대 QR을 찍으면(시연 단추) 「사용 완료」로 바뀌고 사장님 화면이 바로 바뀌어요']:CP?['#own4','쿠폰 1건 사용으로 남은 자리와 청구가 바로 바뀌었어요']:R4?['#rkCard','AI 답의 순서는 이 표와 같아요, 조건을 바꾸면 표가 바로 바뀌어요']:['#inp4','보내기를 누르면 AI가 조건을 알아듣고 추천 순서를 찾아요']},
@@ -761,7 +761,8 @@ function rp(){const k=$('rpNight').value,n=D.night.nights[k],s=score(k),late=[];
   for(const c of cs)H().forEach((h,i)=>{const x=n[c];if(busy(x.a[i],x.b[i])){a++;if(busy(x.r[i],x.b[i]))r++;if(busy(x.n[i],x.b[i]))m++}const p=pct(x.a[i],x.b[i]);if(p>pk.p)pk={p,c,i}});
   const alt=ORGS().filter(q=>q===o||kmOf(D.org[o].c,D.org[q].c)<=3).flatMap(q=>D.org[q].codes.map(c=>[q,c])).filter(([,c])=>c!==pk.c).map(([q,c])=>({q,c,p:pct(n[c].a[pk.i],n[c].b[pk.i])})).sort((x,y)=>x.p-y.p)[0];
   return{o,a,r,m,pk,alt:alt&&alt.p<pk.p?alt:null}}).sort((x,y)=>y.a-x.a);
- $('rpBody').innerHTML=rows.map(r=>`<tr><td><b>${r.o}</b></td><td>${r.a}</td><td style="color:var(--or2);font-weight:700">${r.r}</td><td>${r.m}</td><td style="text-align:left">${nm(r.pk.c)} ${hs(H()[r.pk.i])} <b>${sgn(r.pk.p)}</b></td><td style="text-align:left">${r.alt?`${nm(r.alt.c)}${r.alt.q!==r.o?`(${r.alt.q})`:''} <b>${sgn(r.alt.p)}</b>`:'<span class="small">3km 안에 더 한산한 동 없음</span>'}</td></tr>`).join('');
+ const zero=rows.filter(r=>!r.a);
+ $('rpBody').innerHTML=rows.filter(r=>r.a).map(r=>`<tr><td><b>${r.o}</b></td><td>${r.a}</td><td style="color:var(--or2);font-weight:700">${r.r}</td><td>${r.m}</td><td style="text-align:left">${nm(r.pk.c)} ${hs(H()[r.pk.i])} <b>${sgn(r.pk.p)}</b></td><td style="text-align:left">${r.alt?`${nm(r.alt.c)}${r.alt.q!==r.o?`(${r.alt.q})`:''} <b>${sgn(r.alt.p)}</b>`:'<span class="small">3km 안에 더 한산한 동 없음</span>'}</td></tr>`).join('+(zero.length?`<tr><td colspan="6" class="small" style="text-align:left">붐빈 칸 없음: ${zero.map(r=>r.o).join(', ')}</td></tr>`:'');
  $('rpLate').innerHTML=late.length?late.slice(0,12).map(x=>`<span>${nm(x.c)} ${hs(x.h)} <b>${sgn(x.p)}</b></span>`).join('')+(late.length>12?`<span class="small">외 ${late.length-12}칸</span>`:''):'<span class="small">이 밤은 0~2시 붐빈 칸 없음</span>';
  const hm=Object.entries(D.home.g).flatMap(([g,t])=>(t['1']||[]).map(([d,y,f])=>({g,d,y,f}))).sort((a,b)=>b.f-a.f).slice(0,6);
  $('rpHome').innerHTML=hm.map(x=>`<span>${esc(x.g)} → ${esc(x.d)} <b>${x.f}명</b> <span class="small">(실제 ${x.y})</span></span>`).join('');
