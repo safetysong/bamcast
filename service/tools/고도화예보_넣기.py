@@ -45,15 +45,18 @@ for k in sorted(set(R['k'])):
         print('빈 칸 있어 뺌', k); continue
     nights[k] = n
 # 16주 전체 성적(1시간 앞·낮 12시·지난주 그대로), 같은 규칙으로 셈
-W = R[(R['밤'] >= pd.Timestamp('2026-08-10')) & (R['밤'] <= pd.Timestamp('2026-11-29'))]
+import os
+WIN = os.environ.get('WIN', '2026-08-10')  # 성적 잴 첫 밤(본선 미리보기는 확인 기간 첫 밤 2026-10-05)
+W = R[(R['밤'] >= pd.Timestamp(WIN)) & (R['밤'] <= pd.Timestamp('2026-11-29'))]
 def score(X, col):
     b = X['인구'] > X['평균4'] * 1.1; f = X[col] > X['평균4'] * 1.1; tp = int((b & f).sum())
     err = (X[col] - X['인구']).abs() / X['인구']
     return dict(맞힘=round(tp / max(int(b.sum()), 1) * 100), 맞은비율=round(tp / max(int(f.sum()), 1) * 100), 크게빗나감=round(float((err > 0.1).mean()) * 100, 1), 붐빈=int(b.sum()))
 one = W[(W['kh'] - W['kt'] == 1) & (W['kt'] >= HRS.index(18))]
 noon = W[W['kt'] == 0]
-ALL = {'밤': int(W['밤'].nunique()), '첫밤': '2026-08-10', '끝밤': '2026-11-29',
+ALL = {'밤': int(W['밤'].nunique()), '첫밤': WIN, '끝밤': '2026-11-29',
        '한시간앞': score(one, '예보'), '낮12시': score(noon, '예보'), '지난주': score(one, '지난주')}
+if '그대로' in R.columns: ALL['한시간전'] = score(one, '그대로')
 demo = '2026-09-05' if '2026-09-05' in nights else max(nights)  # 서울세계불꽃축제 밤(토, 불꽃쇼 20:00~21:10): 합정동 붐빈 6시간 중 1시간 앞 예보 5시간 맞힘, 서교동은 밤새 평소 수준(12/07 심사 뒤 핼러윈 밤에서 바꿈)
 NIGHT = {'h': H, 'codes': codes, 'demo': demo, 'nights': nights, 'all': ALL,
          'src': '서울 생활인구(OA-23016)로 주마다 그 전 밤으로만 다시 배운 AI가 학습에 안 쓴 밤을 낮 12시에 미리 예보하고, 밤에는 1시간마다 실제 인구로 다음 시각을 다시 예보한 시험 결과'}
