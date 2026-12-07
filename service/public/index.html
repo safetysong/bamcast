@@ -229,6 +229,17 @@ svg.seoul{width:100%;height:auto;display:block}
 .pills button small{font-size:13px;opacity:.8;margin-left:4px;font-weight:600}
 .alert{display:flex;gap:10px;align-items:center;background:rgba(110,168,255,.10);border:1px solid rgba(110,168,255,.4);border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:12px}
 .alert b{color:#bcd6ff}
+.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--or);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.65;margin-bottom:14px}
+.story b{color:var(--or2)}.story small{display:block;color:var(--mu);font-size:14px;margin-top:4px}
+details.card>summary{cursor:pointer;font-weight:700;font-size:15px;color:#e6e6ee;list-style:none}
+details.card>summary::before{content:'▸ ';color:var(--or2)}details.card[open]>summary::before{content:'▾ '}
+details.card[open]>summary{margin-bottom:10px}
+.k b.r{color:#ff6b6b}
+.tm{width:100%;border-collapse:collapse;font-size:15px}.tm th{font-size:14px;color:var(--mu);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
+.tm td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tm .bar{display:inline-block;width:96px;height:12px;border-radius:6px;background:#2a2a37;position:relative;overflow:hidden;vertical-align:middle;margin-right:8px}
+.tm .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--or)}.tm .bar.over i{background:#ff6b6b}
+.tm td.x{color:#ff8b8b;font-weight:700}
 .step{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .step button{border:0;background:var(--card2);color:#fff;width:44px;height:40px;font-size:20px;font-weight:800}
 .step button:disabled{opacity:.35}
@@ -289,7 +300,7 @@ svg.chart{width:100%;height:auto;display:block}
   <div class="copy">
    <span class="chip anim"><i></i>주제 01 골목 연결 · 행사 인파를 주변 골목 가게로</span>
    <h1 class="anim" style="animation-delay:.1s">오늘 밤 붐빌 곳은 미리,<br><em>바로 앉을 골목 가게로</em></h1>
-   <p class="anim" style="animation-delay:.2s">AI가 낮 12시에 오늘 밤 번화가 인파를 1시간 단위로 예보하고, 밤에는 1시간마다 실제 인구로 다시 예보해요. 사장님은 빈자리를 한 번 눌러 올리고, 방문객은 메뉴·예산·인원만 말하면 골목 가게와 귀가 길을 받고, 서울시는 다음 날 아침 손님을 나눌 곳을 받아요.</p>
+   <p class="anim" style="animation-delay:.2s">AI가 밤에는 1시간마다 실제 인구로 다음 1시간 번화가 인파를 다시 예보하고, 낮 12시에는 오늘 밤 미리보기를 보여 줘요. 사장님은 빈자리를 한 번 눌러 올리고, 방문객은 메뉴·예산·인원만 말하면 덜 붐비는 동의 골목 가게와 귀가 길을 받고, 서울시는 다음 날 아침 손님을 나눌 곳을 받아요.</p>
    <button class="btn or go anim" style="animation-delay:.3s" onclick="go(1)">하루 흐름 따라 보기 <small>6단계 · 5분</small></button>
    <div class="stats anim" style="animation-delay:.45s">
     <div><b id="stHit"></b><span id="stHitS"></span></div>
@@ -318,17 +329,18 @@ svg.chart{width:100%;height:auto;display:block}
    <!-- 1 예보 엔진 -->
    <div class="pane" id="p1">
     <div class="ctrl"><b>밤</b><select id="fcNight" aria-label="밤 고르기"></select><b>동</b><select id="fcDong" aria-label="동 고르기"></select></div>
+    <div class="story" id="fcStory"></div>
     <div class="k" id="fcK"></div>
     <div class="row">
      <div class="card" style="flex:1.55;min-width:0" id="fcChartCard"><h3 id="fcChartT"></h3><svg class="chart" id="fcChart" viewBox="0 0 640 270" role="img"></svg>
       <div class="legend"><span><i style="background:#4a4a5e;box-shadow:inset 0 0 0 1.5px #fff"></i>실제(흰 테두리는 붐빈 시간)</span><span><i style="background:#ff7a1a"></i>1시간 앞 예보</span><span><i style="background:#ffcf9a"></i>낮 12시 예보</span><span><i style="background:#8a8a9c"></i>지난주 그대로</span></div></div>
      <div class="card" style="flex:1;min-width:0" id="fcAll"><h3 id="fcAllT"></h3><div class="bars" id="fcBars"></div><div class="mini" id="fcAllS"></div></div>
     </div>
-    <div class="card scrollx" style="margin-top:14px" id="fcCard">
+    <details class="card" style="margin-top:14px" id="fcCard"><summary>19개 동 전체 표 펼치기(동 × 시각)</summary><div class="scrollx">
      <div class="ctrl"><b>표에 보일 값</b><span class="seg" id="fcMode"><button data-m="r" class="on">1시간 앞 예보</button><button data-m="n">낮 12시 예보</button><button data-m="l">지난주 그대로</button><button data-m="a">실제</button></span></div>
      <table class="heat" id="fcHeat"></table>
      <div class="legend"><span><i style="background:rgba(255,122,26,.85)"></i>매우 붐빔(평소보다 30% 넘게)</span><span><i style="background:rgba(255,122,26,.4)"></i>붐빔(10% 넘게)</span><span><i style="background:#1d1d27"></i>보통</span><span><i style="background:transparent;box-shadow:inset 0 0 0 2px #fff"></i>실제로 붐빈 칸</span></div>
-     <p class="note" id="fcNote"></p></div>
+     <p class="note" id="fcNote"></p></div></details>
    </div>
 
    <!-- 2 사장님 18:00 -->
@@ -352,7 +364,7 @@ svg.chart{width:100%;height:auto;display:block}
    <!-- 3 관광객 21:00 -->
    <div class="pane" id="p3"><div class="row">
     <div style="flex:1;min-width:0">
-     <div class="card" style="margin-bottom:14px" id="tvCard"><div class="small">21:00 · 행사장 QR로 들어온 태국인 관광객 두 사람, 숙소는 명동</div><div style="font-size:17px;font-weight:700;margin-top:2px" id="tvSum"></div></div>
+     <div class="card" style="margin-bottom:14px" id="tvCard"><div class="small">21:00 · 여의도 불꽃쇼를 보고 홍대·합정으로 가려는 태국인 관광객 두 사람, 숙소는 명동</div><div style="font-size:17px;font-weight:700;margin-top:2px" id="tvSum"></div></div>
      <div class="mapbox" id="m3box"><svg class="seoul" id="m3"></svg></div>
      <div class="card" style="margin-top:14px" id="factsCard"><h3>AI가 예보 도구로 찾은 사실</h3><div id="aiFacts" class="small">휴대폰에서 물으면 AI가 밤 예보 도구로 직접 찾은 숫자가 여기에 떠요, 답에는 이 숫자만 써요.</div></div>
     </div>
@@ -369,7 +381,7 @@ Where are you tonight? Ask in any language</div></div>
    <!-- 4 청년 넷 22:00 -->
    <div class="pane" id="p4"><div class="row">
     <div style="flex:1;min-width:0">
-     <div class="card" id="rkCond"><div class="small">22:00 · 행사를 마친 청년 넷, 행사 끝 바로 그때</div>
+     <div class="card" id="rkCond"><div class="small">22:00 · 불꽃축제를 보고 홍대·합정에 온 청년 넷</div>
       <div class="q"><b>메뉴</b><div class="opts" id="ckMenu"></div></div>
       <div class="q"><b>1인 예산</b><div class="opts" id="ckBudget"></div></div>
       <div class="q"><b>인원</b><div class="opts" id="ckPeople"></div></div></div>
@@ -378,6 +390,9 @@ Where are you tonight? Ask in any language</div></div>
       <div class="outs" id="rkOut"></div>
       <p class="note" id="rkNote"></p></div>
      <div class="card" style="margin-top:14px" id="own4"><h3>사장님 화면 · <span class="ownName"></span></h3><div class="dash" id="ownDash4"></div></div>
+     <div class="card" style="margin-top:14px" id="teamCard"><h3>같은 22시에 여러 팀이 함께 물으면</h3><div class="k" id="tmK" style="grid-template-columns:repeat(3,1fr);margin:10px 0 12px"></div>
+      <div class="scrollx"><table class="tm"><thead><tr><th>골목 가게(빈자리)</th><th>모두 같은 1순위로 보내면</th><th>남은 자리만큼 나눠 보내면</th></tr></thead><tbody id="tmBody"></tbody></table></div>
+      <p class="note" id="tmNote"></p></div>
     </div>
     <div class="phone"><div class="scr"><div class="notch"></div><div class="sb"><span>22:00</span><span>5G ▮</span></div>
      <div class="ah"><i>✦</i><span class="nm" style="margin:0;color:#fff;font-size:17px;font-weight:800">밤예보 AI</span><span class="nightS"></span></div>
@@ -406,11 +421,11 @@ Where are you tonight? Ask in any language</div></div>
 
    <!-- 6 서울시 다음 날 9:00 -->
    <div class="pane" id="p6">
-    <div class="ctrl"><b>밤</b><select id="rpNight" aria-label="밤 고르기"></select><button class="btn or" id="rpRun">AI 보고서 만들기</button><span class="small">AI가 30초쯤 걸려요</span></div>
+    <div class="ctrl"><b>밤</b><select id="rpNight" aria-label="밤 고르기"></select><button class="btn or" id="rpRun">AI 보고서 다시 만들기</button></div>
     <div class="k" id="rpK"></div>
     <div class="card" id="rpOps" style="margin-bottom:14px"></div>
     <div class="card scrollx" id="rpCard"><h3>상권별 실제 붐빔과 손님을 나눌 곳</h3>
-     <table><thead><tr><th>상권</th><th>실제 붐빈 칸</th><th>1시간 앞 맞힘</th><th>낮 12시 맞힘</th><th style="text-align:left">실제로 가장 붐빈 곳</th><th style="text-align:left">같은 시각 손님을 나눌 곳(3km 안)</th></tr></thead><tbody id="rpBody"></tbody></table>
+     <table><thead><tr><th>상권</th><th>실제 붐빈 칸</th><th>1시간 앞 맞힘</th><th>낮 12시 맞힘</th><th style="text-align:left">실제로 가장 붐빈 곳</th><th style="text-align:left">같은 시각 손님을 나눌 근처 동(3km 안)</th></tr></thead><tbody id="rpBody"></tbody></table>
      <h3 style="margin-top:16px">0~2시 실제 붐빈 칸 · 주민 소음 주의</h3><div class="late" id="rpLate"></div>
      <h3 style="margin-top:16px">새벽 1시대 귀가 흐름 · 심야버스 근거</h3><div class="late" id="rpHome"></div>
      <p class="note" id="rpNote"></p></div>
@@ -433,7 +448,7 @@ Where are you tonight? Ask in any language</div></div>
 // 서비스 이름은 여기 한 곳만 바꾸면 화면 전체가 바뀜
 import RANK from './rank.js';
 const NAME='밤예보 AI';
-let D,SH,cur=0,NIGHT,MODE='r',DONG='11440660';
+let D,SH,cur=0,NIGHT,MODE='r',DONG='11440680';
 const seen=new Set();
 // 사장님이 고르는 값(서버 ownerOf와 같은 모양), 처음 값은 시연 가게 나
 const OWN={status:'여유',seats:6,hours:[21,22,23],offer:2000};
@@ -441,9 +456,13 @@ let POSTED=false,SHOPR=null,F3=null,R4=null,CP=null,RIDE=null;
 const BILL={used:0,left:null}; // 쿠폰 사용 건수, 남은 자리(쿠폰을 쓰면 줄어듦)
 const COND={menu:'한식',budget:20000,people:4};
 const EVENT_H=22,AREA='홍대·합정';
-const THAI='หลังงานจบไปไหนต่อดี พักที่เมียงดง 2 คน';
+// 시연 밤 행사(서울시 누리집 news.seoul.go.kr/culture/archives/534160)
+const EVENTS={'2026-09-05':'서울세계불꽃축제 밤(여의도한강공원, 불꽃쇼 20:00~21:10)'};
+const EVL={21:'불꽃쇼 끝',22:'끝난 뒤',23:'끝난 뒤'};
+const r10=n=>fmt(Math.round(n/10)*10);
+const THAI='หลังดอกไม้ไฟจบไปไหนต่อดี พักที่เมียงดง 2 คน';
 const YOUTH='한식, 넷이서 1인 2만 원';
-const EX3=[THAI,'After the show ends, where should we go? We stay in Myeongdong, 2 people','散场后去哪儿？我们住明洞，2人','イベントが終わったらどこ行く？明洞に泊まってる、2人','행사 끝나고 어디 가지? 숙소는 명동, 둘이'];
+const EX3=[THAI,'After the fireworks, where should we go? We stay in Myeongdong, 2 people','烟花结束后去哪儿？我们住明洞，2人','花火が終わったらどこ行く？明洞に泊まってる、2人','불꽃놀이 끝나고 어디 가지? 숙소는 명동, 둘이'];
 const $=id=>document.getElementById(id);
 const fmt=n=>Math.round(n).toLocaleString('ko-KR');
 const won=n=>fmt(Math.round(n/10)*10)+'원';
@@ -475,42 +494,42 @@ document.querySelectorAll('.nm').forEach(e=>e.textContent=NAME);document.title=N
 
 // ---------- 단계 설명(여기서 볼 것 · AI가 한 일 · 좋은 점 숫자) ----------
 const STEPS=[
- {name:'예보 엔진',t:'',who:'서울시 자료 + AI',title:'낮 12시에 미리, 밤에는 1시간마다 다시 예보해요',
-  see:'번화가 10곳 19개 동의 저녁 7시~새벽 3시 예보와 실제(흰 테두리가 실제로 붐빈 시간), 1시간 앞·낮 12시·지난주 그대로를 바꿔 견줌',
+ {name:'예보 엔진',t:'',who:'서울시 자료 + AI',title:'밤에는 1시간마다 다시 예보, 낮 12시엔 미리보기',
+  see:'서울세계불꽃축제 밤 합정동의 저녁 7시~새벽 3시 실제 인구와 예보(흰 테두리가 실제로 붐빈 시간), 동을 바꿔 19개 동 모두 볼 수 있음',
   ai:'서울 생활인구로 주마다 다시 배운 AI가 낮 12시에 오늘 밤을 예보하고, 밤에는 바로 전 시각 실제 인구를 보고 다음 1시간을 다시 예보',
   goodL:'붐빈 시간 미리 맞힘(지난주 그대로 → 1시간 앞 예보)',good:()=>{const A=D.night.all;return `${A.지난주.맞힘}% → ${A.한시간앞.맞힘}%`},
   goodS:()=>{const A=D.night.all;return `학습에 안 쓴 ${A.밤}밤 붐빈 ${fmt(A.한시간앞.붐빈)}시간 기준, 낮 12시 예보 ${A.낮12시.맞힘}%, 10% 넘게 빗나간 시간 ${A.지난주.크게빗나감}% → ${A.한시간앞.크게빗나감}%`},
-  hl:()=>['#fcChartCard','주황 선(1시간 앞 예보)이 실제 막대를 따라가는지 봐요, 밤과 동을 바꿔도 돼요']},
+  hl:()=>['#fcChartCard','주황 선(1시간 앞 예보)이 실제 막대를 따라가는지 봐요, 연한 점선은 낮 12시 미리보기예요']},
  {name:'사장님',t:'18:00',who:'18:00 · 골목 가게 사장님',title:'오늘 상태를 한 번 눌러 빈자리와 혜택을 올려요',
-  see:'오늘 상태(여유·보통·만석), 빈자리 수, 혜택 시간, 혜택만 고르는 사장님 화면, 행사 끝 알림과 우리 동 낮 12시 예보',
+  see:'오늘 상태(여유·보통·만석), 빈자리 수, 혜택 시간, 혜택만 고르는 사장님 화면, 불꽃축제 알림과 옆 동 1시간 앞 예보, 우리 동 낮 12시 미리보기',
   ai:'고른 값과 우리 동·옆 동 예보를 읽고 혜택 시간이 좋은 까닭을 짚은 뒤 한·영·중·일·태 빈자리 글을 씀(글자 입력 없음)',
   goodL:'고르기만 하면 나오는 빈자리 글',good:()=>'5개 언어',
   goodS:()=>'수수료는 손님이 1회용 QR 쿠폰을 계산대에서 찍어 「사용 완료」된 건만 1건에 1,000원, 추천 순서와는 상관없음',
-  hl:()=>POSTED?['#shOutCard','AI가 쓴 사장님 안내와 5개 언어 빈자리 글, 이 빈자리가 3·4단계 추천에 떠요']:['#shTodo','고른 값으로 AI가 빈자리 글을 써요, 누르면 30초쯤 걸려요']},
- {name:'관광객',t:'21:00',who:'21:00 · 외국인 관광객',title:'태국어로 「행사 끝나고 어디 가?」라고 물으면',
-  see:'5개 언어로 물으면 행사 끝 시각에 덜 붐비는 동, 사장님이 올린 빈자리 골목 가게, 숙소(명동)까지 가는 길을 한 번에',
+  hl:()=>POSTED?['#shOutCard','AI가 쓴 사장님 안내와 5개 언어 빈자리 글, 이 빈자리가 3·4단계 추천에 떠요']:['#shTodo','고른 값으로 AI가 빈자리 글을 써요']},
+ {name:'관광객',t:'21:00',who:'21:00 · 외국인 관광객',title:'태국어로 「불꽃쇼 끝나고 어디 가?」라고 물으면',
+  see:'5개 언어로 물으면 불꽃쇼 끝난 뒤 덜 붐비는 동, 사장님이 올린 빈자리 골목 가게, 숙소(명동)까지 가는 길을 한 번에',
   ai:'질문에서 상권·시각·인원·숙소를 알아듣고 밤 예보 도구로 직접 찾아본 뒤, 찾은 숫자만 써서 물은 사람의 말(태국어)로 답함',
-  goodL:'행사 끝 22시, 붐비는 동 대신 옮겨 갈 동',good:()=>{const m=move3();return `${sgn(m.from.p)} → ${sgn(m.to.p)}`},
+  goodL:'불꽃쇼 끝난 뒤 22시, 붐비는 동 대신 옮겨 갈 동',good:()=>{const m=move3();return `${sgn(m.from.p)} → ${sgn(m.to.p)}`},
   goodS:()=>{const m=move3();return `${m.from.n}(${lv(m.from.p)}) 대신 ${m.to.n}(${lv(m.to.p)}), 21시에 본 22시는 1시간 앞 예보`},
   hl:()=>F3?['#factsCard','AI가 도구로 찾은 숫자예요, 답에는 이 숫자만 써요']:['#inp3','보내기를 누르면 AI가 예보를 찾아 태국어로 답해요(다른 말 예시도 있어요)']},
- {name:'청년 넷',t:'22:00',who:'22:00 · 행사를 마친 청년 넷',title:'「한식, 넷이서 1인 2만 원」이면 바로 앉을 곳부터',
+ {name:'청년 넷',t:'22:00',who:'22:00 · 불꽃축제를 보고 온 청년 넷',title:'「한식, 넷이서 1인 2만 원」이면 바로 앉을 곳부터',
   see:'조건에 맞는 가게만 남기고, 바로 앉을 수 있는 골목 가게(사장님이 올린 빈자리) 먼저, 큰길은 그 동 예보로 짐작한 대기 시간, 1회용 QR 쿠폰과 사장님 화면',
   ai:'AI가 말에서 메뉴·예산·인원을 뽑아 도구를 부르고, 도구는 화면 왼쪽 표와 같은 계산 규칙으로 순서를 정함, AI는 그 순서를 바꾸지 않음',
-  goodL:'조건에 맞는 가게 중 바로 앉을 곳',good:()=>{const r=rankAt(22,22,COND);return `${r.list.filter(s=>!s.wait).length}곳 / ${r.list.length}곳`},
-  goodS:()=>CP&&CP.used?`쿠폰 사용 완료로 사장님 화면에 바로 반영(남은 자리 ${BILL.left}, 청구 ${fmt(BILL.used*1000)}원)`:'수수료·혜택 금액은 순서에 넣지 않음(광고 없는 추천), 뺀 가게는 까닭과 함께 보여 줌',
-  hl:()=>CP&&!CP.used?['#cpBox','계산대 QR을 찍으면(시연 단추) 「사용 완료」로 바뀌고 사장님 화면이 바로 바뀌어요']:CP?['#own4','쿠폰 1건 사용으로 남은 자리와 청구가 바로 바뀌었어요']:R4?['#rkCard','AI 답의 순서는 이 표와 같아요, 조건을 바꾸면 표가 바로 바뀌어요']:['#inp4','보내기를 누르면 AI가 조건을 알아듣고 추천 순서를 찾아요']},
+  goodL:'같은 22시 8팀이 물어도 자리 넘쳐 줄 서는 사람',good:()=>{const t=teams();return `${t.ov1}명 → ${t.ov2}명`},
+  goodS:()=>CP&&CP.used?`쿠폰 받을 때 자리를 잡아 두고, 사용 완료 1건에 청구 1,000원(지금 ${fmt(BILL.used*1000)}원)`:'모두 같은 1순위로 보내면 한 가게에 몰려 줄 섬, 쿠폰을 받으면 그 자리를 잡아 두고 다음 팀에는 남은 자리만 보여 줌, 수수료·혜택 금액은 순서에 넣지 않음',
+  hl:()=>CP&&!CP.used?['#cpBox','쿠폰을 받자마자 사장님 가게에 자리가 잡혔어요, 계산대 QR을 찍으면(시연 단추) 「사용 완료」로 바뀌고 청구 1건이 생겨요']:CP?['#teamCard','같은 22시에 8팀이 물어도 남은 자리만큼 나눠 보내 줄 서는 사람이 없어요']:R4?['#rkCard','AI 답의 순서는 이 표와 같아요, 조건을 바꾸면 표가 바로 바뀌어요']:['#inp4','보내기를 누르면 AI가 조건을 알아듣고 추천 순서를 찾아요']},
  {name:'귀가',t:'0:30',who:'0:30 · 막차 놓친 방문객',title:'막차가 끊겨도 같은 방향끼리 묶어 타고 돌아가요',
-  see:'새벽 1시대 홍대·합정을 떠나는 사람의 도착 구 예보, 1:00·1:30 출발편 예약, 같은 방향·같은 성별 3명 합승 요금',
+  see:'새벽 1시대 홍대·합정을 떠나는 사람의 도착 구 예보, 1:00·1:30 출발편 예약, 같은 방향 3명 합승 요금(법에 따라 본인 확인 뒤 같은 성별끼리만)',
   ai:'서울 생활이동 자료로 배운 AI가 시각대마다 번화가를 떠나는 사람의 도착 구를 미리 예보, 많이 가는 방향에 출발편을 미리 엶',
   goodL:'화곡 방향 7km 1인 요금(혼자 → 묶어 타면)',good:()=>{const s=split([5,6,7]);return `${fmt(s.top)} → ${fmt(s.each[2])}원`},
   goodS:()=>{const s=split([5,6,7]);return `기사는 한 번에 ${fmt(s.driver)}원(1명이면 ${fmt(s.top)}원), 같은 방향 5·6·7km 3명 추정`},
-  hl:()=>RIDE?['#fareCard','3명이 내리는 거리만큼 나눠 내요, 기사는 한 번에 더 받아요']:['#rideBtns','출발편을 누르면 같은 방향·같은 성별 3명으로 묶여요']},
+  hl:()=>RIDE?['#fareCard','3명이 내리는 거리만큼 나눠 내요, 기사는 한 번에 더 받아요']:['#rideBtns','출발편을 누르면 같은 방향 3명으로 묶여요(본인 확인 뒤 같은 성별끼리만)']},
  {name:'서울시',t:'9:00',who:'다음 날 9:00 · 서울시·자치구',title:'지난밤 어디가 붐볐고 다음 행사 땐 어디로 나눌지',
-  see:'상권별 실제 붐빈 칸과 예보 적중, 같은 시각 손님을 나눌 곳(3km 안), 0~2시 주민 소음 주의, 새벽 1시대 귀가 흐름(심야버스 근거), AI 담당자 보고서',
+  see:'상권별 실제 붐빈 칸과 예보 적중, 같은 시각 손님을 나눌 근처 동(3km 안), 0~2시 주민 소음 주의, 새벽 1시대 귀가 흐름(심야버스 근거), AI 담당자 보고서',
   ai:'서버가 센 상권별 표를 읽고 다음 행사 때 할 일(분산·빈자리 가게 모으기·다국어 안내·소음 알림·심야버스 검토)을 근거 숫자와 함께 씀(숫자는 받은 것만)',
   goodL:'붐빈 칸 미리 맞힘(지난주 그대로 → 1시간 앞)',good:()=>{const s=score($('rpNight').value);return `${s.l}칸 → ${s.r}칸`},
   goodS:()=>{const k=$('rpNight').value,s=score(k);return `${nightName(k)} 실제 붐빈 ${s.a}칸 중, 1시간 앞 헛경보 ${s.fa}칸`},
-  hl:()=>['#rpRun','누르면 이 표를 AI에게 보내 담당자 보고서를 받아요(30초쯤)']}
+  hl:()=>RP6?['#rpOutCard','AI가 위 표를 읽고 쓴 담당자 보고서예요, 밤을 바꾸면 다시 만들어요']:['#rpRun','누르면 이 표를 AI에게 보내 담당자 보고서를 받아요']}
 ];
 const LAST=STEPS.length;
 STEPS.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<i>${i+1}</i>${s.name}${s.t?`<small>${s.t}</small>`:''}`;b.onclick=()=>go(i+1);$('nav').appendChild(b)});
@@ -525,7 +544,7 @@ function go(n){cur=n;$('home').style.display=n?'none':'';$('tour').classList.tog
  seen.add(n);
  document.querySelectorAll('.pane').forEach((p,i)=>p.classList.toggle('on',i+1===n));
  [...$('nav').children].forEach((b,i)=>{b.classList.toggle('on',i+1===n);b.classList.toggle('done',seen.has(i+1)&&i+1!==n)});
- ({1:fc,2:shop,3:visit,4:youth,5:ride,6:rp})[n]();
+ ({1:fc,2:shop,3:visit,4:youth,5:ride,6:rp6})[n]();
  side();requestAnimationFrame(()=>setTimeout(hlStep,60));
  try{history.replaceState(null,'','#step'+n)}catch(e){}}
 // ---------- 볼 곳 표시 ----------
@@ -549,7 +568,7 @@ function score(k){const n=D.night.nights[k];let a=0,r=0,m=0,l=0,fa=0;
  for(const c of D.night.codes)H().forEach((h,i)=>{const x=n[c];if(busy(x.a[i],x.b[i])){a++;if(busy(x.r[i],x.b[i]))r++;if(busy(x.n[i],x.b[i]))m++;if(busy(x.l[i],x.b[i]))l++}else if(busy(x.r[i],x.b[i]))fa++});
  return{a,r,m,l,fa}}
 function nightOpts(sel){sel.innerHTML=Object.keys(D.night.nights).map(k=>`<option value="${k}"${k===D.night.demo?' selected':''}>${nightName(k)}</option>`).join('')}
-function badge(r){if(r.fallback)return `<span class="badge ex">계산 결과로 만든 예시 답 · ${esc(r.fallback)}</span>`;return `<span class="badge ai">✦ AI 답${r.cached?' · 저장된 답':''}${r.model?' · '+esc(r.model):''}</span>`}
+function badge(r){if(r.fallback)return `<span class="badge ex">${esc(r.fallback)} 예시 답 · 계산 결과로 만듦</span>`;return `<span class="badge ai">✦ AI 답${r.cached?' · 저장된 답':''}${r.model?' · '+esc(r.model):''}</span>`}
 function md(t){const L=esc(t).split('\n');let h='',inL=false,tb=[];
  const flushT=()=>{if(!tb.length)return;const rows=tb.filter(r=>!/^\|?\s*:?-{2,}/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|'));
   h+='<div class="scrollx"><table>'+rows.map((c,i)=>'<tr>'+c.map(x=>i?`<td>${x.trim()}</td>`:`<th>${x.trim()}</th>`).join('')+'</tr>').join('')+'</table></div>';tb=[]};
@@ -575,8 +594,9 @@ const OFF=[[-9,7],[7,8],[-1,13],[12,3],[-13,3],[3,18]];
 function pins(svg,list,fs){const cnt={};
  list.forEach((s,k)=>{const i=cnt[s.dong]=(cnt[s.dong]||0)+1,[x0,y0]=D.dongs[s.dong].c,[dx,dy]=OFF[(i-1)%OFF.length],x=x0+dx*fs/4,y=y0+dy*fs/4;
   svg.insertAdjacentHTML('beforeend',`<g><circle cx="${x}" cy="${y}" r="${fs*.8}" fill="#fff"/><text x="${x}" y="${y+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#d4590f">${k+1}</text><text x="${x+fs*1.1}" y="${y+fs*.36}" font-size="${fs*.85}" font-weight="700" fill="#fff" paint-order="stroke" stroke="#0c0c12" stroke-width="${fs/4}">${esc(s.name.replace('골목 가게 ','').replace('큰길 가게 ',''))}</text></g>`)})}
-function eventMark(svg,fs){const [x,y]=D.dongs['11440660'].c;
- svg.insertAdjacentHTML('beforeend',`<g><rect x="${x+fs*1.2}" y="${y-fs*3.4}" width="${fs*4.6}" height="${fs*1.5}" rx="${fs*.4}" fill="#6ea8ff"/><text x="${x+fs*3.5}" y="${y-fs*2.32}" text-anchor="middle" font-size="${fs*.9}" font-weight="800" fill="#0c0c12">행사장</text></g>`)}
+// 시연 가게 거리의 기준점(합정역 앞, 시연 예시)
+function eventMark(svg,fs){const [x,y]=D.dongs['11440680'].c;
+ svg.insertAdjacentHTML('beforeend',`<g><rect x="${x+fs*1.2}" y="${y-fs*3.4}" width="${fs*5.6}" height="${fs*1.5}" rx="${fs*.4}" fill="#6ea8ff"/><text x="${x+fs*4}" y="${y-fs*2.32}" text-anchor="middle" font-size="${fs*.9}" font-weight="800" fill="#0c0c12">합정역 앞</text></g>`)}
 
 // ---------- 첫 화면 ----------
 function hero(){const A=D.night.all,j=H().indexOf(EVENT_H),[cx,cy]=D.org[AREA].c,svg=$('heroMap');
@@ -587,7 +607,7 @@ function hero(){const A=D.night.all,j=H().indexOf(EVENT_H),[cx,cy]=D.org[AREA].c
  const [s1,s2,s3]=r.list,sg=D.org[AREA].codes.map(c=>({c,p:P(c,j,'r')})).sort((a,b)=>b.p-a.p);
  const sp=split([5,6,7]);
  $('heroChat').innerHTML=`<div class="me anim" style="animation-delay:.9s">${YOUTH}</div>
-  <div class="ai anim" style="animation-delay:1.5s">22시 <b>${nm(sg[0].c)} ${sgn(sg[0].p)}</b>(${lv(sg[0].p)}), <b>${nm(sg[1].c)} ${sgn(sg[1].p)}</b>로 ${nm(sg[0].c)}보다 덜 붐벼요, 맞는 가게 ${r.list.length}곳 중 바로 앉을 곳부터</div>
+  <div class="ai anim" style="animation-delay:1.5s">22시 <b>${nm(sg[0].c)} ${sgn(sg[0].p)}</b>(${lv(sg[0].p)})${sg[0].p>RANK.BUSY?`라 ${nm(sg[0].c)} 가게는 안내하지 않고, <b>${nm(sg[1].c)} ${sgn(sg[1].p)}</b>`:`, <b>${nm(sg[1].c)} ${sgn(sg[1].p)}</b>로 덜 붐벼요,`} 맞는 가게 ${r.list.length}곳 중 바로 앉을 곳부터</div>
   <div class="box anim" style="animation-delay:1.9s"><div class="h">맞춤 추천<em>광고 없음</em></div>
    ${[s1,s2,s3].filter(Boolean).map((s,i)=>`<div class="kv">${i+1}. ${esc(s.name)} · ${s.walk}분<b>${s.street==='골목'?'빈자리 '+s.seats:'대기 '+(s.wait?s.wait+'분':'없음')}</b></div>`).join('')}</div>
   <div class="ticket anim" style="animation-delay:2.3s"><div class="tt">1회용 QR 쿠폰 · ${esc(s1.name)}</div>계산대에서 찍으면 <b>${fmt(s1.offer)}원 할인</b>, 다시 못 씀</div>
@@ -596,7 +616,7 @@ function hero(){const A=D.night.all,j=H().indexOf(EVENT_H),[cx,cy]=D.org[AREA].c
 // ---------- 1 예보 엔진 ----------
 function fc(){const s=score(NIGHT),A=D.night.all;
  $('fcK').innerHTML=`<div><b>${s.a}칸</b><span>실제로 붐빈 칸(동 하나×1시간)</span></div><div><b class="o">${s.r}칸</b><span>1시간 앞 예보가 미리 맞힘</span></div><div><b>${s.m}칸</b><span>낮 12시 예보가 미리 맞힘</span></div><div><b>${s.l}칸</b><span>지난주 그대로였다면</span></div>`;
- chart();
+ chart();story();
  $('fcAllT').textContent=`학습에 안 쓴 ${A.밤}밤 전체 · 붐빈 시간 맞힘`;
  const row=(t,v,o)=>`<div class="br"><span>${t}</span><i class="${o?'o':''}" style="width:${v}%"></i><b>${v}%</b></div>`;
  $('fcBars').innerHTML=row('1시간 앞',A.한시간앞.맞힘,1)+row('낮 12시',A.낮12시.맞힘)+row('지난주 그대로',A.지난주.맞힘);
@@ -611,6 +631,11 @@ function fc(){const s=score(NIGHT),A=D.night.all;
  $('fcHeat').innerHTML=h;
  $('fcNote').textContent=`칸 숫자는 ${ML[MODE]}의 평소 대비, 평소는 같은 요일 지난 4주 같은 시각 평균 · ${nightName(NIGHT)} 1시간 앞 헛경보(붐빈다 했는데 아님) ${s.fa}칸 · ${D.night.src}`;
  if(cur===1)side()}
+function story(){const x0=D.night.nights[NIGHT][DONG],Aa=H().map((h,i)=>pct(x0.a[i],x0.b[i])),pk=Aa.indexOf(Math.max(...Aa));
+ const hit=H().map((h,i)=>busy(x0.a[i],x0.b[i])),cnt=k=>hit.filter((b,i)=>b&&busy(x0[k][i],x0.b[i])).length,ab=hit.filter(Boolean).length,ev=EVENTS[NIGHT];
+ $('fcStory').innerHTML=`${ev?`<b>${esc(nightName(NIGHT).split(' ')[0])} ${esc(ev)}</b>, `:`<b>${esc(nightName(NIGHT))}</b>, `}${nm(DONG)} 실제 가장 붐빈 때 ${hs(H()[pk])} <b>${sgn(Aa[pk])}</b>`
+  +(ab?`, 붐빈 ${ab}시간 중 <b>1시간 앞 예보 ${cnt('r')}시간</b> · 낮 12시 미리보기 ${cnt('n')}시간 맞힘`:', 이 밤은 붐빈 시간 없음')
+  +(ab&&cnt('r')>cnt('n')?`<small>낮 12시 미리보기는 지난 몇 주 흐름으로 그려 큰 행사 인파를 잘 못 잡고, 밤에는 바로 전 시각 실제 인구를 보고 1시간마다 다시 예보해 따라잡아요</small>`:'')}
 function chart(){const x0=D.night.nights[NIGHT][DONG],V=k=>H().map((h,i)=>pct(x0[k][i],x0.b[i]));
  const A=V('a'),R=V('r'),Nn=V('n'),L=V('l'),all=[...A,...R,...Nn,...L],lo=Math.min(-10,...all),hi=Math.max(40,...all);
  const W=640,Ht=270,pl=46,pr=92,pt=14,pb=34,cw=(W-pl-pr)/9,x=i=>pl+(i+.5)*cw,y=v=>pt+(hi-v)/(hi-lo)*(Ht-pt-pb),bw=cw*.56;
@@ -627,7 +652,7 @@ function chart(){const x0=D.night.nights[NIGHT][DONG],V=k=>H().map((h,i)=>pct(x0
  s+=H().map((h,i)=>`<text x="${x(i)}" y="${Ht-10}" text-anchor="middle" font-size="14" fill="#a3a3b5">${hs(h)}</text>`).join('');
  $('fcChart').innerHTML=s;
  const hit=H().map((h,i)=>busy(x0.a[i],x0.b[i])),cnt=k=>hit.filter((b,i)=>b&&busy(x0[k][i],x0.b[i])).length,ab=hit.filter(Boolean).length;
- $('fcChartT').textContent=`${nm(DONG)} · ${nightName(NIGHT)} 평소 대비` + (ab?` · 붐빈 ${ab}시간 중 1시간 앞 ${cnt('r')} · 낮 12시 ${cnt('n')} · 지난주 ${cnt('l')} 맞힘`:' · 이 밤은 붐빈 시간 없음');}
+ $('fcChartT').textContent=`${nm(DONG)} 시각별 인구 · 평소 대비`+(ab?` · 지난주 그대로였다면 ${cnt('l')}시간 맞힘`:'');}
 
 // ---------- 2 사장님 18:00 ----------
 function opts(id,list,isOn,click,after){$(id).innerHTML=list.map((x,i)=>`<button data-i="${i}" class="${isOn(x)?'on':''}">${x.html||esc(x)}</button>`).join('');
@@ -638,20 +663,21 @@ function dash(id){const o=owner(),left=OWN.status==='만석'?0:(BILL.left??OWN.s
 function shop(){const o=owner(),j0=H().indexOf(EVENT_H),other=D.org[AREA].codes.find(c=>c!==o.dong),Pn=H().map((h,i)=>P(o.dong,i,'n'));
  opts('shStatus',['여유','보통','만석'],s=>s===OWN.status,s=>{OWN.status=s;if(s==='만석')OWN.seats=0;else if(!OWN.seats)OWN.seats=4;BILL.left=null},shop);
  $('seatN').textContent=OWN.seats+'자리';$('seatM').disabled=OWN.status==='만석'||OWN.seats<=1;$('seatP').disabled=OWN.status==='만석'||OWN.seats>=20;
- opts('shHours',H().map(h=>({h,html:`${hs(h)}<small>${Math.abs(H().indexOf(h)-j0)<=1?'행사 끝 앞뒤':sgn(Pn[H().indexOf(h)])}</small>`})),x=>OWN.hours.includes(x.h),x=>{const k=OWN.hours.indexOf(x.h);if(k>=0)OWN.hours.splice(k,1);else{OWN.hours.push(x.h);if(OWN.hours.length>4)OWN.hours.shift()}OWN.hours.sort((a,b)=>H().indexOf(a)-H().indexOf(b))},shop);
+ opts('shHours',H().map(h=>({h,html:`${hs(h)}<small>${EVENTS[D.night.demo]&&EVL[h]?EVL[h]:sgn(Pn[H().indexOf(h)])}</small>`})),x=>OWN.hours.includes(x.h),x=>{const k=OWN.hours.indexOf(x.h);if(k>=0)OWN.hours.splice(k,1);else{OWN.hours.push(x.h);if(OWN.hours.length>4)OWN.hours.shift()}OWN.hours.sort((a,b)=>H().indexOf(a)-H().indexOf(b))},shop);
  opts('shOffer',[{v:2000,html:'2,000원 할인'},{v:1000,html:'1,000원 할인'},{v:0,html:'혜택 없음'}],x=>x.v===OWN.offer,x=>OWN.offer=x.v,shop);
  const hrs=OWN.hours.map(hs).join('·');
  $('shSum').textContent=OWN.status==='만석'?`${o.name} · 오늘 만석(추천에 안 뜸)`:`${o.name} · ${OWN.status} · 빈자리 ${OWN.seats} · ${hrs||'혜택 시간을 골라 주세요'} · ${OWN.offer?fmt(OWN.offer)+'원 할인':'혜택 없음'}`;
  $('shRun').disabled=!OWN.hours.length;
- $('shAlert').innerHTML=`<span>📢</span><span><b>오늘 알림</b> 홍대 앞 행사 끝 22:00(시연 예시), 끝나면 행사장 인파가 근처 골목으로 흩어짐</span>`;
- $('shFcT').textContent=`${nm(o.dong)}(우리 동) 오늘 밤 · 낮 12시 예보, 평소 대비`;
+ const p19=P(other,0,'r');
+ $('shAlert').innerHTML=`<span>📢</span><span><b>오늘 알림</b> 서울세계불꽃축제(여의도, 불꽃쇼 20:00~21:10), 끝나면 관람 인파가 지하철로 흩어지며 번화가에 들름<br>옆 ${nm(other)} 19시 1시간 앞 예보 <b>${sgn(p19)}</b>(${lv(p19)}), 18시 실제 인구로 낸 예보</span>`;
+ $('shFcT').textContent=`${nm(o.dong)}(우리 동) 오늘 밤 · 낮 12시 미리보기, 평소 대비`;
  const mx=Math.max(...Pn.map(Math.abs),12);
  $('shBars').innerHTML=Pn.map((p,i)=>`<div class="${lvl(p)}${OWN.hours.includes(H()[i])?' on':''}"><b>${sgn(p)}</b><s style="height:${Math.max(4,Math.abs(p)/mx*96)}px"></s>${hs(H()[i])}</div>`).join('');
- $('shCmp').innerHTML=`22시 <b>${nm(o.dong)} ${sgn(P(o.dong,j0,'n'))}</b> · 옆 ${nm(other)} <b>${sgn(P(other,j0,'n'))}</b>(낮 12시 예보), 밤에는 1시간마다 실제 인구로 다시 예보`;
+ $('shCmp').innerHTML=`낮 12시 미리보기는 22시 ${nm(o.dong)} <b>${sgn(P(o.dong,j0,'n'))}</b> · 옆 ${nm(other)} <b>${sgn(P(other,j0,'n'))}</b>로 평소와 비슷, 큰 행사 인파는 미리보기가 잘 못 잡아 밤에 1시간마다 실제 인구로 다시 예보해 3·4단계 추천에 씀`;
  dash('ownDash2');if(cur===2)side()}
 $('seatM').onclick=()=>{OWN.seats=Math.max(1,OWN.seats-1);BILL.left=null;shop()};
 $('seatP').onclick=()=>{OWN.seats=Math.min(20,OWN.seats+1);BILL.left=null;shop()};
-$('shRun').onclick=async()=>{hlOff();const b=$('shRun');b.disabled=true;$('shOut').innerHTML=typing('AI가 빈자리 글을 쓰는 중 (30초쯤)');
+$('shRun').onclick=async()=>{hlOff();const b=$('shRun');b.disabled=true;$('shOut').innerHTML=typing('AI가 빈자리 글을 쓰는 중');
  try{const r=await post('api/shop',{status:OWN.status,seats:OWN.seats,hours:[...OWN.hours],offer:OWN.offer});SHOPR=r;POSTED=true;BILL.left=null;
   $('shOut').innerHTML=badge(r)+md(r.text);shop();if(cur===2)setTimeout(hlStep,80);
  }catch(e){$('shOut').innerHTML='<span class="small">잠시 뒤에 다시 눌러 주세요 ('+esc(e.message)+')</span>'}
@@ -660,7 +686,7 @@ $('shRun').onclick=async()=>{hlOff();const b=$('shRun');b.disabled=true;$('shOut
 // ---------- 3 관광객 21:00 ----------
 function move3(){const j=H().indexOf(EVENT_H),cs=D.org[AREA].codes.map(c=>({n:nm(c),p:P(c,j,kindAt(21,j))})).sort((a,b)=>b.p-a.p);return{from:cs[0],to:cs[cs.length-1]}}
 function visit(){const m=move3();
- $('tvSum').textContent=`행사 끝 22시 ${m.from.n} ${sgn(m.from.p)}(${lv(m.from.p)}), ${m.to.n} ${sgn(m.to.p)}(${lv(m.to.p)})`;
+ $('tvSum').textContent=`불꽃쇼 끝난 뒤 22시 ${m.from.n} ${sgn(m.from.p)}(${lv(m.from.p)}), ${m.to.n} ${sgn(m.to.p)}(${lv(m.to.p)})`;
  if(!$('q3').value)$('q3').value=THAI;m3()}
 function m3(){const hi=F3&&F3.고른_시각?H().indexOf(+F3.고른_시각.slice(0,2)):H().indexOf(EVENT_H),j=hi<0?H().indexOf(EVENT_H):hi;
  const [cx,cy]=D.org[AREA].c,svg=$('m3');base(svg,[cx-40,cy-27,80,54]);paint(svg,j,21,3.2);eventMark(svg,2.6);
@@ -683,7 +709,7 @@ function facts3(){if(!F3){$('aiFacts').textContent='상권과 시각을 알아�
  h+=row('덜 붐비는 동 순',f.고른_시각_동별_덜_붐비는_순.map(d=>`${esc(d.동)} <b>${esc(d.평소_대비)}</b>`).join(' · '));
  h+=row('맞춤 추천',rc&&Array.isArray(rc.순서)?rc.순서.slice(0,3).map(x=>`${x.순위}. <b>${esc(x.가게)}</b> ${esc(x.걸어서)}, ${esc(x.자리)}${x.혜택!=='없음'?', 쿠폰 '+esc(x.혜택.split(', ')[0]):''}`).join('<br>'):esc(rc||'없음'));
  h+=row('더 늦은 시각',Array.isArray(f.이_상권_더_늦은_덜_붐비는_시각)?f.이_상권_더_늦은_덜_붐비는_시각.map(d=>`${esc(d.시각)} ${esc(d.평소_대비)}`).join(' · '):esc(f.이_상권_더_늦은_덜_붐비는_시각));
- h+=row('근처 상권',Array.isArray(f.덜_붐비는_근처_상권)?f.덜_붐비는_근처_상권.map(d=>`${esc(d.상권)}(${d.거리_km}km) ${esc(d.평소_대비)}`).join(' · '):esc(f.덜_붐비는_근처_상권));
+ h+=row('다른 상권(지하철)',Array.isArray(f.덜_붐비는_다른_상권)?f.덜_붐비는_다른_상권.map(d=>`${esc(d.상권)}(${d.거리_km}km) ${esc(d.평소_대비)}`).join(' · '):esc(f.덜_붐비는_다른_상권));
  if(g)h+=row('귀가',typeof g==='string'?esc(g):`${esc(g.도착)} ${g.거리_km}km<br>막차 ${esc(g.막차)}<br>${esc(g.도착_동_심야버스)}, 택시 ${esc(g.택시_요금_추정.split('(')[0])}`);
  $('aiFacts').innerHTML=`<table class="facts"><tbody>${h}</tbody></table><p class="note">${esc(f.시연_밤)} · ${esc(f.붐빔_기준)}</p>`}
 
@@ -699,9 +725,23 @@ function youth(){
  const r=rankAt(22,22,COND),j=H().indexOf(22);
  $('rkT').textContent=`22시 추천 순서 · 맞는 가게 ${r.list.length}곳(1시간 앞 예보로 대기 짐작)`;
  $('rkBody').innerHTML=r.list.map((s,i)=>`<tr class="${s.wait?'wait':''}"><td class="n">${i+1}</td><td><span class="tag ${s.street==='골목'?'g':'b'}">${s.street}</span><b>${esc(s.name.replace(/^(골목|큰길) /,''))}</b><br><span class="small">${nm(s.dong)} ${sgn(s.p)}(${lv(s.p)}) · ${esc(s.menu)}</span></td><td>${s.street==='골목'?`<b>빈자리 ${s.seats}</b>`:s.wait?`대기 ${s.wait}분 짐작`:'대기 없음 짐작'}</td><td>${fmt(s.price)}원</td><td>${s.walk}분</td><td>${s.street==='골목'&&s.offer&&(s.hours||[]).includes(22)?`쿠폰 ${fmt(s.offer)}원`:'<span class="small">없음</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="small">조건에 맞는 가게가 없어요, 조건을 넓혀 보세요</td></tr>';
- const o=r.out;$('rkOut').innerHTML=`<span>뺀 가게</span>`+[['메뉴 다름',o.메뉴],['예산 넘음',o.예산],['빈자리 모자람',o.자리]].map(([t,v])=>`<span>${t} <b>${v}곳</b></span>`).join('');
+ const o=r.out;$('rkOut').innerHTML=`<span>뺀 가게</span>`+[['메뉴 다름',o.메뉴],['예산 넘음',o.예산],['빈자리 모자람',o.자리],['매우 붐빈 동(안전)',o.붐빔]].map(([t,v])=>`<span>${t} <b>${v}곳</b></span>`).join('');
  $('rkNote').textContent='순서: 조건에 맞는 가게만, 바로 앉을 곳 먼저(골목은 사장님이 올린 빈자리, 큰길은 그 동 예보로 짐작한 대기 0분), 그다음 덜 붐비는 동, 가까운 순, 수수료·혜택 금액은 순서에 넣지 않음 · 시연용 예시 가게';
- dash('ownDash4');if(cur===4)side()}
+ dash('ownDash4');teamView();if(cur===4)side()}
+// 같은 시각 여러 팀(시연 예시 8팀): 모두 같은 1순위로 보낼 때와, 앞 팀이 쿠폰으로 잡은 자리를 빼고 남은 자리만큼 나눠 보낼 때
+const TEAMS=[{menu:'한식',budget:20000,people:4},{menu:'',budget:15000,people:2},{menu:'한식',budget:20000,people:3},{menu:'고기·구이',budget:30000,people:4},{menu:'분식',budget:10000,people:2},{menu:'이자카야',budget:30000,people:3},{menu:'',budget:20000,people:5},{menu:'한식',budget:20000,people:4}];
+function teams(){const j=H().indexOf(22),pOf=d=>P(d,j,kindAt(22,j)),base=shopsNow(),seat=s=>s.street==='골목'?(s.seats||0):Infinity;
+ const same={},split={},left=Object.fromEntries(base.map(s=>[s.id,seat(s)]));let wait1=0,wait2=0;const to=[];
+ TEAMS.forEach(t=>{const a=RANK.rank(base,t,pOf).list[0];if(!a||a.wait)wait1+=t.people;else same[a.id]=(same[a.id]||0)+t.people;
+  const b=RANK.rank(base.map(s=>({...s,seats:left[s.id]===Infinity?s.seats:left[s.id]})),t,pOf).list[0];to.push(b);
+  if(!b||b.wait)wait2+=t.people;else{split[b.id]=(split[b.id]||0)+t.people;if(left[b.id]!==Infinity)left[b.id]-=t.people}});
+ const ov1=wait1+Object.entries(same).reduce((a,[id,n])=>a+Math.max(0,n-seat(base.find(s=>s.id===id))),0);
+ return{base,same,split,to,ov1,ov2:wait2,total:TEAMS.reduce((a,t)=>a+t.people,0)}}
+function teamView(){const t=teams(),ids=t.base.filter(s=>s.street==='골목'&&(t.same[s.id]||t.split[s.id])).map(s=>s.id);
+ $('tmK').innerHTML=`<div><b>${TEAMS.length}팀 ${t.total}명</b><span>22시에 함께 물은 사람(시연 예시)</span></div><div><b class="r">${t.ov1}명</b><span>모두 같은 1순위로 보내면 자리 넘쳐 줄 섬</span></div><div><b class="o">${t.ov2}명</b><span>남은 자리만큼 나눠 보내면</span></div>`;
+ const cell=(n,s)=>{const over=n>s;return n?`<span class="bar${over?' over':''}"><i style="width:${Math.min(100,n/s*100)}%"></i></span>${n}명${over?` <span class="x">${n-s}명 넘침</span>`:''}`:'<span class="small">0명</span>'};
+ $('tmBody').innerHTML=ids.map(id=>{const s=t.base.find(x=>x.id===id);return `<tr><td><b>${esc(s.name)}</b> <span class="small">(${s.seats})</span></td><td${t.same[id]>s.seats?' class="x"':''}>${cell(t.same[id]||0,s.seats)}</td><td>${cell(t.split[id]||0,s.seats)}</td></tr>`}).join('');
+ $('tmNote').textContent=`8팀: `+TEAMS.map((x,i)=>`${i+1}팀 ${x.menu||'메뉴 상관없음'} ${x.people}명 ${x.budget/10000}만 원 → ${t.to[i]?t.to[i].name:'자리 없음'}`).join(' · ')+` · 화면 왼쪽 표와 같은 추천 규칙(rank.js), 쿠폰을 받으면 그 자리를 잡아 두어 다음 팀에는 남은 자리만 보여 줌, 매우 붐빈 동 가게는 빼고 셈`}
 function youthCond(){$('q4').value=youthQ();youth();if(cur===4)setTimeout(hlStep,60)}
 $('run4').onclick=()=>ask4();
 $('q4').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask4()}});
@@ -717,62 +757,68 @@ async function ask4(){const q=$('q4').value.trim();if(!q)return;hlOff();$('run4'
 function qrSvg(seed){let s=seed,b='';const R=()=>(s=(s*1103515245+12345)%2147483648)/2147483648,F=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
  for(let y=0;y<21;y++)for(let x=0;x<21;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;if(R()<.5)b+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#000"/>`}
  return `<svg viewBox="0 0 21 21" shape-rendering="crispEdges">${F(0,0)+F(14,0)+F(0,14)+b}</svg>`}
-function coupon(c){const id='CP'+String(Date.now()).slice(-6);CP={id,shop:c.가게,off:parseInt(c.혜택.replace(/,/g,'')),used:0};$('cpGet').remove();
- $('chat4').insertAdjacentHTML('beforeend',`<div class="ticket" id="cpBox"><div class="tt">1회용 QR 쿠폰 · ${esc(c.가게)}</div><div class="qr" id="cpQr">${qrSvg(+id.slice(2))}<div>계산대에서 찍으면 <b>${fmt(CP.off)}원 할인</b><br><span class="small">${id} · 오늘 22:00~23:59 · 한 번만</span></div></div><button class="btn or cta" style="width:100%;margin:10px 0 0" id="cpScan">계산대 QR 찍기(시연)</button></div>`);
- $('cpScan').onclick=scan;const ch=$('chat4');ch.scrollTop=ch.scrollHeight;side();setTimeout(hlStep,80)}
+// 쿠폰을 받으면 그 가게 자리를 인원만큼 잡아 둠(다음 팀에는 남은 자리만 보임), 계산대에서 찍으면 사용 완료와 청구
+function coupon(c){const id='CP'+String(Date.now()).slice(-6),isOwn=c.가게===owner().name;CP={id,shop:c.가게,off:parseInt(c.혜택.replace(/,/g,'')),used:0,isOwn};$('cpGet').remove();
+ let held='';if(isOwn){const b=BILL.left??OWN.seats;BILL.left=Math.max(0,b-COND.people);held=`<div class="box own"><div class="h">사장님 화면 · ${esc(c.가게)}<em>쿠폰 받자마자</em></div><div class="kv">${COND.people}자리 잡아 둠<b>남은 빈자리 ${b} → ${BILL.left}자리</b></div></div>`}
+ $('chat4').insertAdjacentHTML('beforeend',`<div class="ticket" id="cpBox"><div class="tt">1회용 QR 쿠폰 · ${esc(c.가게)}</div><div class="qr" id="cpQr">${qrSvg(+id.slice(2))}<div>계산대에서 찍으면 <b>${fmt(CP.off)}원 할인</b><br><span class="small">${id} · 오늘 22:00~23:59 · 한 번만</span></div></div><button class="btn or cta" style="width:100%;margin:10px 0 0" id="cpScan">계산대 QR 찍기(시연)</button></div>${held}`);
+ $('cpScan').onclick=scan;const ch=$('chat4');ch.scrollTop=ch.scrollHeight;youth();side();setTimeout(hlStep,80)}
 function scan(){const box=$('cpBox');
  if(CP.used){box.insertAdjacentHTML('beforeend',`<div class="warn" style="margin-top:8px">이미 사용한 쿠폰이에요, 다시 쓸 수 없어요</div>`);$('cpScan').remove();return}
- CP.used=1;const isOwn=CP.shop===owner().name;
- if(isOwn){BILL.used++;BILL.left=Math.max(0,(BILL.left??OWN.seats)-COND.people)}
+ CP.used=1;const isOwn=CP.isOwn;
+ if(isOwn)BILL.used++;
  $('cpQr').classList.add('used');$('cpScan').textContent='같은 쿠폰 다시 찍어 보기';
  box.insertAdjacentHTML('beforeend',`<div class="stamp">사용 완료 · ${fmt(CP.off)}원 할인</div>`);
- $('chat4').insertAdjacentHTML('beforeend',`<div class="box own"><div class="h">사장님 화면 · ${esc(CP.shop)}<em>찍자마자 바뀜</em></div>${isOwn?`<div class="kv">남은 빈자리<b>${(BILL.left??0)+COND.people} → ${BILL.left}자리</b></div><div class="kv">쿠폰 사용 완료<b>${BILL.used}건</b></div><div class="kv">이번 달 청구<b>${fmt(BILL.used*1000)}원</b></div>`:`<div class="kv">쿠폰 사용 완료<b>1건, 청구 1,000원</b></div>`}</div>`);
+ $('chat4').insertAdjacentHTML('beforeend',`<div class="box own"><div class="h">사장님 화면 · ${esc(CP.shop)}<em>찍자마자 바뀜</em></div>${isOwn?`<div class="kv">쿠폰 사용 완료<b>${BILL.used}건</b></div><div class="kv">이번 달 청구<b>${fmt(BILL.used*1000)}원</b></div>`:`<div class="kv">쿠폰 사용 완료<b>1건, 청구 1,000원</b></div>`}</div>`);
  const ch=$('chat4');ch.scrollTop=ch.scrollHeight;youth();['ownDash4a','ownDash4b','ownDash4c'].forEach(i=>{const e=$(i);if(e){e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}});side();setTimeout(hlStep,80)}
 
 // ---------- 5 귀가 0:30 ----------
 function ride(){const g=D.home.g[AREA]['1'],top=g[0],mx=Math.max(...g.flatMap(x=>[x[1],x[2]])),lt=D.last[AREA],sat=D.night.nights[D.night.demo].w==='토';
  $('hmT').textContent=`새벽 1시대 ${AREA}를 떠난 사람의 도착 구 · ${nightName(D.home.night)}`;
- $('hmBars').innerHTML=g.map(([d,a,f],i)=>`<div class="br"><span>${esc(d)}</span><i class="${i?'':'o'}" style="width:${f/mx*100}%;${i?'background:#7a3d18':''}"><em style="left:${a/f*100}%"></em></i><b>${f}명 <span class="small">(${a})</span></b></div>`).join('');
+ $('hmBars').innerHTML=g.map(([d,a,f],i)=>`<div class="br"><span>${esc(d)}</span><i class="${i?'':'o'}" style="width:${f/mx*100}%;${i?'background:#7a3d18':''}"><em style="left:${a/f*100}%"></em></i><b>약 ${r10(f)}명 <span class="small">(${a})</span></b></div>`).join('');
  const p10=Math.round(top[2]*.1);
- $('hmS').innerHTML=`<b>${esc(top[0])}</b> 방향 예보 <b>${top[2]}명</b>(실제 ${top[1]}명), 10%만 예약해도 <b>${p10}명</b> → 3명씩 <b>${Math.ceil(p10/3)}대</b>(추정)<br>숫자 오른쪽 괄호는 실제, ${esc(D.home.src)}`;
+ $('hmS').innerHTML=`<b>${esc(top[0])}</b>(화곡 쪽) 방향 예보 <b>약 ${r10(top[2])}명</b>(실제 ${top[1]}명), 10%만 예약해도 <b>${p10}명</b> → 3명씩 <b>${Math.ceil(p10/3)}대</b>(추정)<br>숫자 오른쪽 괄호는 실제, ${esc(D.home.src)}`;
  const s=split([5,6,7]);
  $('fareBody').innerHTML=[5,6,7].map((k,i)=>`<tr><td>${k}km</td><td>${fmt(fare(k))}원</td><td class="o">${fmt(s.each[i])}원</td></tr>`).join('')+`<tr><td><b>기사 한 번</b></td><td>${fmt(s.top)}원(1명)</td><td class="o">${fmt(s.driver)}원(3명)</td></tr>`;
  $('fareNote').textContent=`서울 택시 심야 요금(23~2시 40% 할증, 기본 6,700원 1.6km, 131m마다 140원), 가장 먼 7km 미터 ${fmt(s.top)}원을 내리는 거리만큼 나누고 1인 3,000원(호출료 2,000원은 기사, 1,000원은 플랫폼), 모두 ${fmt(s.top+9000)}원은 기사 ${fmt(s.driver)}원·플랫폼 ${fmt(s.platform)}원, 합승 배차는 택시 플랫폼이 함(법 허용), 노쇼는 예약금으로 막음`;
  if(!$('chat5').innerHTML){const last=sat?lt.토요일:lt.평일;
   $('chat5').innerHTML=`<div class="me">막차 끊겼어, 화곡 가야 해</div>${'<span class="badge ex">시연 예시 흐름</span>'}<div class="ai">${lt.역}역 ${sat?'토요일':'금요일'} 막차 ${last[0]}~${last[1]}는 <b>이미 지났어요</b>, 화곡 쪽 7km를 택시 혼자 타면 약 <b>${fmt(fare(7))}원</b>(심야 40% 할증)
 같은 방향 손님과 묶어 타면 덜 내요, 출발편을 골라 주세요</div>
-   <div class="opts" id="rideBtns" style="margin:0 12px 10px"><button data-t="1:00">1:00 출발<small>화곡 방향</small></button><button data-t="1:30">1:30 출발<small>화곡 방향</small></button><button class="on" id="sameG">같은 성별끼리만<small>켜짐</small></button></div>`;
-  [...$('rideBtns').querySelectorAll('[data-t]')].forEach(b=>b.onclick=()=>book(b.dataset.t));
-  $('sameG').onclick=()=>{const on=$('sameG').classList.toggle('on');$('sameG').querySelector('small').textContent=on?'켜짐':'꺼짐'}}
+   <div class="opts" id="rideBtns" style="margin:0 12px 10px"><button data-t="1:00">1:00 출발<small>화곡 방향</small></button><button data-t="1:30">1:30 출발<small>화곡 방향</small></button></div>`;
+  [...$('rideBtns').querySelectorAll('[data-t]')].forEach(b=>b.onclick=()=>book(b.dataset.t));}
  if(cur===5)side()}
-function book(t){if(RIDE)return;RIDE=t;const s=split([5,6,7]),same=$('sameG').classList.contains('on');
+function book(t){if(RIDE)return;RIDE=t;const s=split([5,6,7]);
  $('rideBtns').querySelectorAll('button').forEach(b=>b.disabled=true);
- $('chat5').insertAdjacentHTML('beforeend',`<div class="me">${t} 출발로 예약</div><div class="ai"><b>${t} 화곡 방향 출발편에 묶였어요</b>, 같은 방향${same?'·같은 성별':''} 3명, 집 가까운 순으로 내려요</div>
-  <div class="box"><div class="h">${t} 화곡 방향<em>택시 플랫폼 배차</em></div><div class="kv">같은 방향<b>3명(5·6·7km에 내림)</b></div><div class="kv">1인 요금(7km)<b>${fmt(s.each[2])}원</b></div><div class="kv">승차<b>홍대입구역 9번 출구</b></div><div class="kv">혼자 타면<b>${fmt(s.top)}원</b></div></div>
+ $('chat5').insertAdjacentHTML('beforeend',`<div class="me">${t} 출발로 예약</div><div class="ai"><b>${t} 화곡 방향 출발편에 묶였어요</b>, 같은 방향 3명(법에 따라 본인 확인 뒤 같은 성별끼리만), 집 가까운 순으로 내려요</div>
+  <div class="box"><div class="h">${t} 화곡 방향<em>택시 플랫폼 배차</em></div><div class="kv">같은 방향<b>3명(5·6·7km에 내림)</b></div><div class="kv">1인 요금(7km)<b>${fmt(s.each[2])}원</b></div><div class="kv">승차<b>합정역 앞(시연 예시)</b></div><div class="kv">혼자 타면<b>${fmt(s.top)}원</b></div></div>
   <div class="ticket"><div class="tt">출발 10분 전에 알림</div>승차 위치와 차 번호를 보내 드려요<br><span class="small">합승 인원·요금은 시연 예시(추정)</span></div>`);
  const ch=$('chat5');ch.scrollTop=ch.scrollHeight;side();setTimeout(hlStep,80)}
 
 // ---------- 6 서울시 다음 날 9:00 ----------
+function rp6(){rp();if(!RP6&&!$('rpRun').disabled)report()}
 function rp(){const k=$('rpNight').value,n=D.night.nights[k],s=score(k),late=[];
  for(const c of D.night.codes)H().forEach((h,i)=>{if(h<=2&&busy(n[c].a[i],n[c].b[i]))late.push({c,h,p:pct(n[c].a[i],n[c].b[i]),r:pct(n[c].r[i],n[c].b[i])})});late.sort((x,y)=>y.p-x.p);
  $('rpK').innerHTML=`<div><b>${s.a}칸</b><span>실제로 붐빈 칸</span></div><div><b class="o">${s.r}칸</b><span>1시간 앞 예보가 맞힘</span></div><div><b>${s.m}칸</b><span>낮 12시 예보가 맞힘</span></div><div><b>${late.length}칸</b><span>0~2시 실제 붐빈 칸</span></div>`;
- $('rpOps').innerHTML=`<h3>운영하면 매일 아침 함께 받는 숫자 <span class="ex">시연 예시, AI 보고서에는 안 넣음</span></h3><div class="dash"><div><b class="o">27%</b>안내받고 골목 가게로 간 방문객</div><div><b>+12%</b>행사 끝 1시간 골목 가게 결제</div><div><b>${BILL.used}건</b>이 시연에서 쓴 QR 쿠폰(청구 ${fmt(BILL.used*1000)}원)</div></div>`;
+ $('rpOps').innerHTML=`<h3>시범 운영 때 매일 아침 함께 받는 숫자 <span class="ex">목표는 기획안 성과 지표, 실제 값은 운영 뒤</span></h3><div class="dash"><div><b class="o">+20%</b>목표: 행사 끝 1시간 주변 골목 가게 결제(대조 밤보다)</div><div><b>+15%</b>목표: 참여 가게 야간 매출(대조 상권보다)</div><div><b>${BILL.used}건</b>이 시연에서 쓴 QR 쿠폰(청구 ${fmt(BILL.used*1000)}원)</div></div>`;
  const rows=ORGS().map(o=>{const cs=D.org[o].codes;let a=0,r=0,m=0,pk={p:-999};
   for(const c of cs)H().forEach((h,i)=>{const x=n[c];if(busy(x.a[i],x.b[i])){a++;if(busy(x.r[i],x.b[i]))r++;if(busy(x.n[i],x.b[i]))m++}const p=pct(x.a[i],x.b[i]);if(p>pk.p)pk={p,c,i}});
   const alt=ORGS().filter(q=>q===o||kmOf(D.org[o].c,D.org[q].c)<=3).flatMap(q=>D.org[q].codes.map(c=>[q,c])).filter(([,c])=>c!==pk.c).map(([q,c])=>({q,c,p:pct(n[c].a[pk.i],n[c].b[pk.i])})).sort((x,y)=>x.p-y.p)[0];
   return{o,a,r,m,pk,alt:alt&&alt.p<pk.p?alt:null}}).sort((x,y)=>y.a-x.a);
  const zero=rows.filter(r=>!r.a);
- $('rpBody').innerHTML=rows.filter(r=>r.a).map(r=>`<tr><td><b>${r.o}</b></td><td>${r.a}</td><td style="color:var(--or2);font-weight:700">${r.r}</td><td>${r.m}</td><td style="text-align:left">${nm(r.pk.c)} ${hs(H()[r.pk.i])} <b>${sgn(r.pk.p)}</b></td><td style="text-align:left">${r.alt?`${nm(r.alt.c)}${r.alt.q!==r.o?`(${r.alt.q})`:''} <b>${sgn(r.alt.p)}</b>`:'<span class="small">3km 안에 더 한산한 동 없음</span>'}</td></tr>`).join('+(zero.length?`<tr><td colspan="6" class="small" style="text-align:left">붐빈 칸 없음: ${zero.map(r=>r.o).join(', ')}</td></tr>`:'');
+ $('rpBody').innerHTML=rows.filter(r=>r.a).map(r=>`<tr><td><b>${r.o}</b></td><td>${r.a}</td><td style="color:var(--or2);font-weight:700">${r.r}</td><td>${r.m}</td><td style="text-align:left">${nm(r.pk.c)} ${hs(H()[r.pk.i])} <b>${sgn(r.pk.p)}</b>${r.pk.p>RANK.BUSY?'<br><span class="small">매우 붐빔: 이 동으로는 손님을 보내지 않음</span>':''}</td><td style="text-align:left">${r.alt?`${nm(r.alt.c)}${r.alt.q!==r.o?`(${r.alt.q})`:''} <b>${sgn(r.alt.p)}</b>`:'<span class="small">근처(3km 안)에 더 한산한 동 없음</span>'}</td></tr>`).join('')+(zero.length?`<tr><td colspan="6" class="small" style="text-align:left">붐빈 칸 없음: ${zero.map(r=>r.o).join(', ')}</td></tr>`:'');
  $('rpLate').innerHTML=late.length?late.slice(0,12).map(x=>`<span>${nm(x.c)} ${hs(x.h)} <b>${sgn(x.p)}</b></span>`).join('')+(late.length>12?`<span class="small">외 ${late.length-12}칸</span>`:''):'<span class="small">이 밤은 0~2시 붐빈 칸 없음</span>';
  const hm=Object.entries(D.home.g).flatMap(([g,t])=>(t['1']||[]).map(([d,y,f])=>({g,d,y,f}))).sort((a,b)=>b.f-a.f).slice(0,6);
- $('rpHome').innerHTML=hm.map(x=>`<span>${esc(x.g)} → ${esc(x.d)} <b>${x.f}명</b> <span class="small">(실제 ${x.y})</span></span>`).join('');
+ $('rpHome').innerHTML=hm.map(x=>`<span>${esc(x.g)} → ${esc(x.d)} <b>약 ${r10(x.f)}명</b> <span class="small">(실제 ${x.y})</span></span>`).join('');
  $('rpNote').textContent=`${nightName(k)} · 칸은 동 하나×1시간, 평소(같은 요일 지난 4주 같은 시각 평균)보다 10% 넘게 많으면 붐빔, 실제 값은 다음 날 확인 · 귀가 흐름은 ${nightName(D.home.night)} 생활이동 자료 예보(괄호는 실제)`;
  if(cur===6)side()}
-$('rpNight').onchange=()=>{rp();$('rpOut').innerHTML='<span class="small">위 단추를 누르면 서버가 센 이 표를 AI에게 보내 담당자 보고서를 받아요.</span>'};
-$('rpRun').onclick=async()=>{hlOff();const b=$('rpRun');b.disabled=true;$('rpOut').innerHTML=typing('AI가 보고서를 쓰는 중 (30초쯤)');
- try{const r=await post('api/report',{night:$('rpNight').value});$('rpOut').innerHTML=badge(r)+md(r.text);$('rpOutCard').scrollIntoView({block:'start',behavior:'smooth'})}
+// 6단계에 들어오면 보고서를 한 번 바로 받아 둠(서버가 밤마다 저장해 두어 두 번째부터는 바로 뜸), 밤을 바꾸면 다시 받음
+let RP6=null;
+$('rpNight').onchange=()=>{rp();report()};
+$('rpRun').onclick=()=>report(true);
+async function report(scroll){hlOff();const b=$('rpRun'),k=$('rpNight').value;b.disabled=true;RP6=null;$('rpOut').innerHTML=typing('AI가 보고서를 쓰는 중 (처음엔 30초쯤)');
+ try{const r=await post('api/report',{night:k});if($('rpNight').value!==k)return;RP6=r;$('rpOut').innerHTML=badge(r)+md(r.text);if(scroll)$('rpOutCard').scrollIntoView({block:'start',behavior:'smooth'})}
  catch(e){$('rpOut').innerHTML='<span class="small">잠시 뒤에 다시 눌러 주세요 ('+esc(e.message)+')</span>'}
- b.disabled=false};
+ finally{b.disabled=false}
+ if(cur===6){side();setTimeout(hlStep,80)}}
 
 // ---------- 시작 ----------
 Promise.all([fetch('data.json').then(r=>r.json()),fetch('shops.json').then(r=>r.json())]).then(([d,s])=>{D=d;SH=s;NIGHT=D.night.demo;

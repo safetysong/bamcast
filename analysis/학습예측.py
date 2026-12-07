@@ -3,6 +3,8 @@
 #       학습 모델(그래디언트 부스팅, 포아송)을 최근 64밤만으로 배운 것과 여러 해로 배운 것
 # 시험: 마지막 8주(56밤), 주마다 그 앞 밤들로만 다시 배움(미래 자료 안 씀)
 # 실행: python3 -I 학습예측.py 미리모아태우기_묶음분석.py <n_YYYYMMDD.csv 폴더> <weather.json> <출력폴더>
+# 환경 변수 마지막밤=YYYY-MM-DD를 주면 그 밤의 칸별 예보를 14_학습예측_마지막밤.csv로 남김(없으면 시험 마지막 밤)
+#   시연판 9/5 서울세계불꽃축제 밤: 마지막밤=2026-09-05 → 14_학습예측_0905밤.csv로 옮겨 둠(12/07)
 import sys, os, glob, json, datetime as dt
 import numpy as np, pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor
@@ -133,7 +135,7 @@ for w0 in range(0, 56, 7):
         for name, p in [('지난주 같은 요일 그대로', te.lag7.fillna(0)), ('규칙(같은 요일 두 밤 × 0시대 배율)', rule),
                         ('학습 모델, 최근 64밤만', ps), ('학습 모델, 여러 해', pa)]:
             res.append(dict(밤=str(nights[i])[:10], 요일='월화수목금토일'[wd[i]], 다음날쉼=offn[i], 방법=name, **score(p, te.y)))
-        if i == N - 1:
+        if (str(nights[i])[:10] == os.environ['마지막밤']) if os.environ.get('마지막밤') else (i == N - 1):
             last = pd.DataFrame({'권역': [cols[k][0] for k in te.칸], 'h': [int(cols[k][1]) for k in te.칸],
                                  '도착구': [cols[k][2] for k in te.칸], 'y': te.y.to_numpy(), '예보': pa.round(2)})
     print('주', str(nights[first])[:10], '학습 밤', tr_all.i.nunique(), flush=True)
