@@ -1,53 +1,57 @@
-// 모아타 시연 서버: 화면·자료는 public/ 그대로 보내고, AI 두 가지만 서버에서 Claude를 부름
-//   POST /api/plan   AI 밤 귀가 비서: 「홍대에서 2시까지 놀고 화정 가고 싶어」 → 막차·출발편·묶일 확률·요금·가게 할인 계획
-//   POST /api/report 서울시 보고서 AI: 못 묶인 귀가(도착 동별 숫자) → 주간 심야버스 증차·임시 승차대 제안서
-// 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠(화면·저장소에 없음). 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
+// 밤예보 AI 시연 서버: 화면·자료는 public/ 그대로 보내고, AI 비서 셋만 서버에서 Claude를 부름(기획안 4-3 핵심 기능, 주제 01 골목 연결)
+//   POST /api/shop   사장님 비서: 상권·동·업종·빈 시간·혜택(고르기만) → 그 동 인파 예보를 근거로 빈자리 혜택 글 5개 언어
+//   POST /api/plan   방문객 비서(5개 언어): 「Hongdae 11pm is packed」 → 밤 예보 도구로 덜 붐비는 동·시각, 화면에서 사장님이 올린 빈자리 가게와 혜택, 귀가 길
+//   POST /api/report 서울시·자치구 비서: 고른 밤의 상권별 붐빔·예보 적중·붐빈 곳 주변 덜 붐비는 동·0~2시 소음 주의 → 다음 같은 밤 할 일 보고서
+// 예보 숫자는 src/ai.json의 지난 밤 시험 결과(tools/밤예보_넣기.py), 시연 밤은 2026-10-02(금) 개천절 앞
+// 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠. 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
 import Anthropic from "@anthropic-ai/sdk";
 import AI from "./ai.json";
 
 const ORGS = Object.keys(AI.org);
-// 서울시 달빛야장(경향신문 2026-09-14 「대상지 6곳 선정」, 뉴스핌 2026-12-02 사당 「달빛예고편」), 출발 권역에서 걸어갈 만한 곳만 near에 둠
-const DALBIT = [
-  { 이름: "사당오락 달빛야장(관악구, 사당역 5번 출구 앞 남현1길 일대)", near: "사당", 상태: "2027년 5월 정식 개장 예정", 행사: [{ 이름: "사전 행사 「달빛예고편」(야외 360석, 공연·경품)", 때: "12/4(금) 18~22시, 12/5(토) 17~22시", 끝: "2026-12-05T22:00:00+09:00" }] },
-  { 이름: "사당1동먹자골목(동작구)", near: "사당", 상태: "2026년 9월 선정, 조성 중" },
-  { 이름: "건대맛의거리(광진구)", near: "건대입구", 상태: "2026년 9월 선정, 조성 중" },
-  { 이름: "세로수길(강남구 신사동)", near: null, 상태: "2026년 9월 선정, 조성 중" },
-  { 이름: "창동역 상점가(도봉구)", near: null, 상태: "2026년 9월 선정, 조성 중" },
-  { 이름: "상봉먹자골목(중랑구)", near: null, 상태: "2026년 9월 선정, 조성 중" },
-];
-function nightEvents(org, now = Date.now()) {
-  const near = DALBIT.filter((x) => x.near === org).map((x) => ({
-    곳: x.이름, 상태: x.상태,
-    ...(x.행사 ? { 행사: x.행사.filter((e) => Date.parse(e.끝) > now).map((e) => `${e.이름} ${e.때}`) } : {}),
-  }));
-  return {
-    근처_달빛야장: near.length ? near : "이 권역 근처에는 아직 없음",
-    안내: "서울시 달빛야장(밤에 골목에서 야외 장사하는 야간 명소) 6곳 2026년 9월 선정, 2028년까지 25곳으로 늘림, 영업 끝나는 시각은 상권마다 상인·주민 협약으로 정함",
-  };
-}
-// 아직 안 끝난 달빛야장 행사 표시, 답 보관 열쇠에 넣어 행사가 끝나면 보관된 답 대신 새 답을 만듦
-function eventTag(now = Date.now()) {
-  return DALBIT.flatMap((x) => (x.행사 || []).filter((e) => Date.parse(e.끝) > now).map((e) => e.끝)).join(",") || "none";
-}
-const SLOTS = ["01", "02", "03"];
-const ROAD = 1.3;
+const N = AI.night, H = N.h;
+const DEMO = N.demo;
 const DAY_LIMIT = 400; // 한 서버 조각(isolate)이 하루에 부르는 AI 횟수 상한
 const IP_LIMIT = 12; // 한 사람(IP)이 10분에 부르는 횟수 상한
 let day = { d: "", n: 0 };
 const ipHits = new Map();
 
-// ---------- 계산(모두 서울 열린데이터로 만든 시연 자료) ----------
+// ---------- 예보 계산(지난 밤 시험 결과, 서울 생활인구 OA-23016) ----------
+const pct = (v, b) => Math.round((v / b - 1) * 100);
+const sgn = (p) => (p > 0 ? "+" : "") + p + "%";
+// 붐빔 기준은 시험과 같음: 평소(그 동·시각의 바로 앞 8밤 평균)보다 10% 넘게 많으면 붐빔
+const level = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p > 0 ? "평소 수준" : "한산");
+const hh = (h) => String(h).padStart(2, "0") + ":00";
+const nightName = (k) => { const n = N.nights[k]; return `${k}(${n.w})${n.tag ? " " + n.tag : ""}`; };
+function hourIndex(s) {
+  const m = String(s ?? "").match(/\d{1,2}/);
+  if (!m) return -1;
+  let h = +m[0];
+  if (h === 24) h = 0;
+  return H.indexOf(h);
+}
+const sumAt = (n, codes, k, i) => codes.reduce((t, c) => t + n[c][k][i], 0);
+const fmt = (x) => Math.round(x).toLocaleString("ko-KR");
+const won = (x) => (Math.round(x / 100) * 100).toLocaleString("ko-KR") + "원";
 const fare = (km) => { const m = km * 1000; return m <= 1600 ? 6700 : 6700 + Math.ceil((m - 1600) / 131) * 140; };
-const won = (n) => (Math.round(n / 100) * 100).toLocaleString("ko-KR") + "원";
+const kmOf = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * AI.mpp / 1000;
 const norm = (s) => String(s || "").replace(/\s/g, "").replace(/(특별시|광역시|서울)/g, "");
+const span = ([a, b]) => (a === b ? a : `${a}~${b}`);
+const PERK = "빈자리를 올린 골목 가게에서 가게 QR을 찍고 결제하면 가게가 바로 깎아 줌(할인 금액은 사장님이 정함, 시연 예시)";
+const RULE = "평소는 그 동·시각의 바로 앞 8밤 평균, 평소보다 10% 넘게 많으면 붐빔, 30% 넘으면 매우 붐빔";
 
-// 행정동 이름이 아닌 흔한 동네 이름(법정동·옛 이름) → 대표 행정동, 구 이름이 같이 오면 이 표를 안 씀
+// 서울시 달빛야장 6곳 중 시연 상권에서 걸어갈 만한 곳(2026.9.14 선정), 달빛상품권(2026.10 발행, 10% 할인)은 그 동 가맹점에서 17~24시만 씀(서울시 미디어허브)
+const DALBIT = [
+  { 이름: "사당오락 달빛야장(관악구)", near: "사당" },
+  { 이름: "사당1동 먹자골목 달빛야장(동작구)", near: "사당" },
+  { 이름: "건대 맛의거리 달빛야장(광진구)", near: "건대입구" },
+];
+const dalbit = (org) => DALBIT.filter((x) => x.near === org).map((x) => `${x.이름}, 달빛상품권 쓰는 곳(17~24시)`);
+
+// 행정동 이름이 아닌 흔한 동네 이름(법정동·옛 이름·번화가) → 대표 행정동, 구 이름이 같이 오면 이 표를 안 씀
 const ALIAS = { 봉천: "관악구 청룡동", 마곡: "강서구 발산1동", 금호: "성동구 금호2·3가동", 홍제: "서대문구 홍제1동", 성수: "성동구 성수2가3동",
-  신천: "송파구 잠실6동", 자곡: "강남구 세곡동", 율현: "강남구 세곡동", 명륜: "종로구 혜화동", 동빙고: "용산구 서빙고동", 신사: "강남구 신사동",
-  압구정: "강남구 압구정동", 잠실: "송파구 잠실본동", 이촌: "용산구 이촌1동", 가양: "강서구 가양1동", 방화: "강서구 방화1동",
-  개화: "강서구 방화2동", 과해: "강서구 공항동", 오곡: "강서구 공항동", 오쇠: "강서구 공항동",
-  // 번화가 이름을 도착지로 쓸 때
-  홍대: "마포구 서교동", 강남: "강남구 역삼1동", 건대: "광진구 화양동", 을지로: "중구 을지로동", 종로: "종로구 종로1·2·3·4가동", 상수: "마포구 서강동", 신논현: "강남구 논현1동" };
+  신천: "송파구 잠실6동", 명륜: "종로구 혜화동", 신사: "강남구 신사동", 압구정: "강남구 압구정동", 잠실: "송파구 잠실본동", 이촌: "용산구 이촌1동",
+  가양: "강서구 가양1동", 방화: "강서구 방화1동", 개화: "강서구 방화2동", 홍대: "마포구 서교동", 강남: "강남구 역삼1동", 건대: "광진구 화양동",
+  을지로: "중구 을지로동", 종로: "종로구 종로1·2·3·4가동", 상수: "마포구 서강동", 동대문: "중구 광희동", 인사: "종로구 종로1·2·3·4가동" };
 const GUS = [...new Set(Object.values(AI.dongs).map((v) => v[1]))];
 function findDest(name) {
   const q = norm(name);
@@ -75,92 +79,185 @@ function findDest(name) {
   return best;
 }
 
-const span = ([a, b]) => (a === b ? a : `${a}~${b}`);
+// 사장님 비서에서 고를 수 있는 값(자유 글 없음)
+const KINDS = ["술집·포차", "식당", "카페·디저트", "노래방", "공연·바"];
+const OFFERS = ["결제 때 2,000원 할인", "결제 때 10% 할인", "음료 하나 서비스"];
+const hourIdx = (a) => [...new Set((Array.isArray(a) ? a : []).map(hourIndex).filter((i) => i >= 0))].sort((x, y) => x - y).slice(0, 3);
+function shopOf(p) {
+  if (!p || typeof p !== "object") return null;
+  const area = ORGS.includes(p.area) ? p.area : null;
+  if (!area) return null;
+  const codes = AI.orgCodes[area], dong = codes.includes(String(p.dong)) ? String(p.dong) : codes[0];
+  const kind = KINDS.includes(p.kind) ? p.kind : null, offer = OFFERS.includes(p.offer) ? p.offer : null, idx = hourIdx(p.hours);
+  if (!kind || !offer || !idx.length) return null;
+  return { area, dong, kind, offer, idx };
+}
+const postsOf = (a) => (Array.isArray(a) ? a.slice(0, 3).map(shopOf).filter(Boolean) : []);
 
-function lookup({ origin_area, destination, leave_after, party }) {
-  const org = ORGS.includes(origin_area) ? origin_area : null;
-  if (!org) return { error: "출발 권역을 다음 중에서 고르세요: " + ORGS.join(", ") };
-  const d = findDest(destination);
-  if (!d) return { error: `「${destination}」를 시연 자료의 서울 행정동·경기 시군구에서 찾지 못함, 동 이름이나 시·구 이름으로 다시 찾으세요` };
-  const o = AI.org[org];
-  const km = Math.hypot(o[0] - d.xy[0], o[1] - d.xy[1]) * AI.mpp / 1000 * ROAD;
-  const out = d.out ? 1.2 : 1; // 서울 밖으로 나가면 시계 밖 할증 20%
-  const solo = fare(km) * out, share = (n) => fare(km * 1.15) * out / n + 3000;
-  const fc = AI.fc[org] || [];
-  const hh = String((String(leave_after || "01:00").match(/\d{1,2}/) || ["01"])[0]).padStart(2, "0");
-  const late = (h) => !(hh >= "01" && hh <= "03") || h >= hh;
-  const slot = (h) => {
-    const r = fc.find((x) => x[0] === h && x[1] === d.gu);
-    const lam = r ? r[2] : 0;
-    const p = lam >= 3 ? Math.floor(lam / 3) * 3 / lam : lam >= 2 ? 0.5 : 0;
-    return { 출발편: `${+h}시대(${+h}:00·${+h}:30)`, 같은_방향_예보_신청: Math.round(lam) + "명 안팎", 묶일_확률: Math.round(p * 100) + "%" };
+// 방문객 비서 도구: 시연 밤 한 상권의 시각별·동별 예보, 덜 붐비는 근처 상권, 빈자리 올린 가게와 혜택, 귀가 길
+function lookup({ area, hour, destination }, posts = []) {
+  const org = ORGS.includes(area) ? area : null;
+  if (!org) return { error: "상권을 다음 중에서 고르세요: " + ORGS.join(", ") };
+  const i = hourIndex(hour);
+  if (i < 0) return { error: "예보는 19:00~03:00 사이 1시간 단위만 있음, 그 사이 시각(24시간제)으로 다시 찾으세요" };
+  const n = N.nights[DEMO], codes = AI.orgCodes[org];
+  const at = (cs, j) => { const f = sumAt(n, cs, "f", j), b = sumAt(n, cs, "b", j); return { f, p: pct(f, b) }; };
+  const hours = H.map((h, j) => { const x = at(codes, j); return { 시각: hh(h), 예보_인구: fmt(x.f) + "명", 평소_대비: sgn(x.p), 붐빔: level(x.p), p: x.p }; });
+  const dongs = codes.map((c) => { const x = at([c], i); return { 동: AI.names[c], 예보_인구: fmt(x.f) + "명", 평소_대비: sgn(x.p), 붐빔: level(x.p), p: x.p }; }).sort((a, b) => a.p - b.p);
+  const later = hours.slice(i + 1).sort((a, b) => a.p - b.p).slice(0, 2);
+  const near = ORGS.filter((k) => k !== org).map((k) => { const x = at(AI.orgCodes[k], i); return { 상권: k, 거리_km: Math.round(kmOf(AI.org[org], AI.org[k]) * 1.3 * 10) / 10, 평소_대비: sgn(x.p), 붐빔: level(x.p), p: x.p }; })
+    .filter((x) => x.거리_km <= 8 && x.p < at(codes, i).p).sort((a, b) => a.p - b.p).slice(0, 2);
+  const strip = (a) => a.map(({ p, ...r }) => r);
+  const out = {
+    시연_밤: nightName(DEMO) + " 밤, 저녁 6시 AI 예보(지난 밤 시험 자료로 보여 주는 시연)",
+    상권: org,
+    고른_시각: hh(H[i]),
+    고른_시각_상권: strip([hours[i]])[0],
+    고른_시각_동별_덜_붐비는_순: strip(dongs),
+    이_상권_더_늦은_덜_붐비는_시각: strip(later),
+    덜_붐비는_근처_상권: near.length ? strip(near) : "8km 안에 이 시각 더 한산한 상권 없음",
+    상권_시간별_예보: strip(hours),
+    밤_외국인_비율: AI.foreign[org] + "%(서울 평균 1.6%)",
+    빈자리_올린_골목_가게: shopsNear(org, i, posts),
+    가게_혜택: PERK,
+    ...(dalbit(org).length ? { 근처_서울시_달빛야장: dalbit(org) } : {}),
+    붐빔_기준: RULE,
   };
-  const slots = SLOTS.filter(late).map(slot), early = SLOTS.filter((h) => !late(h)).map(slot);
-  const n = Math.max(1, Math.min(8, parseInt(party) || 1));
-  const lt = AI.last[org];
+  if (destination) {
+    const d = findDest(destination);
+    if (!d) out.귀가 = `「${destination}」를 서울 행정동·경기 시군구에서 찾지 못함, 동 이름이나 시·구 이름으로 다시 찾으세요`;
+    else {
+      const km = kmOf(AI.org[org], d.xy) * 1.3, lt = AI.last[org];
+      out.귀가 = {
+        도착: d.name + (d.out ? "(서울 밖, 시·구 단위)" : ""),
+        거리_km: Math.round(km * 10) / 10,
+        막차: lt ? `${lt.역}역 금요일 방향별 ${span(lt.평일)}` : "이 상권 막차 자료 없음, 역 시간표 확인",
+        도착_동_심야버스: d.out ? "서울 밖이라 서울 심야버스 해당 없음" : d.n0 ? "심야버스 정류소 없는 동" : "심야버스 정류소 있는 동",
+        택시_요금_추정: won(fare(km) * (d.out ? 1.2 : 1)) + "(서울 택시 미터 요금, 심야 할증 전" + (d.out ? ", 시계 밖 할증 20% 넣음" : "") + ")",
+      };
+    }
+  }
+  return out;
+}
+
+// 방문객 근처(같은 상권이나 3km 안 상권)에서 고른 시각 뒤로 빈자리를 올린 가게, 덜 붐비는 동 순
+function shopsNear(org, i, posts) {
+  const n = N.nights[DEMO];
+  const out = posts.filter((p) => (p.area === org || kmOf(AI.org[org], AI.org[p.area]) * 1.3 <= 3) && p.idx.some((j) => j >= i)).map((p) => {
+    const j = p.idx.find((j) => j >= i), x = n[p.dong], q = pct(x.f[j], x.b[j]);
+    return { 가게: `시연 가게(${AI.names[p.dong]} ${p.kind})`, 상권: p.area, 동: AI.names[p.dong], 빈자리_시각: p.idx.map((k) => hh(H[k])).join("·"), 혜택: p.offer + "(가게 QR 결제 때 바로)", 그_동_빈자리_시각_예보: `${hh(H[j])} 평소 대비 ${sgn(q)}, ${level(q)}`, q };
+  }).sort((a, b) => a.q - b.q).map(({ q, ...r }) => r);
+  return out.length ? out : "이 근처에 빈자리를 올린 가게 없음(시연에서는 2단계 사장님 비서에서 올림)";
+}
+
+// 사장님 비서: 고를 수 있는 값만 받음(자유 글 없음)
+function shopInput(body) {
+  const s = shopOf(body);
+  if (!s) return null;
+  const n = N.nights[DEMO], codes = AI.orgCodes[s.area], x = n[s.dong];
   return {
-    출발_권역: org,
-    도착: d.name + (d.out ? "(서울 밖, 시·구 단위)" : ""),
-    도착_방향: d.gu,
-    도착_동_심야버스: d.out ? "서울 밖이라 서울 심야버스 해당 없음" : d.n0 ? "심야버스 정류소 없는 동" : "심야버스 정류소 있음",
-    거리_km: Math.round(km * 10) / 10,
-    막차: lt ? { 역: lt.역, 평일_방향별: span(lt.평일), 토요일_방향별: span(lt.토요일), 신청_마감: "그 방향 막차 30분 전", 어느_칸: "금요일 밤까지는 평일 칸, 토요일 밤만 토요일 칸(00:00은 그날 밤 자정)" } : "이 권역 막차 자료 없음, 역 시간표 확인",
-    출발편_예보: slots,
-    ...(early.length ? { 더_이른_출발편: early } : {}),
-    요금: { 혼자_심야택시: won(solo), "3명_묶음_1인": won(share(3)), "2명_묶음_1인": won(share(2)), ...(n > 1 ? { [`일행_${n}명_한_대_나눠_1인`]: won(solo / n) } : {}), 근거: "서울 택시 미터 요금(심야 할증 전)으로 낸 추정" + (d.out ? ", 서울 밖이라 시계 밖 할증 20% 넣음" : "") + ", 묶음은 돌아가는 길 15% 더한 미터 요금을 나누고 1인 호출료 3,000원을 더함" },
-    가게_할인: "제휴 가게에서 3만 원 결제마다 귀가비 할인권 2,000원(일행에게 나눠 보낼 수 있음), 모아타 규칙 예시",
-    서울시_밤_행사: nightEvents(org),
-    인원: n,
-    기준_밤: "2026-10-30(금) 밤 예보, 서울 열린데이터 수도권 생활이동(OA-22300), 신청 10% 가정",
+    시연_밤: nightName(DEMO) + " 밤, 저녁 6시 AI 예보",
+    상권: s.area, 가게_동: AI.names[s.dong], 업종: s.kind, 혜택: s.offer,
+    빈자리_시각: s.idx.map((i) => hh(H[i])),
+    가게_동_시간별_예보: H.map((h, i) => `${hh(h)} ${sgn(pct(x.f[i], x.b[i]))}`).join(", "),
+    빈자리_시각_동별_예보: s.idx.map((i) => ({ 시각: hh(H[i]), 동: codes.map((c) => `${AI.names[c]} ${sgn(pct(n[c].f[i], n[c].b[i]))}(${level(pct(n[c].f[i], n[c].b[i]))})`).join(", ") })),
+    밤_외국인_비율: AI.foreign[s.area] + "%(서울 평균 1.6%)",
+    붐빔_기준: RULE,
+  };
+}
+
+// 서울시 보고서: 고른 밤 하루의 상권별 결과를 서버가 직접 셈(화면에서 숫자를 받지 않음)
+function reportInput(key) {
+  const n = N.nights[key];
+  if (!n) return null;
+  const busy = (v, b) => v > b * 1.1;
+  let act = 0, ai = 0, lw = 0, fa = 0;
+  const rows = ORGS.map((k) => {
+    const cs = AI.orgCodes[k];
+    let a = 0, m = 0, l = 0, peak = { p: -999 };
+    for (const c of cs) H.forEach((h, i) => {
+      const x = n[c];
+      if (busy(x.a[i], x.b[i])) { a++; if (busy(x.f[i], x.b[i])) m++; if (busy(x.l[i], x.b[i])) l++; } else if (busy(x.f[i], x.b[i])) fa++;
+      const p = pct(x.f[i], x.b[i]);
+      if (p > peak.p) peak = { p, c, i, 동: AI.names[c], 시각: hh(h) };
+    });
+    act += a; ai += m; lw += l;
+    // 예보로 가장 붐빌 곳 → 같은 시각 같은 상권이나 3km 안 상권에서 예보가 가장 덜 붐비는 동(손님을 나눌 곳)
+    const alt = ORGS.filter((o) => o === k || kmOf(AI.org[k], AI.org[o]) * 1.3 <= 3).flatMap((o) => AI.orgCodes[o].map((c) => [o, c])).filter(([, c]) => c !== peak.c)
+      .map(([o, c]) => ({ o, c, p: pct(n[c].f[peak.i], n[c].b[peak.i]) })).sort((x, y) => x.p - y.p)[0];
+    return { 상권: k, 실제_붐빈_칸: a, AI_맞힌_칸: m, 지난주_그대로_맞힌_칸: l, 예보로_가장_붐빌_곳: `${peak.동} ${peak.시각} 평소 대비 ${sgn(peak.p)}`,
+      손님을_나눌_곳: alt && alt.p < peak.p ? `같은 시각 ${AI.names[alt.c]}(${alt.o}) ${sgn(alt.p)}` : "3km 안에 더 한산한 동 없음", 밤_외국인_비율: AI.foreign[k] + "%" };
+  }).sort((x, y) => y.실제_붐빈_칸 - x.실제_붐빈_칸);
+  const late = [];
+  for (const c of N.codes) H.forEach((h, i) => { if (h <= 2 && busy(n[c].f[i], n[c].b[i])) late.push({ 동: AI.names[c], 시각: hh(h), AI_예보_평소_대비: sgn(pct(n[c].f[i], n[c].b[i])), 실제_평소_대비: sgn(pct(n[c].a[i], n[c].b[i])) }); });
+  return {
+    밤: nightName(key),
+    자료: "서울 생활인구(OA-23016) 지난 밤 시험, 19시~새벽 3시, 번화가 10곳 19개 동 × 9시각 = 171칸(칸은 동 하나×1시간), " + RULE,
+    합계: { 실제_붐빈_칸: act, AI_맞힌_칸: ai, 지난주_그대로_맞힌_칸: lw, AI_헛경보_칸: fa },
+    상권별: rows,
+    "0~2시_붐빔_예보(주민_소음_주의_알림)": late.slice(0, 12),
+    "0~2시_붐빔_예보_칸_수": late.length,
   };
 }
 
 // ---------- Claude ----------
-const PLAN_SYSTEM = `너는 서울 심야 귀가 서비스 「모아타」의 AI 밤 귀가 비서다. 번화가에서 더 놀다가 막차 뒤에도 안전하고 싸게 집에 가는 계획을 짜 준다.
+const PLAN_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 방문객 비서다. 서울 번화가에 온 방문객(외국인 관광객 포함)에게 오늘 밤 붐빌 곳 대신 빈자리가 난 골목 가게와 혜택, 덜 붐비는 시각, 막차 뒤 숙소·집까지 갈 길을 알려 준다.
 규칙
-- 귀가 질문이면 먼저 lookup_route 도구를 꼭 불러 사실을 받는다. 숫자(막차·묶일 확률·요금·거리)는 도구 결과에 있는 것만 쓰고 계산하거나 지어내지 않는다. 도구에 없는 시각(도착 시각, 신청 마감 시각)은 쓰지 않고 도구의 문구(예: 그 방향 막차 30분 전)를 그대로 쓴다
-- 출발 권역은 도구 설명의 10곳 중 사용자가 말한 곳과 가장 가까운 곳으로 고른다(예: 홍대·연남·상수 → 홍대·합정, 을지로·광장시장 → 종로·을지로)
-- 도착은 서울이면 행정동 이름(예: 화곡1동), 경기·인천이면 시·구 이름(예: 화정 → 고양 덕양구, 일산 → 고양 일산동구, 이때 답에 「일산서구면 알려 주세요」를 붙임). 도구가 동 이름을 바꿔 찾았으면(예: 청룡동(봉천동)) 사용자가 말한 이름을 먼저 쓴다. 이름 하나에 동이 여럿이면(예: 화곡 → 화곡1~8동) 도구가 고른 동을 밝히고 「다른 동이면 알려 주세요」를 붙인다
-- 막차는 도구의 「어느_칸」대로 고른다
-- 답은 쉬운 한국어로, 아래 순서, 전체 12줄 안
-  1) 한 줄 결론(언제까지 놀고 무엇을 타는지)
-  2) 오늘 밤 계획 3~5줄(막차와 신청 마감, 출발편, 도착 거리, 가게 할인), 신청 마감 줄에는 「늦게 타도 신청은 막차 전에 미리」를 꼭 넣음, 도구의 「서울시_밤_행사」에 근처 달빛야장이 있으면 가게 할인 줄에 그곳 이름과 행사(있을 때만)를 붙이고, 없으면 달빛야장은 쓰지 않음
-  3) 대안 1줄: 원하는 시각 편이 50% 이상이면 결론은 그 편, 50% 아래면 결론은 「더_이른_출발편」 중 50% 이상이면서 묶일 확률이 가장 높은 편이나 막차로 하고 대안 줄에 「그때 못 나서면」 방법을 적음. 쓸 편이 하나도 없으면 심야버스(정류소가 있을 때)나 택시(일행이 있으면 한 대로 나눠 타기)를 권함
-  4) 요금 1줄(혼자 타면 얼마, 3명 묶이면 1인 얼마, 심야 할증 전 추정이라고 밝힘). 일행이 2명 이상이면 「일행_n명_한_대_나눠_1인」과 묶음 요금을 견줘 싼 쪽을 권함, 결론으로 권한 편의 묶일 확률이 0%면 묶음 요금은 뺌
-- 줄 안은 마침표로 나누지 말고 쉼표로 잇는다, 「—」 대시를 쓰지 않는다
-- 귀가·밤 이동과 상관없는 부탁은 도구를 부르지 않고 한 줄로 정중히 거절하며, 출발지와 도착지를 알려 달라고 덧붙인다`;
+- 사용자가 쓴 언어로 답한다(한국어, English, 中文, 日本語, ภาษาไทย 등). 동 이름은 그 언어로 옮기고 처음 한 번은 한글 이름을 괄호에 붙인다
+- 밤 나들이 질문이면 먼저 night_lookup 도구를 꼭 부른다. 숫자(인구, 평소 대비 %, 거리, 요금, 막차 시각)는 도구 결과에 있는 것만 쓰고 계산하거나 지어내지 않는다
+- 상권은 도구 설명의 10곳 중 사용자가 말한 곳과 가장 가까운 곳으로 고른다(예: 연남·상수 → 홍대·합정, 명동·광장시장·동대문 → 종로·을지로, 신논현 → 강남역), 시각을 말하지 않았으면 22:00
+- 숙소·집 동네를 말했을 때만 destination을 넣는다(외국어 이름은 한글 행정동·시·구 이름으로 옮김, 예: Myeongdong → 명동, Hapjeong → 합정동)
+- 답은 아래 순서, 전체 10줄 안
+  1) 한 줄 결론: 그 시각 사용자가 있는 곳이 얼마나 붐빌지(평소 대비 %), 그래서 어디로 가면 좋은지
+  2) 빈자리 가게 1~2줄: 도구의 「빈자리_올린_골목_가게」가 목록이면 그 가게를 먼저, 동·빈자리 시각·그 동 예보 %·혜택을 넣고 「가게 QR을 찍고 결제하면 바로 할인」이라고 쓴다, 목록이 아니면 덜 붐비는 동과 더 늦은 덜 붐비는 시각을 권한다
+  3) 다른 선택 1줄: 같은 상권의 덜 붐비는 동, 더 늦은 시각, 가까운 덜 붐비는 상권 중 도구 결과에 있는 것, 「근처_서울시_달빛야장」이 있을 때만 그 이름을 붙임
+  4) 귀가 1~2줄: 도구에 「귀가」가 있으면 막차와 막차 뒤 방법(도착 동 심야버스 유무, 택시 요금 추정), 없으면 숙소·집 동네를 알려 주면 귀가 길도 짜 준다는 한 줄
+  5) 마지막에 짧게: 지난 밤(시연 밤) 예보로 보여 주는 시연
+- 「덜 붐빈다」는 늘 비교 대상을 붙여 쓴다(예: 서교동보다 덜 붐빔), 도구의 「붐빔」 값이 「붐빔」·「매우 붐빔」인 곳을 한산하다고 쓰지 않는다, 「평소 수준」·「한산」인 동·시각(빈자리 가게의 빈자리 시각 포함)이 있으면 그것을 먼저 권한다
+- 줄 안은 마침표로 나누지 말고 쉼표로 잇는다, 「—」 대시를 쓰지 않는다, 술을 더 마시라고 권하지 않는다
+- 밤 나들이·귀가와 상관없는 부탁은 도구를 부르지 않고 사용자 언어로 한 줄 정중히 거절하고, 상권과 시각을 알려 달라고 덧붙인다`;
 
-const REPORT_SYSTEM = `너는 서울시 교통 담당자에게 보내는 「모아타 주간 귀가 실패 보고서」를 쓰는 AI다.
-입력은 모아타가 번화가 19곳 귀가 신청을 묶고도 못 묶인 사람(5km 넘는 귀가)을 도착 동별로 센 시연 계산 결과다. apply는 신청 수, unbundled는 못 묶인 수, rows는 도착 동별 못 묶인 수(많은 순)다.
+const SHOP_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 사장님 비서다. 골목 가게 사장님이 고른 빈자리 시각과 혜택으로, 그 동 인파 예보를 근거로 방문객 비서에 올릴 빈자리 혜택 글을 쓴다. 올린 글은 근처 붐비는 곳에 있는 방문객에게 방문객 비서가 안내한다.
+입력은 상권, 가게가 있는 동, 업종, 혜택, 빈자리 시각, 그 동의 시간별 예보(평소 대비 %), 빈자리 시각의 동별 예보, 이 상권 밤 외국인 비율이다.
 규칙
-- 숫자는 입력에 있는 것만 쓰고 지어내지 않는다, 시연 계산(가상 신청자, 참여 10% 가정)이라는 점을 첫머리에 한 번 밝힌다
+- 숫자는 입력에 있는 것만 쓰고 지어내지 않는다, 가게 이름·메뉴·가격은 지어내지 않고 「우리 가게」로 쓴다
+- 아래 순서, 마크다운
+  ## 사장님께
+  한국어 2줄: ① 가게 동이 빈자리 시각에 같은 상권의 다른 동보다 덜 붐비는지(근거 숫자) ② 그래서 그 시각에 글을 올리면 방문객 비서가 붐비는 동 손님에게 우리 가게를 안내한다는 것, 손님은 가게 QR을 찍고 결제하면 혜택을 바로 받는다는 것
+  ## 빈자리 글
+  다섯 언어를 아래 순서로 한 줄씩, 「- **언어 이름**: 제목 한 마디 / 본문 한 문장(빈자리 시각과 혜택을 꼭 넣음)」
+  한국어, English, 中文(简体), 日本語, ภาษาไทย
+- 과장 광고(최고, 무조건 등)와 술을 더 마시라고 권하는 말은 쓰지 않는다, 「—」 대시를 쓰지 않는다`;
+
+const REPORT_SYSTEM = `너는 서울시·자치구 담당자에게 보내는 「밤예보 AI 지난밤 보고서」를 쓰는 서울시·자치구 비서다.
+입력은 고른 밤 하루의 번화가 10곳(19개 동) 결과다. 상권별 실제 붐빈 칸, 저녁 6시 AI 예보가 미리 맞힌 칸, 지난주 그대로가 맞힌 칸, AI 헛경보 칸, 예보로 가장 붐빌 곳과 같은 시각 손님을 나눌 곳(3km 안 덜 붐비는 동), 밤 외국인 비율, 0~2시 붐빔 예보(주민 소음 주의 알림)가 들어 있다.
+규칙
+- 숫자는 입력에 있는 것만 쓰고 지어내지 않는다, 첫머리에 지난 밤 시험 자료라는 점과 붐빔 기준을 한 번 밝힌다
 - 쉬운 한국어, 아래 순서, 표는 마크다운 표 하나만
-  ## 이번 주 한눈에 (2줄)
-  ## 증차·노선 제안 (3개, 각각 「어디 → 어디, 몇 시대, 근거 숫자, 할 일」 한 줄)
-  ## 임시 승차대 후보 (2개)
+  ## 지난밤 한눈에 (2줄)
+  ## 상권별 붐빔과 예보 (표: 상권, 실제 붐빈 칸, AI 맞힘, 지난주 그대로 맞힘, 예보로 가장 붐빌 곳, 손님을 나눌 곳, 상위 6곳)
+  ## 다음 같은 밤 할 일 (3개, 각각 「어디, 몇 시, 근거 숫자, 할 일」 한 줄, 할 일은 붐빌 동 손님을 나눌 동의 골목 가게로 안내, 빈자리 가게 모으기, 다국어 안내, 주민 소음 주의 알림, 대중교통 증편 검토 중에서)
   ## 다음 주 확인할 것 (2줄)
-- 심야버스 정류소가 없는 동을 앞에 둔다, 서울 밖 도착은 경기도·인천 협의 대상으로 따로 적는다
+- 외국인 비율이 높은 상권은 다국어 안내를 함께 제안한다
 - 줄 안은 쉼표로 잇고 「—」 대시를 쓰지 않는다`;
 
 const TOOL = {
-  name: "lookup_route",
-  description: "모아타 시연 자료에서 출발 권역·도착지의 막차, 출발편 예보(같은 방향 신청 수·묶일 확률), 요금, 가게 할인 규칙, 출발 권역 근처 서울시 달빛야장(밤 골목 야장)을 찾는다. 출발 권역: " + ORGS.join(", ") + ". 서울 밖 도착 이름: " + Object.values(AI.outs).map((x) => x[0]).join(", "),
+  name: "night_lookup",
+  description: "밤예보 AI 시연 자료에서 시연 밤(" + nightName(DEMO) + ") 한 상권의 저녁 6시 AI 인파 예보를 찾는다: 시각별(19:00~03:00) 상권 예보, 고른 시각의 동별 예보(덜 붐비는 순), 더 늦은 덜 붐비는 시각, 덜 붐비는 근처 상권, 근처에서 빈자리를 올린 골목 가게와 혜택, 밤 외국인 비율, 근처 서울시 달빛야장, destination을 주면 막차·도착 동 심야버스·택시 요금 추정. 상권: " + ORGS.join(", "),
   strict: true,
   input_schema: {
     type: "object",
     properties: {
-      origin_area: { type: "string", enum: ORGS },
-      destination: { type: "string", description: "서울 행정동 이름(구 이름을 붙여도 됨) 또는 서울 밖 시·구 이름" },
-      leave_after: { type: "string", description: "몇 시 이후 출발을 원하는지 HH:MM, 모르면 01:00" },
-      party: { type: "integer", description: "같이 가는 일행 수(본인 포함), 모르면 1" },
+      area: { type: "string", enum: ORGS },
+      hour: { type: "string", description: "보고 싶은 시각 HH:00(24시간제, 19:00~03:00), 모르면 22:00" },
+      destination: { type: "string", description: "숙소·집이 있는 서울 행정동 이름(구 이름을 붙여도 됨) 또는 서울 밖 시·구 이름, 말하지 않았으면 빈 문자열" },
     },
-    required: ["origin_area", "destination", "leave_after", "party"],
+    required: ["area", "hour", "destination"],
     additionalProperties: false,
   },
 };
 
 const apiKey = (env) => env.CLAUDE_API_KEY || env.ANTHROPIC_API_KEY;
-
 function client(env) {
   return new Anthropic({ apiKey: apiKey(env), maxRetries: 1, timeout: 45000 });
 }
@@ -173,93 +270,90 @@ const base = (env, max) => ({
   fallbacks: "default",
 });
 
-async function plan(env, q) {
+async function plan(env, q, posts) {
   const c = client(env);
   const messages = [{ role: "user", content: q }];
   let facts = null;
   for (let turn = 0; turn < 4; turn++) {
     const r = await c.beta.messages.create({ ...base(env, 3000), system: PLAN_SYSTEM, tools: [TOOL], tool_choice: { type: "auto" }, messages });
-    if (r.stop_reason === "refusal") return { text: "이 질문에는 답할 수 없어요, 귀가 계획을 물어봐 주세요", facts };
+    if (r.stop_reason === "refusal") return { text: "이 질문에는 답할 수 없어요, 상권과 시각을 알려 주세요", facts };
     if (r.stop_reason !== "tool_use") return { text: textOf(r), facts };
     messages.push({ role: "assistant", content: r.content });
     const results = r.content.filter((b) => b.type === "tool_use").map((b) => {
-      const out = b.name === "lookup_route" ? lookup(b.input || {}) : { error: "없는 도구" };
+      const out = b.name === "night_lookup" ? lookup(b.input || {}, posts) : { error: "없는 도구" };
       if (!out.error) facts = out;
       return { type: "tool_result", tool_use_id: b.id, content: JSON.stringify(out), is_error: !!out.error };
     });
     messages.push({ role: "user", content: results });
   }
-  return { text: "계획을 끝까지 만들지 못했어요, 출발지와 도착지를 넣어 다시 물어봐 주세요", facts };
+  return { text: "계획을 끝까지 만들지 못했어요, 상권과 시각을 넣어 다시 물어봐 주세요", facts };
 }
-
-async function report(env, input) {
-  const r = await client(env).beta.messages.create({ ...base(env, 4000), system: REPORT_SYSTEM, messages: [{ role: "user", content: JSON.stringify(input) }] });
-  if (r.stop_reason === "refusal") return { text: "보고서를 만들지 못했어요" };
+async function once(env, system, input, max) {
+  const r = await client(env).beta.messages.create({ ...base(env, max), system, messages: [{ role: "user", content: JSON.stringify(input) }] });
+  if (r.stop_reason === "refusal") return { text: "글을 만들지 못했어요" };
   return { text: textOf(r) };
 }
 
 // ---------- AI 없이 돌려줄 예시 답(열쇠 없음·한도 넘음·오류 때) ----------
+const AREA = { 홍대: "홍대·합정", 합정: "홍대·합정", 연남: "홍대·합정", 상수: "홍대·합정", hongdae: "홍대·합정", hapjeong: "홍대·합정", 弘大: "홍대·합정", 弘益: "홍대·합정", ฮงแด: "홍대·합정",
+  강남: "강남역", 신논현: "강남역", gangnam: "강남역", 江南: "강남역", คังนัม: "강남역", 을지로: "종로·을지로", 종로: "종로·을지로", 명동: "종로·을지로", 동대문: "종로·을지로",
+  euljiro: "종로·을지로", jongno: "종로·을지로", myeongdong: "종로·을지로", 明洞: "종로·을지로", 乙支路: "종로·을지로", 사당: "사당", 잠실: "잠실", jamsil: "잠실", 신촌: "신촌", sinchon: "신촌",
+  건대: "건대입구", konkuk: "건대입구", 신림: "신림", 이태원: "이태원", itaewon: "이태원", 梨泰院: "이태원", อิแทวอน: "이태원", 성수: "성수", seongsu: "성수", 圣水: "성수", 聖水: "성수" };
+// 외국어로 쓴 숙소 동네 → 한글 이름(예시 답에서만 씀, AI는 스스로 옮김)
+const DEST_X = { myeongdong: "명동", 明洞: "명동", เมียงดง: "명동", hongdae: "홍대", 弘大: "홍대", ฮงแด: "홍대", hapjeong: "합정동", gangnam: "강남", 江南: "강남", คังนัม: "강남",
+  itaewon: "이태원", 梨泰院: "이태원", อิแทวอน: "이태원", jamsil: "잠실", seongsu: "성수", sinchon: "신촌", euljiro: "을지로", jongno: "종로", dongdaemun: "동대문", 東大門: "동대문", 东大门: "동대문", insadong: "인사동", 仁寺洞: "인사동" };
 function guessPlanInput(q) {
-  const A = { "홍대": "홍대·합정", "합정": "홍대·합정", "연남": "홍대·합정", "상수": "홍대·합정", "강남": "강남역", "신논현": "강남역", "을지로": "종로·을지로", "종로": "종로·을지로",
-    "사당": "사당", "잠실": "잠실", "신촌": "신촌", "건대": "건대입구", "신림": "신림", "이태원": "이태원", "성수": "성수" };
-  // 「X에서 Y」면 앞이 출발·뒤가 도착, 「에서」가 없으면 처음 나온 번화가가 출발이고 그 뒤가 도착
-  const first = (txt, keys) => keys.map((x) => [x, txt.indexOf(x)]).filter((p) => p[1] >= 0).sort((a, b) => a[1] - b[1] || b[0].length - a[0].length)[0];
-  const cut = q.indexOf("에서");
-  let pre = cut >= 0 ? q.slice(0, cut) : q, post = cut >= 0 ? q.slice(cut + 2) : "";
-  const o = first(pre, Object.keys(A));
-  if (cut < 0) post = o ? q.slice(o[1] + o[0].length) : q;
-  const OUT = { "화정": "고양 덕양구", "일산": "고양 일산동구", "김포": "김포시", "부천": "부천 원미구", "분당": "성남 분당구", "수원": "수원 영통구" };
-  const body = post.replace(/\d{1,2}\s*시(\s*반)?|\d{1,2}:\d{2}/g, " ");
-  const cands = [first(body, Object.keys(OUT)), (() => { const m = body.match(/[가-힣]{1,6}\d{0,2}(가)?\d?동/); return m ? [m[0], m.index] : null; })(), first(body, Object.keys(ALIAS)), first(body, Object.keys(A))].filter(Boolean).sort((a, b) => a[1] - b[1]);
-  let d = cands[0] ? cands[0][0] : "";
-  if (!d) {
-    // 그 밖의 낱말(「화곡 가고 싶어」의 화곡)을 하나씩 동·시 이름으로 찾아봄, 출발 번화가 이름은 뺌
-    const rest = (cut >= 0 ? pre + " " + post : q).replace(/\d{1,2}\s*시(\s*반)?|\d{1,2}:\d{2}/g, " ");
-    const words = rest.split(/[^가-힣0-9·]+/).map((w) => w.replace(/(으로|까지|에서|로|에|가|는|은|을|를)$/, "")).filter((w) => w.length >= 2 && !(o && w === o[0]));
-    d = words.find((w) => findDest(w)) || "";
-  }
-  const dest = OUT[d] || d;
-  const t = q.match(/(\d{1,2})\s*(시|:)/);
-  return { origin_area: o ? A[o[0]] : "홍대·합정", destination: dest, leave_after: t ? String(t[1]).padStart(2, "0") + ":00" : "01:00", party: guessParty(q) };
+  const low = q.toLowerCase();
+  const hits = Object.keys(AREA).map((k) => [k, low.indexOf(k.toLowerCase())]).filter((p) => p[1] >= 0).sort((a, b) => a[1] - b[1]);
+  const area = hits.length ? AREA[hits[0][0]] : "홍대·합정", areaWord = hits.length ? hits[0][0] : "";
+  let h = 22;
+  const m = low.match(/(\d{1,2})\s*(시|時|点|點|pm|am|:\d\d|\s*ทุ่ม)/);
+  if (m) { h = +m[1]; if (/pm|ทุ่ม/.test(m[2]) && h < 12) h = /ทุ่ม/.test(m[2]) ? h + 18 : h + 12; if (/am/.test(m[2]) && h === 12) h = 0; if (h >= 4 && h <= 11 && !/am/.test(m[2])) h += 12; }
+  if (h === 24 || (h === 12 && m && !/pm/.test(m[2]))) h = 0; // 밤 「12시」「12:30」은 자정(12pm만 낮)
+  if (h > 3 && h < 19) h = 19; // 예보가 없는 낮 시각은 가장 이른 저녁 7시로
+  // 도착: 한글 낱말을 동·시 이름으로 찾아봄(지금 있는 상권 이름은 뺌, 다른 번화가 이름(명동 등)은 숙소일 수 있어 둠)
+  const words = q.split(/[^가-힣0-9·]+/).map((w) => w.replace(/(으로|까지|에서|로|에|가|는|은|을|를)$/, "")).filter((w) => w.length >= 2 && w !== areaWord && AREA[w] !== area && !/시$|밤|오늘|놀고|가려고|가고|싶어|어디|숙소|너무|붐벼/.test(w));
+  let dest = words.find((w) => findDest(w)) || "";
+  // 외국어 숙소 이름(I stay in Myeongdong 등): 지금 있는 상권 이름이 아닌 것 중 처음 나온 것
+  if (!dest) { const x = Object.keys(DEST_X).map((k) => [k, low.indexOf(k.toLowerCase())]).filter((p) => p[1] >= 0 && p[0] !== areaWord && AREA[DEST_X[p[0]]] !== area).sort((a, b) => a[1] - b[1])[0];
+    if (x && findDest(DEST_X[x[0]])) dest = DEST_X[x[0]]; }
+  return { area, hour: hh(h === 24 ? 0 : h), destination: dest };
 }
-// 「둘이」「친구랑 셋이」「3명」 같은 말에서 일행 수(본인 포함)
-function guessParty(q) {
-  const m = q.match(/(?<!\d)([2-8])\s*명/);
-  if (m) return +m[1];
-  const w = { 둘: 2, 셋: 3, 넷: 4 };
-  const k = Object.keys(w).find((x) => q.includes(x + "이"));
-  return k ? w[k] : 1;
-}
-function dalbitLine(f) {
-  const n = f.서울시_밤_행사 && f.서울시_밤_행사.근처_달빛야장;
-  if (!Array.isArray(n) || !n.length) return "";
-  const ev = n.flatMap((x) => x.행사 || []);
-  return `, 근처 서울시 달빛야장 ${n.map((x) => x.곳.replace(/\(.*\)/, "")).join("·")}` + (ev.length ? `(${ev.join(", ")})` : "");
-}
-function planFallback(q, why) {
-  const f = lookup(guessPlanInput(q));
+function planFallback(q, why, posts = []) {
+  const f = lookup(guessPlanInput(q), posts);
   if (f.error) return { text: f.error, facts: null, fallback: why };
-  // 원하는 시각에 가장 가까운(앞선) 출발편 중 묶일 확률 50% 이상을 먼저, 없으면 가장 높은 것
-  const best = f.출발편_예보.find((x) => parseInt(x.묶일_확률) >= 50) || f.출발편_예보.slice().sort((a, b) => parseInt(b.묶일_확률) - parseInt(a.묶일_확률))[0];
-  const lt = typeof f.막차 === "string" ? f.막차 : `막차 ${f.막차.평일_방향별}${f.막차.평일_방향별.includes("~") ? "(방향마다 다름)" : ""}, 모아타 신청 마감은 그 방향 막차 30분 전`;
-  const low = !best || parseInt(best.묶일_확률) < 30;
-  const alt = (f.더_이른_출발편 || []).filter((x) => parseInt(x.묶일_확률) >= 50).sort((a, b) => parseInt(b.묶일_확률) - parseInt(a.묶일_확률))[0];
-  const text = [
-    `${f.출발_권역}에서 ${f.도착}까지 약 ${f.거리_km}km, ` + (low ? `이 시간대는 같은 방향 신청이 적어 묶이기 어려워요(가장 높은 ${best ? best.출발편 + " " + best.묶일_확률 : "예보 없음"}), ${alt ? `더 이른 ${alt.출발편} 출발편(묶일 확률 ${alt.묶일_확률})이나 막차를 권해요` : "막차나 더 이른 출발편을 권해요"}` : `${best.출발편} 출발편(묶일 확률 ${best.묶일_확률})을 권해요`),
-    `- ${lt}`,
-    `- 노는 동안: ${f.가게_할인}` + dalbitLine(f),
-    `- 요금: 혼자 ${f.요금.혼자_심야택시}, 3명 묶이면 1인 ${f.요금["3명_묶음_1인"]}` + (f.인원 > 1 ? `, 일행 ${f.인원}명이 한 대로 나누면 1인 ${f.요금[`일행_${f.인원}명_한_대_나눠_1인`]}` : "") + "(심야 할증 전 추정)",
-    `- 도착 동: ${f.도착_동_심야버스}`,
-  ].join("\n");
-  return { text, facts: f, fallback: why };
+  const d = f.고른_시각_동별_덜_붐비는_순, top = d[0], hot = d[d.length - 1], sh = f.빈자리_올린_골목_가게;
+  const later = f.이_상권_더_늦은_덜_붐비는_시각.filter((x) => x.붐빔 === "평소 수준" || x.붐빔 === "한산"); // 붐빔 기준 아래인 시각만 권함
+  const lines = [
+    `${f.상권} ${f.고른_시각}: ${hot.동} 평소 대비 ${hot.평소_대비}(${hot.붐빔})` + (d.length > 1 ? `, ${top.동}은 ${top.평소_대비}(${top.붐빔})로 ${hot.동}보다 덜 붐벼요` : ""),
+    ...(Array.isArray(sh) ? sh.slice(0, 2).map((x) => `- 빈자리: ${x.가게} ${x.빈자리_시각}, ${x.그_동_빈자리_시각_예보}, ${x.혜택}`) : []),
+    ...(Array.isArray(f.덜_붐비는_근처_상권) ? [`- ${f.상권}보다 덜 붐비는 근처 상권: ${f.덜_붐비는_근처_상권.map((x) => `${x.상권} ${x.평소_대비}(${x.붐빔}, ${x.거리_km}km)`).join(", ")}`] : []),
+    ...(later.length ? [`- 더 늦게 오면: ${later.map((x) => `${x.시각} ${x.평소_대비}(${x.붐빔})`).join(", ")}`] : []),
+    ...(f.근처_서울시_달빛야장 ? [`- 근처 달빛야장: ${f.근처_서울시_달빛야장.map((x) => x.replace(/\(.*/, "")).join("·")}`] : []),
+    typeof f.귀가 === "object" ? `- 귀가: ${f.귀가.도착}까지 ${f.귀가.거리_km}km, ${f.귀가.막차}, ${f.귀가.도착_동_심야버스}, 택시 ${f.귀가.택시_요금_추정}` : "- 숙소·집 동네를 알려 주면 귀가 길도 짜 드려요",
+    `(${f.시연_밤})`,
+  ];
+  // 한글이 없는 질문(외국어): 물은 말로 첫 줄을 붙임(AI가 끊겼을 때만 나오는 예시 답)
+  if (!/[가-힣]/.test(q)) lines.unshift("AI reply in your language is reconnecting, here are the forecast numbers (in Korean) for now");
+  return { text: lines.join("\n"), facts: f, fallback: why };
 }
-function reportFallback(input, why) {
-  const rows = (input.rows || []).slice().sort((a, b) => (b.bus === "심야버스 정류소 없음") - (a.bus === "심야버스 정류소 없음") || b.cnt - a.cnt).slice(0, 5);
+function shopFallback(x, why) {
   const text = [
-    "## 이번 주 한눈에",
-    `시연 계산(참여 10% 가정), ${input.night || ""} 번화가 19곳 신청 ${(input.apply || 0).toLocaleString("ko-KR")}명 중 5km 넘는데 못 묶인 사람 ${(input.unbundled || 0).toLocaleString("ko-KR")}명`,
-    "## 증차·노선 제안(예시 답, AI 연결 전)",
-    ...rows.map((r) => `- ${r.name}: 못 묶인 ${r.cnt}명, ${r.bus}, ${r.top_hour || "1~2시대"} 증차 검토`),
+    "## 사장님께",
+    `${x.빈자리_시각_동별_예보.map((r) => `${r.시각} ${r.동}`).join(" / ")}(평소 대비 예보), 그 시각에 빈자리를 올리면 방문객 비서가 붐비는 동 손님에게 우리 가게를 안내해요`,
+    "## 빈자리 글",
+    `- **한국어**: 오늘 밤 ${x.빈자리_시각.join("·")} 빈자리 / 우리 가게 QR로 결제하면 ${x.혜택}`,
+    `- **English**: Seats free tonight ${x.빈자리_시각.join(", ")} / pay with our QR code (AI 연결 뒤 다섯 언어로 씀)`,
+  ].join("\n");
+  return { text, fallback: why };
+}
+function reportFallback(x, why) {
+  const t = x.합계;
+  const text = [
+    "## 지난밤 한눈에",
+    `${x.밤} 번화가 10곳 실제 붐빈 칸 ${t.실제_붐빈_칸}개, 저녁 6시 AI 예보가 ${t.AI_맞힌_칸}개, 지난주 그대로가 ${t.지난주_그대로_맞힌_칸}개를 미리 맞힘(AI 헛경보 ${t.AI_헛경보_칸}칸)`,
+    "## 상권별(예시 답, AI 연결 전)",
+    ...x.상권별.slice(0, 5).map((r) => `- ${r.상권}: 붐빈 칸 ${r.실제_붐빈_칸}, AI ${r.AI_맞힌_칸}, 가장 붐빌 곳 ${r.예보로_가장_붐빌_곳}, 나눌 곳 ${r.손님을_나눌_곳}`),
   ].join("\n");
   return { text, fallback: why };
 }
@@ -276,8 +370,8 @@ function allow(ip) {
 }
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 
-async function cached(req, keyText, make) {
-  const key = new Request("https://cache.moata/" + encodeURIComponent(keyText).slice(0, 1500));
+async function cached(keyText, make) {
+  const key = new Request("https://cache.bamyebo/" + encodeURIComponent(keyText).slice(0, 1500));
   const hit = await caches.default.match(key);
   if (hit) return hit;
   const out = await make();
@@ -288,46 +382,45 @@ async function cached(req, keyText, make) {
   }
   return res;
 }
+// AI를 부르거나(열쇠·한도·오류를 살펴) 예시 답으로 감
+async function run(env, ip, call, fallback) {
+  if (!apiKey(env)) return fallback("AI 열쇠 연결 전");
+  const stop = allow(ip);
+  if (stop) return fallback(stop);
+  try { return { ...(await call()), model: env.MODEL || "claude-opus-5-5" }; } catch (e) { return fallback("AI 호출이 잠시 안 됨"); }
+}
 
 async function handle(req, env, kind) {
   let body;
   try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
+  if (!body || typeof body !== "object") return json({ error: "잘못된 요청" }, 400);
   const ip = req.headers.get("cf-connecting-ip") || "x";
   if (kind === "plan") {
     const q = String(body.q || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
     if (!q) return json({ error: "질문을 넣어 주세요" }, 400);
-    return cached(req, "plan|" + eventTag() + "|" + q, async () => {
-      if (!apiKey(env)) return planFallback(q, "AI 열쇠 연결 전이라 계산 결과로 만든 예시 답");
-      const stop = allow(ip);
-      if (stop) return planFallback(q, stop);
-      try { return { ...(await plan(env, q)), model: env.MODEL || "claude-opus-5-5" }; } catch (e) { return planFallback(q, "AI 호출이 잠시 안 돼 계산 결과로 만든 답"); }
-    });
+    const posts = postsOf(body.posts);
+    const pk = posts.map((p) => [p.area, p.dong, p.kind, p.offer, p.idx.join(".")].join(",")).join(";");
+    return cached("plan|" + DEMO + "|" + pk + "|" + q, () => run(env, ip, () => plan(env, q, posts), (why) => planFallback(q, why, posts)));
   }
-  const rows = (Array.isArray(body.rows) ? body.rows : []).slice(0, 20).map((r) => {
-    const code = String(r.code || "");
-    const d = AI.dongs[code], o = AI.outs[code];
-    if (!d && !o) return null;
-    return { name: d ? d[1] + " " + d[0] : o[0] + "(서울 밖)", cnt: Math.max(0, Math.round(+r.cnt || 0)), bus: d ? (d[3] ? "심야버스 정류소 없음" : "심야버스 있음") : "서울 밖", top_hour: /^\d{2}$/.test(r.h || "") ? `${+r.h}시대` : undefined };
-  }).filter(Boolean);
-  const NIGHTS = { fri: "금요일 밤(10/30)", sat: "토요일 밤(10/24)", wed: "수요일 밤(10/28)" };
-  const input = { night: NIGHTS[body.night] || "금요일 밤(10/30)", apply: Math.round(+body.apply || 0), unbundled: Math.round(+body.unbundled || 0), rows };
-  if (!rows.length) return json({ error: "못 묶인 귀가 자료가 없어요" }, 400);
-  return cached(req, "report|" + JSON.stringify(input), async () => {
-    if (!apiKey(env)) return reportFallback(input, "AI 열쇠 연결 전이라 계산 결과로 만든 예시 답");
-    const stop = allow(ip);
-    if (stop) return reportFallback(input, stop);
-    try { return { ...(await report(env, input)), model: env.MODEL || "claude-opus-5-5" }; } catch (e) { return reportFallback(input, "AI 호출이 잠시 안 돼 계산 결과로 만든 답"); }
-  });
+  if (kind === "shop") {
+    const x = shopInput(body);
+    if (!x) return json({ error: "상권·업종·빈 시간·혜택을 골라 주세요" }, 400);
+    return cached("shop|" + JSON.stringify(x), async () => ({ ...(await run(env, ip, () => once(env, SHOP_SYSTEM, x, 2500), (why) => shopFallback(x, why))), input: x }));
+  }
+  const x = reportInput(String(body.night || ""));
+  if (!x) return json({ error: "그 밤 자료가 없어요" }, 400);
+  return cached("report|" + JSON.stringify(x), async () => ({ ...(await run(env, ip, () => once(env, REPORT_SYSTEM, x, 4000), (why) => reportFallback(x, why))), input: x }));
 }
 
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
-    if (u.pathname === "/api/plan" && req.method === "POST") return handle(req, env, "plan");
-    if (u.pathname === "/api/report" && req.method === "POST") return handle(req, env, "report");
-    if (u.pathname === "/api/status") return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5" });
+    if (req.method === "POST" && u.pathname === "/api/plan") return handle(req, env, "plan");
+    if (req.method === "POST" && u.pathname === "/api/shop") return handle(req, env, "shop");
+    if (req.method === "POST" && u.pathname === "/api/report") return handle(req, env, "report");
+    if (u.pathname === "/api/status") return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO });
     return env.ASSETS.fetch(req);
   },
 };
 
-export { lookup, findDest, guessPlanInput, planFallback, nightEvents, eventTag };
+export { lookup, findDest, guessPlanInput, planFallback, shopInput, reportInput, postsOf, KINDS, OFFERS };
