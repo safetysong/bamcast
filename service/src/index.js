@@ -42,6 +42,8 @@ const kindAt = (now, j) => (j <= H.indexOf(now) + 1 ? "r" : "n");
 const KIND = { r: "1시간 앞 예보", n: "낮 12시 예보" };
 const sumAt = (n, codes, k, i) => codes.reduce((t, c) => t + n[c][k][i], 0);
 const fmt = (x) => Math.round(x).toLocaleString("ko-KR");
+// 예보 인구는 1명 단위로 쓰면 지어낸 숫자처럼 보여 「약 10.8만 명」「약 8,400명」으로 줄임(12/08 심사)
+const approx = (x) => (x >= 10000 ? "약 " + Math.round(x / 1000) / 10 + "만 명" : "약 " + fmt(Math.round(x / 100) * 100) + "명");
 const won = (x) => (Math.round(x / 10) * 10).toLocaleString("ko-KR") + "원";
 // 서울 택시 심야 요금(23~2시 40% 할증): 기본 6,700원(1.6km), 131m마다 140원
 const fare = (km) => { const m = km * 1000; return m <= 1600 ? 6700 : 6700 + Math.ceil((m - 1600) / 131) * 140; };
@@ -141,8 +143,8 @@ function lookup({ area, hour, destination, menu, budget, people }, { now = 22, o
   if (i < 0) return { error: "예보는 19:00~03:00 사이 1시간 단위만 있음, 그 사이 시각(24시간제)으로 다시 찾으세요" };
   const n = N.nights[DEMO], codes = AI.orgCodes[org], ni = H.indexOf(now);
   const at = (cs, j) => { const k = kindAt(now, j), f = sumAt(n, cs, k, j), b = sumAt(n, cs, "b", j); return { f, p: pct(f, b), k }; };
-  const hours = H.map((h, j) => { const x = at(codes, j); return { 시각: hh(h), 예보_인구: fmt(x.f) + "명", 평소_대비: sgn(x.p), 붐빔: level(x.p), 예보_종류: KIND[x.k], p: x.p, j }; });
-  const dongs = codes.map((c) => { const x = at([c], i); return { 동: AI.names[c], 예보_인구: fmt(x.f) + "명", 평소_대비: sgn(x.p), 붐빔: level(x.p), p: x.p }; }).sort((a, b) => a.p - b.p);
+  const hours = H.map((h, j) => { const x = at(codes, j); return { 시각: hh(h), 예보_인구: approx(x.f), 평소_대비: sgn(x.p), 붐빔: level(x.p), 예보_종류: KIND[x.k], p: x.p, j }; });
+  const dongs = codes.map((c) => { const x = at([c], i); return { 동: AI.names[c], 예보_인구: approx(x.f), 평소_대비: sgn(x.p), 붐빔: level(x.p), p: x.p }; }).sort((a, b) => a.p - b.p);
   // 더 늦은 시각은 1시간 앞 예보가 있는 시각(지금+1시간)까지만 권함, 낮 12시 예보는 큰 행사 밤 인파를 놓칠 수 있음(시연 밤 합정동 21시: 낮 12시 +4%, 실제 +62%)
   const later = hours.slice(i + 1).filter((x) => x.예보_종류 === KIND.r && x.p <= 10).sort((a, b) => a.p - b.p).slice(0, 2);
   const near = ORGS.filter((k) => k !== org).map((k) => { const x = at(AI.orgCodes[k], i); return { 상권: k, 거리_km: Math.round(kmOf(AI.org[org], AI.org[k]) * 1.3 * 10) / 10, 평소_대비: sgn(x.p), 붐빔: level(x.p), p: x.p }; })
@@ -282,7 +284,7 @@ const SHOP_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 
 - 과장 광고(최고, 무조건 등)와 술을 더 마시라고 권하는 말은 쓰지 않는다, 줄 안은 쉼표로 잇고 「—」 대시를 쓰지 않는다`;
 
 const REPORT_SYSTEM = `너는 서울시·자치구 담당자에게 다음 날 아침 9시에 보내는 「밤예보 AI 지난밤 보고서」를 쓰는 서울시 비서다.
-입력은 고른 밤 하루의 번화가 10곳(19개 동) 결과다. 상권별 실제 붐빈 칸, 1시간 앞 예보·낮 12시 예보·지난주 그대로가 미리 맞힌 칸, 실제로 가장 붐빈 곳과 같은 시각 손님을 나눌 곳(근처, 길 거리 3km 안 덜 붐빈 동), 밤 외국인 비율, 0~2시 실제 붐빈 칸(주민 소음 주의), 새벽 1시대 귀가 흐름(심야버스 근거), 16주 성적이 들어 있다.
+입력은 고른 밤 하루의 번화가 10곳(19개 동) 결과다. 상권별 실제 붐빈 칸, 1시간 앞 예보·낮 12시 예보·지난주 그대로가 미리 맞힌 칸, 실제로 가장 붐빈 곳과 같은 시각 손님을 나눌 곳(근처, 길 거리 3km 안 덜 붐빈 동), 밤 외국인 비율, 0~2시 실제 붐빈 칸(주민 소음 주의), 새벽 1시대 귀가 흐름(심야버스 근거), 16주 성적이 들어 있다. 칸은 동 하나×1시간이며, 글에서는 「칸」 대신 「시간」(동마다 센 합)이라고 쓴다.
 규칙
 - 숫자는 입력에 있는 것만 쓰고 지어내지 않는다, 첫머리에 지난 밤 시험 자료라는 점과 붐빔 기준을 한 번 밝힌다
 - 쉬운 한국어, 아래 순서, 표는 마크다운 표 하나만
@@ -384,6 +386,22 @@ function guessPlanInput(q, now = 22) {
   const people = pm ? +pm[1] : (PEOPLE_X.find(([, re]) => re.test(q)) || [0])[0];
   return { area, hour: hh(h === 24 ? 0 : h), destination: dest, menu, budget, people };
 }
+// 예비 답 외국어 문구(AI가 끊겼을 때만 씀, 숫자는 모두 서버 계산 그대로)
+const langOf = (q) => (/[가-힣]/.test(q) ? "" : /[\u0e00-\u0e7f]/.test(q) ? "th" : /[\u3040-\u30ff]/.test(q) ? "ja" : /[\u4e00-\u9fff]/.test(q) ? "zh" : /[A-Za-z]/.test(q) ? "en" : "");
+const FB = {
+  th: { head: "ตอนนี้ AI ยังไม่เชื่อมต่อ จึงตอบด้วยตัวเลขพยากรณ์ไปก่อน", lv: { "매우 붐빔": "แออัดมาก", 붐빔: "แออัด", "평소 수준": "ปกติ", 한산: "ว่าง" },
+    vs: (p, l) => `${p} เทียบกับปกติ (${l})`, shop: (m, w, n, c) => `เดิน ${m} นาที, คนละ ${w}` + (n ? `, ว่าง ${n} ที่` : "") + (c ? ", มีคูปอง QR ส่วนลด" : ""),
+    night: (d) => `(สาธิตด้วยข้อมูลจริงของคืนวันที่ ${d})`, home: (d, w) => `กลับ ${d}: แท็กซี่ประมาณ ${w}`, ask: "บอกย่านที่พักมา จะช่วยวางทางกลับให้" },
+  ja: { head: "AIにつながるまで、予報の数字でお答えします", lv: { "매우 붐빔": "とても混雑", 붐빔: "混雑", "평소 수준": "いつも通り", 한산: "すいている" },
+    vs: (p, l) => `平常比${p}(${l})`, shop: (m, w, n, c) => `徒歩${m}分、1人${w}` + (n ? `、空席${n}` : "") + (c ? "、QRクーポン割引あり" : ""),
+    night: (d) => `(${d}の夜の実データで試演)`, home: (d, w) => `帰り(${d}):タクシー約${w}`, ask: "宿の場所を教えてくだされば帰り道もご案内します" },
+  zh: { head: "AI 连接前,先用预报数字回答", lv: { "매우 붐빔": "非常拥挤", 붐빔: "拥挤", "평소 수준": "和平时一样", 한산: "人少" },
+    vs: (p, l) => `比平时${p}(${l})`, shop: (m, w, n, c) => `步行${m}分钟,每人${w}` + (n ? `,空位${n}个` : "") + (c ? ",有二维码优惠券" : ""),
+    night: (d) => `(用${d}晚上的真实数据演示)`, home: (d, w) => `回程(${d}):出租车约${w}`, ask: "告诉我住处,我帮你安排回程" },
+  en: { head: "AI is not connected yet, so here are the forecast numbers", lv: { "매우 붐빔": "very crowded", 붐빔: "crowded", "평소 수준": "usual", 한산: "quiet" },
+    vs: (p, l) => `${p} vs usual (${l})`, shop: (m, w, n, c) => `${m} min walk, ${w} per person` + (n ? `, ${n} seats free` : "") + (c ? ", QR coupon discount" : ""),
+    night: (d) => `(Demo with real data from the night of ${d})`, home: (d, w) => `Ride home (${d}): taxi about ${w}`, ask: "Tell me where you stay and I will plan your way home" },
+};
 function planFallback(q, why, ctx = {}) {
   const f = lookup(guessPlanInput(q, ctx.now ?? 22), ctx);
   if (f.error) return { text: f.error, facts: null, fallback: why };
@@ -400,18 +418,33 @@ function planFallback(q, why, ctx = {}) {
     typeof f.귀가 === "object" ? `- 귀가: ${f.귀가.도착}까지 ${f.귀가.거리_km}km, ${f.귀가.막차}, ${f.귀가.도착_동_심야버스}, 택시 ${f.귀가.택시_요금_추정}` : "- 숙소·집 동네를 알려 주면 귀가 길도 짜 드려요",
     `(${f.시연_밤})`,
   ];
-  // 한글이 없는 질문(외국어): 물은 말로 첫 줄을 붙임(AI가 끊겼을 때만 나오는 예시 답)
-  if (!/[가-힣]/.test(q)) lines.unshift(/[\u0e00-\u0e7f]/.test(q) ? "ตอนนี้ AI ยังไม่เชื่อมต่อ จึงแสดงตัวเลขพยากรณ์ (ภาษาเกาหลี) ไปก่อน" : /[\u3040-\u30ff]/.test(q) ? "AIにつながるまで、予報の数字を韓国語で先にお見せします" : /[\u4e00-\u9fff]/.test(q) ? "AI连接前，先用韩语显示预报数字" : "Until the AI reconnects, here are the forecast numbers (in Korean)");
+  // 한글이 없는 질문(외국어): AI가 끊겼을 때도 물은 말로 핵심(붐빔·추천 셋·귀가)만 답함(12/08 심사: 태국어로 물었는데 한국어로 답함)
+  const lang = langOf(q);
+  if (lang) {
+    const T = FB[lang], lv = (x) => T.lv[x.붐빔] || x.붐빔, num = (t) => ((String(t).match(/\d[\d,]*/) || [""])[0]);
+    const fx = [
+      T.head,
+      `${f.상권} ${f.고른_시각}: ${hot.동} ${T.vs(hot.평소_대비, lv(hot))}` + (d.length > 1 ? `, ${top.동} ${T.vs(top.평소_대비, lv(top))}` : ""),
+      ...(rc && typeof rc === "object" ? rc.순서.slice(0, 3).map((x) => `- ${x.순위}. ${x.가게}: ${T.shop(num(x.걸어서), "₩" + num(x["1인_값"]), (String(x.자리).match(/빈자리 (\d+)자리/) || [])[1], x.혜택 !== "없음")}`) : []),
+      typeof f.귀가 === "object" ? `- ${T.home(f.귀가.도착, "₩" + num(f.귀가.택시_요금_추정))}` : `- ${T.ask}`,
+      T.night(String(f.시연_밤).slice(0, 10)),
+    ];
+    return { text: fx.join("\n"), facts: f, fallback: why };
+  }
   return { text: lines.join("\n"), facts: f, fallback: why };
 }
 function shopFallback(x, why) {
+  const cp = x.혜택 !== "없음" ? (String(x.혜택).match(/\d[\d,]*/) || [""])[0] : "";
   const text = x.오늘_상태 === "만석" ? "## 사장님께\n오늘은 만석이라 추천에 뜨지 않아요, 자리가 나면 다시 눌러 주세요" : [
     "## 사장님께",
     `${x.오늘_알림}, ${x.우리_동_낮12시_예보.split(", ").filter((s) => x.혜택_시간.some((h) => s.includes(h))).join(", ")}(평소 대비 낮 12시 예보)`,
-    `혜택 시간(${x.혜택_시간.join("·")})에 맞춤 추천에 빈자리 ${x.올린_빈자리}로 뜨고, 손님이 1회용 QR 쿠폰을 계산대에서 찍으면 사용 완료, 그 건만 1,000원 청구`,
+    `혜택 시간(${x.혜택_시간.join("·")})에 맞춤 추천에 빈자리 ${x.올린_빈자리}로 뜨고, ` + (cp ? "손님이 1회용 QR 쿠폰을 계산대에서 찍으면 사용 완료, 그 건만 1,000원 청구" : "쿠폰 없이 올리면 추천에만 뜨고 청구 없음"),
     "## 빈자리 글",
-    `- **한국어**: 오늘 밤 ${x.혜택_시간.join("·")} 빈자리 ${x.올린_빈자리} / 1회용 QR 쿠폰으로 ${x.혜택}`,
-    `- **English**: Seats free tonight ${x.혜택_시간.join(", ")} (AI 연결 뒤 다섯 언어로 씀)`,
+    `- **한국어**: 오늘 밤 ${x.혜택_시간.join("·")} 빈자리 ${x.올린_빈자리}` + (cp ? ` / 1회용 QR 쿠폰으로 ${cp}원 할인` : ""),
+    `- **English**: Seats free tonight ${x.혜택_시간.join(", ")}, ${parseInt(x.올린_빈자리)} seats` + (cp ? ` / ₩${cp} off with a one-time QR coupon` : ""),
+    `- **中文**: 今晚 ${x.혜택_시간.join("、")} 有空位${parseInt(x.올린_빈자리)}个` + (cp ? ` / 一次性二维码优惠券减₩${cp}` : ""),
+    `- **日本語**: 今夜 ${x.혜택_시간.join("・")} 空席${parseInt(x.올린_빈자리)}席` + (cp ? ` / ワンタイムQRクーポンで₩${cp}引き` : ""),
+    `- **ไทย**: คืนนี้ ${x.혜택_시간.join(", ")} ว่าง ${parseInt(x.올린_빈자리)} ที่` + (cp ? ` / คูปอง QR ใช้ครั้งเดียว ลด ₩${cp}` : ""),
   ].join("\n");
   return { text, fallback: why };
 }
@@ -419,9 +452,9 @@ function reportFallback(x, why) {
   const t = x.합계;
   const text = [
     "## 지난밤 한눈에",
-    `${x.밤} 번화가 10곳 실제 붐빈 칸 ${t.실제_붐빈_칸}개, 1시간 앞 예보가 ${t.한시간앞_맞힌_칸}개, 낮 12시 예보가 ${t.낮12시_맞힌_칸}개, 지난주 그대로가 ${t.지난주_그대로_맞힌_칸}개를 미리 맞힘(1시간 앞 헛경보 ${t.한시간앞_헛경보_칸}칸)`,
+    `${x.밤} 번화가 10곳 동마다 센 실제 붐빈 시간 ${t.실제_붐빈_칸}시간, 1시간 앞 예보가 ${t.한시간앞_맞힌_칸}시간, 낮 12시 예보가 ${t.낮12시_맞힌_칸}시간, 지난주 그대로가 ${t.지난주_그대로_맞힌_칸}시간을 미리 맞힘(1시간 앞 헛경보 ${t.한시간앞_헛경보_칸}시간)`,
     "## 상권별(예시 답, AI 연결 전)",
-    ...x.상권별.slice(0, 5).map((r) => `- ${r.상권}: 붐빈 칸 ${r.실제_붐빈_칸}, 1시간 앞 ${r.한시간앞_맞힌_칸}, 가장 붐빈 곳 ${r.실제로_가장_붐빈_곳}, 나눌 곳 ${r.손님을_나눌_곳}`),
+    ...x.상권별.slice(0, 5).map((r) => `- ${r.상권}: 붐빈 ${r.실제_붐빈_칸}시간, 1시간 앞 ${r.한시간앞_맞힌_칸}, 가장 붐빈 곳 ${r.실제로_가장_붐빈_곳}, 나눌 곳 ${r.손님을_나눌_곳}`),
     "## 심야버스 근거",
     ...x["심야버스_근거(새벽_1시대_귀가_흐름)"].많은_곳.slice(0, 3).map((s) => "- " + s),
   ].join("\n");

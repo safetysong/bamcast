@@ -84,7 +84,7 @@ mode = "ok"; r = await post("/api/plan", { q: YOUTH, now: 22, owner: { ...OWNER,
 ok("방문객: 열쇠 없으면 예시 답에 추천 순서·뺀 가게", !!r.fallback && /1\. 솥밥 골목집/.test(r.text) && /뺀 가게: 메뉴 다름 5곳/.test(r.text) && /매우 붐빈 동 안전 3곳/.test(r.text), r.text);
 ok("방문객: 예시 답은 덜 붐빈 곳에 비교 대상과 붐빔 정도", /합정동 평소 대비 \+33%\(매우 붐빔\), 서교동은 \+1%\(평소 수준\)로 합정동보다 덜 붐벼요/.test(r.text) && /더 늦게 오면: 23:00/.test(r.text), r.text);
 r = await post("/api/plan", { q: THAI, now: 21, owner: { ...OWNER, seats: 7 } }, noKey);
-ok("방문객: 태국어 질문 예시 답은 첫 줄 태국어, 명동 귀가", /^ตอนนี้ AI ยังไม่เชื่อมต่อ/.test(r.text) && /귀가: 중구 명동/.test(r.text), r.text);
+ok("방문객: 태국어 질문 예시 답은 본문까지 태국어(추천 셋·명동 귀가), 한국어 문장 없음", /^ตอนนี้ AI ยังไม่เชื่อมต่อ/.test(r.text) && /1\. 솥밥 골목집: เดิน \d+ นาที/.test(r.text) && /กลับ 중구 명동: แท็กซี่ประมาณ ₩[\d,]+/.test(r.text) && !/귀가|평소 대비|걸어서/.test(r.text), r.text);
 r = await post("/api/plan", { q: "" }); ok("방문객: 빈 질문 막음", r.error === "질문을 넣어 주세요", r);
 // 짐작(예시 답용)
 const g = (q, now) => M.guessPlanInput(q, now);
@@ -107,7 +107,7 @@ ok("사장님: AI가 빈자리 글을 씀(서교동 낮 12시 예보, 옆 합정
 ok("사장님: 수수료는 사용 완료 건만 1,000원", /사용 완료/.test(r.input?.수수료) && /1,000원/.test(r.input.수수료), r.input?.수수료);
 r = await post("/api/shop", { ...OWNER, status: "만석", seats: 3 }, noKey);
 ok("사장님: 만석이면 빈자리 0, 예시 답은 한 줄 안내", r.input?.올린_빈자리 === "0자리" && /만석이라 추천에 뜨지 않아요/.test(r.text), r);
-r = await post("/api/shop", { ...OWNER, hours: [2] }, noKey); ok("사장님: 열쇠 없으면 예시 글", !!r.fallback && /## 빈자리 글/.test(r.text), r);
+r = await post("/api/shop", { ...OWNER, hours: [2] }, noKey); ok("사장님: 열쇠 없으면 예시 글도 다섯 언어", !!r.fallback && /## 빈자리 글/.test(r.text) && ["한국어", "English", "中文", "日本語", "ไทย"].every((l) => r.text.includes("**" + l + "**")) && !/없음 할인|쿠폰으로 없음/.test(r.text), r);
 r = await post("/api/shop", { ...OWNER, offer: 5000 }); ok("사장님: 고를 수 없는 혜택은 막음", !!r.error, r);
 r = await post("/api/shop", { ...OWNER, hours: [12] }); ok("사장님: 예보 없는 시각은 막음", !!r.error, r);
 r = await post("/api/shop", { ...OWNER, seats: 2.5 }); ok("사장님: 빈자리 수가 정수가 아니면 막음", !!r.error, r);
