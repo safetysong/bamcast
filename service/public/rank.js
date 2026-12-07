@@ -1,9 +1,9 @@
-// 맞춤 추천 순서 규칙(화면과 서버 AI 도구가 이 파일 하나를 같이 씀)
+// 맞춤 추천 순서 규칙(화면과 서버 AI 도구가 이 파일 하나를 같이 씀, 화면은 type=module로 읽고 서버는 import)
 // 1) 조건(메뉴·1인 예산·인원)에 맞는 가게만 남김, 골목 참여 가게는 사장님이 올린 빈자리가 인원보다 적으면 뺌
 // 2) 바로 앉을 수 있는 가게 먼저(골목 참여 가게는 올린 빈자리, 큰길 가게는 그 동 예보로 짐작한 대기 시간 0분)
 // 3) 그다음 그 시각 동 예보가 덜 붐비는 순, 그다음 가까운 순
 // 수수료·혜택 금액은 순서에 넣지 않음(광고 없는 추천)
-var RANK = (function () {
+const RANK = (function () {
   // 큰길 가게 대기 시간 짐작: 그 동 예보가 평소보다 30% 넘게 많으면 30분, 10% 넘게 많으면 15분
   function waitOf(p) { return p > 30 ? 30 : p > 10 ? 15 : 0; }
   function rank(shops, cond, pctOf) {
@@ -20,4 +20,4 @@ var RANK = (function () {
   }
   return { rank: rank, waitOf: waitOf };
 })();
-if (typeof module !== "undefined") module.exports = RANK;
+export default RANK;

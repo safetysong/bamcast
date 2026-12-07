@@ -233,27 +233,32 @@ def run(cfg):
         R = D.loc[te, ['밤', 'd', 'kt', 'kh', '인구', '가운데4', '평균4', '붐빔', '주']].copy(); R['지난주'] = Xte['지난주'].values if '지난주' in Xte else np.nan
         mk = lambda **k: HGR(max_iter=it, learning_rate=lr, max_leaf_nodes=leaf, l2_regularization=l2, categorical_features=cat, random_state=0, **k)
         def fp(Xtr, y, Xte, lab):
+            # 낮 12시 학습 자료처럼 값이 한 가지뿐(모두 빈칸 포함)인 칸은 빼고 배움(sklearn이 그런 칸에서 멈춤)
+            keep = np.array([Xtr[c].nunique() >= 2 for c in Xtr.columns])
+            Xtr = Xtr.loc[:, keep]; Xte = Xte.loc[:, keep]; ck = cat[keep]
+            mk = lambda **k: HGR(max_iter=it, learning_rate=lr, max_leaf_nodes=leaf, l2_regularization=l2, categorical_features=ck, random_state=0, **k)
+            kd = 'num' if kind == 'chg' and '최근시비' not in Xtr else kind
             pr = None
-            if kind in ('num', 'numk'):
+            if kd in ('num', 'numk'):
                 m = mk(); m.fit(Xtr, y); p = m.predict(Xte)
-            elif kind == 'log':
+            elif kd == 'log':
                 m = mk(); m.fit(Xtr, np.log(np.clip(y, 0.05, None))); p = np.exp(m.predict(Xte))
-            elif kind == 'chg':
+            elif kd == 'chg':
                 base = Xtr['최근시비'].values; ok = np.isfinite(base) & (base > 0)
                 m = mk(); m.fit(Xtr[ok], y[ok] / base[ok]); p = m.predict(Xte) * Xte['최근시비'].values
-            elif kind in ('ens', 'ensrf'):
+            elif kd in ('ens', 'ensrf'):
                 ps = []
                 for kw in (dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31), dict(max_iter=200, learning_rate=0.1, max_leaf_nodes=63, l2_regularization=1.0),
                            dict(max_iter=400, learning_rate=0.05, max_leaf_nodes=15, loss='absolute_error')):
-                    m = HGR(categorical_features=cat, random_state=0, **kw); m.fit(Xtr, y); ps.append(m.predict(Xte))
-                if kind == 'ensrf':
+                    m = HGR(categorical_features=ck, random_state=0, **kw); m.fit(Xtr, y); ps.append(m.predict(Xte))
+                if kd == 'ensrf':
                     rf = RandomForestRegressor(n_estimators=80, min_samples_leaf=30, max_samples=0.25, max_features=0.5, n_jobs=2, random_state=0)
                     rf.fit(Xtr.fillna(-1), y); ps.append(rf.predict(Xte.fillna(-1)))
                 p = np.mean(ps, axis=0)
-            elif kind == 'cls':
-                m = HGC(max_iter=it, learning_rate=lr, max_leaf_nodes=leaf, categorical_features=cat, random_state=0); m.fit(Xtr, lab)
+            elif kd == 'cls':
+                m = HGC(max_iter=it, learning_rate=lr, max_leaf_nodes=leaf, categorical_features=ck, random_state=0); m.fit(Xtr, lab)
                 pr = m.predict_proba(Xte)[:, 1]
-                r2 = HGR(max_iter=it, learning_rate=lr, categorical_features=cat, random_state=0); r2.fit(Xtr, y); p = r2.predict(Xte)
+                r2 = HGR(max_iter=it, learning_rate=lr, categorical_features=ck, random_state=0); r2.fit(Xtr, y); p = r2.predict(Xte)
             return p, pr
         # 낮 12시 예보(kt=0)는 저녁 모델과 따로 배움(한데 섞으면 1시간 앞 F1이 78.5→77.4로 떨어짐, r1 첫 시험)
         noon_te = R['kt'].values == 0
