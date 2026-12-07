@@ -15,7 +15,8 @@ with np.errstate(all='ignore'): RT = POP / np.nanmean(np.stack([shift(POP, k) fo
 key = ['밤', 'd', 'kt', 'kh']
 M = A[key + ['인구', '평균4', '붐빔', '예보', '경보', '지난주']].merge(B[key + ['경보']].rename(columns={'경보': '기획안'}), on=key, how='inner')
 rt = RT[M['밤'].map(NI).values, M['d'].values, M['kt'].values]
-M['그대로비'] = np.where(np.isnan(rt), M['예보'] / M['평균4'], rt); M['AI비'] = M['예보'] / M['평균4']
+M['그대로비'] = np.where(np.isnan(rt), M['예보'] / M['평균4'], rt); M['AI비'] = M['예보'] / M['평균4']  # 그대로 값이 빈 칸이면 섞기는 AI만 씀
+M['그대로빈칸'] = np.isnan(rt)  # 「1시간 전 그대로」 견줌에서는 이 칸을 빼고 셈(AI 값이 섞여 들어가지 않게)
 M['섞기'] = (W * M['AI비'] + (1 - W) * M['그대로비']) > 1.1; M['그대로'] = M['그대로비'] > 1.1; M['지난주경보'] = M['지난주'] > M['평균4'] * 1.1
 M['앞'] = M['kh'] - M['kt']
 def f1(b, f):
@@ -29,7 +30,7 @@ for wn, wm in WINS.items():
         X = M[pm & wm]; b = X['붐빔'].values
         row = [f"기획안 방식 {f1(b, X['기획안'].values)}", f"최종 AI {f1(b, X['경보'].values)}"]
         if pn == '1시간 앞': row.append(f"최종(섞기) {f1(b, X['섞기'].values)}")
-        if pn != '낮 12시': row.append(f"1시간 전 그대로 {f1(b, X['그대로'].values)}")
+        if pn != '낮 12시': Y = X[~X['그대로빈칸']]; row.append(f"1시간 전 그대로 {f1(Y['붐빔'].values, Y['그대로'].values)}" + (f"(빈 칸 {int(X['그대로빈칸'].sum())} 뺌)" if X['그대로빈칸'].any() else ''))
         if pn == '1시간 앞': row.append(f"지난주 그대로 {f1(b, X['지난주경보'].values)}")
         print(f"  {pn}(붐빈 {int(b.sum())}칸): " + ', '.join(row))
 # 특별한 밤: 붐빈 칸 중 1시간 앞에 맞힌 수
