@@ -181,6 +181,7 @@ svg.seoul{width:100%;height:auto;display:block}
 #hl .tip{position:absolute;left:0;top:calc(100% + 12px);width:max-content;max-width:330px;background:#fff;color:#14141c;font-size:15px;font-weight:600;line-height:1.5;padding:11px 14px;border-radius:12px;pointer-events:auto;box-shadow:0 12px 30px -8px rgba(0,0,0,.6)}
 #hl .tip.up{top:auto;bottom:calc(100% + 12px)}
 #hl .tip.in{top:auto;bottom:12px;left:12px!important}
+#hl .tip.side{top:auto;bottom:8px}
 #hl .tip button{display:block;margin-top:6px;border:0;background:none;color:#d4590f;font-weight:700;font-size:14px;padding:0}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.anim{opacity:1;transform:none}}
 @media (max-width:1100px){
@@ -237,9 +238,9 @@ details.card[open]>summary{margin-bottom:10px}
 .k b.r{color:#ff6b6b}
 .tm{width:100%;border-collapse:collapse;font-size:15px}.tm th{font-size:14px;color:var(--mu);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
 .tm td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-.tm .bar{display:inline-block;width:96px;height:12px;border-radius:6px;background:#2a2a37;position:relative;overflow:hidden;vertical-align:middle;margin-right:8px}
+.tm .bar{display:inline-block;width:64px;height:12px;border-radius:6px;background:#2a2a37;position:relative;overflow:hidden;vertical-align:middle;margin-right:8px}
 .tm .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--or)}.tm .bar.over i{background:#ff6b6b}
-.tm td.x{color:#ff8b8b;font-weight:700}
+.tm td.x{color:#ff8b8b;font-weight:700}.tm span.x{display:block;color:#ff8b8b;font-weight:700;font-size:14px}
 .step{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .step button{border:0;background:var(--card2);color:#fff;width:44px;height:40px;font-size:20px;font-weight:800}
 .step button:disabled{opacity:.35}
@@ -517,7 +518,7 @@ const STEPS=[
   ai:'AI가 말에서 메뉴·예산·인원을 뽑아 도구를 부르고, 도구는 화면 왼쪽 표와 같은 계산 규칙으로 순서를 정함, AI는 그 순서를 바꾸지 않음',
   goodL:'같은 22시 8팀이 물어도 자리 넘쳐 줄 서는 사람',good:()=>{const t=teams();return `${t.ov1}명 → ${t.ov2}명`},
   goodS:()=>CP&&CP.used?`쿠폰 받을 때 자리를 잡아 두고, 사용 완료 1건에 청구 1,000원(지금 ${fmt(BILL.used*1000)}원)`:'모두 같은 1순위로 보내면 한 가게에 몰려 줄 섬, 쿠폰을 받으면 그 자리를 잡아 두고 다음 팀에는 남은 자리만 보여 줌, 수수료·혜택 금액은 순서에 넣지 않음',
-  hl:()=>CP&&!CP.used?['#cpBox','쿠폰을 받자마자 사장님 가게에 자리가 잡혔어요, 계산대 QR을 찍으면(시연 단추) 「사용 완료」로 바뀌고 청구 1건이 생겨요']:CP?['#teamCard','같은 22시에 8팀이 물어도 남은 자리만큼 나눠 보내 줄 서는 사람이 없어요']:R4?['#rkCard','AI 답의 순서는 이 표와 같아요, 조건을 바꾸면 표가 바로 바뀌어요']:['#inp4','보내기를 누르면 AI가 조건을 알아듣고 추천 순서를 찾아요']},
+  hl:()=>CP&&!CP.used?['#cpBox','쿠폰을 받자마자 사장님 가게에 자리가 잡혔어요, 계산대 QR을 찍으면(시연 단추) 「사용 완료」로 바뀌고 청구 1건이 생겨요']:CP?['#teamCard',(t=>`같은 22시에 8팀이 물어도 남은 자리만큼 나눠 보내면 줄 서는 사람이 ${t.ov1}명에서 ${t.ov2}명으로 줄어요`)(teams())]:R4?['#rkCard','AI 답의 순서는 이 표와 같아요, 조건을 바꾸면 표가 바로 바뀌어요']:['#inp4','보내기를 누르면 AI가 조건을 알아듣고 추천 순서를 찾아요']},
  {name:'귀가',t:'0:30',who:'0:30 · 막차 놓친 방문객',title:'막차가 끊겨도 같은 방향끼리 묶어 타고 돌아가요',
   see:'새벽 1시대 홍대·합정을 떠나는 사람의 도착 구 예보, 1:00·1:30 출발편 예약, 같은 방향 3명 합승 요금(법에 따라 본인 확인 뒤 같은 성별끼리만)',
   ai:'서울 생활이동 자료로 배운 AI가 시각대마다 번화가를 떠나는 사람의 도착 구를 미리 예보, 많이 가는 방향에 출발편을 미리 엶',
@@ -548,16 +549,38 @@ function go(n){cur=n;$('home').style.display=n?'none':'';$('tour').classList.tog
  side();requestAnimationFrame(()=>setTimeout(hlStep,60));
  try{history.replaceState(null,'','#step'+n)}catch(e){}}
 // ---------- 볼 곳 표시 ----------
-let hlSel=null;
+let hlSel=null,hlRaf=0;
 function hlStep(){if(!cur)return;const [sel,tip]=STEPS[cur-1].hl();hlOn(sel,tip)}
-function hlOn(sel,tip){const t=document.querySelector(sel);if(!t||!t.offsetParent){hlOff();return}hlSel=sel;
- {const r0=t.getBoundingClientRect();if(r0.top<80||r0.bottom>innerHeight-90)t.scrollIntoView({block:'center'});}
+// 화면 높이보다 긴 볼 곳(휴대폰의 8팀 표 등)은 가운데 맞춤 대신 윗부분부터 보여 줌
+const hlTall=r=>r.height>innerHeight-220;
+function hlOn(sel,tip){const t=document.querySelector(sel);if(!t||!t.offsetParent){hlOff();return}hlSel=sel;$('hlT').textContent=tip;
+ hlScroll(t);hlPlace();
+ // 글꼴·지도·대화창 스크롤이 늦게 자리 잡아 볼 곳이 밀리는 일이 있어 잠깐 뒤 다시 맞춤(볼 곳이 화면 밖으로 나갔을 때만 다시 스크롤)
+ [250,700,1500].forEach(ms=>setTimeout(()=>{if(hlSel!==sel)return;const r=t.getBoundingClientRect();if(r.bottom<70||r.top>innerHeight-100)hlScroll(t);hlPlace()},ms))}
+function hlScroll(t){const r0=t.getBoundingClientRect(),th=$('hl').querySelector('.tip').offsetHeight||90;
+ if(hlTall(r0)){const want=72+th+24;if(Math.abs(r0.top-want)>40)window.scrollBy(0,r0.top-want);return}
+ // 볼 곳과 그 아래 쪽지가 함께 화면(위 단계 줄·아래 단추 줄 사이)에 들어가면 둘 다 보이게 맞춤
+ const vis=innerHeight-90-64,need=r0.height+th+24;
+ if(need<=vis){if(r0.top<72||r0.bottom+th+24>innerHeight-90)window.scrollBy(0,r0.top-(64+(vis-need)/2));return}
+ if(r0.top<80||r0.bottom>innerHeight-90)t.scrollIntoView({block:'center'})}
+function hlPlace(){const t=hlSel&&document.querySelector(hlSel);if(!t||!t.offsetParent)return;
  const st=$('stage'),r=t.getBoundingClientRect(),s=st.getBoundingClientRect(),h=$('hl');
  const L=Math.max(r.left-s.left-8,-s.left+2),Wd=Math.min(r.width+16,innerWidth-4-(L+s.left));
  Object.assign(h.style,{display:'block',left:L+'px',top:(r.top-s.top-8)+'px',width:Wd+'px',height:(r.height+16)+'px'});
- $('hlT').textContent=tip;st.classList.add('dim');
- const below=s.bottom-r.bottom,above=r.top-s.top,tp=h.querySelector('.tip');tp.classList.toggle('up',below<130&&above>=130);tp.classList.toggle('in',below<130&&above<130);
+ st.classList.add('dim');
+ // 아래 자리가 모자라면 오른쪽 빈자리(옆 칸) 맨 아래(무대 바닥 쪽)에 먼저 두고, 그것도 없으면 위·안쪽에 둠(볼 곳 위 핵심 숫자를 덜 가림)
+ // 긴 볼 곳은 위쪽(자리 있으면) 아니면 안쪽의 화면 아래 끝에 둠
+ // 자리는 무대 안이면서 지금 보이는 화면 안(위 단계 줄 64·아래 단추 줄 90 빼고)으로 셈
+ const below=s.bottom-r.bottom,bV=Math.min(s.bottom,innerHeight-90)-r.bottom,aV=r.top-Math.max(s.top,64),tp=h.querySelector('.tip'),room=s.right-r.right-8,th=tp.offsetHeight,fitB=bV>=th+24,side=!fitB&&room>=240;
+ const tall=!side&&hlTall(r),up=!side&&!fitB&&aV>=th+24,inn=!side&&!fitB&&!up,pin=inn&&tall;
+ tp.style.maxWidth=side?Math.min(330,room-16)+'px':'';tp.style.bottom=side?Math.min(8,14-below)+'px':pin?'auto':'';
+ tp.style.top=pin?Math.max(12,Math.min(r.height+16-th-12,innerHeight-100-th-(r.top-8)))+'px':'';
+ tp.classList.toggle('side',side);tp.classList.toggle('up',up);tp.classList.toggle('in',inn);
+ if(side){tp.style.left=(Wd+12)+'px';return}
  tp.style.left='0px';const tw=tp.offsetWidth,ov=L+s.left+tw-(innerWidth-8);if(ov>0)tp.style.left=(-ov)+'px';}
+const hlSoon=()=>{if(!hlSel||hlRaf)return;hlRaf=requestAnimationFrame(()=>{hlRaf=0;hlPlace()})};
+document.addEventListener('scroll',e=>{if(e.target!==document)hlSoon()},true);
+if(window.ResizeObserver)new ResizeObserver(hlSoon).observe($('stage'));
 function hlOff(){hlSel=null;$('hl').style.display='none';$('stage').classList.remove('dim')}
 addEventListener('resize',()=>{if(hlSel)hlStep()});
 addEventListener('hashchange',()=>{const m=/^#step([1-6])$/.exec(location.hash);if(m&&+m[1]!==cur)go(+m[1])});
@@ -589,8 +612,8 @@ function paint(svg,j,now,fs){
  for(const c of D.night.codes){const p=P(c,j,kindAt(now,j)),e=svg.querySelector(`[data-c="${c}"]`);if(!e)continue;
   e.style.fill=p>30?'#ff7a1a':p>10?'#7a3d18':'#2a2a37';e.style.stroke='#0c0c12';
   const [x,y]=D.dongs[c].c;svg.insertAdjacentHTML('beforeend',`<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff" paint-order="stroke" stroke="#0c0c12" stroke-width="${fs/4}">${nm(c)} ${sgn(p)}</text>`)}}
-// 가게 핀: 동 가운데에서 조금씩 비켜 찍음(시연용 예시 가게, 실제 위치 아님)
-const OFF=[[-9,7],[7,8],[-1,13],[12,3],[-13,3],[3,18]];
+// 가게 핀: 동 이름 아래에 세로로 줄 세워 찍음(한 동에 여러 가게가 있어도 안 겹침, 시연용 예시 가게, 실제 위치 아님)
+const OFF=[[-8,5],[-8,13],[-8,21],[-8,29],[-8,37],[-8,45]];
 function pins(svg,list,fs){const cnt={};
  list.forEach((s,k)=>{const i=cnt[s.dong]=(cnt[s.dong]||0)+1,[x0,y0]=D.dongs[s.dong].c,[dx,dy]=OFF[(i-1)%OFF.length],x=x0+dx*fs/4,y=y0+dy*fs/4;
   svg.insertAdjacentHTML('beforeend',`<g><circle cx="${x}" cy="${y}" r="${fs*.8}" fill="#fff"/><text x="${x}" y="${y+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#d4590f">${k+1}</text><text x="${x+fs*1.1}" y="${y+fs*.36}" font-size="${fs*.85}" font-weight="700" fill="#fff" paint-order="stroke" stroke="#0c0c12" stroke-width="${fs/4}">${esc(s.name.replace('골목 가게 ','').replace('큰길 가게 ',''))}</text></g>`)})}
@@ -722,15 +745,16 @@ function youth(){
  opts('ckBudget',BUD.map(v=>({v,html:v?fmt(v)+'원':'상관없음'})),x=>x.v===COND.budget,x=>COND.budget=x.v,youthCond);
  opts('ckPeople',PPL.map(v=>({v,html:v+'명'})),x=>x.v===COND.people,x=>COND.people=x.v,youthCond);
  if(!$('q4').value)$('q4').value=youthQ();
- const r=rankAt(22,22,COND),j=H().indexOf(22);
- $('rkT').textContent=`22시 추천 순서 · 맞는 가게 ${r.list.length}곳(1시간 앞 예보로 대기 짐작)`;
+ const r=rankAt(22,22,COND),j=H().indexOf(22),held=CP&&CP.isOwn&&BILL.left!=null;
+ $('rkT').textContent=held?`22시 다음 팀(같은 조건)에게 보이는 순서 · ${owner().name} ${OWN.seats-BILL.left}자리 잡아 둠, 남은 ${BILL.left}자리 · 맞는 가게 ${r.list.length}곳`:`22시 추천 순서 · 맞는 가게 ${r.list.length}곳(1시간 앞 예보로 대기 짐작)`;
  $('rkBody').innerHTML=r.list.map((s,i)=>`<tr class="${s.wait?'wait':''}"><td class="n">${i+1}</td><td><span class="tag ${s.street==='골목'?'g':'b'}">${s.street}</span><b>${esc(s.name.replace(/^(골목|큰길) /,''))}</b><br><span class="small">${nm(s.dong)} ${sgn(s.p)}(${lv(s.p)}) · ${esc(s.menu)}</span></td><td>${s.street==='골목'?`<b>빈자리 ${s.seats}</b>`:s.wait?`대기 ${s.wait}분 짐작`:'대기 없음 짐작'}</td><td>${fmt(s.price)}원</td><td>${s.walk}분</td><td>${s.street==='골목'&&s.offer&&(s.hours||[]).includes(22)?`쿠폰 ${fmt(s.offer)}원`:'<span class="small">없음</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="small">조건에 맞는 가게가 없어요, 조건을 넓혀 보세요</td></tr>';
  const o=r.out;$('rkOut').innerHTML=`<span>뺀 가게</span>`+[['메뉴 다름',o.메뉴],['예산 넘음',o.예산],['빈자리 모자람',o.자리],['매우 붐빈 동(안전)',o.붐빔]].map(([t,v])=>`<span>${t} <b>${v}곳</b></span>`).join('');
  $('rkNote').textContent='순서: 조건에 맞는 가게만, 바로 앉을 곳 먼저(골목은 사장님이 올린 빈자리, 큰길은 그 동 예보로 짐작한 대기 0분), 그다음 덜 붐비는 동, 가까운 순, 수수료·혜택 금액은 순서에 넣지 않음 · 시연용 예시 가게';
  dash('ownDash4');teamView();if(cur===4)side()}
 // 같은 시각 여러 팀(시연 예시 8팀): 모두 같은 1순위로 보낼 때와, 앞 팀이 쿠폰으로 잡은 자리를 빼고 남은 자리만큼 나눠 보낼 때
 const TEAMS=[{menu:'한식',budget:20000,people:4},{menu:'',budget:15000,people:2},{menu:'한식',budget:20000,people:3},{menu:'고기·구이',budget:30000,people:4},{menu:'분식',budget:10000,people:2},{menu:'이자카야',budget:30000,people:3},{menu:'',budget:20000,people:5},{menu:'한식',budget:20000,people:4}];
-function teams(){const j=H().indexOf(22),pOf=d=>P(d,j,kindAt(22,j)),base=shopsNow(),seat=s=>s.street==='골목'?(s.seats||0):Infinity;
+// 1팀이 이 화면의 청년 넷이라, 쿠폰으로 잡은 자리를 또 빼지 않게 사장님이 올린 빈자리 그대로 셈
+function teams(){const j=H().indexOf(22),pOf=d=>P(d,j,kindAt(22,j)),base=SH.shops.map(s=>s.owner?{...s,...OWN,seats:OWN.status==='만석'?0:OWN.seats}:s),seat=s=>s.street==='골목'?(s.seats||0):Infinity;
  const same={},split={},left=Object.fromEntries(base.map(s=>[s.id,seat(s)]));let wait1=0,wait2=0;const to=[];
  TEAMS.forEach(t=>{const a=RANK.rank(base,t,pOf).list[0];if(!a||a.wait)wait1+=t.people;else same[a.id]=(same[a.id]||0)+t.people;
   const b=RANK.rank(base.map(s=>({...s,seats:left[s.id]===Infinity?s.seats:left[s.id]})),t,pOf).list[0];to.push(b);
@@ -739,7 +763,7 @@ function teams(){const j=H().indexOf(22),pOf=d=>P(d,j,kindAt(22,j)),base=shopsNo
  return{base,same,split,to,ov1,ov2:wait2,total:TEAMS.reduce((a,t)=>a+t.people,0)}}
 function teamView(){const t=teams(),ids=t.base.filter(s=>s.street==='골목'&&(t.same[s.id]||t.split[s.id])).map(s=>s.id);
  $('tmK').innerHTML=`<div><b>${TEAMS.length}팀 ${t.total}명</b><span>22시에 함께 물은 사람(시연 예시)</span></div><div><b class="r">${t.ov1}명</b><span>모두 같은 1순위로 보내면 자리 넘쳐 줄 섬</span></div><div><b class="o">${t.ov2}명</b><span>남은 자리만큼 나눠 보내면</span></div>`;
- const cell=(n,s)=>{const over=n>s;return n?`<span class="bar${over?' over':''}"><i style="width:${Math.min(100,n/s*100)}%"></i></span>${n}명${over?` <span class="x">${n-s}명 넘침</span>`:''}`:'<span class="small">0명</span>'};
+ const cell=(n,s)=>{const over=n>s;return n?`<span class="bar${over?' over':''}"><i style="width:${Math.min(100,n/s*100)}%"></i></span>${n}명${over?`<span class="x">${n-s}명 넘침</span>`:''}`:'<span class="small">0명</span>'};
  $('tmBody').innerHTML=ids.map(id=>{const s=t.base.find(x=>x.id===id);return `<tr><td><b>${esc(s.name)}</b> <span class="small">(${s.seats})</span></td><td${t.same[id]>s.seats?' class="x"':''}>${cell(t.same[id]||0,s.seats)}</td><td>${cell(t.split[id]||0,s.seats)}</td></tr>`}).join('');
  $('tmNote').textContent=`8팀: `+TEAMS.map((x,i)=>`${i+1}팀 ${x.menu||'메뉴 상관없음'} ${x.people}명 ${x.budget/10000}만 원 → ${t.to[i]?t.to[i].name:'자리 없음'}`).join(' · ')+` · 화면 왼쪽 표와 같은 추천 규칙(rank.js), 쿠폰을 받으면 그 자리를 잡아 두어 다음 팀에는 남은 자리만 보여 줌, 매우 붐빈 동 가게는 빼고 셈`}
 function youthCond(){$('q4').value=youthQ();youth();if(cur===4)setTimeout(hlStep,60)}
@@ -815,7 +839,7 @@ let RP6=null;
 $('rpNight').onchange=()=>{rp();report()};
 $('rpRun').onclick=()=>report(true);
 async function report(scroll){hlOff();const b=$('rpRun'),k=$('rpNight').value;b.disabled=true;RP6=null;$('rpOut').innerHTML=typing('AI가 보고서를 쓰는 중 (처음엔 30초쯤)');
- try{const r=await post('api/report',{night:k});if($('rpNight').value!==k)return;RP6=r;$('rpOut').innerHTML=badge(r)+md(r.text);if(scroll)$('rpOutCard').scrollIntoView({block:'start',behavior:'smooth'})}
+ try{const r=await post('api/report',{night:k});if($('rpNight').value!==k)return;RP6=r;$('rpOut').innerHTML=badge(r)+md(r.text);if(scroll&&cur!==6)$('rpOutCard').scrollIntoView({block:'start',behavior:'smooth'})}
  catch(e){$('rpOut').innerHTML='<span class="small">잠시 뒤에 다시 눌러 주세요 ('+esc(e.message)+')</span>'}
  finally{b.disabled=false}
  if(cur===6){side();setTimeout(hlStep,80)}}
