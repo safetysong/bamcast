@@ -131,6 +131,11 @@ df['가운데8비'] = df[[nm for _, nm in LAGS]].median(axis=1) / df['가운데4
 df['5주전비'] = df['5주전'] / df['가운데4']; df['6주전비'] = df['6주전'] / df['가운데4']
 HIST = ['평균4비', '흩어짐4', '가운데8비', '5주전비', '6주전비']
 NEW = AFT + AGE + NB + LW + HIST
+# 핼러윈 주말 달력(결과8에서 효과를 본 것, 해마다 같은 규칙): 10월 31일이 든 주의 금·토 밤, 이태원·홍대
+def hw(n): return int(n.dayofweek in (4, 5) and (n - pd.Timedelta(days=n.dayofweek)) <= pd.Timestamp(n.year - (n.month < 6), 10, 31) <= (n - pd.Timedelta(days=n.dayofweek) + pd.Timedelta(days=6)))
+권역 = df['동'].map(code2org).isin(['이태원', '홍대·합정'])
+df['핼러윈'] = df['밤'].map(hw) * 권역; df['지난주핼러윈'] = df['밤'].map(lambda n: hw(n - pd.Timedelta(days=7))) * 권역
+HWF = ['핼러윈', '지난주핼러윈']
 rng = np.random.default_rng(1)
 for i in (1, 2, 3): df[f'무작위{i}'] = rng.random(len(df))   # 대조군: 아무 뜻 없는 숫자
 
@@ -167,11 +172,15 @@ def roll_thr(R, target, weeks=8):
 METHODS = {
     '지금AI': (BASE, 'num', None, None),
     '숫자예보+새변수': (BASE + NEW, 'num', None, None),
+    '숫자예보+낮흐름·나이대': (BASE + AFT + AGE, 'num', None, None),
     '분류_지금변수_0.5': (BASE, 'cls', BASE, 0.5),
     '분류_새변수_0.5': (BASE, 'cls', BASE + NEW, 0.5),
     '분류_새변수_r70': (BASE, 'cls', BASE + NEW, 'r0.70'),
     '분류_새변수_r72': (BASE, 'cls', BASE + NEW, 'r0.72'),
     '분류_새변수_r75': (BASE, 'cls', BASE + NEW, 'r0.75'),
+    '분류_새변수_r72+숫자(낮흐름·나이대)': (BASE + AFT + AGE, 'cls', BASE + NEW, 'r0.72'),
+    '지금AI+핼러윈달력': (BASE + HWF, 'num', None, None),
+    '분류_새변수_r72+핼러윈달력': (BASE + HWF, 'cls', BASE + NEW + HWF, 'r0.72'),
     '분류_지금변수_r72': (BASE, 'cls', BASE, 'r0.72'),
     '대조_무작위1_r72': (BASE, 'cls', BASE + NEW + ['무작위1'], 'r0.72'),
     '대조_무작위2_r72': (BASE, 'cls', BASE + NEW + ['무작위2'], 'r0.72'),
