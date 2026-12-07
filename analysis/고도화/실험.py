@@ -185,6 +185,7 @@ RTF = ['최근시비', '오늘18시비', '앞시비1', '앞시비2', '기울기'
 
 # 주 나누기: 시험 마지막 밤 11.29, 24주 = 고르기 16주 + 확인 8주, 앞에 기준값 맞춤용 8주 더
 last = D.loc[D['인구'].notna() & D['kh'].eq(NK - 1), '밤'].max()
+if os.environ.get('LAST'): last = pd.Timestamp(os.environ['LAST'])  # 다른 철 확인용(12/08): 시험 마지막 밤을 앞당겨 같은 방법을 아직 점수 안 잰 기간에서 잼, 이때 고르기·확인 이름은 그 창 안의 순서일 뿐
 starts = [last - pd.Timedelta(days=7 * k - 1) for k in range(32, 0, -1)]
 WEEK = np.full(len(D), -99)
 for i, s0 in enumerate(starts):
