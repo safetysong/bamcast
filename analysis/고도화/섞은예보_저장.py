@@ -15,8 +15,9 @@ with np.errstate(all='ignore'): RT = POP / np.nanmean(np.stack([shift(POP, k) fo
 R = pd.read_pickle(P)
 m = ((R['kh'] - R['kt']) == 1) & (R['kt'] >= KI[18])
 rt = RT[R.loc[m, '밤'].map(NI).values, R.loc[m, 'd'].values, R.loc[m, 'kt'].values]
+ai = (R.loc[m, '예보'] / R.loc[m, '평균4']).values; nan_rt = int(np.isnan(rt).sum()); rt = np.where(np.isnan(rt), ai, rt)  # 그대로 값이 빈 칸이면 AI 값만 씀(빈 예보·빠진 경보 막기)
 mix = W * R.loc[m, '예보'] / R.loc[m, '평균4'] + (1 - W) * rt
 R.loc[m, '예보'] = mix * R.loc[m, '평균4']; R.loc[m, '경보'] = mix > 1.1
-R['그대로'] = np.nan; R.loc[m, '그대로'] = rt * R.loc[m, '평균4']  # 견줄 「1시간 전 그대로」 값(1시간 앞 줄만)
+R['그대로'] = np.nan; R.loc[m, '그대로'] = np.where(np.isnan(RT[R.loc[m, '밤'].map(NI).values, R.loc[m, 'd'].values, R.loc[m, 'kt'].values]), np.nan, rt) * R.loc[m, '평균4']  # 견줄 「1시간 전 그대로」 값(1시간 앞 줄만)
 R.to_pickle(OUT)
-print('바꾼 1시간 앞 줄', int(m.sum()), '그대로 값 빈 칸', int(np.isnan(rt).sum()))
+print('바꾼 1시간 앞 줄', int(m.sum()), '그대로 값 빈 칸(AI로 채움)', nan_rt)

@@ -5,9 +5,9 @@
 // 3) 그다음 그 시각 동 예보가 덜 붐비는 순, 그다음 가까운 순
 // 수수료·혜택 금액은 순서에 넣지 않음(광고 없는 추천)
 const RANK = (function () {
-  // 큰길 가게 대기 시간 짐작: 그 동 예보가 평소보다 30% 넘게 많으면 30분, 10% 넘게 많으면 15분
+  // 큰길 가게 대기 시간 짐작: 그 동 예보가 평소보다 10% 넘게 많으면 15분(30% 넘는 매우 붐빈 동 가게는 아래에서 먼저 빼므로 여기 오지 않음)
   var BUSY = 30; // 매우 붐빔 기준(화면 색 기준과 같음)
-  function waitOf(p) { return p > BUSY ? 30 : p > 10 ? 15 : 0; }
+  function waitOf(p) { return p > 10 ? 15 : 0; }
   function rank(shops, cond, pctOf) {
     var ok = [], out = { 메뉴: 0, 예산: 0, 자리: 0, 붐빔: 0 };
     shops.forEach(function (s) {
