@@ -4,8 +4,8 @@
 # 실행: OMP_NUM_THREADS=2 python3 -I -u analysis/고도화/실험.py <cache.pkl> <weather_yr.json> <출력 폴더> <설정> [<설정> ...]
 #   설정 = 변수묶음(+로 이음):모델[:옵션,옵션]  예) base:num  base+flow+shape:num  base+flow:cls  base:num:rt_bin4
 #   변수묶음: base flow shape age space clean cal rnd1 rnd2 rnd3
-#   모델: num(지금 방식) numk(경보 기준 주마다 맞춤) cls(붐빔 분류) log(로그 목표) chg(지금 대비 변화 목표) ens(부스팅 셋 평균) ensrf(부스팅+랜덤포레스트)
-#   옵션: near(3시간 앞까지와 6시 짝만 배움) rt_bin4(실시간 자료 4단계) rt_noise10(실시간 자료 ±10% 흔들림) lr03 it600 leaf63 l2
+#   모델: num(지금 방식) numk(경보 기준 주마다 맞춤) cls(붐빔 분류) log(로그 목표) chg(지금 대비 변화 목표) ens(부스팅 셋 평균) ensrf(부스팅+랜덤포레스트) ensc(부스팅 셋을 변화 목표로)
+#   옵션: near(3시간 앞까지와 6시 짝만 배움) rt_bin4(실시간 자료 4단계) rt_noiseNN(실시간 자료 ±NN% 흔들림, 예 rt_noise10) lr03 it600 leaf63 l2
 import sys, os, json, time, datetime as dt
 import numpy as np, pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor as HGR, HistGradientBoostingClassifier as HGC, RandomForestRegressor
@@ -210,10 +210,11 @@ def run(cfg):
                 if f in ('기울기', '이십대비중차'): continue
                 Xc[f] = np.select([Xc[f] < 0.9, Xc[f] < 1.0, Xc[f] < 1.1], [0.85, 0.95, 1.05], 1.15).astype(float)
             if '기울기' in Xc: Xc['기울기'] = Xc['최근시비'] - Xc['앞시비1']
-        if o == 'rt_noise10':
+        if o.startswith('rt_noise'):
+            sg = int(o[8:]) / 100
             for f in rt:
                 if f in ('기울기', '이십대비중차'): continue
-                Xc[f] = Xc[f] * np.exp(rng2.normal(0, 0.1, len(Xc)))
+                Xc[f] = Xc[f] * np.exp(rng2.normal(0, sg, len(Xc)))
             if '기울기' in Xc: Xc['기울기'] = Xc['최근시비'] - Xc['앞시비1']
     near = 'near' in opts
     lr = 0.03 if 'lr03' in opts else 0.05; it = 600 if 'it600' in opts else 300
@@ -237,7 +238,7 @@ def run(cfg):
             keep = np.array([Xtr[c].nunique() >= 2 for c in Xtr.columns])
             Xtr = Xtr.loc[:, keep]; Xte = Xte.loc[:, keep]; ck = cat[keep]
             mk = lambda **k: HGR(max_iter=it, learning_rate=lr, max_leaf_nodes=leaf, l2_regularization=l2, categorical_features=ck, random_state=0, **k)
-            kd = 'num' if kind == 'chg' and '최근시비' not in Xtr else kind
+            kd = ('num' if kind == 'chg' else 'ens' if kind == 'ensc' else kind) if kind in ('chg', 'ensc') and '최근시비' not in Xtr else kind
             pr = None
             if kd in ('num', 'numk'):
                 m = mk(); m.fit(Xtr, y); p = m.predict(Xte)
@@ -246,15 +247,19 @@ def run(cfg):
             elif kd == 'chg':
                 base = Xtr['최근시비'].values; ok = np.isfinite(base) & (base > 0)
                 m = mk(); m.fit(Xtr[ok], y[ok] / base[ok]); p = m.predict(Xte) * Xte['최근시비'].values
-            elif kd in ('ens', 'ensrf'):
+            elif kd in ('ens', 'ensrf', 'ensc'):
                 ps = []
+                # ensc: 부스팅 셋을 「지금 대비 변화」 목표로 배운 뒤 지금 값에 곱함(chg와 같은 목표, ens와 같은 셋)
+                if kd == 'ensc':
+                    base = Xtr['최근시비'].values; okc = np.isfinite(base) & (base > 0); Xtr, y, mul = Xtr[okc], y[okc] / base[okc], Xte['최근시비'].values
+                else: mul = 1.0
                 for kw in (dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31), dict(max_iter=200, learning_rate=0.1, max_leaf_nodes=63, l2_regularization=1.0),
                            dict(max_iter=400, learning_rate=0.05, max_leaf_nodes=15, loss='absolute_error')):
                     m = HGR(categorical_features=ck, random_state=0, **kw); m.fit(Xtr, y); ps.append(m.predict(Xte))
                 if kd == 'ensrf':
                     rf = RandomForestRegressor(n_estimators=80, min_samples_leaf=30, max_samples=0.25, max_features=0.5, n_jobs=2, random_state=0)
                     rf.fit(Xtr.fillna(-1), y); ps.append(rf.predict(Xte.fillna(-1)))
-                p = np.mean(ps, axis=0)
+                p = np.mean(ps, axis=0) * mul
             elif kd == 'cls':
                 m = HGC(max_iter=it, learning_rate=lr, max_leaf_nodes=leaf, categorical_features=ck, random_state=0); m.fit(Xtr, lab)
                 pr = m.predict_proba(Xte)[:, 1]
