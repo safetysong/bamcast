@@ -114,7 +114,10 @@ W = pd.DataFrame({'t': pd.to_datetime(w['time']), '비': w['precipitation'], '�
 
 # (밤, 동, 예보 시각 t, 맞힐 시각 h) 줄 만들기, t = 18~2시, h = t 다음~3시
 pairs = [(t, h) for t in range(K18, NK - 1) for h in range(t + 1, NK)]
-n_, d_, t_, h_ = np.meshgrid(np.arange(NN), np.arange(ND), [p[0] for p in pairs], [0], indexing='ij')
+# NOON=1이면 낮 12시 미리 예보 줄(12시 → 19~3시)도 넣음
+NOON = os.environ.get('NOON') == '1'
+if NOON: pairs += [(0, h) for h in range(KI[19], NK)]
+
 n_ = np.repeat(np.arange(NN), ND * len(pairs)); d_ = np.tile(np.repeat(np.arange(ND), len(pairs)), NN)
 t_ = np.tile(np.array([p[0] for p in pairs]), NN * ND); h_ = np.tile(np.array([p[1] for p in pairs]), NN * ND)
 D = pd.DataFrame({'n': n_, 'd': d_, 'kt': t_, 'kh': h_})
@@ -138,6 +141,9 @@ BASE = ['동번호', '시', '요일', '다음날쉼', '오늘쉼', '명절', '�
 X['앞시비1'] = RAT[n_, d_, t_ - 1]; X['앞시비2'] = RAT[n_, d_, t_ - 2]; X['기울기'] = X['최근시비'] - X['앞시비1']
 X['낮12비'] = RAT[n_, d_, KI[12]]; X['낮15비'] = RAT[n_, d_, KI[15]]; X['낮17비'] = RAT[n_, d_, KI[17]]
 FLOW = ['앞시비1', '앞시비2', '기울기', '낮12비', '낮15비', '낮17비']
+# 낮 12시 예보 줄은 그때 모르는 값(18시·15시·17시, 12시 앞 시각)을 비움
+noon_ = t_ == 0
+for c in ['오늘18시비', '앞시비1', '앞시비2', '기울기', '낮15비', '낮17비']: X[c] = np.where(noon_, np.nan, X[c])
 # 모양 따라가기: 지금 인구 × 지난 4주 그 시각→맞힐 시각 변화의 가운데값 ÷ 기준선
 with np.errstate(all='ignore'):
     sh = np.nanmedian(LAGP[:, n_, d_, h_] / LAGP[:, n_, d_, t_], axis=0)
@@ -221,10 +227,10 @@ def run(cfg):
         s0 = starts[wk + 8]
         tr = (D['밤'] < s0) & D['y'].notna() & np.isfinite(D['y'])
         if near: tr &= (D['몇시간앞'] if False else (D['kh'] - D['kt'])).le(3) | D['kt'].eq(K18)
-        te = D['주'].eq(wk) & D['인구'].notna() & (((D['kh'] - D['kt']) == 1) | (D['kt'] == K18))
+        te = D['주'].eq(wk) & D['인구'].notna() & ((D['kh'] - D['kt']).isin([1, 2]) | (D['kt'] == K18) | (D['kt'] == 0))
         Xtr, Xte = Xc[tr.values], Xc[te.values]
         y = D.loc[tr, 'y'].values
-        R = D.loc[te, ['밤', 'd', 'kt', 'kh', '인구', '가운데4', '평균4', '붐빔', '주']].copy()
+        R = D.loc[te, ['밤', 'd', 'kt', 'kh', '인구', '가운데4', '평균4', '붐빔', '주']].copy(); R['지난주'] = Xte['지난주'].values if '지난주' in Xte else np.nan
         mk = lambda **k: HGR(max_iter=it, learning_rate=lr, max_leaf_nodes=leaf, l2_regularization=l2, categorical_features=cat, random_state=0, **k)
         if kind in ('num', 'numk'):
             m = mk(); m.fit(Xtr, y); R['예보배'] = m.predict(Xte)
@@ -254,7 +260,7 @@ def run(cfg):
     # 경보 판정: 기본은 예보 > 평균4 × 1.1, numk·cls는 바로 앞 8주(그때 낸 예보)로 주마다 기준을 맞춤(1시간 앞·6시 따로)
     R['경보'] = R['예보'] > R['평균4'] * 1.1
     if tuned:
-        for typ, sel in (('1h', R['몇시간앞'].eq(1)), ('6', R['kt'].eq(K18))):
+        for typ, sel in (('1h', R['몇시간앞'].eq(1) & R['kt'].ge(K18)), ('2h', R['몇시간앞'].eq(2) & R['kt'].ge(K18)), ('6', R['kt'].eq(K18)), ('12', R['kt'].eq(0))):
             sc = (R['확률'] if kind == 'cls' else R['예보'] / R['평균4'])
             grid = np.arange(0.2, 0.81, 0.02) if kind == 'cls' else np.arange(1.04, 1.161, 0.005)
             for wk in range(0, 24):
@@ -281,12 +287,12 @@ def evhit(X, L):
 
 for cfg in CFGS:
     R, sec = run(cfg)
-    one = R[R['몇시간앞'] == 1]; six = R[R['kt'] == K18]
+    one = R[(R['몇시간앞'] == 1) & (R['kt'] >= K18)]; six = R[R['kt'] == K18]; two = R[(R['몇시간앞'] == 2) & (R['kt'] >= K18)]; noon = R[R['kt'] == 0]
     rows = {}
     for win, wm in (('고르기', lambda X: X[X['주'] < 16]), ('확인', lambda X: X[X['주'] >= 16]), ('16주', lambda X: X[X['주'] >= 8])):
-        a = sc(wm(one)); b = sc(wm(six))
+        a = sc(wm(one)); b = sc(wm(six)); c2 = sc(wm(two)); c12 = sc(wm(noon)) if len(noon) else {}
         rows[win] = {'설정': cfg, '창': win, **{'1h_' + k: v for k, v in a.items()}, **{'6시_' + k: v for k, v in b.items()},
-                     '행사밤(1h)': evhit(wm(one), EV), '핼러윈(1h)': evhit(wm(one), HW), '초': round(sec)}
+                     '행사밤(1h)': evhit(wm(one), EV), '핼러윈(1h)': evhit(wm(one), HW), '초': round(sec), **{'2h_' + k: v for k, v in c2.items()}, **{'12시_' + k: v for k, v in c12.items()}}
     pd.DataFrame([rows['고르기']]).to_csv(os.path.join(OUT, '결과_고르기.csv'), mode='a', index=False, header=not os.path.exists(os.path.join(OUT, '결과_고르기.csv')), encoding='utf-8-sig')
     pd.DataFrame([rows['확인'], rows['16주']]).to_csv(os.path.join(OUT, '결과_확인_봉인.csv'), mode='a', index=False, header=not os.path.exists(os.path.join(OUT, '결과_확인_봉인.csv')), encoding='utf-8-sig')
     r = rows['고르기']
