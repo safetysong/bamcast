@@ -54,7 +54,7 @@ one = W[(W['kh'] - W['kt'] == 1) & (W['kt'] >= HRS.index(18))]
 noon = W[W['kt'] == 0]
 ALL = {'밤': int(W['밤'].nunique()), '첫밤': '2026-08-10', '끝밤': '2026-11-29',
        '한시간앞': score(one, '예보'), '낮12시': score(noon, '예보'), '지난주': score(one, '지난주')}
-demo = '2026-10-30' if '2026-10-30' in nights else max(nights)
+demo = '2026-10-31' if '2026-10-31' in nights else max(nights)  # 핼러윈 밤(토): 서교동 붐빈 9시간을 1시간 앞 예보가 모두 맞힌 밤
 NIGHT = {'h': H, 'codes': codes, 'demo': demo, 'nights': nights, 'all': ALL,
          'src': '서울 생활인구(OA-23016)로 주마다 그 전 밤으로만 다시 배운 AI가 학습에 안 쓴 밤을 낮 12시에 미리 예보하고, 밤에는 1시간마다 실제 인구로 다음 시각을 다시 예보한 시험 결과'}
 FOR = {'종로·을지로': 14.4, '홍대·합정': 10.1, '신촌': 8.6, '이태원': 7.7, '건대입구': 4.3, '강남역': 4.1, '성수': 3.2, '잠실': 1.4, '신림': 1.3, '사당': 0.7}
@@ -65,6 +65,7 @@ for (g, h), X in HM.groupby(['권역', 'h']):
     X = X.sort_values('y', ascending=False).head(8)
     HOMED['g'].setdefault(g, {})[str(int(h))] = [[r['도착구'], round(float(r['y'])), round(float(r['예보']))] for _, r in X.iterrows()]
 D['night'] = NIGHT; D['foreign'] = FOR; D['home'] = HOMED
+D['last'] = json.load(open(AJ, encoding='utf-8'))['last']  # 상권별 막차(화면 귀가 단계)
 json.dump(D, open(DJ, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':'))
 A = json.load(open(AJ, encoding='utf-8'))
 A['night'] = NIGHT; A['foreign'] = FOR; A['home'] = HOMED
