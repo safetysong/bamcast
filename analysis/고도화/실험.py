@@ -227,7 +227,8 @@ def run(cfg):
     for wk in weeks:
         s0 = starts[wk + 8]
         tr = (D['밤'] < s0) & D['y'].notna() & np.isfinite(D['y'])
-        if near: tr &= (D['몇시간앞'] if False else (D['kh'] - D['kt'])).le(3) | D['kt'].eq(K18)
+        # near: 저녁 모델은 3시간 앞까지와 6시 짝만 배움, 낮 12시 줄(kt=0)은 따로 배우는 낮 모델 몫이라 남김(12/08 00시 27분 고침, 전엔 NOON=1일 때 낮 12시 예보가 비었음)
+        if near: tr &= (D['kh'] - D['kt']).le(3) | D['kt'].eq(K18) | D['kt'].eq(0)
         te = D['주'].eq(wk) & D['인구'].notna() & ((D['kh'] - D['kt']).isin([1, 2]) | (D['kt'] == K18) | (D['kt'] == 0))
         Xtr, Xte = Xc[tr.values], Xc[te.values]
         y = D.loc[tr, 'y'].values
