@@ -621,9 +621,9 @@ const OFF=[[-8,5],[-8,13],[-8,21],[-8,29],[-8,37],[-8,45]];
 function pins(svg,list,fs){const cnt={};
  list.forEach((s,k)=>{const i=cnt[s.dong]=(cnt[s.dong]||0)+1,[x0,y0]=D.dongs[s.dong].c,[dx,dy]=OFF[(i-1)%OFF.length],x=x0+dx*fs/4,y=y0+dy*fs/4;
   svg.insertAdjacentHTML('beforeend',`<g><circle cx="${x}" cy="${y}" r="${fs*.8}" fill="#fff"/><text x="${x}" y="${y+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#d4590f">${k+1}</text><text x="${x+fs*1.1}" y="${y+fs*.36}" font-size="${fs*.85}" font-weight="700" fill="#fff" paint-order="stroke" stroke="#0c0c12" stroke-width="${fs/4}">${esc(s.name.replace('골목 가게 ','').replace('큰길 가게 ',''))}</text></g>`)})}
-// 시연 가게 거리의 기준점(합정역 앞, 시연 예시)
+// 시연 가게 거리의 기준점(합정역 앞, 시연 예시), 이름표는 합정동 글 아래에 둬 서교동 가게 핀과 안 겹침
 function eventMark(svg,fs){const [x,y]=D.dongs['11440680'].c;
- svg.insertAdjacentHTML('beforeend',`<g><rect x="${x+fs*1.2}" y="${y-fs*3.4}" width="${fs*5.6}" height="${fs*1.5}" rx="${fs*.4}" fill="#6ea8ff"/><text x="${x+fs*4}" y="${y-fs*2.32}" text-anchor="middle" font-size="${fs*.9}" font-weight="800" fill="#0c0c12">합정역 앞</text></g>`)}
+ svg.insertAdjacentHTML('beforeend',`<g><rect x="${x-fs*2.8}" y="${y+fs*.9}" width="${fs*5.6}" height="${fs*1.5}" rx="${fs*.4}" fill="#6ea8ff"/><text x="${x}" y="${y+fs*1.98}" text-anchor="middle" font-size="${fs*.9}" font-weight="800" fill="#0c0c12">합정역 앞</text></g>`)}
 
 // ---------- 첫 화면 ----------
 function hero(){const A=D.night.all,j=H().indexOf(EVENT_H),[cx,cy]=D.org[AREA].c,svg=$('heroMap');
