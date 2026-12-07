@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:P;src:url(../만들기/v40/글꼴/Pretendard-Regular.woff2);font-weight:400}
+@font-face{font-family:P;src:url(../만들기/v40/글꼴/Pretendard-Medium.woff2);font-weight:500}
+@font-face{font-family:P;src:url(../만들기/v40/글꼴/Pretendard-Bold.woff2);font-weight:700}
+:root{--navy:#17203a;--amb:#f2a900;--gray:#5b6275;--line:#dde1ea;--soft:#f3f5f9;--red:#c8442f;--grn:#1f8a5b}
+body{margin:0;background:#fff;font-family:P,sans-serif;color:var(--navy)}
+.fig{width:1180px;padding:34px 40px 30px;box-sizing:border-box;background:#fff}
+h1{font-size:26px;margin:0 0 4px;font-weight:700}
+.sub{color:var(--gray);font-size:15px;margin:0 0 22px}
+.flow{display:grid;grid-template-columns:1.35fr 28px 1fr 28px 1.1fr 28px 1fr;align-items:stretch}
+.box{background:var(--soft);border-radius:12px;padding:16px 16px 14px;font-size:15px;line-height:1.5}
+.box h3{margin:0 0 8px;font-size:17px;font-weight:700}
+.box h3 b{display:inline-block;width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;text-align:center;line-height:24px;font-size:14px;margin-right:6px}
+.box ul{margin:0;padding-left:17px}.box li{margin:3px 0}
+.box .big{font-size:26px;font-weight:700;margin:6px 0 2px}
+.box .note{color:var(--gray);font-size:13.5px}
+.box.me{background:#fff7df;border:2px solid var(--amb)}
+.arr{display:flex;align-items:center;justify-content:center;color:var(--gray);font-size:24px}
+.wk{display:flex;gap:6px;margin:6px 0 2px}.wk span{flex:1;background:#fff;border:1px solid var(--line);border-radius:6px;text-align:center;font-size:13px;padding:3px 0}
+.wk span i{display:block;font-style:normal;font-weight:700;font-size:15px}
+.wk span.x{color:var(--red);border-color:#efc2ba}
+.judge{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin-top:22px}
+.j{border:1px solid var(--line);border-radius:12px;padding:16px 18px;font-size:15px;line-height:1.55}
+.j h3{margin:0 0 10px;font-size:18px}
+.j .rule{background:var(--soft);border-radius:8px;padding:8px 12px;margin-bottom:10px;font-weight:500}
+.j table{border-collapse:collapse;width:100%;font-size:15px}.j td{padding:5px 4px;border-bottom:1px solid var(--line)}
+.j td.n{text-align:right;font-weight:700;white-space:nowrap}
+.ok{color:var(--grn);font-weight:700}.no{color:var(--red);font-weight:700}
+.j .sum{margin-top:10px;font-size:14.5px}
+.foot{margin-top:14px;color:var(--gray);font-size:12.5px}
+/* 그림 2 */
+.two{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.panel h3{margin:0 0 4px;font-size:18px}.panel .q{color:var(--gray);font-size:14px;margin-bottom:10px}
+.hb{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;gap:8px;font-size:14px;margin:5px 0}
+.hb .bar{height:18px;background:var(--soft);border-radius:4px;overflow:hidden}.hb .bar i{display:block;height:100%;background:var(--navy)}
+.hb.late .bar i{background:#8d96ad}
+.hb b{text-align:right}
+.stack{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:10px 0 6px;font-size:13.5px;color:#fff;font-weight:500}
+.stack div{display:flex;align-items:center;justify-content:center}
+.lg2{font-size:13.5px;color:var(--gray)}
+.ideas{margin-top:20px;border-collapse:collapse;width:100%;font-size:14.5px}
+.ideas th{background:var(--navy);color:#fff;text-align:left;padding:8px 10px;font-weight:500}
+.ideas td{padding:8px 10px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.45}
+.ideas td:first-child{font-weight:700;width:200px}
+.ideas td.n{white-space:nowrap;font-weight:700;width:190px}
+.tag{display:inline-block;font-size:12px;border-radius:4px;padding:1px 6px;margin-left:4px;font-weight:500}
+.t1{background:#fff1c7;color:#7a5600}.t2{background:#e4e8f1;color:var(--gray)}
+</style></head><body>
+
+<div class="fig" id="f1">
+<h1>밤예보 AI는 붐빌 시간을 이렇게 예보합니다</h1>
+<p class="sub">예: 10월 2일(금, 다음 날 개천절) 종로1·2·3·4가동 저녁 7시, 매일 저녁 6시에 그날 밤 7시~새벽 3시를 한꺼번에 예보</p>
+<div class="flow">
+  <div class="box"><h3><b>1</b>저녁 6시까지 아는 것</h3>
+    <ul><li>지난 4주 같은 요일 7시 인구
+      <div class="wk"><span class="x">지난주<i>4.2만</i>추석</span><span>2주 전<i>11.2만</i></span><span>3주 전<i>10.7만</i></span><span>4주 전<i>10.1만</i></span></div></li>
+      <li>날짜: 금요일, 다음 날 쉼, 명절 여부</li>
+      <li>날씨: 비, 기온</li>
+      <li>오늘 저녁 6시 실제 인구: 지난 4주 6시보다 2% 적음</li></ul></div>
+  <div class="arr">→</div>
+  <div class="box"><h3><b>2</b>기준값</h3>
+    지난 4주의 가운데값
+    <div class="big">10.4만 명</div>
+    <div class="note">평균이 아니라 가운데값이라 추석처럼 튄 한 주에 흔들리지 않음</div></div>
+  <div class="arr">→</div>
+  <div class="box"><h3><b>3</b>AI가 「몇 배」를 맞힘</h3>
+    결정나무 300개를 쌓은 모델(그래디언트 부스팅)이 지난 밤 수천 개에서 「이런 날 이 시간은 기준값의 몇 배」를 배움
+    <div class="big">0.95배</div>
+    <div class="note">주마다 그 전 자료로만 다시 학습</div></div>
+  <div class="arr">→</div>
+  <div class="box me"><h3><b>4</b>시간별 인구 예보</h3>
+    10.4만 × 0.95
+    <div class="big">9.9만 명</div>
+    <div class="note">실제는 10.3만 명, 같은 방식으로 8시~새벽 3시도 예보</div></div>
+</div>
+
+<div class="judge">
+  <div class="j"><h3>「붐빈 시간」을 맞혔나 → 적중률</h3>
+    <div class="rule">붐빔 기준선 = 같은 요일 지난 4주 평균 9.0만 × 1.1 = 9.94만 명</div>
+    <table>
+      <tr><td>실제 10.3만 명</td><td>기준선 넘음</td><td class="n"><span class="ok">붐빔</span></td></tr>
+      <tr><td>AI 예보 9.93만 명</td><td>기준선에 0.1% 모자람</td><td class="n"><span class="no">못 맞힘</span></td></tr>
+    </table>
+    <div class="sum">112밤 모든 동·시간에서 실제로 붐빈 1,012시간 중 AI도 붐빈다고 한 것 586시간 = <b>적중률 58%</b><br>AI가 붐빈다고 한 829시간 중 실제로 붐빈 것 586시간 = <b>맞은 비율 71%</b></div></div>
+  <div class="j"><h3>인구 숫자를 맞혔나 → 예측 오차</h3>
+    <div class="rule">예측 오차 = |예보 − 실제| ÷ 실제, 10% 넘으면 「크게 빗나감」</div>
+    <table>
+      <tr><td>이 시간</td><td>|9.9만 − 10.3만| ÷ 10.3만</td><td class="n">3.1%</td></tr>
+      <tr><td>112밤 평균 오차</td><td>기존 방식 5.1%</td><td class="n">AI 2.5%</td></tr>
+      <tr><td>크게 빗나간 시간</td><td>기존 방식 11.2%</td><td class="n">AI 3.4%</td></tr>
+    </table>
+    <div class="sum">숫자는 거의 맞혀도(오차 3.1%) 기준선 근처면 붐빔 판정이 갈림, 이 칸이 적중률이 58%에 머무는 주된 까닭</div></div>
+</div>
+<div class="foot">자료: 서울 생활인구(행정동, 2025.10~2026.11), 시험 기간 2026.8.10~11.29 112밤, 번화가 19개 동, 저녁 7시~새벽 3시, 출처 서울특별시·KT, 날씨 Open-Meteo</div>
+</div>
+
+<div style="height:30px"></div>
+
+<div class="fig" id="f2">
+<h1>어디서 놓치나, 어떻게 더 올리나</h1>
+<p class="sub">지금 AI의 112밤 시험 결과를 쪼개 본 것</p>
+<div class="two">
+  <div class="panel"><h3>① 늦은 시간일수록 못 맞힘</h3><div class="q">시간별 붐빔 적중률, 저녁 6시 정보가 밤이 깊을수록 낡음</div>
+    <div class="hb"><span>19시</span><div class="bar"><i style="width:77%"></i></div><b>77%</b></div>
+    <div class="hb"><span>20시</span><div class="bar"><i style="width:70%"></i></div><b>70%</b></div>
+    <div class="hb"><span>21시</span><div class="bar"><i style="width:65%"></i></div><b>65%</b></div>
+    <div class="hb"><span>22시</span><div class="bar"><i style="width:54%"></i></div><b>54%</b></div>
+    <div class="hb late"><span>23시</span><div class="bar"><i style="width:49%"></i></div><b>49%</b></div>
+    <div class="hb late"><span>0시</span><div class="bar"><i style="width:42%"></i></div><b>42%</b></div>
+    <div class="hb late"><span>1시</span><div class="bar"><i style="width:39%"></i></div><b>39%</b></div>
+    <div class="hb late"><span>2시</span><div class="bar"><i style="width:40%"></i></div><b>40%</b></div>
+    <div class="hb late"><span>3시</span><div class="bar"><i style="width:36%"></i></div><b>36%</b></div></div>
+  <div class="panel"><h3>② 놓친 것은 대부분 「아슬아슬」</h3><div class="q">AI가 놓친 붐빈 시간 426개, 실제 인구가 기준선을 얼마나 넘었나</div>
+    <div class="stack"><div style="width:64%;background:var(--navy)">5% 안으로 넘음 64%</div><div style="width:15%;background:#6f7a95">5~10% 15%</div><div style="width:21%;background:#b7bfd1;color:var(--navy)">10% 넘게 21%</div></div>
+    <div class="lg2">놓친 426개 중 AI 예보도 평소보다 많다고 본 것 89%, 방향은 맞고 기준선 1.1배에 못 미친 경우가 대부분</div>
+    <div style="margin-top:16px;font-size:14.5px;line-height:1.55">기준선을 낮추면 적중률은 오르고 맞은 비율은 떨어짐(같은 결과로 계산)
+      <table style="width:100%;border-collapse:collapse;margin-top:6px;font-size:14px">
+        <tr style="color:var(--gray)"><td>AI 판정 기준</td><td>적중률</td><td>맞은 비율</td></tr>
+        <tr><td>평소 × 1.10 (지금)</td><td><b>58%</b></td><td><b>71%</b></td></tr>
+        <tr><td>평소 × 1.08</td><td>69%</td><td>61%</td></tr>
+        <tr><td>평소 × 1.06</td><td>78%</td><td>48%</td></tr></table></div></div>
+</div>
+<table class="ideas">
+  <tr><th>고도화 방법</th><th>무엇을 바꾸나</th><th>근거·어림</th></tr>
+  <tr><td>밤중 1시간마다 다시 예보<span class="tag t1">효과 가장 큼</span></td><td>저녁 6시 한 번이 아니라, 서울시 실시간 도시데이터·KT 실시간 유동인구로 밤새 지금 인구를 받아 남은 시간을 다시 예보</td><td class="n">21시 실제로 비율만 맞춰도<br>22~3시 적중률 45% → 71%<br>맞은 비율 58% → 61%<span class="tag t2">어림</span></td></tr>
+  <tr><td>붐빔을 확률로 보고 기준 고르기<span class="tag t2">시험 중</span></td><td>숫자 예보로 판정하지 않고 「붐빌 확률」을 따로 맞히고, 맞은 비율 목표에 맞춰 판정 기준을 주마다 정함</td><td class="n">백그라운드에서 시험 중<br>21시 30분 결과</td></tr>
+  <tr><td>큰 행사 달력</td><td>수만 명 모이는 축제·공연·경기만 사람이 주 1회 적어 넣음(공공 문화행사 목록만 넣었을 때는 58% → 59%로 그대로)</td><td class="n">핼러윈 이태원 붐빈 33시간<br>1시간 → 21시간 맞힘</td></tr>
+  <tr><td>학습 기간 늘리기</td><td>자료가 14개월 치라 추석·핼러윈 같은 1년 1번 날을 한 번만 봄, 3년 치 생활인구로 학습</td><td class="n">시험 전<span class="tag t2">기대</span></td></tr>
+  <tr><td>주변 흐름 더하기</td><td>이웃 동·서울 전체 인구 흐름, 지하철 승하차</td><td class="n">시험 전<span class="tag t2">기대</span></td></tr>
+</table>
+<div class="foot">어림: 다시 학습하지 않고 21시 실제 ÷ 21시 예보 비율을 22시~새벽 3시 예보에 곱한 단순 계산(시험 기간 112밤), 실시간 자료를 변수로 넣어 다시 학습하면 달라질 수 있음</div>
+</div>
+</body></html>
