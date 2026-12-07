@@ -146,6 +146,12 @@ if 'hand' in EXTRA:
     df['지난주큰행사'] = [int((n - pd.Timedelta(days=7), a) in hs) for n, a in zip(df['밤'], df['권역'])]
     NEWF += ['큰행사', '지난주큰행사']
 
+# ---- noise: 아무 뜻 없는 무작위 숫자(변수 하나 더할 때 우연히 움직이는 폭을 재는 대조군) ----
+if 'noise' in EXTRA:
+    rng = np.random.default_rng(int(os.environ.get('NOISE_SEED', '1')))
+    df['무작위'] = rng.random(len(df))
+    NEWF += ['무작위']
+
 df['동번호'] = df['동'].astype('category').cat.codes
 df = df.dropna(subset=['지난주', '4주전'])
 F = ['동번호', '시', '요일', '다음날쉼', '오늘쉼', '명절', '평일쉼앞', '지난주쉼', '비', '기온', '지난주', '2주전', '3주전', '4주전', '어제', '가운데4']
