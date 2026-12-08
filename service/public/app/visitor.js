@@ -21,14 +21,26 @@ const S = {
 };
 
 // ---------- 주소 뒤 #t=티켓(같이 가는 사람이 연 링크), #pay=가게.번호(폰 기본 카메라로 계산대 QR을 찍어 들어옴) ----------
-(function readHash() {
+function readHash() {
   const h = location.hash.slice(1);
   if (!h) return;
   const p = new URLSearchParams(h);
   if (/^[A-Z0-9]{8}$/.test(p.get("t") || "")) { S.tk = p.get("t"); store.set(TK, S.tk); S.view = "ticket"; }
   if (/^[a-z]{2,3}\.\d{6}$/.test(p.get("pay") || "")) S.pending = p.get("pay");
   history.replaceState(null, "", location.pathname + location.search);
-})();
+}
+readHash();
+// 앱이 이미 열린 채로 계산대 QR 주소가 다시 들어오면(같은 탭) 주소 뒤만 바뀜 → 그 자리에서 처리
+addEventListener("hashchange", () => {
+  readHash();
+  if (!S.started) return;
+  if (S.pending) {
+    const code = S.pending; S.pending = null;
+    stopCam(); S.sheet = ""; S.result = null;
+    if (S.ticket) return check(code);
+    S.view = "home"; S.note = "먼저 코스를 골라 티켓을 받은 뒤, 계산할 때 QR을 다시 찍어 주세요"; render();
+  } else conn.refresh(true);
+});
 
 const conn = connect({ params: () => ({ t: S.tk || "" }), onSnap, onLink: (s) => { S.link = s; const d = document.getElementById("dot"); if (d) d.className = "dot " + s; } });
 
@@ -92,9 +104,10 @@ function homeView() {
   const [y, mo, da] = fc.night.split("-").map(Number);
   const last = fc.w === "토" || fc.w === "일" ? fc.last.토요일 : fc.last.평일;
   const st = fc.last.역.split(", ");
-  const from = fc.h.indexOf(h);
+  // 막대: 다음 시각까지는 맨 위 큰 글과 같은 1시간 앞 예보, 그 뒤는 낮 12시 예보(같은 시각 숫자가 두 곳에서 다르지 않게)
+  const from = fc.h.indexOf(h), upto = Math.max(hi, from);
   const strip = fc.h.slice(from).map((x, i) => {
-    const v = fc.n[from + i], l = level(v);
+    const v = (from + i <= upto ? fc.r : fc.n)[from + i], l = level(v);
     return `<div class="${i === 0 ? "now" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(4 + Math.min(40, Math.max(0, v)) * 1)}px"></i></span><span class="v">${v > 0 ? "+" : ""}${v}%</span><span class="h">${x}시</span></div>`;
   }).join("");
   const cs = course();
@@ -117,8 +130,9 @@ function homeView() {
     <p class="eyebrow">${mo}월 ${da}일(${esc(fc.w)}) 밤 다시 보기 · 시연</p>
     <h2>${nx}시 홍대·합정<br>${pctText(p)}</h2>
     <p class="fcrow">${lvTag(L.lv, L.name)}<span>1시간 앞 예보</span></p>
-    <div class="strip" aria-label="오늘 밤 흐름, 낮 12시 예보">${strip}</div>
-    <p class="note">막대는 낮 12시 예보(평소 같은 요일 대비) · 막차 ${esc(st[0])} ${hhmm(last[0])}, ${esc(st[1] || "")} ${hhmm(last[1])}</p>
+    <div class="strip" aria-label="오늘 밤 흐름">${strip}</div>
+    <p class="note">평소 같은 요일 대비 · ${fc.h[upto]}시까지 1시간 앞 예보, 그 뒤 낮 12시 예보</p>
+    <p class="note">막차 ${esc(st[0])} ${hhmm(last[0])}, ${esc(st[1] || "")} ${hhmm(last[1])}</p>
     <p class="note">처음 보는 가을 ${num(56)}밤 시험에서 1시간 앞 예보가 붐빔을 맞힌 비율 <b>${fc.acc}%</b></p>
   </section>
   ${S.note ? `<p class="err">${esc(S.note)}</p>` : ""}

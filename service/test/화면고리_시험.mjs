@@ -1,0 +1,229 @@
+// 새 앱 화면 끝에서 끝까지 시험(브라우저 여럿): 방 열기 → 손님 티켓 → 사장님 계산대 번호 → 금액 → 양쪽 파랑 화면 → 다시 찍으면 ✕ → 다른 가게면 ! → QR 주소로 바로 금액 칸
+// 쓰는 법: 내 컴퓨터 서버(wrangler dev, 열쇠 없음)를 띄운 뒤 node test/화면고리_시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
+// 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
+import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.argv[2] || "http://127.0.0.1:8787";
+const OUT = process.argv[3] || "";
+if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(BASE)) { console.error("내 컴퓨터 주소에만 돌려요"); process.exit(2); }
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+
+let pass = 0, fail = 0;
+const ok = (c, m) => { if (c) pass++; else { fail++; console.log("  실패:", m); } };
+const errors = [];
+
+const args = ["--no-sandbox", "--use-fake-ui-for-media-stream"];
+const CA = (process.env.EXTRA_CA_FILE || "");
+if (fs.existsSync(CA)) args.push("--ignore-certificate-errors-spki-list=" + execSync(`openssl x509 -in ${CA} -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`).toString().trim());
+const browser = await chromium.launch({ args });
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "ko-KR" };
+
+async function page(ctxOpts, name) {
+  const ctx = await browser.newContext(ctxOpts);
+  const p = await ctx.newPage();
+  p.on("console", (m) => { if (m.type() === "error") errors.push(`${name}: ${m.text()}`); });
+  p.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+  return p;
+}
+const shot = async (p, f) => { if (OUT) { await p.evaluate("document.fonts.ready"); await p.screenshot({ path: `${OUT}/${f}.png` }); } };
+// 15px 아래 글자, 가로 넘침
+async function look(p, name) {
+  const r = await p.evaluate(() => {
+    const small = new Set();
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const t = n.textContent.trim(), el = n.parentElement;
+      if (!t || !el) continue;
+      const cs = getComputedStyle(el), bb = el.getBoundingClientRect();
+      if (cs.visibility === "hidden" || cs.display === "none" || !bb.width) continue;
+      if (parseFloat(cs.fontSize) < 15) small.add(`${parseFloat(cs.fontSize)}px「${t.slice(0, 20)}」`);
+    }
+    const se = document.scrollingElement;
+    return { small: [...small], over: se.scrollWidth - se.clientWidth };
+  });
+  ok(r.small.length === 0, `${name}: 15px 아래 글 ${r.small.join(", ")}`);
+  ok(r.over <= 0, `${name}: 가로 넘침 ${r.over}px`);
+}
+const tap = async (p, sel) => { await p.locator(sel).first().click(); };
+async function typeDigits(p, act, digits) { for (const d of digits) await tap(p, `[data-act="${act}"][data-k="${d}"]`); }
+const ownerCode = async (o) => (await o.locator(".code").textContent()).replace(/\D/g, "");
+
+// 1) 시험용 방 열기(PC)
+const pc = await page({ viewport: { width: 1280, height: 860 }, locale: "ko-KR" }, "방");
+await pc.goto(BASE + "/demo");
+await pc.waitForSelector('[data-act="open"]');
+await look(pc, "방 열기 전");
+await tap(pc, '[data-act="open"]');
+await pc.waitForURL(/\/demo\?r=\d{4}$/);
+const ROOM = new URL(pc.url()).searchParams.get("r");
+await pc.waitForSelector(".shop .qrb svg");
+const keys = await pc.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.demo." + r)).keys, ROOM);
+ok(Object.keys(keys).length === 8, "사장님 열쇠 8개");
+ok((await pc.locator(".shop").count()) === 8, "사장님 주소 8줄");
+console.log("방", ROOM);
+
+// 2) 손님: 4명으로 티켓
+const v = await page(PHONE, "손님");
+await v.goto(`${BASE}/?r=${ROOM}`);
+await v.waitForSelector('[data-act="take"]');
+for (let i = 0; i < 2; i++) await tap(v, '[data-act="ppl"][data-d="1"]');
+await shot(v, "1_손님_첫화면");
+await look(v, "손님 첫 화면");
+await tap(v, '[data-act="take"]');
+await v.waitForSelector('[data-act="scan"]');
+const tk = await v.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.t." + r)), ROOM);
+const snapT = await (await fetch(`${BASE}/api/live?r=${ROOM}&t=${tk}`)).json();
+const stops = snapT.myTicket.stops;
+ok(snapT.myTicket.people === 4, "티켓 4명");
+const c1 = stops.find((s) => s.coupon), c2 = stops.find((s) => s.coupon && s.id !== c1?.id);
+ok(!!c1, "쿠폰 있는 가게가 티켓에 있음");
+console.log("티켓", tk, stops.map((s) => `${s.name}${s.coupon ? "(쿠폰 " + s.coupon.per + ")" : ""}`).join(" → "));
+await shot(v, "2_손님_티켓");
+await look(v, "손님 티켓");
+
+// 3) 사장님(쿠폰 첫 가게)
+const o = await page(PHONE, "사장님");
+await o.goto(`${BASE}/shop?r=${ROOM}&s=${c1.id}&k=${keys[c1.id]}`);
+await o.waitForSelector(".qrbox svg");
+await o.waitForFunction(() => /오는 중 1팀/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
+ok(/오는 중 1팀 · 4명/.test(await o.innerText("body")), "사장님 화면 오는 중 1팀 · 4명");
+await shot(o, "3_사장님_계산대");
+await look(o, "사장님 계산대");
+
+// 4) 손님: 번호 6자리 → 4만 원 → 8,000원
+await tap(v, '[data-act="scan"]');
+await shot(v, "4_손님_찍기");
+await look(v, "손님 찍기");
+await tap(v, '[data-act="code"]');
+await typeDigits(v, "dig", await ownerCode(o));
+await v.waitForSelector("#amt");
+await typeDigits(v, "amt", "40000");
+ok(/할인 8,000원/.test(await v.innerText("#prev")), "미리 보기 8,000원");
+await shot(v, "5_손님_금액");
+await look(v, "손님 금액");
+await tap(v, '[data-act="pay"]');
+await v.waitForSelector(".res.ok");
+ok(/8,000원 할인/.test(await v.innerText(".res")), "손님 파랑 8,000원");
+await shot(v, "6_손님_할인확인");
+await look(v, "손님 할인 확인");
+await o.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
+const oText = await o.innerText("body");
+ok(/8,000원\s*빼 주세요/.test(oText), "사장님 파랑 8,000원 빼 주세요");
+ok(/4명 × 2,000원/.test(oText), "사장님 셈 4명 × 2,000원");
+await shot(o, "7_사장님_할인확인");
+await look(o, "사장님 할인 확인");
+await tap(o, '[data-act="rclose"]');
+ok(/쓴 쿠폰\s*1장/.test(await o.innerText(".stats")), "사장님 쓴 쿠폰 1장");
+
+// 5) 같은 가게 다시 → ✕
+await tap(v, '[data-act="done"]');
+await v.waitForSelector(".tk");
+await shot(v, "8_손님_티켓_도장");
+await tap(v, '[data-act="scan"]');
+await tap(v, '[data-act="code"]');
+await typeDigits(v, "dig", await ownerCode(o));
+await v.waitForSelector(".res.used");
+ok(true, "손님 ✕");
+await shot(v, "9_손님_이미씀");
+await look(v, "손님 이미 씀");
+await o.waitForSelector(".res.used", { timeout: 15000 }).catch(() => {});
+ok(await o.locator(".res.used").count() === 1, "사장님 ✕");
+await shot(o, "10_사장님_이미씀");
+await look(o, "사장님 이미 씀");
+await tap(o, '[data-act="rclose"]');
+await tap(v, '[data-act="done"]');
+
+// 6) 티켓에 없는 가게 → !
+const otherId = Object.keys(keys).find((id) => !stops.some((s) => s.id === id));
+const o2 = await page(PHONE, "다른 사장님");
+await o2.goto(`${BASE}/shop?r=${ROOM}&s=${otherId}&k=${keys[otherId]}`);
+await o2.waitForSelector(".qrbox svg");
+await tap(v, '[data-act="scan"]');
+await tap(v, '[data-act="code"]');
+await typeDigits(v, "dig", await ownerCode(o2));
+await v.waitForSelector(".res.other");
+ok(c2 ? (await v.innerText(".res")).includes(c2.name) : true, "손님 ! 에 내 쿠폰 가게 이름");
+await shot(v, "11_손님_다른가게");
+await o2.waitForSelector(".res.other", { timeout: 15000 }).catch(() => {});
+ok(await o2.locator(".res.other").count() === 1, "다른 사장님 !");
+await shot(o2, "12_사장님_다른가게");
+await look(o2, "사장님 다른 가게");
+await tap(v, '[data-act="done"]');
+
+// 7) 계산대 QR 주소(폰 기본 카메라로 찍은 것과 같음) → 바로 금액 칸, 적게 쓰면 결제의 20%
+if (c2) {
+  const o3 = await page(PHONE, "둘째 사장님");
+  await o3.goto(`${BASE}/shop?r=${ROOM}&s=${c2.id}&k=${keys[c2.id]}`);
+  await o3.waitForSelector(".qrbox svg");
+  // 앱이 열린 같은 탭에 QR 주소가 들어옴(주소 뒤만 바뀜): 이미 쓴 첫 가게 → ✕
+  await v.goto(`${BASE}/?r=${ROOM}#pay=${c1.id}.${await ownerCode(o)}`);
+  await v.waitForSelector(".res.used", { timeout: 15000 });
+  ok(true, "같은 탭 QR 주소도 처리");
+  await tap(v, '[data-act="done"]');
+  // 새 탭으로 QR 주소를 엶(폰 기본 카메라) → 바로 금액 칸
+  const code = await ownerCode(o3);
+  const v2 = await v.context().newPage();
+  v2.on("pageerror", (e) => errors.push(`손님 새 탭: ${e.message}`));
+  await v.close();
+  const vv = v2;
+  await vv.goto(`${BASE}/?r=${ROOM}#pay=${c2.id}.${code}`);
+  await vv.waitForSelector("#amt", { timeout: 15000 });
+  ok(true, "QR 주소로 바로 금액 칸");
+  await typeDigits(vv, "amt", "12000");
+  const want = Math.min(4 * c2.coupon.per, 2400);
+  ok((await vv.innerText("#prev")).includes(want.toLocaleString("ko-KR") + "원"), `적게 쓰면 ${want}원`);
+  await shot(vv, "13_손님_QR주소_금액");
+  await tap(vv, '[data-act="pay"]');
+  await vv.waitForSelector(".res.ok");
+  await o3.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
+  ok(/결제의 20%까지|명 ×/.test(await o3.innerText("body")), "둘째 사장님 셈 줄");
+  await shot(o3, "14_사장님_결제20퍼");
+  // 사장님 상태 바꾸기·되돌리기
+  await tap(o3, '[data-act="rclose"]');
+  await tap(o3, '[data-act="status"][data-s="만석"]');
+  await o3.waitForSelector('.seg .sel:has-text("만석")');
+  ok(await o3.locator('[data-act="undo"]').count() === 1, "되돌리기 단추");
+  await tap(o3, '[data-act="undo"]');
+  await o3.waitForFunction(() => !document.querySelector('.seg .sel')?.textContent.includes("만석"));
+  ok(true, "되돌리기 됨");
+}
+
+// 8) 진짜 카메라 길: 다른 가게 사장님 화면의 QR을 가짜 카메라 영상으로 넣어 손님 앱이 읽는지(qr-scanner) → !
+{
+  const dir = fs.mkdtempSync("/tmp/qrcam-");
+  if (await o2.locator('[data-act="rclose"]').count()) await tap(o2, '[data-act="rclose"]');
+  await o2.locator(".qrbox").screenshot({ path: `${dir}/qr.png` });
+  execSync(`ffmpeg -loglevel error -y -loop 1 -i ${dir}/qr.png -vf "scale=360:360,pad=640:480:140:60:white" -t 4 -r 10 -pix_fmt yuv420p ${dir}/qr.y4m`);
+  const b2 = await chromium.launch({ args: [...args, "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${dir}/qr.y4m`] });
+  const cx = await b2.newContext(PHONE);
+  await cx.addInitScript(([r, t]) => localStorage.setItem("bamcast.t." + r, JSON.stringify(t)), [ROOM, tk]);
+  const vc = await cx.newPage();
+  vc.on("pageerror", (e) => errors.push(`카메라 손님: ${e.message}`));
+  await vc.goto(`${BASE}/?r=${ROOM}`);
+  await vc.waitForSelector(".tk");
+  // 쿠폰을 다 써서 찍기 단추가 없으면 바로 찍기 화면으로
+  await vc.evaluate(() => { const b = document.querySelector('[data-act="scan"]'); if (b) b.click(); else { const x = document.createElement("button"); x.dataset.act = "scan"; document.body.append(x); x.click(); } });
+  await tap(vc, '[data-act="cam"]');
+  const got = await vc.waitForSelector(".res.other", { timeout: 20000 }).then(() => true).catch(() => false);
+  ok(got, "카메라로 계산대 QR 읽음");
+  if (!got) console.log("  카메라 화면 글:", (await vc.innerText("body")).slice(0, 200));
+  await b2.close();
+  fs.rmSync(dir, { recursive: true, force: true });
+}
+
+// 9) 진행판 숫자
+await pc.waitForTimeout(1500);
+const nums = await pc.innerText(".nums");
+ok(/티켓\s*1장/.test(nums), "진행판 티켓 1장");
+ok(/쓴 쿠폰\s*2\//.test(nums) || !c2, "진행판 쓴 쿠폰 2");
+await shot(pc, "15_진행판");
+await look(pc, "진행판");
+
+console.log("브라우저 오류", errors.length ? errors : "없음");
+ok(errors.length === 0, "브라우저 오류 0");
+console.log(`통과 ${pass} · 실패 ${fail}`);
+await browser.close();
+process.exit(fail ? 1 : 0);
