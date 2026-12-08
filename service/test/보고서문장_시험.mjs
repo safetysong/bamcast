@@ -57,7 +57,7 @@ ok("안 연 방 → 404", (await brief("5555")).status === 404);
 const R = core("r1234"); const K = R.call("claim", "a", { rm: true }).keys;
 let r = await brief("1234", off);
 ok("꺼짐: 200·정해진 문장·AI 표시 없음", r.status === 200 && r.fallback === true && r.reason === "AI 연결 전" && Array.isArray(r.ai) && r.ai.length === 0, r);
-ok("꺼짐: 첫 줄 「홍대·합정은 평소 금요일보다 최대」", /^홍대·합정은 평소 금요일보다 최대 \+\d+%\(\d+시\)로 (매우 붐빔|붐빔|평소 수준|한산), 예보와 실제 차이는 낮 12시 예보 평균 [\d.]+%p · 1시간 앞 예보 [\d.]+%p$/.test(r.lead), r.lead);
+ok("꺼짐: 첫 줄 「홍대·합정은 평소 금요일보다 최대」", /^홍대·합정은 평소 금요일보다 최대 \+\d+%\(\d+시\)로 (매우 붐빔|붐빔|평소 수준|한산), 이 밤 예보와 실제 차이는 낮 12시 예보 평균 [\d.]+%p · 1시간 앞 예보 [\d.]+%p$/.test(r.lead), r.lead);
 ok("꺼짐: 잘된 곳 「아직 이 방 기록 없음」", r.good === "아직 이 방 기록 없음", r.good);
 ok("꺼짐: 걱정되는 곳은 규칙 문장", r.worry === "걱정할 것 없음" || /매우 붐빔, 손님을 더 보내지 않고 안전 관리$/.test(r.worry), r.worry);
 ok("꺼짐: 모델 0번", log.length === 0, log.length);
