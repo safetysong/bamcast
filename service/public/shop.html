@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F6F8">
+<meta name="robots" content="noindex">
+<title>밤예보 AI · 사장님 계산대</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+.awake { height: 40px; padding: 0 12px; border-radius: 20px; background: #fff; border: 1px solid var(--lln); font-size: 15px; font-weight: 600; color: var(--l2); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.awake i { width: 8px; height: 8px; border-radius: 50%; background: var(--l3); }
+.awake.on i { background: var(--k1); }
+.qr { background: #fff; padding: 18px 20px; display: flex; gap: 18px; align-items: center; border-top: 1px solid var(--lln); border-bottom: 1px solid var(--lln); }
+.qrbox { width: 168px; height: 168px; flex: none; }
+.qrbox svg { width: 100%; height: 100%; display: block; }
+.qrt { font-size: 15px; font-weight: 700; color: var(--l3); }
+.qrh { font-size: 22px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; margin-top: 2px; }
+.code { font-size: 26px; font-weight: 800; letter-spacing: .06em; margin-top: 10px; }
+.tmr { height: 6px; border-radius: 3px; background: var(--lln); margin-top: 10px; overflow: hidden; }
+.tmr i { display: block; height: 100%; background: var(--ink); transition: width .25s linear; }
+.tmrt { font-size: 15px; color: var(--l3); margin-top: 6px; }
+.sec { padding: 18px 20px 0; }
+.sech { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.sech b { font-size: 19px; font-weight: 800; }
+.sech span { font-size: 15px; color: var(--l3); }
+.seg { display: flex; gap: 8px; margin-top: 10px; }
+.seg button { flex: 1; height: 64px; border-radius: 14px; background: #fff; border: 1.5px solid var(--lln); font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.seg i { width: 12px; height: 12px; border-radius: 50%; }
+.seg .sel { background: var(--inkbg); border: 2.5px solid var(--ink); }
+.undo { margin-top: 10px; height: 48px; padding: 0 16px; border-radius: 12px; background: #fff; border: 1.5px solid var(--lln); font-size: 17px; font-weight: 700; color: var(--ink); }
+.coming { margin: 18px 20px 0; padding: 14px 16px; border-radius: 16px; background: var(--inkbg); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.coming b { font-size: 20px; font-weight: 800; color: var(--l1); }
+.coming span { font-size: 15px; color: var(--l2); }
+.coming.none { background: #fff; border: 1px solid var(--lln); }
+.coming.none b { font-size: 17px; color: var(--l2); font-weight: 700; }
+.stats { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 14px 20px 0; background: #fff; border: 1px solid var(--lln); border-radius: 16px; }
+.stats > div { padding: 12px 12px 12px 14px; }
+.stats > div + div { border-left: 1px solid var(--lln); }
+.stats .l { font-size: 15px; font-weight: 600; color: var(--l3); }
+.stats .v { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.stats .v small { font-size: 16px; font-weight: 700; color: var(--l2); }
+.terms { margin: 12px 20px 24px; font-size: 15px; color: var(--l3); line-height: 1.5; }
+.terms b { color: var(--l2); }
+
+/* 찍힌 순간(손님 폰과 같은 모양) */
+.res { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: auto; }
+.res .in { position: relative; max-width: 480px; width: 100%; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
+.res.ok { background: #3A4BD6; color: #fff; }
+.res.ok:before { content: ""; position: fixed; inset: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 22px, transparent 22px 44px); animation: mv 2s linear infinite; }
+@keyframes mv { to { background-position: 62px 0; } }
+.res.used { background: var(--used); color: #fff; }
+.res.other { background: #fff; color: var(--l1); }
+.resbody { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 44px 24px 0; }
+.mark { width: 96px; height: 96px; border-radius: 50%; display: grid; place-items: center; }
+.mark svg { width: 54px; height: 54px; }
+.ok .mark { background: #fff; color: #3A4BD6; } .used .mark { background: #fff; color: var(--used); } .other .mark { background: var(--l1); color: #fff; }
+.resl { font-size: 20px; font-weight: 700; margin-top: 20px; opacity: .92; }
+.resbig { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-top: 4px; }
+.reshow { font-size: 21px; font-weight: 700; margin-top: 12px; }
+.resline { margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.3); width: 100%; font-size: 19px; font-weight: 700; }
+.other .resline { border-color: var(--lln); }
+.resundo { margin-top: 12px; height: 48px; padding: 0 20px; border-radius: 12px; border: 1.5px solid rgba(255,255,255,.85); font-size: 17px; font-weight: 700; }
+.resclose { margin: 24px 16px calc(24px + var(--safe-b)); height: 56px; border-radius: 14px; font-size: 18px; font-weight: 800; background: #fff; color: #3A4BD6; }
+.used .resclose { color: var(--used); } .other .resclose { background: var(--l1); color: #fff; }
+.gone { padding: 80px 24px; text-align: center; }
+.gone h2 { font-size: 26px; font-weight: 800; }
+.gone p { margin-top: 10px; color: var(--l2); }
+</style>
+</head>
+<body class="light">
+<div class="wrap" id="app" aria-live="polite"></div>
+<div id="layer"></div>
+<script src="/lib/qrcode.js"></script>
+<script type="module" src="/app/owner.js"></script>
+</body>
+</html>
