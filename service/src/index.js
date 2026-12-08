@@ -4,6 +4,8 @@
 //   POST /api/report 서울시(다음 날 9:00): 고른 밤의 상권별 실제 붐빔·예보 적중·손님을 나눌 곳·0~2시 소음·귀가 흐름 → 담당자 보고서
 //   GET  /api/live, POST /api/live/{shop|coupon|scan|ride|fake|cancel|clock|reset} 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
 //   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|status|undo|propose|answer}, 모두 ?r=4자리 방 번호를 붙이면 그 방
+//   POST /api/ask?r=방   손님 말로 찾기(아무 나라 말 → 인원·메뉴·예산, 코스는 규칙, AI는 고른 까닭 한 줄)
+//   POST /api/brief?r=방 서울시 아침 보고서 판단 세 문장(첫 줄·잘된 곳·걱정되는 곳, 숫자는 방 기록·같은 밤 예보에 있는 것만)
 //   POST /api/plan에 live: true를 주면 사장님들이 공용 저장소에 올린 값과 서울시 판 시연 시각으로 추천
 // 예보 숫자는 src/ai.json의 지난 밤 시험 결과(tools/고도화예보_넣기.py): 낮 12시 예보(n), 1시간 앞 예보(r, 밤에 1시간마다 실제 인구로 다시 냄), 지난주 그대로(l), 실제(a), 평소(b)
 // 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠. 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
@@ -13,6 +15,7 @@ import SHOPDATA from "../public/shops.json";
 import RANK from "../public/rank.js";
 import { collect } from "./seoul.js";
 import { pickCourse, couponNow, nextHour, fits, budgetHint } from "../public/app/course.js";
+import { briefFacts, briefTpl } from "../public/app/brief.js";
 
 const ORGS = Object.keys(AI.org);
 const N = AI.night, H = N.h;
@@ -489,6 +492,38 @@ async function askRoute(req, env, u) {
     (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why })));
 }
 
+// ---------- 아침 보고서 판단 문장(서울시 판): 사실 칸(public/app/brief.js)만 보고 AI가 세 문장, 숫자 지킴이를 통과한 문장만 씀 ----------
+// AI가 하지 않는 일: 숫자 만들기(사실 칸에 없는 숫자가 하나라도 있으면 그 문장은 버리고 정해진 문장), 지난주·평소 매출과 견주기(자료 없음)
+const BRIEF_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 서울시 아침 보고서 비서다. 마포구·서울시 담당자가 아침에 결재·보고에 바로 쓸 수 있게, 지난밤 홍대·합정 골목의 사실 칸만 보고 세 문장을 쓴다.
+- lead: 지난밤 판단 한 문장, 무엇이 일어났고 그래서 무엇을 뜻하는지(예보가 맞았는지, 골목 가게로 손님이 갔는지), 100자 안
+- good: 잘된 곳 하나, 가게나 일 이름으로 시작하고 근거 숫자를 하나 이상, 70자 안
+- worry: 걱정되는 곳 하나, 무엇이 걱정인지와 근거 숫자, 70자 안, 걱정할 것이 없으면 「걱정할 것 없음」
+- 숫자는 사실 칸에 있는 숫자만 그대로 쓴다(퍼센트·건수·금액을 새로 셈하거나 지난주·지난달과 견주지 않음)
+- 평소보다 30% 넘게 붐빈 시각은 손님을 더 보내자고 하지 않고 안전 관리로 쓴다
+- 머리말·따옴표·이모지·「—」 대시 없이, 한국어 문장으로, 줄 안은 쉼표로 잇는다`;
+const BRIEF_KEYS = ["lead", "good", "worry"];
+const BRIEF_SCHEMA = { type: "object", properties: Object.fromEntries(BRIEF_KEYS.map((k) => [k, { type: "string" }])), required: BRIEF_KEYS, additionalProperties: false };
+async function briefAI(env, facts) {
+  const b = base(env, 2000);
+  const r = await client(env).beta.messages.create({ ...b, output_config: { ...b.output_config, format: { type: "json_schema", schema: BRIEF_SCHEMA } },
+    system: BRIEF_SYSTEM, messages: [{ role: "user", content: JSON.stringify(facts) }] });
+  if (r.stop_reason !== "end_turn") throw new Error("보고서 문장 못 받음 " + r.stop_reason);
+  const x = JSON.parse(textOf(r));
+  return Object.fromEntries(BRIEF_KEYS.map((k) => [k, whyOk(x[k], facts)]));
+}
+const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
+async function briefRoute(req, env, u) {
+  if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
+  const ip = req.headers.get("cf-connecting-ip") || "x", room = roomOf(u);
+  const d = await liveStub(env, room).call("snapshot", ip, { rm: !!room });
+  if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
+  const facts = briefFacts(d), tpl = briefTpl(d), fk = JSON.stringify(facts);
+  // 문장마다: AI 문장이 숫자 지킴이를 통과했으면 그것, 아니면 정해진 문장(ai 칸에 AI가 쓴 문장 이름만)
+  const out = (x) => ({ ...Object.fromEntries(BRIEF_KEYS.map((k) => [k, x?.[k] || tpl[k]])), ai: BRIEF_KEYS.filter((k) => x?.[k]) });
+  // 같은 사실이면 같은 답(사실 칸이 길어 열쇠는 해시)
+  return cached("brief|" + (await sha(fk)), () => run(env, ip, async () => out(await briefAI(env, facts)), (why) => ({ ...out(null), fallback: true, reason: why })));
+}
+
 // ---------- AI 없이 돌려줄 예시 답(열쇠 없음·한도 넘음·오류 때) ----------
 const AREA = { 홍대: "홍대·합정", 합정: "홍대·합정", 연남: "홍대·합정", 상수: "홍대·합정", hongdae: "홍대·합정", hapjeong: "홍대·합정", 弘大: "홍대·합정", 弘益: "홍대·합정", ฮงแด: "홍대·합정",
   강남: "강남역", 신논현: "강남역", gangnam: "강남역", 江南: "강남역", คังนัม: "강남역", 을지로: "종로·을지로", 종로: "종로·을지로", 동대문: "종로·을지로",
@@ -715,6 +750,7 @@ export default {
     if (req.method === "POST" && u.pathname === "/api/shop") return handle(req, env, "shop");
     if (req.method === "POST" && u.pathname === "/api/report") return handle(req, env, "report");
     if (req.method === "POST" && u.pathname === "/api/ask") return askRoute(req, env, u);
+    if (req.method === "POST" && u.pathname === "/api/brief") return briefRoute(req, env, u);
     if (u.pathname === "/api/status") {
       // rec: 진행판 「녹화본 틀기」용, 파일이 없을 때 화면이 404를 직접 받지 않게 서버가 대신 봄
       let rec = false;

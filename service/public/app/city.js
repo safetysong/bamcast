@@ -3,6 +3,7 @@
 // 숫자는 모두 같은 밤 자료(data.json, 서버 예보 줄과 같은 밤)와 이 방 기록에서만 셈, 지어낸 비교 없음
 // 구청 제안 단추는 이 방을 연 기기(진행판 열쇠가 있는 PC)에서만 보임, 주소: /city?r=방
 import { ROOM, esc, won, num, store, connect, api, level, lvTag } from "./ui.js";
+import { briefTpl, briefKey } from "./brief.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const mine = ROOM ? store.get("demo." + ROOM) : null;
@@ -11,7 +12,8 @@ const FILL = ["", "#209993", "#A1790C", "#BC3181", "#7B0F31"];
 const LABEL = { "홍대·합정": [-22, -2, "end"], 신촌: [0, -18, "middle"], "종로·을지로": [0, -18, "middle"], 이태원: [-14, 16, "end"], 성수: [0, -18, "middle"],
   건대입구: [14, -10, "start"], 강남역: [16, 5, "start"], 잠실: [16, 5, "start"], 사당: [0, 28, "middle"], 신림: [-16, 5, "end"] };
 const TABS = [["today", "오늘 밤"], ["acc", "예보 정확도"], ["report", "아침 보고서"]];
-const S = { snap: null, D: null, tab: (location.hash.slice(1) in { today: 1, acc: 1, report: 1 }) ? location.hash.slice(1) : "today", busy: false, err: "", bad: "" };
+const S = { snap: null, D: null, tab: (location.hash.slice(1) in { today: 1, acc: 1, report: 1 }) ? location.hash.slice(1) : "today", busy: false, err: "", bad: "",
+  aiOn: null, brief: null, bkey: "", bwait: false };
 
 const sign = (p) => (p > 0 ? "+" : "") + p + "%";
 const man = (x) => (x / 1e4).toFixed(1) + "만";
@@ -102,7 +104,7 @@ function tip(i) {
 // ---------- 화면 ----------
 function nav() {
   const d = S.snap;
-  return `<header class="nav"><p class="logo"><i></i>밤예보 AI<span>서울시</span></p>
+  return `<header class="nav"><p class="logo" aria-label="밤예보 AI 서울시"><i></i><b>밤예보 AI</b><span>서울시</span></p>
     <nav class="tabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${t}</button>`).join("")}</nav>
     <p class="navr">${d ? `${ROOM ? `방 <b>${esc(ROOM)}</b> · ` : ""}시연 <b>${d.clock}시</b> · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 다시 보기` : "불러오는 중"}</p></header>`;
 }
@@ -164,12 +166,31 @@ function acc() {
   </section>`;
 }
 
-// 첫 줄: 그 밤 실제가 평소 같은 요일보다 가장 많았던 시각(붐빔 단계)과, 밤 내내 예보와 실제의 평균 차이(%p, 모두 같은 밤 자료)
-function firstLine(fc) {
-  let i = 0;
-  fc.a.forEach((x, j) => { if (x > fc.a[i]) i = j; });
-  const gap = (k) => (fc.a.reduce((t, x, j) => t + Math.abs(x - fc[k][j]), 0) / fc.a.length).toFixed(1);
-  return `${AREA}은 평소 ${fc.w}요일보다 최대 ${sign(fc.a[i])}(${fc.h[i]}시)로 ${level(fc.a[i]).name}, 예보와 실제 차이는 낮 12시 예보 평균 ${gap("n")}%p · 1시간 앞 예보 ${gap("r")}%p`;
+// 판단 세 문장(첫 줄·잘된 곳·걱정되는 곳): 지금 사실과 같은 열쇠로 받은 AI 문장이 있으면 그것, 없으면 정해진 문장(public/app/brief.js)
+// AI가 켜져 있을 때만 서버에 물음(꺼져 있으면 서버도 같은 정해진 문장이라 묻지 않음), 보고서 탭이 보일 때만, 사실이 바뀌면 1초 뒤 한 번
+let bt = 0;
+function wantBrief() {
+  if (S.aiOn !== true || S.tab !== "report" || !S.snap || S.bad) return;
+  const k = briefKey(S.snap);
+  if (k === S.bkey) return;
+  S.bkey = k; clearTimeout(bt);
+  bt = setTimeout(async () => {
+    S.bwait = true; render();
+    let r = null;
+    try { const res = await fetch("/api/brief" + (ROOM ? "?r=" + ROOM : ""), { method: "POST", headers: { "content-type": "application/json" }, body: "{}" }); if (res.ok) r = await res.json(); } catch { /* 정해진 문장 그대로 */ }
+    if (S.bkey !== k) return;
+    S.bwait = false;
+    S.brief = r && !r.error ? { ...r, k } : null;
+    if (!r || r.error) S.bkey = ""; // 못 받았으면 다음 판에 다시 물음
+    render();
+  }, 1000);
+}
+function judge(d) {
+  const t = briefTpl(d), b = S.brief && S.brief.k === briefKey(d) ? S.brief : null;
+  const say = (k) => esc((b && b[k]) || t[k]) + (b?.ai?.includes(k) ? ` <span class="aim" title="AI가 쓴 문장">AI</span>` : "");
+  return `<p class="lead">${say("lead")}</p>
+    <div class="gw"><p><b>잘된 곳</b>${say("good")}</p><p><b>걱정되는 곳</b>${say("worry")}</p></div>
+    ${S.bwait ? `<p class="aist" role="status"><i class="spin"></i>AI가 판단 문장을 쓰는 중</p>` : ""}`;
 }
 function report() {
   const d = S.snap, cp = d.cp, rd = d.rides, pr = d.prop;
@@ -184,13 +205,13 @@ function report() {
   if (full.length) tips.push(`지금 만석 ${full.join(", ")} → 오늘 밤 추천에서 뒤로`);
   return `<section class="rep" aria-label="아침 보고서">
     <div class="shh"><div><p class="k">아침 보고서</p><h2>${esc(AREA)} 골목 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤</h2></div><button class="pr" data-act="print">인쇄</button></div>
-    <p class="lead">${esc(firstLine(d.fc))}</p>
+    ${judge(d)}
     <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b> · 골목 가게 계산 <b>${cp.used}건</b> · 결제 <b>${won(cp.amount)}</b> · 할인 <b>${won(cp.off)}</b> · 수수료 <b>${won(cp.fee)}</b></p>
     <h3>오늘 밤 할 일과 건의</h3>
     ${tips.length ? `<ol class="tips">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : `<p class="none">건의할 것 없음</p>`}
     <h3>가게마다</h3>
-    <table><thead><tr><th>가게</th><th>지금 자리</th><th>쿠폰 씀/받음</th><th>결제</th><th>할인</th><th>수수료</th></tr></thead>
-      <tbody>${list.map(({ s, p }) => `<tr><td>${esc(s.name)}</td><td>${esc(s.status)}</td><td>${p.used}/${p.issued}</td><td>${won(p.amount)}</td><td>${won(p.off)}</td><td>${won(p.fee)}</td></tr>`).join("")}</tbody></table>
+    <div class="tw"><table><thead><tr><th>가게</th><th>지금 자리</th><th>쿠폰 씀/받음</th><th>결제</th><th>할인</th><th>수수료</th></tr></thead>
+      <tbody>${list.map(({ s, p }) => `<tr><td>${esc(s.name)}</td><td>${esc(s.status)}</td><td>${p.used}/${p.issued}</td><td>${won(p.amount)}</td><td>${won(p.off)}</td><td>${won(p.fee)}</td></tr>`).join("")}</tbody></table></div>
     <h3>같이 타기 · 구청 제안</h3>
     <p class="sum">같이 타기 신청 <b>${rd.people}명</b> · 묶음 <b>${rd.matched}</b> · 혼자 기다림 <b>${rd.waiting}</b>${pr ? ` · 구청 제안(${pr.h}시 할인) <b>${pr.n}곳 중 ${pr.yes}곳 받음</b>` : " · 구청 제안 없음"}</p>
     <p class="src">이 방 기록으로 만듦 · ${new Date(d.now + 9 * 3600e3).toISOString().slice(11, 16)} 기준</p>
@@ -202,6 +223,7 @@ function render() {
   if (!S.snap || !S.D) { $app.innerHTML = `${nav()}<main class="main"><p class="none big">불러오는 중</p></main>`; return; }
   $app.innerHTML = `${nav()}<main class="main">${S.tab === "acc" ? acc() : S.tab === "report" ? report() : today()}</main>`;
   fitChart();
+  wantBrief();
 }
 function fitChart() {
   const c = document.getElementById("chart"), w = c ? Math.round(c.clientWidth) : 0;
@@ -209,6 +231,7 @@ function fitChart() {
 }
 addEventListener("resize", fitChart);
 
+fetch("/api/status").then((r) => r.json()).then((x) => { S.aiOn = !!x.ai; render(); }).catch(() => { S.aiOn = false; });
 fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; render(); }).catch(() => { S.bad = "예보 자료를 못 읽었어요, 새로 고쳐 주세요"; render(); });
 // 진행판이 장면을 누르면 이 판도 그 탭으로(장면 1 예보 정확도 · 2 오늘 밤 · 3 아침 보고서), 처음 열 때는 그대로(주소의 #탭 또는 오늘 밤)
 const SCENE_TAB = { 1: "acc", 2: "today", 3: "report" };

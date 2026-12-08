@@ -357,8 +357,67 @@ const rep = (await city.innerText(".rep")).replace(/\s+/g, " ");
 ok(await city.locator(".rep tbody tr").count() === 8, "보고서 가게 8줄");
 ok(new RegExp(`구청 제안\\(23시 할인\\) ${want}곳 중 1곳 받음`).test(rep), "보고서에 구청 제안 받음 수");
 ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).position) === "static", "보고서는 페이지 안(폰 서랍처럼 뜨지 않음)");
+const gw0 = await city.evaluate(() => ({ g: document.querySelector(".gw")?.innerText.replace(/\s+/g, " "), aim: document.querySelectorAll(".rep .aim").length, wait: !!document.querySelector(".aist") }));
+ok(/잘된 곳 \S/.test(gw0.g || "") && /걱정되는 곳 \S/.test(gw0.g || "") && gw0.aim === 0 && !gw0.wait, `AI 꺼짐: 잘된 곳·걱정되는 곳 정해진 문장, AI 표시·기다림 없음 ${JSON.stringify(gw0)}`);
 await look(city, "서울시 판 보고서");
 await shot(city, "27_서울시판_보고서");
+// 서울시 아침 보고서 AI 판단 세 문장(방에 계산 기록이 있을 때): AI가 켜졌을 때 모양을 브라우저 안 가짜 답으로(실제 AI·배포한 곳 안 부름)
+//     기다리는 동안 「AI가 판단 문장을 쓰는 중」 → 세 문장, AI가 쓴 문장 옆에만 작은 AI 표시 → 넓은 화면 두 칸·좁은 화면 한 칸
+const rp = await page({ viewport: { width: 1280, height: 860 }, locale: "ko-KR" }, "서울시 판 AI 보고서");
+// 가짜 AI 문장도 이 방의 정해진 문장(로컬 서버, AI 꺼짐)에 있는 숫자로만 만듦(그림에 지어낸 숫자가 찍히지 않게), 걱정되는 곳은 AI가 못 쓴 경우(정해진 문장)
+let BR = null, briefN = 0;
+await rp.route("**/api/status", (rt) => rt.fulfill({ json: { ai: true } }));
+await rp.route("**/api/brief*", async (rt) => {
+  briefN++;
+  const j = await (await rt.fetch()).json();
+  const [, pk, hh, lvl, gn, gr] = j.lead.match(/최대 ([+-]?\d+%)\((\d+)시\)로 (.+?), .*낮 12시 예보 평균 ([\d.]+)%p · 1시간 앞 예보 ([\d.]+)%p/);
+  const near = +gr <= +gn ? `1시간 앞 예보(평균 ${gr}%p 차이)가 낮 12시 예보(${gn}%p)보다 실제에 가까웠음` : `낮 12시 예보(평균 ${gn}%p 차이)가 1시간 앞 예보(${gr}%p)보다 실제에 가까웠음`;
+  BR = { lead: `지난밤 홍대·합정은 ${hh}시에 평소보다 ${pk}로 가장 많았지만 ${lvl}이었고, ${near}`, good: `${j.good}, 골목 쿠폰이 실제 계산까지 이어짐`, worry: j.worry, ai: ["lead", "good"] };
+  await new Promise((r) => setTimeout(r, 1500));
+  await rt.fulfill({ json: BR });
+});
+await rp.goto(`${BASE}/city?r=${ROOM}`);
+await rp.waitForSelector(".band h2");
+await tap(rp, '[data-act="tab"][data-t="report"]');
+await rp.waitForSelector(".rep .gw");
+ok(await rp.waitForSelector(".aist", { timeout: 4000 }).then(() => true).catch(() => false), "AI 켬: 기다리는 동안 「AI가 판단 문장을 쓰는 중」");
+ok(/AI가 판단 문장을 쓰는 중/.test(await rp.innerText(".aist").catch(() => "")), "기다림 문구");
+await rp.evaluate(() => document.querySelector(".rep .lead").scrollIntoView({ block: "center" }));
+await shot(rp, "49_서울시판_AI문장_기다림");
+ok(await rp.waitForSelector(".aist", { state: "detached", timeout: 6000 }).then(() => true).catch(() => false), "답이 오면 기다림 문구 사라짐");
+const br = await rp.evaluate(() => {
+  const q = (s) => document.querySelector(s), gw = q(".rep .gw"), ps = [...gw.querySelectorAll("p")];
+  return { lead: q(".rep .lead").innerText.replace(/\s+/g, " "), leadAim: !!q(".rep .lead .aim"), good: ps[0].innerText.replace(/\s+/g, " "), goodAim: !!ps[0].querySelector(".aim"), worry: ps[1].innerText.replace(/\s+/g, " "), worryAim: !!ps[1].querySelector(".aim"),
+    cols: getComputedStyle(gw).gridTemplateColumns.split(" ").length, tops: ps.map((p) => Math.round(p.getBoundingClientRect().top)) };
+});
+ok(br.lead.startsWith(BR.lead) && br.leadAim, `AI 첫 줄 + AI 표시 ${br.lead}`);
+ok(br.good.includes(BR.good) && br.goodAim, `AI 잘된 곳 + AI 표시 ${br.good}`);
+ok(br.worry.includes(BR.worry) && !br.worryAim, `AI가 안 쓴 걱정되는 곳은 AI 표시 없음 ${br.worry}`);
+ok(br.cols === 2 && br.tops[0] === br.tops[1], `1280 폭: 잘된 곳·걱정되는 곳 나란히 두 칸 ${JSON.stringify(br)}`);
+ok(briefN === 1, `같은 기록이면 한 번만 부름(${briefN}번)`);
+await rp.evaluate(() => document.querySelector(".rep .lead").scrollIntoView({ block: "center" }));
+await shot(rp, "50_서울시판_AI문장");
+await look(rp, "서울시 판 AI 보고서 1280");
+await rp.setViewportSize({ width: 390, height: 844 });
+await rp.waitForTimeout(300);
+const brm = await rp.evaluate(() => { const gw = document.querySelector(".rep .gw"), ps = [...gw.querySelectorAll("p")]; return { cols: getComputedStyle(gw).gridTemplateColumns.split(" ").length, tops: ps.map((p) => Math.round(p.getBoundingClientRect().top)) }; });
+ok(brm.cols === 1 && brm.tops[1] > brm.tops[0], `390 폭: 한 칸으로 위아래 ${JSON.stringify(brm)}`);
+await look(rp, "서울시 판 AI 보고서 390");
+await rp.evaluate(() => window.scrollTo(0, document.querySelector(".rep .lead").getBoundingClientRect().top + scrollY - 80));
+await shot(rp, "51_서울시판_AI문장_폰");
+// 서버가 안 되면(오류) 정해진 문장 그대로, AI 표시 없음
+await rp.unroute("**/api/brief*");
+await rp.route("**/api/brief*", (rt) => rt.fulfill({ status: 500, json: { error: "x" } }));
+await rp.setViewportSize({ width: 1280, height: 860 });
+const r500 = rp.waitForResponse((x) => x.url().includes("/api/brief"), { timeout: 15000 });
+await rp.reload(); // 주소 #report가 남아 보고서 탭이 바로 열림
+await rp.waitForSelector(".rep .gw");
+ok(await r500.then((x) => x.status() === 500).catch(() => false), "AI 오류 답(500)을 받음");
+await rp.waitForSelector(".aist", { state: "detached", timeout: 5000 }).catch(() => {});
+ok(await rp.evaluate(() => document.querySelectorAll(".rep .aim").length === 0 && !document.querySelector(".aist") && /^홍대·합정은 평소/.test(document.querySelector(".rep .lead").innerText)), "AI 오류: 정해진 문장 셋, AI 표시·기다림 없음");
+// 일부러 낸 500은 브라우저가 오류 줄로 남기므로 그 줄만 뺌(다른 오류는 그대로 셈)
+for (let i = errors.length - 1; i >= 0; i--) if (/^서울시 판 AI 보고서: Failed to load resource: .*status of 500/.test(errors[i])) errors.splice(i, 1);
+await rp.context().close();
 
 // 12) 손님 화면 다섯 언어: 폰 언어로 자동 → 언어 단추로 바꿈 → 티켓에 언어 저장 → 외국어로 금액·할인 → 귀가(태국어) → 360px 넘침
 // 번역 안 된 한국어: 보이는 글과 aria-label에서 한글을 찾음(가게 간판 이름·차 번호처럼 lang="ko"로 밝힌 곳은 뺌)
