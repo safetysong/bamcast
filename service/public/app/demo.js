@@ -83,7 +83,7 @@ function scenes(d) {
   const cur = (d.stage && d.stage.scene) || 1, sc = SCENES[cur - 1];
   const step = (x, i) => mine
     ? `<button data-act="scene" data-n="${i + 1}" aria-pressed="${cur === i + 1}" ${S.busy ? "disabled" : ""}><i>${i + 1}</i>${x.t}</button>`
-    : `<span aria-current="${cur === i + 1}"><i>${i + 1}</i>${x.t}</span>`;
+    : `<span ${cur === i + 1 ? 'aria-current="step"' : ""}><i>${i + 1}</i>${x.t}</span>`;
   return `<div class="scn"><div class="steps" role="group" aria-label="장면">${SCENES.map(step).join("")}</div>
     <dl class="say"><dt>볼 것</dt><dd>${esc(sc.see)}</dd><dt>AI가 한 일</dt><dd>${esc(sc.ai)}</dd><dt>좋은 점</dt><dd>${sc.good(d)}</dd></dl></div>`;
 }
@@ -111,7 +111,7 @@ const render = () => (ROOM ? roomPage() : openPage());
 if (ROOM) {
   connect({ onSnap: (d) => { S.snap = d; render(); } });
   fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; render(); }).catch(() => {});
-  fetch("/rec/demo.mp4", { method: "HEAD" }).then((r) => { S.rec = r.ok; render(); }).catch(() => {});
+  fetch("/api/status").then((r) => r.json()).then((j) => { S.rec = !!j.rec; render(); }).catch(() => {});
 }
 render();
 

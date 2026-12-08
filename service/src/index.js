@@ -586,7 +586,11 @@ export default {
     if (req.method === "POST" && u.pathname === "/api/plan") return handle(req, env, "plan");
     if (req.method === "POST" && u.pathname === "/api/shop") return handle(req, env, "shop");
     if (req.method === "POST" && u.pathname === "/api/report") return handle(req, env, "report");
-    if (u.pathname === "/api/status") return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO, live: !!env.LIVE, seoul: !!env.SEOUL_API_KEY });
+    if (u.pathname === "/api/status") {
+      // rec: 진행판 「녹화본 틀기」용, 파일이 없을 때 화면이 404를 직접 받지 않게 서버가 대신 봄
+      const rec = await env.ASSETS.fetch(new Request(new URL("/rec/demo.mp4", u), { method: "HEAD" })).then((r) => r.ok).catch(() => false);
+      return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO, live: !!env.LIVE, seoul: !!env.SEOUL_API_KEY, rec });
+    }
     return env.ASSETS.fetch(req);
   },
 };

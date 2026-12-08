@@ -507,6 +507,75 @@ for (const l of ["ko", "en", "th", "ja", "zh"]) {
   if (l === "th" || l === "zh") await shot(narrow, `41_360_${l}_티켓`);
 }
 
+// 13) 진행판 장면 셋: 장면마다 볼 것·AI가 한 일·좋은 점 → 장면 3 누르면 서울시 판이 아침 보고서로 → 태국어로 바꾸기 → 손님 폰 태국어·다시 누르면 원래 언어 → 처음 상태로
+await pc.bringToFront();
+await pc.waitForSelector(".steps");
+ok(await pc.locator('.steps [data-act="scene"]').count() === 3, "진행판 장면 단추 셋");
+ok(await pc.getAttribute('[data-act="scene"][data-n="1"]', "aria-pressed") === "true", "처음엔 장면 1");
+const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
+ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
+ok(/87%/.test(say1) && /46%/.test(say1) && /20%/.test(say1), `장면 1 좋은 점에 정확도 87·46·20(${say1.slice(-80)})`);
+ok(await pc.locator('[data-act="rec"]').isDisabled() && /녹화본 없음/.test(await pc.innerText('[data-act="rec"]')), "녹화본 파일 없으면 단추 막힘");
+// 서울시 판은 처음엔 지금 탭 그대로(첫 연결은 따라가지 않음)
+await tap(city, '[data-act="tab"][data-t="today"]');
+await city.waitForSelector(".band h2");
+await tap(pc, '[data-act="scene"][data-n="2"]');
+ok(await pc.waitForFunction(() => document.querySelector('[data-act="scene"][data-n="2"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 8000 }).then(() => true).catch(() => false), "장면 2 눌림");
+ok(/계산대 QR/.test(await pc.innerText(".say")) && /4,000원/.test(await pc.innerText(".say")), "장면 2: 계산대 QR · 2명 3만 원 4,000원");
+await look(pc, "진행판 장면 2");
+await shot(pc, "42_진행판_장면2");
+await tap(pc, '[data-act="scene"][data-n="3"]');
+ok(await city.waitForSelector(".rep .lead", { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 → 서울시 판이 아침 보고서로");
+const lead = await city.innerText(".rep .lead").catch(() => "");
+ok(/홍대·합정은 평소 금요일보다 최대 \+\d+%\(\d+시\)/.test(lead) && /낮 12시 예보 평균 [\d.]+%p/.test(lead) && /1시간 앞 예보 [\d.]+%p/.test(lead), `보고서 첫 줄 = 예보와 실제(${lead})`);
+ok(await pc.waitForFunction(() => /아침 보고서/.test(document.querySelector(".say")?.textContent || ""), null, { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 설명");
+await look(city, "서울시 판 보고서 첫 줄");
+await shot(city, "43_서울시판_보고서_첫줄");
+// 같은 장면을 다시 눌러도 서울시 판이 따라감(다른 탭 보다가)
+await tap(city, '[data-act="tab"][data-t="acc"]');
+await city.waitForSelector(".accp");
+await tap(pc, '[data-act="scene"][data-n="3"]');
+ok(await city.waitForSelector(".rep .lead", { timeout: 8000 }).then(() => true).catch(() => false), "같은 장면 3 다시 → 서울시 판 다시 보고서로");
+// 다른 기기 진행판(방 열쇠 없음)은 장면 단추 없이 지금 장면만
+const viewer = await page({ viewport: { width: 1280, height: 860 }, locale: "ko-KR" }, "진행판 다른 기기");
+await viewer.goto(`${BASE}/demo?r=${ROOM}`);
+await viewer.waitForSelector(".steps");
+ok(await viewer.locator('[data-act="scene"]').count() === 0 && await viewer.locator('[data-act="lang"]').count() === 0, "다른 기기 진행판엔 장면·언어 단추 없음");
+ok(/아침 보고서/.test(await viewer.innerText('.steps [aria-current="step"]').catch(() => "")), "다른 기기도 지금 장면 3 보임");
+await viewer.context().close();
+// 손님 폰 둘(한국어 폰·영어 폰) → 태국어로 바꾸기 → 둘 다 태국어 → 다시 누르면 각자 원래 언어
+const kv = await page(PHONE, "손님 한국어 폰");
+await kv.goto(`${BASE}/?r=${ROOM}`);
+await kv.waitForSelector('[data-act="take"]');
+const ev = await page({ ...PHONE, locale: "en-US" }, "손님 영어 폰");
+await ev.goto(`${BASE}/?r=${ROOM}`);
+await ev.waitForSelector('[data-act="take"]');
+const langOf = (p) => p.evaluate(() => document.documentElement.lang);
+ok(await langOf(kv) === "ko" && await langOf(ev) === "en", "처음엔 폰 언어(한국어·영어)");
+ok(/태국어로 바꾸기/.test(await pc.innerText('[data-act="lang"]')), "단추 「태국어로 바꾸기」");
+await tap(pc, '[data-act="lang"]');
+const toLang = (p, l) => p.waitForFunction((l) => document.documentElement.lang === l, l, { timeout: 8000 }).then(() => true).catch(() => false);
+ok(await toLang(kv, "th") && await toLang(ev, "th"), "손님 폰 둘 다 태국어로");
+await hangul(kv, "진행판이 바꾼 태국어 첫 화면");
+ok(await pc.waitForFunction(() => /원래 언어로/.test(document.querySelector('[data-act="lang"]')?.textContent || ""), null, { timeout: 8000 }).then(() => true).catch(() => false), "단추가 「원래 언어로」로");
+ok(await pc.getAttribute('[data-act="lang"]', "aria-pressed") === "true", "언어 단추 눌린 모양");
+await shot(pc, "44_진행판_태국어");
+await shot(kv, "45_손님_진행판태국어");
+// 새로 연 손님 폰도 태국어로(방이 태국어인 동안)
+const late = await page(PHONE, "늦게 온 손님");
+await late.goto(`${BASE}/?r=${ROOM}`);
+ok(await toLang(late, "th"), "늦게 연 손님 폰도 태국어");
+await late.context().close();
+await tap(pc, '[data-act="lang"]');
+ok(await toLang(kv, "ko") && await toLang(ev, "en"), "다시 누르면 각자 원래 언어(한국어·영어)");
+ok(await kv.evaluate((r) => localStorage.getItem("bamcast.lang"), ROOM) !== '"th"', "진행판이 바꾼 언어는 폰에 저장 안 함");
+await kv.context().close(); await ev.context().close();
+// 처음 상태로 → 장면 1
+pc.once("dialog", (dlg) => dlg.accept());
+await tap(pc, '[data-act="reset"]');
+ok(await pc.waitForFunction(() => document.querySelector('[data-act="scene"][data-n="1"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 8000 }).then(() => true).catch(() => false), "처음 상태로 → 장면 1");
+ok(/태국어로 바꾸기/.test(await pc.innerText('[data-act="lang"]')), "처음 상태로 → 언어 단추 되돌림");
+
 console.log("브라우저 오류", errors.length ? errors : "없음");
 ok(errors.length === 0, "브라우저 오류 0");
 console.log(`통과 ${pass} · 실패 ${fail}`);

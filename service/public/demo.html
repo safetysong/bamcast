@@ -67,8 +67,8 @@ body.light { min-height: 100vh; }
 .steps { display: flex; flex-wrap: wrap; gap: 8px; }
 .steps button, .steps span { height: 48px; padding: 0 18px 0 8px; border-radius: 24px; background: #fff; border: 1.5px solid var(--lln); font-size: 17px; font-weight: 700; color: var(--l2); display: inline-flex; align-items: center; gap: 10px; }
 .steps i { font-style: normal; width: 32px; height: 32px; border-radius: 50%; background: var(--lbg); color: var(--l1); display: inline-flex; align-items: center; justify-content: center; font-size: 16px; font-weight: 800; }
-.steps [aria-pressed="true"], .steps [aria-current="true"] { background: var(--l1); border-color: var(--l1); color: #fff; }
-.steps [aria-pressed="true"] i, .steps [aria-current="true"] i { background: #fff; color: var(--l1); }
+.steps [aria-pressed="true"], .steps [aria-current="step"] { background: var(--l1); border-color: var(--l1); color: #fff; }
+.steps [aria-pressed="true"] i, .steps [aria-current="step"] i { background: #fff; color: var(--l1); }
 .say { display: grid; grid-template-columns: 112px 1fr; gap: 10px 16px; margin-top: 18px; font-size: 18px; line-height: 1.45; }
 .say dt { font-weight: 700; color: var(--l3); }
 .say dd { font-weight: 600; color: var(--l1); }
