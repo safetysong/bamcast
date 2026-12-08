@@ -11,6 +11,7 @@ import { PLACES, HOME, nightOf } from "./seoul.js";
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 
 const H = AI.night.h; // 19~03시
+const LANGS = ["ko", "en", "ja", "zh", "es", "th"]; // 쿠폰·티켓이 같은 목록을 씀
 export const STATUS = ["여유", "보통", "만석"];
 export const OFFER = [2000, 1000, 0];
 export const SLOTS = ["1:00", "1:30", "2:00"];
@@ -256,7 +257,7 @@ export class LiveCore {
     if (!s.offer || !s.hours.includes(hour)) return { error: `${s.name}은(는) 지금(${hh(hour)}) 혜택이 없어요`, status: 409 };
     if (s.status === "만석" || s.seats < people) return { error: `${s.name} 빈자리가 ${s.seats}자리라 ${people}명은 못 받아요`, status: 409 };
     const code = rnd(6), seats = s.seats - people;
-    this.sql.exec("INSERT INTO coupon (code, shop, people, off, lang, hour, t, used) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)", code, s.id, people, s.offer, ["ko", "en", "ja", "zh", "es"].includes(lang) ? lang : "ko", hour, this.now());
+    this.sql.exec("INSERT INTO coupon (code, shop, people, off, lang, hour, t, used) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)", code, s.id, people, s.offer, LANGS.includes(lang) ? lang : "ko", hour, this.now());
     this.sql.exec("DELETE FROM coupon WHERE code IN (SELECT code FROM coupon ORDER BY t DESC LIMIT -1 OFFSET ?)", MAX_COUPON);
     this.putShop(s.id, { status: seats === 0 ? "만석" : s.status, seats, offer: s.offer, hours: s.hours });
     this.log("coupon", `${s.name} 쿠폰 발급 ${people}명, 빈자리 ${s.seats} → ${seats}`);
@@ -393,10 +394,10 @@ export class LiveCore {
     if (!Array.isArray(stops) || stops.length < 1 || stops.length > 2 || new Set(stops).size !== stops.length) return { error: "갈 곳을 1~2곳 골라 주세요", status: 400 };
     const ss = stops.map((id) => this.shopRow(id));
     if (ss.some((s) => !s)) return { error: "골목 참여 가게만 담을 수 있어요", status: 400 };
-    const id = rnd(8), now = this.now(), h = this.clock, next = H[(H.indexOf(h) + 1) % H.length];
+    const id = rnd(8), now = this.now(), h = this.clock, next = H.indexOf(h) + 1 < H.length ? H[H.indexOf(h) + 1] : null; // 03시 다음은 없음(19시로 돌지 않음)
     this.sql.exec("DELETE FROM cp WHERE ticket IN (SELECT id FROM tk WHERE t < ?)", now - TICKET_KEEP);
     this.sql.exec("DELETE FROM tk WHERE t < ?", now - TICKET_KEEP);
-    this.sql.exec("INSERT INTO tk (id, people, lang, stops, t, bad) VALUES (?, ?, ?, ?, ?, 0)", id, people, ["ko", "en", "ja", "zh", "th"].includes(lang) ? lang : "ko", JSON.stringify(stops), now);
+    this.sql.exec("INSERT INTO tk (id, people, lang, stops, t, bad) VALUES (?, ?, ?, ?, ?, 0)", id, people, LANGS.includes(lang) ? lang : "ko", JSON.stringify(stops), now);
     const per = this.cpStats();
     let got = 0;
     ss.forEach((s, i) => {
