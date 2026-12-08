@@ -360,6 +360,153 @@ ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).po
 await look(city, "서울시 판 보고서");
 await shot(city, "27_서울시판_보고서");
 
+// 12) 손님 화면 다섯 언어: 폰 언어로 자동 → 언어 단추로 바꿈 → 티켓에 언어 저장 → 외국어로 금액·할인 → 귀가(태국어) → 360px 넘침
+// 번역 안 된 한국어: 보이는 글과 aria-label에서 한글을 찾음(가게 간판 이름·차 번호처럼 lang="ko"로 밝힌 곳은 뺌)
+async function hangul(p, name) {
+  const left = await p.evaluate(() => {
+    const out = new Set();
+    const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let n = w.nextNode(); n; n = w.nextNode()) {
+      const el = n.parentElement, s = n.textContent.trim();
+      if (!s || !el || el.closest('[lang="ko"],script,style')) continue;
+      if (!el.getBoundingClientRect().width) continue;
+      if (/[가-힣]/.test(s)) out.add(s.slice(0, 24));
+    }
+    for (const el of document.querySelectorAll("[aria-label]")) {
+      const a = el.getAttribute("aria-label");
+      if (/[가-힣]/.test(a) && !el.closest('[lang="ko"],.plate')) out.add("aria " + a.slice(0, 24));
+    }
+    if (/[가-힣]/.test(document.title)) out.add("title " + document.title);
+    return [...out];
+  });
+  ok(left.length === 0, `${name}: 번역 안 된 한국어 ${left.join(" / ")}`);
+}
+await tap(pc, '[data-act="clock"][data-h="22"]');
+await waitText(pc, /시연 시각 22시/);
+const en = await page({ ...PHONE, locale: "en-US" }, "손님 영어");
+await en.goto(`${BASE}/?r=${ROOM}`);
+await en.waitForSelector('[data-act="take"]');
+ok(await en.evaluate(() => document.documentElement.lang) === "en", "폰 언어 영어 → 영어 화면");
+ok(/₩2,000 off per person/.test(await textOf(en)), "영어: ₩2,000 off per person");
+ok(await en.locator(".note.ai").count() === 1, "외국어엔 AI 번역 알림 한 줄");
+await hangul(en, "영어 첫 화면");
+await look(en, "영어 첫 화면");
+await shot(en, "30_영어_첫화면");
+// 언어 단추 → 다섯 줄 → 태국어
+await tap(en, '[data-act="lang"]');
+await en.waitForSelector(".lg");
+ok(await en.locator(".lg").count() === 5, "언어 고르기 다섯 줄");
+ok(await en.locator('.lg[aria-pressed="true"]').getAttribute("data-l") === "en", "지금 언어(영어)에 표시");
+await look(en, "언어 고르기");
+await hangul(en, "언어 고르기");
+await shot(en, "31_언어고르기");
+await tap(en, '.lg[data-l="th"]');
+await en.waitForFunction(() => document.documentElement.lang === "th");
+ok(/ลดคนละ 2,000 วอน/.test(await textOf(en)), "태국어로 바뀜");
+await hangul(en, "태국어 첫 화면");
+await look(en, "태국어 첫 화면");
+await shot(en, "32_태국어_첫화면");
+await en.reload();
+await en.waitForSelector('[data-act="take"]');
+ok(await en.evaluate(() => document.documentElement.lang) === "th", "고른 언어는 다시 열어도 그대로");
+// 일·중은 주소 ?lang=
+for (const [l, re, f] of [["ja", /1人2,000ウォン引き/, "33_일본어_첫화면"], ["zh", /每人减2,000韩元/, "34_중국어_첫화면"]]) {
+  const p = await page(PHONE, "손님 " + l);
+  await p.goto(`${BASE}/?r=${ROOM}&lang=${l}`);
+  await p.waitForSelector('[data-act="take"]');
+  ok(re.test(await textOf(p)), `${l}: 할인 문구`);
+  await hangul(p, l + " 첫 화면");
+  await look(p, l + " 첫 화면");
+  await shot(p, f);
+  await p.context().close();
+}
+// 영어로 되돌려 티켓 → 서버에 en → 계산대 번호 → ₩30,000 → 2명이라 ₩4,000
+await tap(en, '[data-act="lang"]');
+await tap(en, '.lg[data-l="en"]');
+await en.waitForFunction(() => document.documentElement.lang === "en");
+await tap(en, '[data-act="take"]');
+await en.waitForSelector('[data-act="scan"]');
+const tkEn = await en.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.t." + r)), ROOM);
+const snapEn = await (await fetch(`${BASE}/api/live?r=${ROOM}&t=${tkEn}`)).json();
+ok(snapEn.myTicket.lang === "en", "티켓에 언어 en 저장");
+ok(snapEn.myTicket.people === 2, "영어 티켓 2명");
+ok(await en.locator(".st .ko").count() > 0, "티켓 가게 이름 밑에 한국어 간판 이름");
+await hangul(en, "영어 티켓");
+await look(en, "영어 티켓");
+await shot(en, "35_영어_티켓");
+const cEn = snapEn.myTicket.stops.find((s) => s.coupon);
+if (cEn) {
+  const oe = await page(PHONE, "사장님(영어 손님)");
+  await oe.goto(`${BASE}/shop?r=${ROOM}&s=${cEn.id}&k=${keys[cEn.id]}`);
+  await oe.waitForSelector(".qrbox svg");
+  await tap(en, '[data-act="scan"]');
+  await hangul(en, "영어 찍기");
+  await tap(en, '[data-act="code"]');
+  await hangul(en, "영어 번호");
+  await typeDigits(en, "dig", await ownerCode(oe));
+  await en.waitForSelector("#amt");
+  await typeDigits(en, "amt", "30000");
+  ok(/₩4,000/.test(await en.innerText("#prev")), "영어 미리 보기 ₩4,000(2명 × 2,000, 20%보다 작음)");
+  await hangul(en, "영어 금액");
+  await look(en, "영어 금액");
+  await shot(en, "36_영어_금액");
+  await tap(en, '[data-act="pay"]');
+  await en.waitForSelector(".res.ok");
+  ok(/₩4,000/.test(await en.innerText(".res")), "영어 할인 확인 ₩4,000");
+  await hangul(en, "영어 할인 확인");
+  await look(en, "영어 할인 확인");
+  await shot(en, "37_영어_할인확인");
+  await oe.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
+  ok(/4,000원\s*빼 주세요/.test(await oe.innerText("body")), "사장님 화면은 한국어 그대로 4,000원 빼 주세요");
+  await tap(en, '[data-act="done"]');
+  await en.waitForSelector(".tk");
+  await hangul(en, "영어 티켓 도장");
+  await look(en, "영어 티켓 도장");
+  await shot(en, "38_영어_티켓_도장");
+  await oe.context().close();
+} else ok(false, "영어 티켓에 쿠폰 가게 없음");
+// 귀가(태국어, 0시): 띠 → 고르기 → 찾는 중 → 취소
+await tap(pc, '[data-act="clock"][data-h="0"]');
+await waitText(pc, /시연 시각 0시/);
+const th = await page(PHONE, "손님 태국어 귀가");
+await th.goto(`${BASE}/?r=${ROOM}&lang=th`);
+await th.waitForSelector(".band");
+await hangul(th, "태국어 막차 띠");
+await tap(th, ".band");
+await th.waitForSelector('[data-act="rgo"]');
+await tap(th, '[data-act="rgen"][data-v="남"]');
+await hangul(th, "태국어 같이 타기 고르기");
+await look(th, "태국어 같이 타기 고르기");
+await shot(th, "39_태국어_같이타기");
+await tap(th, '[data-act="rgo"]');
+await th.waitForSelector('[data-act="rfake"]');
+await hangul(th, "태국어 찾는 중");
+await tap(th, '[data-act="rfake"]');
+await th.waitForSelector(".plate");
+await hangul(th, "태국어 묶였어요");
+await look(th, "태국어 묶였어요");
+await shot(th, "40_태국어_묶였어요");
+await tap(th, '[data-act="rcancel"]');
+await th.waitForSelector(".band");
+await th.context().close();
+await tap(pc, '[data-act="clock"][data-h="22"]');
+await waitText(pc, /시연 시각 22시/);
+// 좁은 폰(360px): 다섯 언어 첫 화면·티켓 넘침과 작은 글
+const narrow = await page({ ...PHONE, viewport: { width: 360, height: 780 } }, "좁은 폰");
+for (const l of ["ko", "en", "th", "ja", "zh"]) {
+  await narrow.goto(`${BASE}/?r=${ROOM}&lang=${l}`);
+  await narrow.waitForSelector('[data-act="take"]');
+  await look(narrow, `360 ${l} 첫 화면`);
+}
+await narrow.evaluate(([r, id]) => localStorage.setItem("bamcast.t." + r, JSON.stringify(id)), [ROOM, tkEn]);
+for (const l of ["ko", "en", "th", "ja", "zh"]) {
+  await narrow.goto(`${BASE}/?r=${ROOM}&lang=${l}`);
+  await narrow.waitForSelector(".tk");
+  await look(narrow, `360 ${l} 티켓`);
+  if (l !== "ko") await hangul(narrow, `360 ${l} 티켓`);
+  if (l === "th" || l === "zh") await shot(narrow, `41_360_${l}_티켓`);
+}
+
 console.log("브라우저 오류", errors.length ? errors : "없음");
 ok(errors.length === 0, "브라우저 오류 0");
 console.log(`통과 ${pass} · 실패 ${fail}`);
