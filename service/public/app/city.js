@@ -190,7 +190,7 @@ function acc() {
   const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
   return `<section class="accp">
-    <div class="sh"><h3>붐빈 시간 맞힘</h3><p class="unit">학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}) · 붐빈 시간 ${num(A.한시간앞.붐빈)}칸</p></div>
+    <div class="sh"><h3>붐빈 시간 맞힘</h3><p class="unit">학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}) · 10곳의 붐빈 때 ${num(A.한시간앞.붐빈)}번 기준</p></div>
     <div class="bars">${rows.map(([t, v, c]) => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${v.맞힘}%"></i></div><p class="bv">${v.맞힘}%</p></div>`).join("")}</div>
     <div class="sh"><h3>붐빈다고 한 것 중 맞음</h3></div>
     <div class="bars">${rows.map(([t, v, c]) => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${v.맞은비율}%"></i></div><p class="bv">${v.맞은비율}%</p></div>`).join("")}</div>

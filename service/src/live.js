@@ -303,7 +303,7 @@ export class LiveCore {
   // 방문객: 귀가 묶기 신청(동의한 사람만), 같은 방향·출발편·성별의 덜 찬 묶음에 먼저 들어감
   ride({ dir, slot, gender, consent }) {
     if (consent !== true) return { error: "방향·성별을 묶기에만 쓰는 데 동의해 주세요", status: 400 };
-    if (!DIRS.some((d) => d.gu === dir) || !SLOTS.includes(slot) || !GENDERS.includes(gender)) return { error: "방향·출발편·성별을 골라 주세요", status: 400 };
+    if (!DIRS.some((d) => d.gu === dir) || !SLOTS.includes(slot) || !GENDERS.includes(gender)) return { error: "방향·출발 시각·성별을 골라 주세요", status: 400 };
     const id = this.join(dir, slot, gender, 0);
     const r = this.rideView(id);
     this.log("ride", r.n >= 2 ? `귀가 ${dir} ${slot} 묶음 ${r.n}명` : `귀가 ${dir} ${slot} 신청(같은 방향 기다림)`);
@@ -436,7 +436,7 @@ export class LiveCore {
     const out = {};
     for (const s of ALLEY) out[s.id] = { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: QUOTA, coming: { teams: 0, people: 0, t: null } };
     for (const r of rows) Object.assign(out[r.shop], { issued: r.n, used: r.u || 0, fee: (r.u || 0) * FEE, amount: r.a || 0, off: r.o || 0, left: Math.max(0, QUOTA - r.n) });
-    for (const r of com) out[r.shop].coming = { teams: r.teams, people: r.people, t: kst(r.t) };
+    for (const r of com) out[r.shop].coming = { teams: r.teams, people: r.people, t: kst(r.t), at: r.t };
     return out;
   }
   cpView() {

@@ -69,11 +69,11 @@ function render() {
     <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${S.busy ? "disabled" : ""}><i style="background:${col}"></i>${s}</button>`).join("")}</div>
     ${m.undo ? `<button class="undo" data-act="undo" ${S.busy ? "disabled" : ""}>되돌리기 → ${esc(m.undo)}</button>` : ""}
   </section>
-  ${P ? "" : `<div class="coming ${c.teams ? "" : "none"}">${c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명</b><span>${esc(c.t)} 티켓</span>` : `<b>오는 중 없음</b>`}</div>
+  ${P ? "" : `<div class="coming ${c.teams ? "" : "none"}">${c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 티켓 받음</span>` : `<b>오는 중 없음</b>`}</div>
   <div class="stats">
     <div><p class="l">쓴 쿠폰</p><p class="v">${t.used}<small>장</small></p></div>
     <div><p class="l">낼 수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
-    <div><p class="l">남은 쿠폰</p><p class="v">${t.left}<small>/${m.quota}</small></p></div>
+    <div><p class="l">나눠 줄 쿠폰</p><p class="v">${t.left}<small>/${m.quota}</small></p></div>
   </div>
   <div class="offnow"><p>${m.paused ? "<b>할인 멈춤</b> · 티켓에 담긴 쿠폰은 그대로" : m.offer ? `<b>할인</b> 1인 ${won(m.offer)} · 결제의 ${m.rate}%까지 · ${hoursLabel(m.hours)}` : "<b>할인</b> 오늘 없음"}</p>
     ${m.paused || m.offer ? `<button data-act="pause" data-on="${m.paused ? 0 : 1}" ${S.busy ? "disabled" : ""}>${m.paused ? "다시 열기" : "할인 멈추기"}</button>` : ""}</div>
@@ -215,7 +215,7 @@ function tick() {
   if (!bar) return;
   const left = Math.max(0, m.ends - (Date.now() + S.off));
   bar.style.width = (left / 300).toFixed(1) + "%";
-  tx.textContent = `${Math.ceil(left / 1000)}초 뒤 새 번호`;
+  tx.textContent = `${Math.ceil(left / 1000)}초 뒤 번호 바뀜`;
 }
 setInterval(tick, 250);
 

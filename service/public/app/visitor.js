@@ -226,9 +226,8 @@ function homeView() {
     <h2>${t("heroH", t("heroHr", nx), esc(v(AREA)), pctText(p))}</h2>
     <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t("fc1h")}</span></p>
     <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>
-    <p class="note">${t("noteBase", hr(fc.h[upto]))}</p>
     <p class="note">${t("noteLast", stations)}</p>
-    <p class="note">${t("noteAcc", num(56), fc.acc)}</p>
+    <details class="how"><summary>${t("howFc")}</summary><p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p></details>
   </section>
   ${S.note ? `<p class="err">${esc(t(S.note))}</p>` : ""}
   <section class="sect">
@@ -256,13 +255,13 @@ function ticketView() {
   };
   return top(t("tkTitle"), `<button class="pill" data-act="home">${t("newCourse")}</button>`) + `
   <div class="tk">
-    <div class="tktop"><span class="moon"></span><p class="tkd">${t("tkd", tk.t, tk.people)}</p><p class="tkt">${t("tkt", esc(v(AREA)))}</p></div>
+    <div class="tktop"><span class="moon"></span><p class="tkd">${t("tkd", tk.ms ? ago(tk.ms) : esc(tk.t), tk.people)}</p><p class="tkt">${t("tkt", esc(v(AREA)))}</p></div>
     <div class="perf"><i></i></div>
     ${tk.stops.map(row).join("")}${rideRow()}
-    <p class="tkfoot">${next ? t("footNext", esc(v(next.name))) : tk.stops.some((s) => s.coupon) ? t("footDone") : t("footNone")}</p>
+    ${next ? "" : `<p class="tkfoot">${tk.stops.some((s) => s.coupon) ? t("footDone") : t("footNone")}</p>`}
   </div>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-  <div class="dock">${next ? `<button class="cta" data-act="scan">${t("scanPay")}</button>` : ""}
+  <div class="dock">${next ? `<p class="fine guide">${t("footNext", esc(v(next.name)))}</p><button class="cta" data-act="scan">${t("scanPay")}</button>` : ""}
     <button class="ghost" data-act="share">${t("shareTk")}</button></div>`;
 }
 
@@ -534,12 +533,17 @@ async function pay() {
   else { S.err = tErr(d.error) || t("retry"); if (r.status === 409) S.view = "scan"; }
   render(); conn.refresh(true);
 }
+// 폰 보내기 창이 안 열리면 복사, 복사도 막히면 글을 그대로 보여 줌(눌렀는데 아무 반응 없음을 막음)
+async function copyOr(text, key) {
+  try { await navigator.clipboard.writeText(text); S.err = t(key); } catch { S.err = text; }
+  render();
+}
 async function share() {
   const url = `${location.origin}/${ROOM ? "?r=" + ROOM : ""}#t=${S.tk}`;
   try {
     if (navigator.share) await navigator.share({ title: t("tkTitle"), url });
     else { await navigator.clipboard.writeText(url); S.err = t("linkCopied"); render(); }
-  } catch { /* 보내기를 닫음 */ }
+  } catch (e) { if (e && e.name !== "AbortError") copyOr(url, "linkCopied"); } // 닫은 것만 조용히, 보내기 안 되면 복사
 }
 setInterval(() => { const c = document.getElementById("clk"); if (c) c.textContent = kstClock(); }, 1000);
 
@@ -562,7 +566,7 @@ async function rideShare() {
   try {
     if (navigator.share) await navigator.share({ title: t("shared"), text });
     else { await navigator.clipboard.writeText(text); S.err = t("textCopied"); render(); }
-  } catch { /* 보내기를 닫음 */ }
+  } catch (e) { if (e && e.name !== "AbortError") copyOr(text, "textCopied"); }
 }
 
 // ---------- 누르기 ----------
