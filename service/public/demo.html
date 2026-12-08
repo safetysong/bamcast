@@ -48,6 +48,19 @@ body.light { min-height: 100vh; }
 .shop .st i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: 1px; }
 .shop a { font-size: 15px; font-weight: 700; color: var(--ink); text-decoration: none; display: inline-block; margin-top: 4px; }
 .nokey { margin-top: 12px; color: var(--l2); }
+.clk { display: flex; gap: 8px; flex-wrap: wrap; padding: 16px 0; border-bottom: 1px solid var(--lln); }
+.clk button { height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; border: 1.5px solid var(--lln); font-size: 15px; font-weight: 700; color: var(--l2); }
+.clk button[aria-pressed="true"] { background: var(--l1); border-color: var(--l1); color: #fff; }
+.rides { margin-top: 28px; border-top: 1px solid var(--lln); padding-top: 20px; }
+.rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
+.rh h3 { font-size: 19px; font-weight: 800; }
+.rh p, .rides .none { font-size: 15px; color: var(--l3); }
+.rides .none { margin-top: 10px; }
+.rides ul { list-style: none; margin-top: 6px; }
+.rides li { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; padding: 12px 0; border-bottom: 1px solid var(--lln); }
+.rides li b { font-size: 17px; font-weight: 800; }
+.rides li span { font-size: 15px; color: var(--l2); flex: 1; }
+.rides li button { height: 44px; padding: 0 14px; border-radius: 10px; background: #fff; border: 1.5px solid var(--lln); font-size: 15px; font-weight: 700; color: var(--ink); }
 .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--l1); color: #fff; padding: 12px 18px; border-radius: 12px; font-size: 15px; font-weight: 700; }
 @media (max-width: 820px) {
   .who { grid-template-columns: 1fr; }

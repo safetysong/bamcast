@@ -1,9 +1,10 @@
 // 손님 앱(어두운 판): ① 갈 곳(동네 예보 + 코스) → 오늘 밤 티켓 → 계산할 때 계산대 QR 찍기 → 결제 금액 → ✓ 할인 / ✕ 이미 씀 / ! 다른 가게
-// 로그인 없음, 티켓 번호는 이 폰에만, 카메라는 「카메라 켜기」를 누를 때만 켬
+//   ⑥ 집에 가는 길(첫 화면 아래 귀가 띠, 티켓 귀가 칸) → 출발편 잡기 → ⑦ 묶였어요(같은 방향·같은 성별 2~3명, 차 번호는 시연용 예시)
+// 로그인 없음, 티켓·귀가 신청 번호는 이 폰에만, 카메라는 「카메라 켜기」를 누를 때만 켬, 귀가는 방향·성별만 보내고 내리면 지움
 import { ROOM, store, esc, won, num, discount, hoursLabel, kstClock, level, STATUS_LV, lvTag, api, connect, readPay, scanner } from "./ui.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
-const TK = "t." + (ROOM || "live");
+const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
 const HOLD_MS = 5 * 60e3;
 const THUMB = { 한식: "한식", "고기·구이": "구이", "치킨·호프": "호프", 이자카야: "술집", 분식: "분식", 카페: "카페" };
 const I = {
@@ -18,6 +19,7 @@ const S = {
   people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", pick: null,
   tk: store.get(TK), ticket: null, pending: null,
   cam: null, camOn: false, digits: "", hold: null, amount: "", result: null,
+  rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", rideGender: store.get("rideGender") || "", from: "home",
 };
 
 // ---------- 주소 뒤 #t=티켓(같이 가는 사람이 연 링크), #pay=가게.번호(폰 기본 카메라로 계산대 QR을 찍어 들어옴) ----------
@@ -42,7 +44,7 @@ addEventListener("hashchange", () => {
   } else conn.refresh(true);
 });
 
-const conn = connect({ params: () => ({ t: S.tk || "" }), onSnap, onLink: (s) => { S.link = s; const d = document.getElementById("dot"); if (d) d.className = "dot " + s; } });
+const conn = connect({ params: () => ({ t: S.tk || "", ride: S.rideId || "" }), onSnap, onLink: (s) => { S.link = s; const d = document.getElementById("dot"); if (d) d.className = "dot " + s; } });
 
 function onSnap(d) {
   S.snap = d;
@@ -50,6 +52,10 @@ function onSnap(d) {
   if (S.tk && d.myTicket) {
     if (d.myTicket.gone) { S.tk = null; S.ticket = null; store.set(TK, null); if (S.view === "ticket") S.view = "home"; }
     else S.ticket = d.myTicket;
+  }
+  if (S.rideId && d.myRide) {
+    if (d.myRide.gone) { S.rideId = null; S.ride = null; store.set(RK, null); }
+    else S.ride = d.myRide;
   }
   if (!S.started) {
     S.started = true;
@@ -60,7 +66,7 @@ function onSnap(d) {
       S.note = "먼저 코스를 골라 티켓을 받은 뒤, 계산할 때 QR을 다시 찍어 주세요";
     }
   }
-  if (["home", "ticket", "noroom"].includes(S.view)) render();
+  if (["home", "ticket", "ride", "noroom"].includes(S.view)) render();
 }
 
 // ---------- 코스 고르기: 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 순서를 바꾸지 않음) ----------
@@ -91,6 +97,29 @@ const dealTag = (s) => (couponNow(s)
   : `<p class="nodeal">${s.status === "만석" ? "지금 만석" : "지금 할인 없음"}</p>`);
 const pctText = (p) => (p > 0 ? `평소보다 <em>${p}% 많아요</em>` : p < 0 ? `평소보다 <em>${-p}% 적어요</em>` : "평소와 <em>비슷해요</em>");
 const hhmm = (s) => s.replace(/^0(\d):/, "$1:");
+
+// ---------- 귀가: 밤 시각을 분으로(0~3시는 24시 뒤로 셈), 막차·출발편·방향 ----------
+const nightMin = (t) => { const [h, m] = String(t).split(":").map(Number); return (h < 12 ? h + 24 : h) * 60 + (m || 0); };
+const minText = (x) => `${Math.floor(x / 60) % 24}:${String(x % 60).padStart(2, "0")}`;
+const nowMin = () => nightMin(S.snap.clock + ":00"); // 시연 시각(방 시계, 시 단위)
+function trains() {
+  const fc = S.snap.fc, last = fc.w === "토" || fc.w === "일" ? fc.last.토요일 : fc.last.평일;
+  return fc.last.역.split(", ").map((st, i) => ({ st, t: hhmm(last[i]), m: nightMin(last[i]) })).filter((x) => x.st && x.t).sort((a, b) => a.m - b.m);
+}
+const untilLast = () => trains()[0].m - nowMin(); // 가장 이른 막차까지 남은 분
+const openSlots = () => S.snap.slots.filter((x) => nightMin(x) >= nowMin());
+const dirOf = (gu) => S.snap.dirs.find((d) => d.gu === gu);
+const curDir = () => dirOf(S.rideDir) || S.snap.dirs[0];
+const GEN = { 여: "여성", 남: "남성" };
+const nightName = (d) => { const [, m, dd] = String(d || "").split("-").map(Number); return m ? `${m}월 ${dd}일` : ""; };
+const chev = `<span class="chev" aria-hidden="true">›</span>`;
+function rideBand() {
+  const r = S.ride, u = untilLast(), first = trains()[0];
+  if (r) return `<button class="band on" data-act="ride"><span class="bt"><b>귀가 ${esc(r.slot)} · ${esc(r.dir)}</b><span>${r.n >= 2 ? `묶였어요 ${r.n}명 · 1인 ${won(r.each)}` : "같은 방향 찾는 중"}</span></span>${chev}</button>`;
+  if (!openSlots().length) return "";
+  const head = u > 45 ? `막차 ${first.st} ${first.t}` : u > 0 ? `막차까지 ${u}분` : "막차가 끊겼어요";
+  return `<button class="band ${u > 0 && u <= 45 ? "warn" : ""}" data-act="ride"><span class="bt"><b>${head}</b><span>${u > 0 ? "놓쳐도 " : ""}같이 타기 1인 ${won(curDir().three)}부터</span></span>${chev}</button>`;
+}
 
 // ---------- 그리기 ----------
 function top(title, right) {
@@ -125,7 +154,7 @@ function homeView() {
     ? `<ol class="course">${cs.map((s, i) => (i ? `<li class="gap">그다음</li>` : "") + stop(s, i)).join("")}</ol>
        <p class="why"><b>고른 까닭</b> 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳 순이에요. 광고비로 순서를 바꾸지 않아요.</p>`
     : `<p class="empty">${S.people}명이 앉을 골목 가게가 지금 다 찼어요. 인원이나 메뉴를 바꿔 보세요.</p>`;
-  return top("홍대·합정", linkPill()) + `
+  return top("홍대·합정", `<span class="tr">${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">내 티켓</button>` : ""}</span>`) + `
   <section class="hero">
     <p class="eyebrow">${mo}월 ${da}일(${esc(fc.w)}) 밤 다시 보기 · 시연</p>
     <h2>${nx}시 홍대·합정<br>${pctText(p)}</h2>
@@ -142,8 +171,7 @@ function homeView() {
     <button class="ghost more" data-act="list">다른 골목 가게 보기</button>
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-  <div class="dock">${cs.length ? `<button class="cta" data-act="take" ${S.busy ? "disabled" : ""}>${S.busy ? "티켓 받는 중" : S.ticket ? "이 코스로 새 티켓 받기" : "이 코스로 티켓 받기"}</button>` : ""}
-    ${S.ticket ? `<button class="ghost" data-act="ticket">지금 티켓 보기</button>` : ""}</div>`;
+  <div class="dock">${rideBand()}${cs.length ? `<button class="cta" data-act="take" ${S.busy ? "disabled" : ""}>${S.busy ? "티켓 받는 중" : S.ticket ? "이 코스로 새 티켓 받기" : "이 코스로 티켓 받기"}</button>` : ""}</div>`;
 }
 
 function ticketView() {
@@ -163,12 +191,85 @@ function ticketView() {
   <div class="tk">
     <div class="tktop"><span class="moon"></span><p class="tkd">${t.t} 받음 · ${t.people}명</p><p class="tkt">홍대·합정 오늘 밤</p></div>
     <div class="perf"><i></i></div>
-    ${t.stops.map(row).join("")}
+    ${t.stops.map(row).join("")}${rideRow()}
     <p class="tkfoot">${next ? `계산할 때 ${esc(next.name)} 사장님 폰의 QR을 찍으면 할인돼요` : t.stops.some((s) => s.coupon) ? "오늘 밤 쿠폰을 다 썼어요" : "이 티켓에는 쿠폰이 없어요"}</p>
   </div>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <div class="dock">${next ? `<button class="cta" data-act="scan">계산할 때 QR 찍기</button>` : ""}
     <button class="ghost" data-act="share">같이 가는 사람에게 보내기</button></div>`;
+}
+
+function rideRow() {
+  const r = S.ride, first = trains()[0];
+  if (!r && !openSlots().length) return "";
+  const line = r ? (r.n >= 2 ? `<p class="s on">묶였어요 ${r.n}명 · 1인 ${won(r.each)}</p>` : `<p class="s">같은 방향 찾는 중</p>`)
+    : `<p class="s">막차 ${esc(first.st)} ${first.t} · 놓쳐도 1인 ${won(curDir().three)}부터</p>`;
+  return `<button class="st rd" data-act="ride"><span class="k">귀가</span><div class="b"><p class="n">${r ? `${esc(r.slot)} 같이 타기 · ${esc(r.dir)}` : "같이 타기"}</p>${line}</div>${chev}</button>`;
+}
+
+// ⑥ 집에 가는 길: 방향 → 세 가지 값 비교(한 숫자씩) → 출발편·성별 → 잡기
+function rideView() {
+  if (S.ride) return myRideView();
+  const d = S.snap, dir = curDir(), u = untilLast(), tr = trains(), open = openSlots();
+  const slot = open.includes(S.rideSlot) ? S.rideSlot : open[Math.min(1, open.length - 1)];
+  const close = top("집에 가는 길", `<button class="pill" data-act="back">닫기</button>`);
+  if (!slot) return close + `<section class="pane"><h2>오늘 밤 같이 타기는<br>끝났어요</h2><p class="sub">마지막 출발편은 ${esc(d.slots[d.slots.length - 1])}이에요</p></section>`;
+  const due = tr[0].m - 15 - nowMin() > 0 ? minText(tr[0].m - 15) : "";
+  const chips = (act, list, cur, label = (x) => x) => `<div class="opts">${list.map((x) => `<button class="chip" data-act="${act}" data-v="${esc(x)}" aria-pressed="${x === cur}">${esc(label(x))}</button>`).join("")}</div>`;
+  return close + `
+  <section class="pane">
+    <h2>${u > 45 ? `막차 ${esc(tr[0].st)} ${tr[0].t}` : u > 0 ? `막차까지 ${u}분` : "막차가 끊겼어요"}</h2>
+    <p class="sub">${tr.map((x) => `${esc(x.st)} ${x.t}`).join(" · ")}${u > 0 ? "" : " 지남"}</p>
+    <p class="lab">집 방향</p>${chips("rdir", d.dirs.map((x) => x.gu), dir.gu)}
+    <div class="rows cmp">
+      <div><span class="k">지하철</span><span class="v">${u > 0 ? `막차 ${tr[0].t} · 1,550원부터` : "끊김"}</span></div>
+      <div class="hi"><span class="k">같이 타기 ${esc(slot)}</span><span class="v">1인 ${won(dir.three)}~${won(dir.two)}</span></div>
+      <div><span class="k">혼자 택시</span><span class="v">${won(dir.alone)}</span></div>
+    </div>
+    <p class="note">심야 택시 요금 ${dir.km}km를 2~3명이 나누고 1인 3,000원(부르기·이용료)을 더함</p>
+    ${dir.fc ? `<p class="note">새벽 1시대 ${esc(d.area)}에서 ${esc(dir.gu)}로 간 사람 AI 예보 <b>${num(dir.fc)}명</b>${d.homeNight ? ` · ${nightName(d.homeNight)} 밤 시험` : ""}</p>` : ""}
+    <p class="lab">출발편</p>${chips("rslot", open, slot)}
+    <p class="lab">성별 · 같은 성별끼리 묶어요</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => GEN[x])}
+    <p class="note">같은 방향 2~3명 · ${due ? `${due}까지 묶임을 정해요, 안 묶이면 그때 알려 드려서 막차를 탈 시간이 남아요` : "출발 전까지 같은 방향을 찾아요"}</p>
+    ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+  </section>
+  <div class="dock"><button class="cta" data-act="rgo" data-slot="${esc(slot)}" ${S.rideGender && !S.busy ? "" : "disabled"}>${S.busy ? "잡는 중" : S.rideGender ? `${esc(slot)} 출발편 잡기` : "성별을 골라 주세요"}</button>
+    <p class="fine">방향과 성별만 쓰고, 타고 나면 지워요</p></div>`;
+}
+
+// ⑦ 묶였어요 / 같은 방향 찾는 중
+function myRideView() {
+  const r = S.ride, dir = dirOf(r.dir) || curDir(), tr = trains();
+  const due = tr[0].m - 15 - nowMin() > 0 ? minText(tr[0].m - 15) : "";
+  const close = top("같이 타기", `<button class="pill" data-act="back">닫기</button>`);
+  const err = S.err ? `<p class="err">${esc(S.err)}</p>` : "";
+  if (r.n >= 2) return close + `
+  <section class="pane">
+    <h2>묶였어요 · ${r.n}명</h2>
+    <p class="sub">${esc(r.slot)} 출발 · ${esc(r.dir)} 방향 · ${GEN[r.gender] || ""}끼리</p>
+    <div class="plate" aria-label="차 번호 ${esc(r.car)}"><small>차 번호</small><b>${esc(r.car)}</b></div>
+    <div class="rows cmp">
+      <div><span class="k">타는 곳</span><span class="v">홍대입구역 9번 출구 앞</span></div>
+      <div class="hi"><span class="k">1인 요금</span><span class="v">${won(r.each)}</span></div>
+      <div><span class="k">혼자 택시보다</span><span class="v">${won(r.alone - r.each)} 덜</span></div>
+    </div>
+    ${r.full ? "" : `<p class="note">한 명 더 묶이면 1인 ${won(dir.three)}</p>`}
+    <p class="note"><b>차 번호가 같은지 확인하고 타세요</b> · 시연용 예시 차량·타는 곳이에요</p>${err}
+  </section>
+  <div class="dock"><button class="cta" data-act="rshare">가족에게 보내기</button><button class="ghost" data-act="rcancel" ${S.busy ? "disabled" : ""}>내렸어요 · 기록 지우기</button></div>`;
+  return close + `
+  <section class="pane">
+    <h2>같은 방향<br>찾는 중</h2>
+    <p class="sub">${esc(r.slot)} 출발 · ${esc(r.dir)} 방향 · ${GEN[r.gender] || ""}끼리</p>
+    <div class="rows cmp">
+      <div><span class="k">2명이 묶이면</span><span class="v">1인 ${won(dir.two)}</span></div>
+      <div class="hi"><span class="k">3명이 묶이면</span><span class="v">1인 ${won(dir.three)}</span></div>
+      <div><span class="k">혼자 택시</span><span class="v">${won(dir.alone)}</span></div>
+    </div>
+    <p class="note">${due ? `${due}까지 못 찾으면 알려 드려요, 그때 막차를 타도 돼요` : "출발 전까지 찾아요, 묶이면 이 화면과 티켓에 떠요"}</p>
+    ${ROOM ? `<button class="ghost" data-act="rfake" ${S.busy ? "disabled" : ""}>시험: 같은 방향 손님 한 명 더</button>` : ""}${err}
+  </section>
+  <div class="dock"><button class="ghost" data-act="rcancel" ${S.busy ? "disabled" : ""}>신청 취소</button></div>`;
 }
 
 function scanView() {
@@ -237,7 +338,7 @@ function render() {
   if (S.view === "noroom") { $app.innerHTML = `<div class="gone"><h2>없는 방이에요</h2><p>방 번호 ${esc(ROOM)}를 다시 확인해 주세요. 시험용 방은 연 지 24시간 뒤 지워져요.</p></div>`; $layer.innerHTML = ""; return; }
   if (S.view === "result") { $layer.innerHTML = resultView(); return; }
   $layer.innerHTML = S.sheet || "";
-  const v = { home: homeView, ticket: ticketView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>확인하는 중</p></div>` }[S.view] || homeView;
+  const v = { home: homeView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>확인하는 중</p></div>` }[S.view] || homeView;
   $app.innerHTML = v();
   if (S.view === "amount") tickTimer();
 }
@@ -351,6 +452,28 @@ async function share() {
 }
 setInterval(() => { const c = document.getElementById("clk"); if (c) c.textContent = kstClock(); }, 1000);
 
+// ---------- 귀가 신청·가상 손님(시험용 방)·취소·보내기 ----------
+async function rideSend(name, body, after) {
+  if (S.busy) return;
+  S.busy = true; S.err = ""; render();
+  const r = await api(name, body);
+  S.busy = false;
+  if (!r.ok) S.err = r.data.error || "다시 눌러 주세요";
+  else after(r.data);
+  render(); conn.refresh(true);
+}
+const rideGo = (slot) => rideSend("ride", { dir: curDir().gu, slot, gender: S.rideGender, consent: true }, (d) => { S.rideId = d.ride.id; S.ride = d.ride; store.set(RK, S.rideId); scrollTo(0, 0); });
+const rideFake = () => rideSend("fake", { id: S.rideId }, (d) => { S.ride = d.ride; });
+const rideCancel = () => rideSend("cancel", { id: S.rideId }, () => { S.rideId = null; S.ride = null; store.set(RK, null); S.view = S.from === "ride" ? "home" : S.from; scrollTo(0, 0); });
+async function rideShare() {
+  const r = S.ride;
+  const text = `밤예보 같이 타기\n${r.slot} 출발 · ${r.dir} 방향 · ${r.n}명\n차 번호 ${r.car}\n타는 곳 홍대입구역 9번 출구 앞\n(시연용 예시 차량)`;
+  try {
+    if (navigator.share) await navigator.share({ title: "같이 타기", text });
+    else { await navigator.clipboard.writeText(text); S.err = "보낼 글을 복사했어요"; render(); }
+  } catch { /* 보내기를 닫음 */ }
+}
+
 // ---------- 누르기 ----------
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
@@ -375,7 +498,15 @@ document.addEventListener("click", (e) => {
   }
   else if (a === "amt") typeAmount(b.dataset.k);
   else if (a === "pay") pay();
-  else if (a === "back") { stopCam(); S.view = S.ticket ? "ticket" : "home"; S.err = ""; render(); }
+  else if (a === "back") { stopCam(); S.view = S.view === "ride" ? (S.from === "ticket" && S.ticket ? "ticket" : "home") : S.ticket ? "ticket" : "home"; S.err = ""; render(); scrollTo(0, 0); }
+  else if (a === "ride") { S.from = S.view; S.view = "ride"; S.err = ""; render(); scrollTo(0, 0); }
+  else if (a === "rdir") { S.rideDir = b.dataset.v; store.set("rideDir", S.rideDir); render(); }
+  else if (a === "rslot") { S.rideSlot = b.dataset.v; render(); }
+  else if (a === "rgen") { S.rideGender = b.dataset.v; store.set("rideGender", S.rideGender); render(); }
+  else if (a === "rgo") rideGo(b.dataset.slot);
+  else if (a === "rfake") rideFake();
+  else if (a === "rcancel") rideCancel();
+  else if (a === "rshare") rideShare();
   else if (a === "done") { S.result = null; S.view = S.ticket ? "ticket" : "home"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "share") share();
 });

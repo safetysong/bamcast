@@ -1,9 +1,11 @@
 // 시험용 방 열기(진행하는 사람이 PC로 봄): 방을 열면 손님 주소 1개 + 골목 가게 8곳 사장님 주소(QR)를 줌
 // 방마다 따로 판이라 여러 사람이 동시에 시험해도 안 섞임, 24시간 뒤 저절로 지워짐, 사장님 열쇠는 방을 연 이 기기에만 둠
+// 방을 연 기기만: 시연 시각(22시·0시·1시) 바꾸기, 같이 타기 묶음에 가상 손님 한 명 넣기(혼자 시험할 때 묶임 화면을 보려고)
 import { ROOM, esc, won, num, store, connect, api, qrSvg } from "./ui.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
+const CLOCKS = [[22, "22시"], [0, "0시 · 막차 전"], [1, "1시 · 막차 뒤"]];
 const S = { snap: null, busy: false, err: "" };
 const mine = ROOM ? store.get("demo." + ROOM) : null;
 const recent = (store.get("demo.list") || []).filter((r) => Date.now() - r.at < 24 * 3600e3);
@@ -45,6 +47,7 @@ function roomPage() {
       <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>
       <div><p class="l">수수료</p><p class="v">${num(n("fee"))}<small>원</small></p></div>
     </div>
+    ${mine && d ? `<div class="clk" role="group" aria-label="시연 시각">${CLOCKS.map(([h, t]) => `<button data-act="clock" data-h="${h}" aria-pressed="${d.clock === h}" ${S.busy ? "disabled" : ""}>${t}</button>`).join("")}</div>` : ""}
     <div class="who">
       <div class="vis"><h3>손님 폰</h3><div class="qrb">${qrSvg(visitorUrl(), 220, "손님 주소 QR")}</div>
         <a class="link" href="${esc(visitorUrl())}" target="_blank" rel="noopener">${esc(visitorUrl())}</a>
@@ -52,7 +55,16 @@ function roomPage() {
       <div class="own"><h3>사장님 폰</h3>
         ${mine ? `<div class="shops">${shops.map((s) => shopRow(s, cp)).join("")}</div>` : `<p class="nokey">사장님 주소는 이 방을 연 기기에서만 보여요</p>`}</div>
     </div>
+    ${d ? rideList(d) : ""}
   </section>`;
+}
+// 같이 타기 묶음(성별은 안 보임): 방향 · 출발편 · 몇 명, 3명 안 찬 묶음에 가상 손님 넣기
+function rideList(d) {
+  const g = d.rides.groups;
+  return `<div class="rides"><div class="rh"><h3>같이 타기</h3><p>신청 ${d.rides.people}명 · 묶임 ${d.rides.matched} · 기다림 ${d.rides.waiting}</p></div>
+    ${g.length ? `<ul>${g.map((x) => `<li><b>${esc(x.dir)} · ${esc(x.slot)}</b><span>${x.n}명${x.fake ? `(가상 ${x.fake})` : ""} · ${x.n >= 2 ? "묶임" : "기다림"} · ${esc(x.t)} 신청</span>
+      ${mine && x.n < 3 && x.n > x.fake ? `<button data-act="fake" data-g="${esc(x.g)}" ${S.busy ? "disabled" : ""}>가상 손님 한 명</button>` : ""}</li>`).join("")}</ul>`
+      : `<p class="none">아직 신청 없음, 손님 폰에서 아래 띠 「같이 타기」를 눌러 보세요</p>`}</div>`;
 }
 function shopRow(s, cp) {
   const k = mine.keys[s.id];
@@ -80,6 +92,14 @@ document.addEventListener("click", async (e) => {
     store.set("demo." + r.data.room, { keys: r.data.keys, admin: r.data.admin, at: Date.now() });
     store.set("demo.list", [{ room: r.data.room, at: Date.now() }, ...recent].slice(0, 5));
     location.href = "/demo?r=" + r.data.room;
+  }
+  if (a === "clock" || a === "fake") {
+    S.busy = true; S.err = ""; render();
+    const r = a === "clock" ? await api("clock", { h: +b.dataset.h, admin: mine.admin }) : await api("fake", { g: b.dataset.g, admin: mine.admin });
+    S.busy = false;
+    if (!r.ok) S.err = r.data.error || "다시 눌러 주세요";
+    else toast(a === "clock" ? "시연 시각 바꿈" : "가상 손님 넣음");
+    return render();
   }
   if (a === "reset") {
     if (!confirm(`${ROOM}번 방을 처음 상태로 되돌릴까요? 티켓·쿠폰 기록이 지워져요`)) return;

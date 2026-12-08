@@ -49,14 +49,18 @@ function center(gu) {
   return o ? o[1] : null;
 }
 const SEOUL_GU = new Set(Object.values(AI.dongs).map((d) => d[1]));
-export const DIRS = (AI.home?.g?.[AREA]?.["1"] || [["강서구"], ["은평구"], ["관악구"], ["고양 덕양구"]]).slice(0, 4).map(([gu]) => {
-  const xy = center(gu);
-  return { gu, km: xy ? Math.round(km(AI.org[AREA], xy) * 10) / 10 : 8, out: !SEOUL_GU.has(gu) };
-});
 // 서울 택시 심야 요금(23~2시 40% 할증): 기본 6,700원(1.6km), 131m마다 140원, 시계 밖은 20% 더함
 export const fare = (k, out = false) => { const m = k * 1000; return Math.round((m <= 1600 ? 6700 : 6700 + Math.ceil((m - 1600) / 131) * 140) * (out ? 1.2 : 1)); };
 // 묶어 타면 1인: 미터 요금을 사람 수로 나눈 몫 + 1인 3,000원(호출료 2,000원은 기사, 1,000원은 플랫폼), 둘러보기·AI 도구와 같은 셈
 export const each = (top, n) => Math.round(top / n / 10) * 10 + 3000;
+// 방향마다 손님 화면이 바로 쓰는 값: 혼자 택시(alone), 2명·3명이 나눌 때 1인(two·three), 새벽 1시대 그 구로 간 사람 예보(fc, 생활이동 예보 시험 밤 HOME_NIGHT)
+export const HOME_NIGHT = AI.home?.night || null;
+export const DIRS = (AI.home?.g?.[AREA]?.["1"] || [["강서구"], ["은평구"], ["관악구"], ["고양 덕양구"]]).slice(0, 4).map(([gu, , f]) => {
+  const xy = center(gu), k = xy ? Math.round(km(AI.org[AREA], xy) * 10) / 10 : 8, out = !SEOUL_GU.has(gu), top = fare(k, out);
+  return { gu, km: k, out, alone: top, two: each(top, 2), three: each(top, 3), fc: Number.isFinite(f) ? Math.round(f) : null };
+});
+// 묶인 차 번호는 시연용 예시(묶음 번호에서 늘 같은 값이 나옴, 영업용 「바」)
+const carOf = (g) => { let h = 7; for (const c of String(g)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return `서울 ${10 + (h % 90)}바 ${String(1000 + ((h >>> 7) % 9000))}`; };
 
 const CODE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 헷갈리는 0·O·1·I 뺌
 const rnd = (n) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map((x) => CODE[x % 32]).join(""); };
@@ -186,9 +190,9 @@ export class LiveCore {
     const issued = shops.reduce((t, s) => t + s.issued, 0), used = shops.reduce((t, s) => t + s.used, 0);
     this.sql.exec("DELETE FROM ride WHERE t < ?", this.now() - RIDE_KEEP);
     const groups = this.sql.exec("SELECT grp, dir, slot, count(*) AS n, sum(fake) AS f, min(t) AS t FROM ride GROUP BY grp ORDER BY t DESC LIMIT 30")
-      .map((g) => ({ dir: g.dir, slot: g.slot, n: g.n, fake: g.f || 0, t: kst(g.t) }));
+      .map((g) => ({ g: g.grp, dir: g.dir, slot: g.slot, n: g.n, fake: g.f || 0, t: kst(g.t) }));
     const out = {
-      v: cur, clock: this.clock, area: AREA, fee: FEE, dirs: DIRS, slots: SLOTS,
+      v: cur, clock: this.clock, area: AREA, fee: FEE, dirs: DIRS, slots: SLOTS, homeNight: HOME_NIGHT,
       shops,
       coupons: { issued, used, bill: used * FEE, recent: this.sql.exec("SELECT shop, people, off, lang, t, used FROM coupon ORDER BY t DESC LIMIT 12").map((c) => ({ shop: this.shopRow(c.shop)?.name || c.shop, people: c.people, off: c.off, lang: c.lang, t: kst(c.t), used: c.used ? kst(c.used) : null })) },
       rides: { people: groups.reduce((t, g) => t + g.n, 0), matched: groups.filter((g) => g.n >= 2).length, waiting: groups.filter((g) => g.n === 1).length, groups },
@@ -214,7 +218,7 @@ export class LiveCore {
     if (!r) return { gone: true };
     const n = this.sql.exec("SELECT count(*) AS n, sum(fake) AS f FROM ride WHERE grp=?", r.grp)[0];
     const d = DIRS.find((x) => x.gu === r.dir), top = fare(d.km, d.out);
-    return { id: r.id, dir: r.dir, slot: r.slot, gender: r.gender, n: n.n, fake: n.f || 0, km: d.km, alone: top, each: n.n >= 2 ? each(top, n.n) : null, full: n.n >= 3 };
+    return { id: r.id, dir: r.dir, slot: r.slot, gender: r.gender, n: n.n, fake: n.f || 0, km: d.km, alone: top, each: n.n >= 2 ? each(top, n.n) : null, full: n.n >= 3, car: n.n >= 2 ? carOf(r.grp) : null };
   }
 
   // ---------- 쓰기 ----------
@@ -298,7 +302,14 @@ export class LiveCore {
     return id;
   }
   // 혼자 시험할 때: 내 묶음에 같은 방향·출발편·성별 가상 신청자 한 명(묶음이 다 차면 안 됨)
-  fake({ id }) {
+  //   시험용 방 진행판은 방 열쇠(admin)와 묶음 번호(g)로 아무 묶음에나 넣음(손님 신청 번호를 몰라도 됨)
+  fake({ id, admin, g }) {
+    if (g !== undefined) {
+      if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 넣어요", status: 403 };
+      const m = this.sql.exec("SELECT id FROM ride WHERE grp=? AND fake=0 LIMIT 1", String(g))[0];
+      if (!m) return { error: "없는 묶음이에요", status: 404 };
+      id = m.id;
+    }
     const me = this.rideView(id);
     if (me.gone) return { error: "귀가 신청을 먼저 해 주세요", status: 400 };
     if (me.full) return { error: "이미 3명이 묶였어요", status: 409 };
@@ -306,7 +317,8 @@ export class LiveCore {
     this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t) VALUES (?, ?, ?, ?, ?, 1, ?)", rnd(10), me.dir, me.slot, me.gender, r.grp, this.now());
     const v = this.rideView(id);
     this.log("ride", `귀가 ${v.dir} ${v.slot} 묶음 ${v.n}명(가상 신청자 포함)`);
-    return { ride: v };
+    // 진행판에는 손님 신청 번호를 돌려주지 않음(그 번호로 손님 신청을 지울 수 있어서)
+    return g !== undefined ? { group: { g: String(g), n: v.n, full: v.full } } : { ride: v };
   }
   cancel({ id }) {
     const me = this.rideView(id);
@@ -319,7 +331,9 @@ export class LiveCore {
   }
 
   // 서울시 판: 시연 시각(19~03시) 바꾸기
-  setClock({ h }) {
+  setClock({ h, admin }) {
+    // 시험용 방은 그 방을 연 진행판만 시각을 바꿈(손님 폰이 바꾸면 모두의 화면이 바뀜)
+    if (this.get("room") && (!admin || admin !== this.get("admin"))) return { error: "진행판에서만 시각을 바꿔요", status: 403 };
     if (!H.includes(h)) return { error: "19:00~03:00 사이 시각을 골라 주세요", status: 400 };
     this.set("clock", h);
     this.log("clock", `시연 시각 ${hh(h)}`);

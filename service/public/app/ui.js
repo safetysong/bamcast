@@ -54,16 +54,16 @@ export async function api(name, body = {}) {
 export function connect(opts) {
   let snap = null, lastKey = "", ws = null, pingT = 0, pollT = 0, retryT = 0, wait = 1e3, timer = 0, busy = false, again = false, closed = false;
   const link = (s) => opts.onLink && opts.onLink(s);
-  const params = () => { const p = (opts.params && opts.params()) || {}; return { t: p.t || "", s: p.s || "", k: p.k || "" }; };
+  const params = () => { const p = (opts.params && opts.params()) || {}; return { t: p.t || "", s: p.s || "", k: p.k || "", ride: p.ride || "" }; };
 
   async function load(force) {
     if (busy) { again = true; return; }
     busy = true;
     try {
-      const p = params(), key = p.t + "|" + p.s + "|" + p.k;
+      const p = params(), key = p.t + "|" + p.s + "|" + p.k + "|" + p.ride;
       const q = new URLSearchParams();
       if (snap && !force && key === lastKey && !snap.noroom) q.set("v", snap.v);
-      for (const k of ["t", "s", "k"]) if (p[k]) q.set(k, p[k]);
+      for (const k of ["t", "s", "k", "ride"]) if (p[k]) q.set(k, p[k]);
       const r = await fetch("/api/live" + withRoom(q), { cache: "no-store" });
       if (r.ok) {
         const d = await r.json();
