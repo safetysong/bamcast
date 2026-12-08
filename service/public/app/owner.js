@@ -65,7 +65,7 @@ function render() {
   ${S.link === "poll" ? `<p class="err">연결이 느려요, 10초마다 새로 읽어요</p>` : ""}
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <section class="sec">
-    <div class="sech"><b>지금 자리</b><span>${m.statusT ? hhmmOf(m.statusT) + " 바꿈" : "오늘 기본값"}</span></div>
+    <div class="sech"><b>지금 자리</b><span id="stt">${stLabel(m)}</span></div>
     <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${S.busy ? "disabled" : ""}><i style="background:${col}"></i>${s}</button>`).join("")}</div>
     ${m.undo ? `<button class="undo" data-act="undo" ${S.busy ? "disabled" : ""}>되돌리기 → ${esc(m.undo)}</button>` : ""}
   </section>
@@ -176,7 +176,9 @@ function paintHold() {
   const left = Math.max(0, S.hold.end - Date.now());
   el.textContent = Math.ceil(left / 1000) + "초"; bar.style.width = ((left / HOLD_MS) * 100).toFixed(1) + "%";
 }
-const hhmmOf = (ms) => kstClock(ms).slice(0, 5);
+// 시각은 「방금 · N분 전」으로(손님 화면과 같은 방식): 진행판이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
+const agoOf = (at) => { const n = Math.max(0, Math.floor((Date.now() + S.off - at) / 60e3)); return n < 1 ? "방금" : n < 60 ? `${n}분 전` : `${Math.floor(n / 60)}시간 전`; };
+const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "오늘 기본값");
 // 구청 제안(서울시 판에서 보냄): 답할 것이 있으면 파랑 띠 + 받기·안 받기, 답한 뒤엔 한 줄
 const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
 function propBlock(m) {
@@ -185,7 +187,7 @@ function propBlock(m) {
   if (p.ans) return `<p class="propdone">구청 제안 ${p.ans === "y" ? `받음 · ${p.h}시 할인 열림` : "안 받음"}</p>`;
   const H = S.hold && S.hold.kind === "prop" ? S.hold : null;
   return `<section class="prop" aria-label="구청 제안">
-    <p class="pk">구청 제안 · ${esc(p.t)}</p>
+    <p class="pk">구청 제안 · <span id="ptt">${agoOf(p.at)}</span></p>
     <p class="ph">${p.h}시도 골목 할인 열기</p>
     <p class="pw">${p.offer ? `1인 ${won(p.offer)} · 결제의 ${m.rate}%까지 · ` : ""}이 동네 ${p.h}시 ${pctT(p.pct)}</p>
     ${H ? holdUi(H) : `<div class="pb"><button class="main" data-act="ans" data-y="1" ${S.busy || S.hold ? "disabled" : ""}>받기</button><button data-act="ans" data-y="0" ${S.busy || S.hold ? "disabled" : ""}>안 받기</button></div>`}
@@ -193,7 +195,11 @@ function propBlock(m) {
 }
 function tick() {
   const m = S.me, bar = document.getElementById("bar"), tx = document.getElementById("tmrt");
-  if (!m || !bar) return;
+  if (!m) return;
+  const st = document.getElementById("stt"), pt = document.getElementById("ptt");
+  if (st) st.textContent = stLabel(m);
+  if (pt && m.prop) pt.textContent = agoOf(m.prop.at);
+  if (!bar) return;
   const left = Math.max(0, m.ends - (Date.now() + S.off));
   bar.style.width = (left / 300).toFixed(1) + "%";
   tx.textContent = `${Math.ceil(left / 1000)}초 뒤 새 번호`;

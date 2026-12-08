@@ -189,6 +189,7 @@ if (c2) {
   await tap(o3, '[data-act="status"][data-s="만석"]');
   await o3.waitForSelector('.seg .sel:has-text("만석")');
   ok(await o3.locator('[data-act="undo"]').count() === 1, "되돌리기 단추");
+  ok((await o3.innerText("#stt")) === "방금 바꿈", "지금 자리 시각은 「방금 바꿈」(시연 시계와 안 엇갈리게 실제 시각 안 씀)");
   await tap(o3, '[data-act="undo"]');
   await o3.waitForFunction(() => !document.querySelector('.seg .sel')?.textContent.includes("만석"));
   ok(true, "되돌리기 됨");
@@ -332,6 +333,7 @@ await ow.goto(`${BASE}/shop?r=${ROOM}&s=${target.id}&k=${target.k}`);
 await ow.waitForSelector(".prop");
 ok(/23시도 골목 할인 열기/.test(await ow.innerText(".prop")), "사장님 폰: 23시도 골목 할인 열기");
 ok(/평소보다 \+6%/.test(await ow.innerText(".prop")), "사장님 폰: 이 동네 23시 평소보다 +6%");
+ok(/구청 제안 · 방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 제안 · 방금(실제 시각 안 씀)");
 await shot(ow, "24_사장님_구청제안");
 await look(ow, "사장님 구청 제안");
 // 받기 → 3초 「되돌리기」(그사이 누르면 아무것도 안 보냄) → 다시 받기

@@ -608,7 +608,7 @@ export class LiveCore {
     if (!p || !p.shops.includes(shop)) return null;
     const a = this.get("propr:" + shop);
     if (!a && !this.propLive(p)) return null;
-    return { t: kst(p.at), h: p.h, pct: p.pct, offer: this.shopRow(shop).offer, ans: a || null };
+    return { t: kst(p.at), at: p.at, h: p.h, pct: p.pct, offer: this.shopRow(shop).offer, ans: a || null };
   }
 
   // ================= 18시 사장님 준비(설계서 8-1·8-2·11장) =================
