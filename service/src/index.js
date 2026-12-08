@@ -3,6 +3,7 @@
 //   POST /api/plan   방문객(21:00 관광객, 22:00 청년 넷): 「한식, 넷이서 1인 2만 원」 → 밤 예보 도구로 덜 붐비는 동·시각, 맞춤 추천 순서(public/rank.js), 1회용 QR 쿠폰 혜택, 귀가 길
 //   POST /api/report 서울시(다음 날 9:00): 고른 밤의 상권별 실제 붐빔·예보 적중·손님을 나눌 곳·0~2시 소음·귀가 흐름 → 담당자 보고서
 //   GET  /api/live, POST /api/live/{shop|coupon|scan|ride|fake|cancel|clock|reset} 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
+//   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|status|undo}, 모두 ?r=4자리 방 번호를 붙이면 그 방
 //   POST /api/plan에 live: true를 주면 사장님들이 공용 저장소에 올린 값과 서울시 판 시연 시각으로 추천
 // 예보 숫자는 src/ai.json의 지난 밤 시험 결과(tools/고도화예보_넣기.py): 낮 12시 예보(n), 1시간 앞 예보(r, 밤에 1시간마다 실제 인구로 다시 냄), 지난주 그대로(l), 실제(a), 평소(b)
 // 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠. 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
@@ -526,28 +527,48 @@ async function handle(req, env, kind) {
 }
 
 // ---------- 공용 저장소(본선 MVP): 고르는 값만 받아 Durable Object로 넘김 ----------
-const liveStub = (env) => env.LIVE.getByName("live");
-const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset"];
+// 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
+const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
+const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
+const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo"];
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = req.headers.get("cf-connecting-ip") || "x";
+  const room = roomOf(u);
   // 바뀜 알림 연결(웹소켓): 판 번호만 받고 바뀌면 화면이 GET으로 새 판을 읽음
   if (u.pathname === "/api/live/ws") {
     if (req.method !== "GET" || req.headers.get("Upgrade") !== "websocket") return json({ error: "웹소켓만 받아요" }, 426);
-    return liveStub(env).fetch(req);
+    return liveStub(env, room).fetch(req);
   }
   if (req.method === "GET") {
     const g = (k) => (u.searchParams.get(k) || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || undefined;
-    return json(await liveStub(env).call("snapshot", ip, { v: g("v"), coupon: g("coupon"), ride: g("ride") }));
+    return json(await liveStub(env, room).call("snapshot", ip, { rm: !!room, v: g("v"), coupon: g("coupon"), ride: g("ride"), ticket: g("t"), shop: g("s"), key: g("k") }));
   }
   const name = u.pathname.slice("/api/live/".length);
+  // 방 열기(진행판): 빈 4자리 번호를 골라 사장님 주소 열쇠와 진행판 열쇠를 줌, 같은 IP는 5분에 몇 번만
+  if (req.method === "POST" && name === "room") {
+    if (!(await liveStub(env).gate(ip))) return json({ error: "잠시 뒤에 다시 열어 주세요" }, 429);
+    for (let i = 0; i < 8; i++) {
+      const n = String(1000 + Math.floor(Math.random() * 9000));
+      const r = await liveStub(env, n).call("claim", ip, { rm: true });
+      if (!r.error) return json({ room: n, keys: r.keys, admin: r.admin });
+    }
+    return json({ error: "빈 방을 못 찾았어요, 다시 눌러 주세요" }, 503);
+  }
+  // 기본 공용 판의 사장님 주소 열쇠는 운영 비밀번호(ADMIN_PIN)가 있을 때만 받음
+  if (req.method === "POST" && name === "keys") {
+    let b = {};
+    try { b = await req.json(); } catch { /* 빈 값 */ }
+    if (!env.ADMIN_PIN || !b || b.pin !== env.ADMIN_PIN) return json({ error: "운영 비밀번호가 달라요" }, 403);
+    return json(await liveStub(env).call("keys", ip, {}));
+  }
   if (req.method !== "POST" || !LIVE_POST.includes(name)) return json({ error: "없는 요청" }, 404);
   let body;
   try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "잘못된 요청" }, 400);
-  // 처음 상태로 되돌리기는 운영 비밀번호(ADMIN_PIN 비밀 값)를 둔 경우 그 값이 맞을 때만
-  if (name === "reset" && env.ADMIN_PIN && body.pin !== env.ADMIN_PIN) return json({ error: "운영 비밀번호가 달라요" }, 403);
-  const r = await liveStub(env).call(name, ip, body);
+  // 처음 상태로 되돌리기: 기본 판은 운영 비밀번호(ADMIN_PIN 비밀 값)를 둔 경우 그 값이 맞을 때만, 방은 진행판 열쇠(admin)를 저장소가 확인
+  if (!room && name === "reset" && env.ADMIN_PIN && body.pin !== env.ADMIN_PIN) return json({ error: "운영 비밀번호가 달라요" }, 403);
+  const r = await liveStub(env, room).call(name, ip, { ...body, rm: !!room });
   const { status, ...out } = r;
   return json(out, status || 200);
 }
