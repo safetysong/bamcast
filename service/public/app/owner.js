@@ -111,7 +111,7 @@ function holdUi(H) {
 function offerBlock(m) {
   const P = m.prep, o = P.offer, H = S.hold && S.hold.kind === "plan" ? S.hold : null;
   if (P.plan && !S.redo && !H) {
-    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 올림</b>빈 ${hoursLabel(n.hours)} · 1인 ${won(n.per)} · 결제의 ${n.rate}%까지 · ${n.n}장` : `<b>오늘은 할인 안 함</b>`;
+    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 올림</b>${[`빈 ${hoursLabel(n.hours)}`, `1인 ${won(n.per)}`, `결제의 ${n.rate}%까지`, `${n.n}장`].map((x) => `<span class="nw">${x}</span>`).join(" · ")}` : `<b>오늘은 할인 안 함</b>`;
     return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy || S.hold ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
   }
   if (!o) return `<p class="nooffer">오늘 할인 제안 없음</p>`;

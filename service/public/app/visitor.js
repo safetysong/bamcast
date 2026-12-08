@@ -423,7 +423,8 @@ function shopSheet(id) {
     <div class="rows">
       <div><span class="k">${t("menuK")}</span><span class="v">${t("menuPrice", esc(v(s.menu)), won(s.price))}</span></div>
       <div><span class="k">${t("fromStn", esc(v(NEAR_STN)))}</span><span class="v">${t("walkV", s.walk)}</span></div>
-      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("each1", won(s.offer))} · ${t("cap", rateOf(s))}<br>${hoursText(s.hours)}${s.pitch?.[L] ? `<br><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}` : ""}` : t("none")}</span></div>
+      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("each1", won(s.offer))} · ${t("cap", rateOf(s))}<br>${hoursText(s.hours)}` : t("none")}</span></div>${s.offer && s.pitch?.[L] ? `
+      <div class="pl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></div>` : ""}
       <div><span class="k">${t("leftK")}</span><span class="v">${t("leftV", left, S.snap.quota)}</span></div>
     </div>
     <div class="two"><button class="pri" data-act="pick" data-id="${s.id}" data-slot="0">${t("add", 1)}</button><button data-act="pick" data-id="${s.id}" data-slot="1">${t("add", 2)}</button></div>
