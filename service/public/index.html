@@ -2,857 +2,207 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>밤예보 AI 시연</title>
-<meta name="theme-color" content="#09090e">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
+<title>밤예보 AI · 오늘 밤 티켓</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
 <style>
-:root{--bg:#09090e;--card:#14141c;--card2:#1b1b25;--line:#2a2a37;--tx:#f4f4f7;--mu:#a3a3b5;--or:#ff7a1a;--or2:#ffb347;--blue:#6ea8ff;--grad:linear-gradient(135deg,#ff8a2a,#ff5a1f)}
-*{box-sizing:border-box}
-html{background:var(--bg)}
-body{margin:0;font-family:'Pretendard Variable',Pretendard,system-ui,sans-serif;font-size:16px;line-height:1.55;color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased;word-break:keep-all;min-height:100vh}
-.glow{position:fixed;inset:0;background:radial-gradient(ellipse 60% 55% at 72% 108%,rgba(255,106,26,.30),transparent 70%),radial-gradient(ellipse 40% 35% at 8% -8%,rgba(255,140,60,.10),transparent 70%);pointer-events:none}
-button{font:inherit;cursor:pointer}
-select{font:inherit;font-size:16px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card2);color:var(--tx)}
-.btn{border-radius:12px;padding:10px 18px;font-weight:700;font-size:16px;background:var(--card2);color:var(--tx);border:1px solid var(--line)}
-.btn.or{background:var(--grad);border:0;color:#fff;box-shadow:0 10px 28px -10px rgba(255,106,26,.8)}
-.btn:disabled{opacity:.45;cursor:default}
-.lg{display:flex;gap:9px;align-items:center;font-weight:900;font-size:20px;color:#fff;white-space:nowrap}
-.lg b{width:30px;height:30px;border-radius:9px;background:var(--grad);display:grid;place-items:center;font-size:14px}
-/* ---------- 첫 화면 ---------- */
-#home{position:relative;z-index:1;max-width:1440px;margin:0 auto;padding:0 56px 48px;min-height:100vh;display:flex;flex-direction:column}
-#home .top{height:72px;display:flex;align-items:center;gap:24px}
-#home .top .r{margin-left:auto;color:#fff;border:1px solid #33333f;background:transparent;padding:8px 16px;border-radius:20px;font-size:15px}
-.hero{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:24px;align-items:center}
-.chip{display:inline-flex;gap:8px;align-items:center;font-size:15px;color:#ffcf9a;border:1px solid rgba(255,140,60,.35);background:rgba(255,122,26,.08);padding:6px 14px;border-radius:20px;font-weight:600}
-.chip i{width:7px;height:7px;border-radius:50%;background:var(--or);box-shadow:0 0 10px var(--or);animation:pulse 1.8s infinite}
-.copy h1{font-size:58px;line-height:1.16;font-weight:850;letter-spacing:-2px;margin:22px 0 20px}
-.copy h1 em{font-style:normal;background:linear-gradient(90deg,#ffb347,#ff5a1f);-webkit-background-clip:text;background-clip:text;color:transparent}
-.copy p{font-size:19px;line-height:1.65;color:#bdbdcc;margin:0;max-width:540px}
-.go{display:inline-flex;gap:12px;align-items:center;margin-top:32px;font-size:19px;padding:18px 30px;border-radius:16px}
-.go small{font-weight:600;opacity:.85;font-size:16px}
-.stats{display:flex;margin-top:52px}
-.stats div{padding:0 26px;border-left:1px solid #2c2c38;font-size:15px;color:var(--mu)}
-.stats div:first-child{padding-left:0;border:0}
-.stats b{display:block;font-size:32px;color:#fff;font-weight:800;margin-bottom:2px;letter-spacing:-.5px}
-.stats b em{font-style:normal;color:var(--or)}
-.stats b{white-space:nowrap}
-.visual{position:relative;height:640px}
-.visual .hmap{position:absolute;left:-20px;top:120px;width:calc(100% - 320px)}
-.hmap svg{-webkit-mask-image:radial-gradient(ellipse 62% 60% at 52% 50%,#000 60%,transparent 100%);mask-image:radial-gradient(ellipse 62% 60% at 52% 50%,#000 60%,transparent 100%)}
-.hmap .cap{font-size:15px;color:#a3a3b5;font-weight:600;margin:0 0 6px 24px;line-height:1.5}
-.visual .phone{position:absolute;right:0;top:0}
-.anim{opacity:0;transform:translateY(14px);animation:up .7s cubic-bezier(.2,.8,.2,1) forwards}
-@keyframes up{to{opacity:1;transform:none}}
-@keyframes pulse{50%{opacity:.35}}
-@keyframes grow{from{transform:scaleY(0)}}
-/* ---------- 휴대폰 ---------- */
-.phone{width:340px;height:660px;border-radius:48px;background:#000;padding:10px;box-shadow:0 0 0 1.5px #3a3a46,0 40px 80px -20px rgba(0,0,0,.8),0 0 120px -30px rgba(255,122,26,.45);flex:none}
-.scr{width:100%;height:100%;border-radius:39px;background:#0e0e14;overflow:hidden;display:flex;flex-direction:column;position:relative}
-.notch{position:absolute;top:9px;left:50%;transform:translateX(-50%);width:90px;height:25px;background:#000;border-radius:14px;z-index:2}
-.sb{display:flex;justify-content:space-between;padding:13px 26px 2px;font-size:14px;font-weight:600}
-.ah{display:flex;align-items:center;gap:8px;padding:10px 18px 8px;font-weight:800;font-size:17px;border-bottom:1px solid #1d1d27}
-.ah i{font-style:normal;color:var(--or)}.ah span{margin-left:auto;font-size:14px;color:var(--mu);font-weight:600}
-.langs{font-size:13px;color:var(--mu);padding:6px 18px 0;letter-spacing:.2px}
-.chat{flex:1;overflow-y:auto;padding:12px 0 6px;display:flex;flex-direction:column;scrollbar-width:thin;scrollbar-color:#2a2a37 transparent}
-.me{align-self:flex-end;margin:4px 14px 10px 46px;background:var(--grad);color:#fff;font-size:15px;font-weight:600;padding:10px 14px;border-radius:16px 16px 4px 16px;line-height:1.45}
-.ai{margin:0 14px 10px;font-size:15px;line-height:1.6;color:#dcdce4;white-space:pre-wrap}
-.ai b{color:#fff}
-.box{margin:0 12px 10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-.box .h{font-size:14px;color:var(--mu);font-weight:600;display:flex;justify-content:space-between;gap:8px}
-.box .h em{font-style:normal;color:var(--or2)}
-.kv{display:flex;justify-content:space-between;gap:10px;font-size:14px;color:var(--mu);padding:4px 0}
-.kv b{color:#fff;font-size:15px;text-align:right}
-.cta{display:block;width:calc(100% - 24px);margin:2px 12px 10px;font-size:16px;padding:13px;border-radius:14px}
-.ticket{margin:0 12px 10px;border:1px dashed var(--or);background:rgba(255,122,26,.08);border-radius:14px;padding:10px 13px;font-size:15px;line-height:1.55}
-.ticket b{color:var(--or2)}
-.ticket .tt{font-size:16px;font-weight:800;color:#fff;margin-bottom:4px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 12px 2px;scrollbar-width:none}
-.chips button{flex:none;font-size:14px;border:1px solid var(--line);background:var(--card);color:#d6d6e0;border-radius:16px;padding:5px 12px}
-.inp{display:flex;gap:8px;align-items:flex-end;padding:8px 12px 18px}
-.inp textarea{flex:1;font:inherit;font-size:15px;line-height:1.4;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--tx);resize:none;height:64px}
-.inp button{width:48px;height:48px;border-radius:50%;border:0;background:var(--grad);color:#fff;font-size:20px;font-weight:800;flex:none;box-shadow:0 6px 18px -6px rgba(255,106,26,.9)}
-.inp button:disabled{opacity:.4}
-.typing{margin:0 14px 10px;display:flex;gap:5px}.typing i{width:7px;height:7px;border-radius:50%;background:var(--mu);animation:pulse 1s infinite}.typing i:nth-child(2){animation-delay:.2s}.typing i:nth-child(3){animation-delay:.4s}
-.badge{display:inline-block;font-size:13px;border-radius:10px;padding:2px 9px;margin:0 14px 6px;font-weight:600;align-self:flex-start}
-.badge.ai{background:rgba(255,179,71,.12);color:var(--or2)}.badge.ex{background:#26262f;color:var(--mu)}
-/* ---------- 둘러보기 ---------- */
-#tour{position:relative;z-index:1;display:none}
-#tour.on{display:block}
-.tb{position:sticky;top:0;z-index:20;background:rgba(9,9,14,.86);backdrop-filter:blur(10px);border-bottom:1px solid #1d1d27}
-.tb .in{max-width:1440px;margin:0 auto;padding:12px 28px;display:flex;gap:18px;align-items:center}
-.pills{display:flex;gap:6px;flex-wrap:wrap;margin:0 auto}
-.pills button{border:1px solid var(--line);background:transparent;color:var(--mu);border-radius:22px;padding:7px 15px;font-size:15px;font-weight:600}
-.pills button i{font-style:normal;display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#22222c;font-size:13px;margin-right:6px}
-.pills button.on{background:var(--grad);color:#fff;border-color:transparent}
-.pills button.on i{background:rgba(255,255,255,.25)}
-.pills button.done{color:#e6e6ee}.pills button.done i{background:rgba(255,122,26,.25);color:var(--or2)}
-.tb .x{border:1px solid var(--line);background:transparent;color:var(--mu);border-radius:20px;padding:7px 14px;font-size:15px}
-.tw{max-width:1440px;margin:0 auto;padding:20px 28px 40px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:22px;align-items:start}
-.stage{position:relative;min-height:600px;padding:8px;margin:-8px}
-.pane{display:none}.pane.on{display:block;animation:up .45s cubic-bezier(.2,.8,.2,1)}
-.side{position:sticky;top:84px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px 22px 20px}
-.side .who{font-size:15px;color:var(--or2);font-weight:700}
-.side h2{font-size:24px;line-height:1.38;margin:8px 0 16px;letter-spacing:-.5px}
-.side .blk{border-top:1px solid var(--line);padding:12px 0}
-.side .blk b{display:block;font-size:14px;color:var(--mu);font-weight:600;margin-bottom:3px}
-.side .blk span{font-size:16px;line-height:1.55}
-.side .big{border-top:1px solid var(--line);padding:14px 0 6px}
-.side .big b{display:block;font-size:14px;color:var(--mu);font-weight:600}
-.side .big strong{display:block;font-size:46px;line-height:1.1;font-weight:850;letter-spacing:-1.5px;background:linear-gradient(90deg,#ffb347,#ff5a1f);-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0 4px}
-.side .big span{font-size:15px;color:#cfcfda}
-.side .nv{display:flex;gap:8px;margin-top:16px}
-.side .nv .btn{flex:none}.side .nv .btn.or{flex:1}
-.side .again{background:none;border:0;color:var(--mu);font-size:14px;text-decoration:underline;padding:8px 0 0}
-.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px}
-.card h3{margin:0 0 10px;font-size:17px}
-.row{display:flex;gap:18px;align-items:flex-start}
-.ctrl{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:14px;font-size:16px}
-.ctrl b{color:var(--mu);font-weight:600;font-size:15px}
-.small{font-size:14px;color:var(--mu)}
-.note{font-size:14px;color:var(--mu);margin:10px 0 0;line-height:1.6}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.seg button{border:0;background:transparent;color:var(--mu);padding:8px 14px;font-size:15px;font-weight:600}
-.seg button.on{background:var(--card2);color:#fff;box-shadow:inset 0 -2px 0 var(--or)}
-table{border-collapse:collapse;width:100%;font-size:15.5px}
-th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:right}
-th{font-size:14px;color:var(--mu);font-weight:600}
-td:first-child,th:first-child{text-align:left}
-td b{color:#fff}
-.k{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
-.k div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px}
-.k b{display:block;font-size:26px;letter-spacing:-.5px;font-weight:800}
-.k b.o{color:var(--or2)}
-.k span{font-size:14px;color:var(--mu)}
-.scrollx{overflow-x:auto}
-/* 밤 예보 표 */
-.heat{border-collapse:separate;border-spacing:3px;font-size:15px;min-width:640px}
-.heat th,.heat td{border:0;padding:6px 4px;text-align:center}
-.heat th{font-size:14px}
-.heat td.o{text-align:left;color:var(--mu);font-size:14px;font-weight:600;white-space:nowrap;padding-right:8px;vertical-align:top}
-.heat td.d{text-align:left;white-space:nowrap;padding-right:8px;font-weight:600}
-.heat td.c{border-radius:7px;min-width:52px;color:#e8e8ee;font-variant-numeric:tabular-nums}
-.heat td.c.hit{box-shadow:inset 0 0 0 2px #fff}
-.heat tr.gap td{padding:0;height:6px}
-.legend{font-size:14px;color:var(--mu);display:flex;gap:14px;flex-wrap:wrap;margin-top:10px}
-.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;margin-right:5px;vertical-align:-2px}
-/* 사장님 비서 */
-.todo{display:flex;gap:16px;align-items:center;flex-wrap:wrap;background:linear-gradient(90deg,rgba(255,122,26,.22),rgba(255,122,26,.06));border:1px solid rgba(255,140,60,.45);border-radius:18px;padding:14px 18px;margin-bottom:14px}
-.todo .t{font-size:14px;color:var(--or2);font-weight:700}
-.todo .s{font-size:19px;font-weight:800;color:#fff;line-height:1.4}
-.todo .btn{margin-left:auto;font-size:18px;padding:14px 26px}
-.q{padding:12px 0;border-bottom:1px solid var(--line)}
-.q:last-child{border:0;padding-bottom:0}.q:first-child{padding-top:0}
-.q>b{display:block;font-size:15px;color:var(--mu);font-weight:600;margin-bottom:8px}
-.opts{display:flex;gap:8px;flex-wrap:wrap}
-.opts button{border:1px solid var(--line);background:var(--card2);color:#dcdce4;border-radius:12px;padding:8px 14px;font-size:15px;font-weight:600;line-height:1.3}
-.opts button small{display:block;font-size:13px;font-weight:600;color:var(--mu)}
-.opts button.on{border-color:var(--or);background:rgba(255,122,26,.16);color:#fff}
-.opts button.on small{color:var(--or2)}
-.hb{display:flex;gap:8px;align-items:flex-end;height:150px;margin-top:6px}
-.hb div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;font-size:14px;color:var(--mu);height:100%}
-.hb s{display:block;width:100%;border-radius:6px 6px 3px 3px;background:#33333f;transform-origin:bottom;animation:grow .6s cubic-bezier(.2,.8,.2,1)}
-.hb .w s{background:#7a3d18}.hb .r s{background:#ff7a1a}
-.hb .on{color:#fff;font-weight:700}.hb .on s{box-shadow:0 0 0 2px #fff}
-.hb b{font-size:14px;color:#e8e8ee;font-weight:700}
-.cmp{margin-top:12px;font-size:15px;line-height:1.7}
-.cmp b{color:#fff}
-.chat .box.own{border-color:rgba(255,140,60,.55)}
-.sent{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--card2);font-size:15px}
-.sent strong{font-size:24px;color:var(--or2)}
-/* 지도 */
-svg.seoul{width:100%;height:auto;display:block}
-.mapbox{background:#0c0c12;border:1px solid var(--line);border-radius:18px;padding:8px;position:relative}
-.dong{fill:#16161f;stroke:#2a2a37;stroke-width:.6}
-.answer{font-size:16px;line-height:1.75;margin-top:12px}
-.answer h3{font-size:18px;margin:16px 0 4px;color:#fff}
-.answer ul{margin:4px 0;padding-left:20px}
-.answer table{margin:8px 0}
-.answer td,.answer th{text-align:left}
-.answer .badge{margin:0 0 6px}
-.facts td,.facts th{font-size:15px;vertical-align:top;text-align:left}
-.facts td:first-child{color:var(--mu);white-space:nowrap;padding-right:12px}
-.late{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
-.late span{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-size:15px}
-.late span b{color:var(--or2)}
-/* 볼 곳 표시 */
-#hl{position:absolute;z-index:10;border:2px dashed var(--or2);border-radius:18px;box-shadow:0 0 0 4000px rgba(4,4,8,.55),0 0 30px rgba(255,140,40,.35);pointer-events:none;transition:all .35s cubic-bezier(.2,.8,.2,1);display:none}
-.stage.dim{overflow:hidden;border-radius:18px}
-#hl .tip{position:absolute;left:0;top:calc(100% + 12px);width:max-content;max-width:330px;background:#fff;color:#14141c;font-size:15px;font-weight:600;line-height:1.5;padding:11px 14px;border-radius:12px;pointer-events:auto;box-shadow:0 12px 30px -8px rgba(0,0,0,.6)}
-#hl .tip.up{top:auto;bottom:calc(100% + 12px)}
-#hl .tip.in{top:auto;bottom:12px;left:12px!important}
-#hl .tip.side{top:auto;bottom:8px}
-#hl .tip button{display:block;margin-top:6px;border:0;background:none;color:#d4590f;font-weight:700;font-size:14px;padding:0}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.anim{opacity:1;transform:none}}
-@media (max-width:1100px){
- .tw{grid-template-columns:minmax(0,1fr)}
- .stage,.pane{min-width:0}
- .side{position:static;order:-1}
- .hero{grid-template-columns:1fr}
- .visual{height:auto;display:flex;justify-content:center}
- .visual .hmap{display:none}
- .visual .phone{position:static}
-}
-@media (max-width:760px){
- #home{padding:0 16px 32px}
- .copy h1{font-size:38px;letter-spacing:-1px}
- .copy p{font-size:17px}
- .stats{display:grid;grid-template-columns:repeat(3,1fr);margin-top:34px}
- .stats div{padding:0 10px;font-size:14px}
- .stats b{font-size:22px}
- .go{font-size:17px;padding:16px 22px}
- .tb .in{padding:10px 16px;gap:10px;flex-wrap:nowrap}
- .tb .lg{display:none}
- .pills{margin:0;flex-wrap:nowrap;overflow-x:auto;flex:1;min-width:0;scrollbar-width:none}
- .tb .x span{display:none}
- .side .nv{position:fixed;left:0;right:0;bottom:0;z-index:30;margin:0;padding:10px 16px 14px;background:rgba(9,9,14,.92);backdrop-filter:blur(10px);border-top:1px solid #1d1d27}
- .pills button{flex:none;padding:6px 12px}
- .tb .x{padding:6px 10px}
- .tw{padding:14px 16px 90px}
- .row{flex-direction:column}
- .row>*{width:100%}
- .k{grid-template-columns:1fr 1fr}
- .k.k3{grid-template-columns:repeat(3,1fr);gap:8px}.k.k3 div{padding:10px}.k.k3 b{font-size:22px}
- table.tm th,table.tm td{padding:6px 4px}table.tm th{white-space:normal}table.tm .bar{width:28px;margin-right:4px}table.tm{font-size:14px}
- .phone{width:100%;max-width:340px;margin:0 auto}
- .side h2{font-size:21px}
- .side .big strong{font-size:38px}
- table{font-size:15px}
- .todo .btn{margin-left:0;width:100%}
- #hl .tip{max-width:260px}
- .hb{gap:3px}
- .hb div{min-width:0;font-size:12px;letter-spacing:-.4px}
- .hb b{font-size:12px;letter-spacing:-.5px}
- .card,.panel{min-width:0}
-}
-</style>
-<style>
-/* ---------- 새 하루 흐름 6단계에 더한 모양 ---------- */
-.pills button{padding:7px 13px}
-.pills button small{font-size:13px;opacity:.8;margin-left:4px;font-weight:600}
-.alert{display:flex;gap:10px;align-items:center;background:rgba(110,168,255,.10);border:1px solid rgba(110,168,255,.4);border-radius:14px;padding:10px 14px;font-size:15px;margin-bottom:12px}
-.alert b{color:#bcd6ff}
-.story{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--or);border-radius:14px;padding:12px 16px;font-size:16px;line-height:1.65;margin-bottom:14px}
-.story b{color:var(--or2)}.story small{display:block;color:var(--mu);font-size:14px;margin-top:4px}
-details.card>summary{cursor:pointer;font-weight:700;font-size:15px;color:#e6e6ee;list-style:none}
-details.card>summary::before{content:'▸ ';color:var(--or2)}details.card[open]>summary::before{content:'▾ '}
-details.card[open]>summary{margin-bottom:10px}
-.k b.r{color:#ff6b6b}
-.k.k3{grid-template-columns:repeat(3,1fr)}
-.tm{width:100%;border-collapse:collapse;font-size:15px}.tm th{font-size:14px;color:var(--mu);font-weight:600;text-align:left;padding:6px 8px;border-bottom:1px solid var(--line)}
-.tm td{padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
-.tm .bar{display:inline-block;width:64px;height:12px;border-radius:6px;background:#2a2a37;position:relative;overflow:hidden;vertical-align:middle;margin-right:8px}
-.tm .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--or)}.tm .bar.over i{background:#ff6b6b}
-.tm td.x{color:#ff8b8b;font-weight:700}.tm span.x{display:block;color:#ff8b8b;font-weight:700;font-size:14px}
-.step{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.step button{border:0;background:var(--card2);color:#fff;width:44px;height:40px;font-size:20px;font-weight:800}
-.step button:disabled{opacity:.35}
-.step span{min-width:84px;text-align:center;font-size:17px;font-weight:800}
-.hb .rec{color:var(--or2)}
-.bars{display:flex;flex-direction:column;gap:12px;margin-top:4px}
-.bars .br{display:grid;grid-template-columns:92px minmax(0,1fr) 56px;gap:10px;align-items:center;font-size:15px}
-.bars .br span{color:#dcdce4;font-weight:600}
-.bars .br i{display:block;height:16px;border-radius:5px;background:#3a3a48;transform-origin:left;animation:growx .7s cubic-bezier(.2,.8,.2,1)}
-.bars .br i.o{background:var(--grad)}
-.bars .br b{text-align:right;font-size:17px}
-@keyframes growx{from{transform:scaleX(0)}}
-.mini{font-size:15px;color:var(--mu);margin-top:12px;line-height:1.7}
-.mini b{color:#fff}
-svg.chart{width:100%;height:auto;display:block}
-.dash{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
-.dash div{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:15px;color:var(--mu)}
-.dash b{display:block;font-size:24px;color:#fff;font-weight:800;letter-spacing:-.4px}
-.dash b.o{color:var(--or2)}
-.dash div.flash{animation:flash 1.2s ease}
-@keyframes flash{0%{box-shadow:0 0 0 0 rgba(255,140,40,.0)}30%{box-shadow:0 0 0 3px rgba(255,140,40,.9)}100%{box-shadow:0 0 0 0 rgba(255,140,40,0)}}
-.rk td,.rk th{text-align:left;padding:9px 6px}
-.rk td.n{font-weight:800;color:var(--or2);width:30px}
-.rk tr.wait td{color:var(--mu)}
-.tag{display:inline-block;font-size:13px;font-weight:700;border-radius:8px;padding:1px 7px;margin-right:4px}
-.tag.g{background:rgba(255,122,26,.16);color:var(--or2)}.tag.b{background:#26262f;color:var(--mu)}
-.outs{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;font-size:15px}
-.outs span{background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:4px 10px;color:#d6d6e0}
-.qr{display:flex;gap:12px;align-items:center;margin-top:6px}
-.qr svg{width:84px;height:84px;background:#fff;border-radius:8px;padding:5px;flex:none}
-.qr.used svg{opacity:.25}
-.stamp{display:inline-block;margin-top:6px;font-weight:800;color:#7dffb0;border:2px solid #7dffb0;border-radius:8px;padding:2px 8px;font-size:15px;transform:rotate(-3deg)}
-.warn{color:#ffb4a0;font-weight:700}
-.fare td,.fare th{padding:9px 6px}
-.fare td.o{color:var(--or2);font-weight:800}
-.hm .br{grid-template-columns:96px minmax(0,1fr) 98px}
-.hm .br i{position:relative}
-.hm .br em{position:absolute;top:-4px;width:3px;height:24px;background:#fff;border-radius:2px}
-.hero .bars .br{grid-template-columns:86px minmax(0,1fr) 48px}
-.ex{font-size:13px;border-radius:8px;padding:1px 7px;background:#26262f;color:var(--mu);font-weight:600;margin-left:6px;vertical-align:2px}
-@media (max-width:760px){
- .dash{grid-template-columns:1fr 1fr 1fr;gap:6px}
- .dash div{padding:8px;font-size:13px}
- .dash b{font-size:19px}
- .bars .br{grid-template-columns:74px minmax(0,1fr) 46px;font-size:14px}
- .hm .br{grid-template-columns:78px minmax(0,1fr) 84px}
- .rk td,.rk th{padding:8px 4px;font-size:14px}
-}
+/* ---------- ① 갈 곳 ---------- */
+.hero { padding: 0 20px 16px; }
+.eyebrow { font-size: 15px; font-weight: 600; color: var(--t3); }
+.hero h2 { font-size: 28px; font-weight: 800; line-height: 1.3; letter-spacing: -0.025em; margin-top: 6px; }
+.hero h2 em { font-style: normal; color: var(--moon); }
+.fcrow { display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 16px; color: var(--t2); flex-wrap: wrap; }
+.strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; margin-top: 16px; padding: 12px 10px 10px; border-radius: 16px; background: var(--r1); }
+.strip div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 15px; }
+.strip .col { width: 100%; height: 44px; display: flex; align-items: flex-end; justify-content: center; }
+.strip .col i { width: 18px; border-radius: 4px 4px 2px 2px; background: var(--c2); min-height: 4px; }
+.strip .lv1 i { background: var(--c1); } .strip .lv3 i { background: var(--c3); } .strip .lv4 i { background: var(--c4); }
+.strip .h { color: var(--t2); font-weight: 600; }
+.strip .v { font-weight: 700; }
+.strip .now .h { color: var(--moon); font-weight: 800; }
+.note { font-size: 15px; color: var(--t3); margin-top: 8px; line-height: 1.45; }
+.note b { color: var(--t2); font-weight: 700; }
+
+.sect { padding: 18px 20px 0; border-top: 1px solid var(--ln); margin-top: 4px; }
+.secth { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.secth b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.secth span { font-size: 15px; color: var(--t3); }
+.conds { margin-top: 12px; }
+.crow { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.crow::-webkit-scrollbar { display: none; }
+.crow + .crow { margin-top: 4px; }
+.crow.c1 { flex-wrap: wrap; overflow: visible; }
+.step { display: inline-flex; align-items: center; height: 44px; border-radius: 22px; background: var(--r2); flex: none; }
+.step button { width: 44px; height: 44px; font-size: 22px; font-weight: 700; color: var(--moon); }
+.step span { min-width: 44px; text-align: center; font-size: 17px; font-weight: 800; }
+.chip { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r2); font-size: 16px; font-weight: 600; flex: none; color: var(--t2); }
+.chip[aria-pressed="true"] { background: var(--moon); color: #0B1020; font-weight: 800; }
+.chip.bud span { margin-left: 8px; font-weight: 700; }
+/* 말로 찾기: 칸 하나 + 찾기 단추, 기다리는 동안 한 줄 */
+.ask { display: flex; gap: 8px; margin-top: 12px; }
+.ask input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--r2); border: 1px solid var(--ln); color: var(--t1); font-size: 16px; }
+.ask input::placeholder { color: var(--t3); }
+.ask input:focus { outline: 2px solid var(--moon); outline-offset: 1px; }
+.ask input::-webkit-search-cancel-button { display: none; }
+.ask button { width: 48px; height: 48px; border-radius: 50%; background: var(--moon); color: #0B1020; display: grid; place-items: center; flex: none; }
+.ask :disabled { opacity: .6; }
+.askst { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--t2); }
+.askst.bad { color: var(--c3); }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ln); border-top-color: var(--moon); animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; border-color: var(--moon); } }
+.aim { display: inline-block; padding: 0 6px; border: 1px solid var(--moon2); border-radius: 6px; color: var(--moon2); font-size: 15px; font-weight: 800; line-height: 20px; vertical-align: 1px; }
+
+.course { list-style: none; margin-top: 14px; }
+.stop { display: flex; gap: 14px; align-items: flex-start; width: 100%; text-align: left; padding: 14px; border-radius: 18px; background: var(--r1); }
+.stop + .gap + .stop { margin-top: 0; }
+.thumb { width: 60px; height: 60px; border-radius: 14px; background: var(--r3); display: grid; place-items: center; flex: none; font-size: 22px; font-weight: 800; color: var(--moon2); }
+.stop .b { flex: 1; min-width: 0; }
+.ord { font-size: 15px; font-weight: 700; color: var(--t3); }
+.nm { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.meta { display: flex; gap: 6px 12px; align-items: center; flex-wrap: wrap; margin-top: 4px; font-size: 16px; color: var(--t2); }
+.deal { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; min-height: 30px; padding: 3px 10px; line-height: 1.3; border-radius: 15px; background: var(--moon); color: #0B1020; font-size: 15px; font-weight: 800; margin-top: 8px; }
+.deal small { font-size: 15px; font-weight: 600; margin-left: 6px; }
+.nodeal { font-size: 15px; color: var(--t3); margin-top: 8px; }
+.pitch { display: block; margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--t2); }
+.gap { display: flex; align-items: center; gap: 10px; padding: 4px 0 4px 42px; color: var(--t3); font-size: 15px; font-weight: 600; }
+.gap:before { content: ""; width: 2px; height: 22px; background: repeating-linear-gradient(to bottom, var(--t3) 0 4px, transparent 4px 8px); }
+.why { margin-top: 14px; font-size: 16px; color: var(--t2); line-height: 1.5; }
+.why b { color: var(--t1); }
+.more { margin-top: 6px; }
+.empty { margin-top: 14px; padding: 18px; border-radius: 18px; background: var(--r1); font-size: 17px; color: var(--t2); }
+.empty .chip { margin-top: 12px; background: var(--moon); color: #0B1020; font-weight: 800; }
+
+/* 가게 판 */
+.sheet h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.rows { margin-top: 12px; border-top: 1px solid var(--ln); }
+.rows div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ln); font-size: 17px; }
+.rows dt, .rows .k { color: var(--t3); font-weight: 600; flex: none; }
+.rows .v { text-align: right; font-weight: 700; }
+.rows div.pl { justify-content: flex-start; align-items: flex-start; gap: 8px; font-size: 16px; line-height: 1.45; color: var(--t2); }
+.rows div.pl .aim { flex: none; margin-top: 2px; }
+.two { display: flex; gap: 8px; margin-top: 16px; }
+.two button { flex: 1; height: 56px; border-radius: 14px; font-size: 17px; font-weight: 800; background: var(--r2); }
+.two button.pri { background: var(--moon); color: #0B1020; }
+.list { list-style: none; margin-top: 8px; }
+.list button { display: flex; width: 100%; gap: 12px; align-items: center; text-align: left; padding: 12px 0; border-bottom: 1px solid var(--ln); }
+.list .nm { font-size: 18px; }
+
+/* ---------- ⑤ 오늘 밤 티켓 ---------- */
+.tk { margin: 4px 16px 0; border-radius: 20px; background: var(--r1); overflow: hidden; }
+.tktop { padding: 20px 20px 18px; background: linear-gradient(150deg, #26315a 0%, #1a2242 55%, #141B2E 100%); position: relative; overflow: hidden; }
+.tktop .moon { position: absolute; right: -26px; top: -30px; width: 130px; height: 130px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, rgba(157,178,255,.55), rgba(157,178,255,.10) 60%, transparent 70%); }
+.tkd { font-size: 15px; color: var(--t2); font-weight: 600; position: relative; }
+.tkt { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; position: relative; }
+.perf { height: 24px; position: relative; }
+.perf:before, .perf:after { content: ""; position: absolute; top: 0; width: 24px; height: 24px; border-radius: 50%; background: var(--bg); }
+.perf:before { left: -12px; } .perf:after { right: -12px; }
+.perf i { position: absolute; left: 20px; right: 20px; top: 11px; border-top: 2px dashed #2E3654; }
+.st { display: flex; gap: 14px; padding: 12px 20px 14px; position: relative; }
+.st + .st { border-top: 1px solid var(--ln); }
+.st .k { width: 40px; flex: none; font-size: 16px; font-weight: 800; color: var(--t3); padding-top: 3px; }
+.st .b { flex: 1; min-width: 0; }
+.st .n { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.st .s { font-size: 16px; color: var(--t2); margin-top: 3px; display: flex; flex-wrap: wrap; align-items: center; column-gap: 10px; row-gap: 2px; }
+.st .s.on { color: var(--moon); font-weight: 700; }
+.st.now { background: var(--r2); }
+.st.now .k { color: var(--moon); }
+.stamp { position: absolute; right: 18px; top: 10px; width: 70px; height: 70px; border-radius: 50%; border: 2.5px solid var(--moon); color: var(--moon); display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-12deg); line-height: 1.15; }
+.stamp b { font-size: 15px; font-weight: 700; } .stamp em { font-style: normal; font-size: 18px; font-weight: 800; }
+.st.used .b { padding-right: 76px; }
+.tkfoot { padding: 14px 20px 18px; border-top: 1px solid var(--ln); font-size: 15px; color: var(--t3); }
+
+/* ---------- 찍기·번호·금액 ---------- */
+.pane { padding: 4px 20px 0; }
+.pane h2 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
+.pane .sub { font-size: 17px; color: var(--t2); margin-top: 6px; }
+.cam { margin: 18px auto 0; width: 100%; max-width: 360px; aspect-ratio: 1; border-radius: 22px; overflow: hidden; background: #000; position: relative; }
+.cam video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.camicon { margin: 26px auto 8px; width: 120px; height: 120px; border-radius: 30px; background: var(--r2); display: grid; place-items: center; color: var(--moon); }
+.camicon svg { width: 64px; height: 64px; }
+.six { display: flex; gap: 8px; justify-content: center; margin-top: 22px; }
+.six i { width: 46px; height: 58px; border-radius: 12px; background: var(--r2); display: grid; place-items: center; font-style: normal; font-size: 28px; font-weight: 800; }
+.six i.on { box-shadow: inset 0 0 0 2px var(--moon); }
+.amt { margin-top: 18px; font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.amt.zero { color: var(--t3); }
+.prev { margin-top: 10px; min-height: 52px; font-size: 17px; color: var(--t2); }
+.prev b { color: var(--moon); font-size: 22px; font-weight: 800; }
+.pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px 16px 0; }
+.pad button { height: 60px; border-radius: 14px; background: var(--r1); font-size: 26px; font-weight: 700; }
+.pad button:active { background: var(--r2); }
+.pad .fn { font-size: 18px; color: var(--t2); }
+.timer { font-size: 15px; color: var(--t3); margin-top: 6px; }
+
+/* ---------- 결과 ---------- */
+.res { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: auto; }
+.res .in { position: relative; max-width: 480px; width: 100%; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
+.res.ok { background: #3A4BD6; color: #fff; }
+.res.ok:before { content: ""; position: fixed; inset: 0; background: repeating-linear-gradient(135deg, rgba(255,255,255,.07) 0 22px, transparent 22px 44px); animation: mv 2s linear infinite; }
+@keyframes mv { to { background-position: 62px 0; } }
+.res.used { background: var(--used); color: #fff; }
+.res.other { background: #fff; color: var(--l1); }
+.resbody { flex: 1; display: flex; flex-direction: column; align-items: center; text-align: center; padding: 48px 24px 0; }
+.mark { width: 104px; height: 104px; border-radius: 50%; display: grid; place-items: center; }
+.mark svg { width: 58px; height: 58px; }
+.ok .mark { background: #fff; color: #3A4BD6; }
+.used .mark { background: #fff; color: var(--used); }
+.other .mark { background: var(--l1); color: #fff; }
+.resl { font-size: 20px; font-weight: 700; margin-top: 22px; opacity: .92; }
+.resbig { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.18; margin-top: 4px; }
+.resshop { font-size: 20px; font-weight: 600; margin-top: 10px; }
+.clock { margin-top: 24px; font-size: 38px; font-weight: 800; letter-spacing: .02em; padding: 8px 22px; border-radius: 16px; background: rgba(11,16,32,.28); }
+.other .clock { background: var(--lbg); }
+.resnote { margin-top: 22px; font-size: 18px; font-weight: 600; line-height: 1.5; opacity: .95; }
+.resbtn { margin: 24px 16px calc(24px + var(--safe-b)); height: 56px; border-radius: 14px; font-size: 18px; font-weight: 800; background: #fff; color: #3A4BD6; }
+.used .resbtn { color: var(--used); }
+.other .resbtn { background: var(--l1); color: #fff; }
+.gone { padding: 80px 24px; text-align: center; }
+.gone h2 { font-size: 26px; font-weight: 800; }
+.gone p { margin-top: 10px; color: var(--t2); }
+
+/* ---------- ⑥ 집에 가는 길 · ⑦ 묶였어요 ---------- */
+.tr { display: inline-flex; gap: 8px; align-items: center; }
+.band { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; padding: 8px 14px 8px 16px; margin-bottom: 8px; border-radius: 14px; background: var(--r2); text-align: left; }
+.band .bt { flex: 1; min-width: 0; }
+.band b { display: block; font-size: 16px; font-weight: 800; }
+.band .bt span { display: block; font-size: 15px; color: var(--t2); margin-top: 1px; }
+.band.warn b, .band.on b { color: var(--moon); }
+.chev { flex: none; color: var(--t3); font-size: 24px; font-weight: 700; line-height: 1; }
+.st.rd { width: 100%; text-align: left; align-items: center; }
+.st.rd .chev { margin-left: auto; }
+.lab { font-size: 15px; font-weight: 700; color: var(--t3); margin-top: 22px; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.cmp { margin-top: 20px; }
+.cmp .v { font-weight: 800; }
+.cmp .hi .k, .cmp .hi .v { color: var(--moon); }
+.plate { margin-top: 20px; padding: 12px 16px 14px; border-radius: 14px; background: #F2F3F7; color: #0B1020; text-align: center; border: 3px solid #0B1020; box-shadow: 0 0 0 2px #F2F3F7; }
+.plate small { display: block; font-size: 15px; font-weight: 700; color: #3A4060; }
+.plate b { display: block; font-size: 34px; font-weight: 800; letter-spacing: .02em; line-height: 1.25; }
+.pane .ghost { margin-top: 12px; padding: 0; }
+.fine { text-align: center; font-size: 15px; color: var(--t3); margin-top: 8px; }
+
+/* ---------- 언어(한·영·태·일·중): 오른쪽 위 언어 단추, 외국어일 때 간판 한국어 이름, 긴 말 줄바꿈 ---------- */
+.top h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
+html:not([lang="ko"]) .top h1 { font-size: 20px; }
+.top .tr { flex: none; }
+.pill.lang { padding: 0 12px; gap: 5px; font-weight: 700; }
+.ko { display: block; font-size: 15px; font-weight: 600; color: var(--t3); letter-spacing: 0; margin-top: 1px; }
+.st .k { width: auto; min-width: 40px; max-width: 68px; }
+html:not([lang="ko"]) .thumb { font-size: 16px; line-height: 1.15; text-align: center; padding: 0 4px; overflow-wrap: anywhere; }
+.list .lg { min-height: 64px; }
+.list .lg .meta { margin-top: 2px; font-size: 15px; }
+.list .lg[aria-pressed="true"] .nm { color: var(--moon); }
+.ck { flex: none; color: var(--moon); }
+.ck svg { display: block; width: 24px; height: 24px; }
+.sheet h3 svg { width: 22px; height: 22px; vertical-align: -3px; }
+.note.ai { margin-top: 14px; }
 </style>
 </head>
-<body>
-<div class="glow"></div>
-
-<!-- ================= 첫 화면 ================= -->
-<section id="home">
- <div class="top"><div class="lg"><b>밤</b><span class="nm">밤예보 AI</span></div><button class="r" onclick="go(1)">둘러보기 ▸</button></div>
- <div class="hero">
-  <div class="copy">
-   <span class="chip anim"><i></i>주제 01 골목 연결 · 행사 인파를 주변 골목 가게로</span>
-   <h1 class="anim" style="animation-delay:.1s">오늘 밤 붐빌 곳은 미리,<br><em>바로 앉을 골목 가게로</em></h1>
-   <p class="anim" style="animation-delay:.2s">AI가 밤에는 1시간마다 실제 인구로 다음 1시간 번화가 인파를 다시 예보하고, 낮 12시에는 오늘 밤 미리보기를 보여 줘요. 사장님은 빈자리를 한 번 눌러 올리고, 방문객은 메뉴·예산·인원만 말하면 덜 붐비는 동의 골목 가게와 귀가 길을 받고, 서울시는 다음 날 아침 손님을 나눌 곳을 받아요.</p>
-   <button class="btn or go anim" style="animation-delay:.3s" onclick="go(1)">하루 흐름 따라 보기 <small>6단계 · 5분</small></button>
-   <div class="stats anim" style="animation-delay:.45s">
-    <div><b id="stHit"></b><span id="stHitS"></span></div>
-    <div><b>19개 동</b>번화가 10곳 1시간 단위</div>
-    <div><b>5개 언어</b>한·영·중·일·태</div>
-   </div>
-  </div>
-  <div class="visual">
-   <div class="hmap"><div class="cap" id="heroCap"></div><svg class="seoul" id="heroMap" viewBox="0 0 96 84"></svg></div>
-   <div class="phone anim" style="animation-delay:.35s"><div class="scr"><div class="notch"></div><div class="sb"><span>22:00</span><span>5G ▮</span></div>
-    <div class="ah"><i>✦</i><span class="nm" style="margin:0;color:#fff;font-size:17px;font-weight:800">밤예보 AI</span><span class="nightS"></span></div>
-    <div class="langs">한국어 · English · 中文 · 日本語 · ไทย</div>
-    <div class="chat" style="overflow:hidden" id="heroChat"></div>
-   </div></div>
-  </div>
- </div>
-</section>
-
-<!-- ================= 둘러보기 ================= -->
-<section id="tour">
- <div class="tb"><div class="in"><div class="lg"><b>밤</b><span class="nm">밤예보 AI</span></div><nav class="pills" id="nav"></nav><button class="x" onclick="go(0)" aria-label="처음 화면"><span>처음 화면 </span>✕</button></div></div>
- <div class="tw">
-  <div class="stage" id="stage">
-   <div id="hl"><div class="tip"><span id="hlT"></span><button onclick="hlOff()">알겠어요</button></div></div>
-
-   <!-- 1 예보 엔진 -->
-   <div class="pane" id="p1">
-    <div class="ctrl"><b>밤</b><select id="fcNight" aria-label="밤 고르기"></select><b>동</b><select id="fcDong" aria-label="동 고르기"></select></div>
-    <div class="story" id="fcStory"></div>
-    <div class="k k3" id="fcK"></div>
-    <div class="row">
-     <div class="card" style="flex:1.55;min-width:0" id="fcChartCard"><h3 id="fcChartT"></h3><svg class="chart" id="fcChart" viewBox="0 0 640 270" role="img"></svg>
-      <div class="legend"><span><i style="background:#4a4a5e;box-shadow:inset 0 0 0 1.5px #fff"></i>실제(흰 테두리는 붐빈 시간)</span><span><i style="background:#ff7a1a"></i>1시간 앞 예보</span><span><i style="background:#ffcf9a"></i>낮 12시 예보</span><span><i style="background:#8a8a9c"></i>지난주 그대로</span></div></div>
-     <div class="card" style="flex:1;min-width:0" id="fcAll"><h3 id="fcAllT"></h3><div class="bars" id="fcBars"></div><div class="mini" id="fcAllS"></div></div>
-    </div>
-    <details class="card" style="margin-top:14px" id="fcCard"><summary>19개 동 전체 표 펼치기(동 × 시각)</summary><div class="scrollx">
-     <div class="ctrl"><b>표에 보일 값</b><span class="seg" id="fcMode"><button data-m="r" class="on">1시간 앞 예보</button><button data-m="n">낮 12시 예보</button><button data-m="l">지난주 그대로</button><button data-m="a">실제</button></span></div>
-     <table class="heat" id="fcHeat"></table>
-     <div class="legend"><span><i style="background:rgba(255,122,26,.85)"></i>매우 붐빔(평소보다 30% 넘게)</span><span><i style="background:rgba(255,122,26,.4)"></i>붐빔(10% 넘게)</span><span><i style="background:#1d1d27"></i>보통</span><span><i style="background:transparent;box-shadow:inset 0 0 0 2px #fff"></i>실제로 붐빈 칸</span></div>
-     <p class="note" id="fcNote"></p></div></details>
-   </div>
-
-   <!-- 2 사장님 18:00 -->
-   <div class="pane" id="p2">
-    <div class="todo" id="shTodo"><div><div class="t">18:00 · 오늘 밤 빈자리 올리기</div><div class="s" id="shSum"></div></div><button class="btn or" id="shRun">올리기</button></div>
-    <div class="row">
-     <div class="card" style="flex:1.1;min-width:0" id="shForm">
-      <div class="q"><b>오늘 상태</b><div class="opts" id="shStatus"></div></div>
-      <div class="q"><b>빈자리</b><div class="step" id="shSeats"><button id="seatM" aria-label="빈자리 빼기">−</button><span id="seatN"></span><button id="seatP" aria-label="빈자리 더하기">+</button></div></div>
-      <div class="q"><b>혜택 시간(4개까지)</b><div class="opts" id="shHours"></div></div>
-      <div class="q"><b>혜택(1회용 QR 쿠폰)</b><div class="opts" id="shOffer"></div></div>
-     </div>
-     <div class="card" style="flex:1;min-width:0" id="shFc"><div class="alert" id="shAlert"></div><h3 id="shFcT"></h3><div class="hb" id="shBars"></div><div class="cmp" id="shCmp"></div>
-      <div class="legend"><span><i style="background:#ff7a1a"></i>매우 붐빔</span><span><i style="background:#7a3d18"></i>붐빔</span><span><i style="background:#33333f"></i>보통</span><span><i style="background:transparent;box-shadow:0 0 0 2px #fff"></i>고른 혜택 시간</span></div></div>
-    </div>
-    <div class="card" style="margin-top:14px" id="shOutCard"><h3>사장님 화면 · <span class="ownName"></span></h3>
-     <div class="dash" id="ownDash2"></div>
-     <div id="shOut" class="answer"><span class="small">올리면 AI가 쓴 안내와 5개 언어 빈자리 글이 여기에 떠요.</span></div></div>
-   </div>
-
-   <!-- 3 관광객 21:00 -->
-   <div class="pane" id="p3"><div class="row">
-    <div style="flex:1;min-width:0">
-     <div class="card" style="margin-bottom:14px" id="tvCard"><div class="small">21:00 · 여의도 불꽃쇼를 보고 홍대·합정으로 가려는 태국인 관광객 두 사람, 숙소는 명동</div><div style="font-size:17px;font-weight:700;margin-top:2px" id="tvSum"></div></div>
-     <div class="mapbox" id="m3box"><svg class="seoul" id="m3"></svg></div>
-     <div class="card" style="margin-top:14px" id="factsCard"><h3>AI가 예보 도구로 찾은 사실</h3><div id="aiFacts" class="small">휴대폰에서 물으면 AI가 밤 예보 도구로 직접 찾은 숫자가 여기에 떠요, 답에는 이 숫자만 써요.</div></div>
-    </div>
-    <div class="phone"><div class="scr"><div class="notch"></div><div class="sb"><span>21:00</span><span>5G ▮</span></div>
-     <div class="ah"><i>✦</i><span class="nm" style="margin:0;color:#fff;font-size:17px;font-weight:800">밤예보 AI</span><span class="nightS"></span></div>
-     <div class="langs">한국어 · English · 中文 · 日本語 · ไทย</div>
-     <div class="chat" id="chat3"><div class="ai">오늘 밤 어디에 계세요? 어느 나라 말로 물어도 돼요
-Where are you tonight? Ask in any language</div></div>
-     <div class="chips" id="chips3"></div>
-     <div class="inp" id="inp3"><textarea id="q3" maxlength="200" aria-label="질문"></textarea><button id="run3" aria-label="보내기">↑</button></div>
-    </div></div>
-   </div></div>
-
-   <!-- 4 청년 넷 22:00 -->
-   <div class="pane" id="p4"><div class="row">
-    <div style="flex:1;min-width:0">
-     <div class="card" id="rkCond"><div class="small">22:00 · 불꽃축제를 보고 홍대·합정에 온 청년 넷</div>
-      <div class="q"><b>메뉴</b><div class="opts" id="ckMenu"></div></div>
-      <div class="q"><b>1인 예산</b><div class="opts" id="ckBudget"></div></div>
-      <div class="q"><b>인원</b><div class="opts" id="ckPeople"></div></div></div>
-     <div class="card scrollx" style="margin-top:14px" id="rkCard"><h3 id="rkT"></h3>
-      <table class="rk"><thead><tr><th></th><th>가게</th><th>자리</th><th>1인</th><th>걸어서</th><th>혜택</th></tr></thead><tbody id="rkBody"></tbody></table>
-      <div class="outs" id="rkOut"></div>
-      <p class="note" id="rkNote"></p></div>
-     <div class="card" style="margin-top:14px" id="own4"><h3>사장님 화면 · <span class="ownName"></span></h3><div class="dash" id="ownDash4"></div></div>
-     <div class="card" style="margin-top:14px" id="teamCard"><h3>같은 22시에 여러 팀이 함께 물으면</h3><div class="k" id="tmK" style="grid-template-columns:repeat(3,1fr);margin:10px 0 12px"></div>
-      <div class="scrollx"><table class="tm"><thead><tr><th>골목 가게(빈자리)</th><th>모두 같은 1순위로 보내면</th><th>남은 자리만큼 나눠 보내면</th></tr></thead><tbody id="tmBody"></tbody></table></div>
-      <p class="note" id="tmNote"></p></div>
-    </div>
-    <div class="phone"><div class="scr"><div class="notch"></div><div class="sb"><span>22:00</span><span>5G ▮</span></div>
-     <div class="ah"><i>✦</i><span class="nm" style="margin:0;color:#fff;font-size:17px;font-weight:800">밤예보 AI</span><span class="nightS"></span></div>
-     <div class="langs">한국어 · English · 中文 · 日本語 · ไทย</div>
-     <div class="chat" id="chat4"><div class="ai">메뉴·1인 예산·인원을 말하면 지금 바로 앉을 수 있는 가게부터 알려 줘요</div></div>
-     <div class="inp" id="inp4"><textarea id="q4" maxlength="200" aria-label="질문"></textarea><button id="run4" aria-label="보내기">↑</button></div>
-    </div></div>
-   </div></div>
-
-   <!-- 5 귀가 0:30 -->
-   <div class="pane" id="p5"><div class="row">
-    <div style="flex:1;min-width:0">
-     <div class="card" id="hmCard"><h3 id="hmT"></h3><div class="bars hm" id="hmBars"></div>
-      <div class="legend"><span><i style="background:#ff7a1a"></i>AI 예보</span><span><i style="background:#fff;width:4px"></i>실제</span></div>
-      <div class="mini" id="hmS"></div></div>
-     <div class="card scrollx" style="margin-top:14px" id="fareCard"><h3>요금 나누기 · 같은 방향 3명(추정)</h3>
-      <table class="fare"><thead><tr><th>내리는 곳</th><th>혼자 타면</th><th>묶어 타면 1인</th></tr></thead><tbody id="fareBody"></tbody></table>
-      <p class="note" id="fareNote"></p></div>
-    </div>
-    <div class="phone"><div class="scr"><div class="notch"></div><div class="sb"><span>00:30</span><span>5G ▮</span></div>
-     <div class="ah"><i>✦</i><span class="nm" style="margin:0;color:#fff;font-size:17px;font-weight:800">밤예보 AI</span><span class="nightS"></span></div>
-     <div class="langs">한국어 · English · 中文 · 日本語 · ไทย</div>
-     <div class="chat" id="chat5"></div>
-    </div></div>
-   </div></div>
-
-   <!-- 6 서울시 다음 날 9:00 -->
-   <div class="pane" id="p6">
-    <div class="ctrl"><b>밤</b><select id="rpNight" aria-label="밤 고르기"></select><button class="btn or" id="rpRun">AI 보고서 다시 만들기</button></div>
-    <div class="k" id="rpK"></div>
-    <div class="card" id="rpOps" style="margin-bottom:14px"></div>
-    <div class="card scrollx" id="rpCard"><h3>상권별 실제 붐빔과 손님을 나눌 곳</h3>
-     <table><thead><tr><th>상권</th><th>실제 붐빈 칸</th><th>1시간 앞 맞힘</th><th>낮 12시 맞힘</th><th style="text-align:left">실제로 가장 붐빈 곳</th><th style="text-align:left">같은 시각 손님을 나눌 근처 동(3km 안)</th></tr></thead><tbody id="rpBody"></tbody></table>
-     <h3 style="margin-top:16px">0~2시 실제 붐빈 칸 · 주민 소음 주의</h3><div class="late" id="rpLate"></div>
-     <h3 style="margin-top:16px">새벽 1시대 귀가 흐름 · 심야버스 근거</h3><div class="late" id="rpHome"></div>
-     <p class="note" id="rpNote"></p></div>
-    <div class="card" style="margin-top:14px" id="rpOutCard"><h3>AI 서울시 비서 보고서</h3><div class="answer" id="rpOut"><span class="small">위 단추를 누르면 서버가 센 이 표를 AI에게 보내 담당자 보고서를 받아요.</span></div></div>
-   </div>
-  </div>
-  <aside class="side">
-   <div class="who" id="sWho"></div>
-   <h2 id="sTitle"></h2>
-   <div class="blk"><b>여기서 볼 것</b><span id="sSee"></span></div>
-   <div class="blk"><b>AI가 한 일</b><span id="sAi"></span></div>
-   <div class="big"><b id="sGoodL"></b><strong id="sGood"></strong><span id="sGoodS"></span></div>
-   <div class="nv"><button class="btn" id="sPrev">← 이전</button><button class="btn or" id="sNext"></button></div>
-   <button class="again" onclick="hlStep()">볼 곳 다시 보기</button>
-  </aside>
- </div>
-</section>
-
-<script type="module">
-// 서비스 이름은 여기 한 곳만 바꾸면 화면 전체가 바뀜
-import RANK from './rank.js';
-const NAME='밤예보 AI';
-let D,SH,cur=0,NIGHT,MODE='r',DONG='11440680';
-const seen=new Set();
-// 사장님이 고르는 값(서버 ownerOf와 같은 모양), 처음 값은 시연 가게 나
-const OWN={status:'여유',seats:6,hours:[21,22,23],offer:2000};
-let POSTED=false,SHOPR=null,F3=null,R4=null,CP=null,RIDE=null;
-const BILL={used:0,left:null}; // 쿠폰 사용 건수, 남은 자리(쿠폰을 쓰면 줄어듦)
-const COND={menu:'한식',budget:20000,people:4};
-const EVENT_H=22,AREA='홍대·합정';
-// 시연 밤 행사(서울시 누리집 news.seoul.go.kr/culture/archives/534160)
-const EVENTS={'2026-09-05':'서울세계불꽃축제 밤(여의도한강공원, 불꽃쇼 20:00~21:10)'};
-const EVL={21:'불꽃쇼 끝',22:'끝난 뒤',23:'끝난 뒤'};
-const r10=n=>fmt(Math.round(n/10)*10);
-const THAI='หลังดอกไม้ไฟจบไปไหนต่อดี พักที่เมียงดง 2 คน';
-const YOUTH='한식, 넷이서 1인 2만 원';
-const EX3=[THAI,'After the fireworks, where should we go? We stay in Myeongdong, 2 people','烟花结束后去哪儿？我们住明洞，2人','花火が終わったらどこ行く？明洞に泊まってる、2人','불꽃놀이 끝나고 어디 가지? 숙소는 명동, 둘이'];
-const $=id=>document.getElementById(id);
-const fmt=n=>Math.round(n).toLocaleString('ko-KR');
-const won=n=>fmt(Math.round(n/10)*10)+'원';
-const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const pct=(v,b)=>Math.round((v/b-1)*100);
-const sgn=p=>(p>0?'+':'')+p+'%';
-const busy=(v,b)=>v>b*1.1;
-const lvl=p=>p>30?'r':p>10?'w':'';
-const lv=p=>p>30?'매우 붐빔':p>10?'붐빔':p>0?'평소 수준':'한산';
-const hs=h=>h+'시';
-const hh=h=>String(h).padStart(2,'0')+':00';
-const nm=c=>D.dongs[c].n;
-const H=()=>D.night.h;
-const ORGS=()=>Object.keys(D.foreign);
-const kmOf=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])*D.mpp/1000*1.3;
-// 서버와 같은 규칙: 지금 시각과 다음 시각은 1시간 앞 예보(r), 그 뒤는 낮 12시 예보(n)
-const kindAt=(now,j)=>j<=H().indexOf(now)+1?'r':'n';
-const KIND={r:'1시간 앞 예보',n:'낮 12시 예보'};
-const P=(c,j,k)=>{const x=D.night.nights[D.night.demo][c];return pct(x[k][j],x.b[j])};
-// 서울 택시 심야 요금(23~2시 40% 할증): 기본 6,700원(1.6km), 131m마다 140원
-const fare=km=>{const m=km*1000;return m<=1600?6700:6700+Math.ceil((m-1600)/131)*140};
-function split(kms){const top=fare(Math.max(...kms)),sum=kms.reduce((a,b)=>a+b,0);const parts=kms.map(k=>Math.round(top*k/sum/10)*10);
- parts[kms.indexOf(Math.min(...kms))]+=top-parts.reduce((a,b)=>a+b,0);return{top,parts,each:parts.map(p=>p+3000),driver:top+2000*kms.length,platform:1000*kms.length}}
-function nightName(k){const n=D.night.nights[k],[,m,d]=k.split('-');return `${+m}/${+d}(${n.w})${n.tag?' '+n.tag:''}`}
-const owner=()=>SH.shops.find(s=>s.owner);
-const shopsNow=()=>SH.shops.map(s=>s.owner?{...s,...OWN,seats:OWN.status==='만석'?0:(BILL.left??OWN.seats)}:s);
-function rankAt(now,h,cond){const j=H().indexOf(h);return RANK.rank(shopsNow(),cond,d=>P(d,j,kindAt(now,j)))}
-document.querySelectorAll('.nm').forEach(e=>e.textContent=NAME);document.title=NAME+' 시연';
-
-// ---------- 단계 설명(여기서 볼 것 · AI가 한 일 · 좋은 점 숫자) ----------
-const STEPS=[
- {name:'예보 엔진',t:'',who:'서울시 자료 + AI',title:'밤에는 1시간마다 다시 예보, 낮 12시엔 미리보기',
-  see:'서울세계불꽃축제 밤 합정동의 저녁 7시~새벽 3시 실제 인구와 예보(흰 테두리가 실제로 붐빈 시간), 동을 바꿔 19개 동 모두 볼 수 있음',
-  ai:'서울 생활인구로 주마다 다시 배운 AI가 낮 12시에 오늘 밤을 예보하고, 밤에는 바로 전 시각 실제 인구를 보고 다음 1시간을 다시 예보',
-  goodL:'붐빈 시간 미리 맞힘(지난주 그대로 → 1시간 앞 예보)',good:()=>{const A=D.night.all;return `${A.지난주.맞힘}% → ${A.한시간앞.맞힘}%`},
-  goodS:()=>{const A=D.night.all;return `학습에 안 쓴 ${A.밤}밤 붐빈 ${fmt(A.한시간앞.붐빈)}시간 기준, 낮 12시 예보 ${A.낮12시.맞힘}%, 10% 넘게 빗나간 시간 ${A.지난주.크게빗나감}% → ${A.한시간앞.크게빗나감}%`},
-  hl:()=>['#fcChartCard','주황 선(1시간 앞 예보)이 실제 막대를 따라가는지 봐요, 연한 점선은 낮 12시 미리보기예요']},
- {name:'사장님',t:'18:00',who:'18:00 · 골목 가게 사장님',title:'오늘 상태를 한 번 눌러 빈자리와 혜택을 올려요',
-  see:'오늘 상태(여유·보통·만석), 빈자리 수, 혜택 시간, 혜택만 고르는 사장님 화면, 불꽃축제 알림과 옆 동 1시간 앞 예보, 우리 동 낮 12시 미리보기',
-  ai:'고른 값과 우리 동·옆 동 예보를 읽고 혜택 시간이 좋은 까닭을 짚은 뒤 한·영·중·일·태 빈자리 글을 씀(글자 입력 없음)',
-  goodL:'고르기만 하면 나오는 빈자리 글',good:()=>'5개 언어',
-  goodS:()=>'수수료는 손님이 1회용 QR 쿠폰을 계산대에서 찍어 「사용 완료」된 건만 1건에 1,000원, 추천 순서와는 상관없음',
-  hl:()=>POSTED?['#shOutCard','AI가 쓴 사장님 안내와 5개 언어 빈자리 글, 이 빈자리가 3·4단계 추천에 떠요']:['#shTodo','고른 값으로 AI가 빈자리 글을 써요']},
- {name:'관광객',t:'21:00',who:'21:00 · 외국인 관광객',title:'태국어로 「불꽃쇼 끝나고 어디 가?」라고 물으면',
-  see:'5개 언어로 물으면 불꽃쇼 끝난 뒤 덜 붐비는 동, 사장님이 올린 빈자리 골목 가게, 숙소(명동)까지 가는 길을 한 번에',
-  ai:'질문에서 상권·시각·인원·숙소를 알아듣고 밤 예보 도구로 직접 찾아본 뒤, 찾은 숫자만 써서 물은 사람의 말(태국어)로 답함',
-  goodL:'불꽃쇼 끝난 뒤 22시, 붐비는 동 대신 옮겨 갈 동',good:()=>{const m=move3();return `${sgn(m.from.p)} → ${sgn(m.to.p)}`},
-  goodS:()=>{const m=move3();return `${m.from.n}(${lv(m.from.p)}) 대신 ${m.to.n}(${lv(m.to.p)}), 21시에 본 22시는 1시간 앞 예보`},
-  hl:()=>F3?['#factsCard','AI가 도구로 찾은 숫자예요, 답에는 이 숫자만 써요']:['#inp3','보내기를 누르면 AI가 예보를 찾아 태국어로 답해요(다른 말 예시도 있어요)']},
- {name:'청년 넷',t:'22:00',who:'22:00 · 불꽃축제를 보고 온 청년 넷',title:'「한식, 넷이서 1인 2만 원」이면 바로 앉을 곳부터',
-  see:'조건에 맞는 가게만 남기고, 바로 앉을 수 있는 골목 가게(사장님이 올린 빈자리) 먼저, 큰길은 그 동 예보로 짐작한 대기 시간, 1회용 QR 쿠폰과 사장님 화면',
-  ai:'AI가 말에서 메뉴·예산·인원을 뽑아 도구를 부르고, 도구는 정해 둔 계산 규칙(메뉴·예산·빈자리·붐빔·거리, 혜택 금액은 안 씀)으로 순서를 정함, AI는 그 순서를 바꾸지 않음',
-  goodL:'같은 22시 8팀이 물어도 자리 넘쳐 줄 서는 사람',good:()=>{const t=teams();return `${t.ov1}명 → ${t.ov2}명`},
-  goodS:()=>CP&&CP.used?`쿠폰 받을 때 자리를 잡아 두고, 사용 완료 1건에 청구 1,000원(지금 ${fmt(BILL.used*1000)}원)`:'모두 같은 1순위로 보내면 한 가게에 몰려 줄 섬, 쿠폰을 받으면 그 자리를 잡아 두고 다음 팀에는 남은 자리만 보여 줌, 수수료·혜택 금액은 순서에 넣지 않음',
-  hl:()=>CP&&!CP.used?['#cpBox','쿠폰을 받자마자 사장님 가게에 자리가 잡혔어요, 계산대 QR을 찍으면(시연 단추) 「사용 완료」로 바뀌고 청구 1건이 생겨요']:CP?['#teamCard',(t=>`같은 22시에 8팀이 물어도 남은 자리만큼 나눠 보내면 줄 서는 사람이 ${t.ov1}명에서 ${t.ov2}명으로 줄어요`)(teams())]:R4?['#rkCard','AI 답의 순서는 이 표와 같아요, 조건을 바꾸면 표가 바로 바뀌어요']:['#inp4','보내기를 누르면 AI가 조건을 알아듣고 추천 순서를 찾아요']},
- {name:'귀가',t:'0:30',who:'0:30 · 막차 놓친 방문객',title:'막차가 끊겨도 같은 방향끼리 묶어 타고 돌아가요',
-  see:'새벽 1시대 홍대·합정을 떠나는 사람의 도착 구 예보, 1:00·1:30 출발편 예약, 같은 방향 3명 합승 요금(법에 따라 본인 확인 뒤 같은 성별끼리만)',
-  ai:'서울 생활이동 자료로 배운 AI가 시각대마다 번화가를 떠나는 사람의 도착 구를 미리 예보, 많이 가는 방향에 출발편을 미리 엶',
-  goodL:'화곡 방향 7km 1인 요금(혼자 → 묶어 타면)',good:()=>{const s=split([5,6,7]);return `${fmt(s.top)} → ${fmt(s.each[2])}원`},
-  goodS:()=>{const s=split([5,6,7]);return `기사는 한 번에 ${fmt(s.driver)}원(1명이면 ${fmt(s.top)}원), 같은 방향 5·6·7km 3명 추정`},
-  hl:()=>RIDE?['#fareCard','3명이 내리는 거리만큼 나눠 내요, 기사는 한 번에 더 받아요']:['#rideBtns','출발편을 누르면 같은 방향 3명으로 묶여요(본인 확인 뒤 같은 성별끼리만)']},
- {name:'서울시',t:'9:00',who:'다음 날 9:00 · 서울시·자치구',title:'지난밤 어디가 붐볐고 다음 행사 땐 어디로 나눌지',
-  see:'상권별 실제 붐빈 칸과 예보 적중, 같은 시각 손님을 나눌 근처 동(3km 안), 0~2시 주민 소음 주의, 새벽 1시대 귀가 흐름(심야버스 근거), AI 담당자 보고서',
-  ai:'서버가 센 상권별 표를 읽고 다음 행사 때 할 일(분산·빈자리 가게 모으기·다국어 안내·소음 알림·심야버스 검토)을 근거 숫자와 함께 씀(숫자는 받은 것만)',
-  goodL:'붐빈 칸 미리 맞힘(지난주 그대로 → 1시간 앞)',good:()=>{const s=score($('rpNight').value);return `${s.l}칸 → ${s.r}칸`},
-  goodS:()=>{const k=$('rpNight').value,s=score(k);return `${nightName(k)} 실제 붐빈 ${s.a}칸 중, 1시간 앞 헛경보 ${s.fa}칸`},
-  hl:()=>RP6?['#rpOutCard','AI가 위 표를 읽고 쓴 담당자 보고서예요, 밤을 바꾸면 다시 만들어요']:['#rpRun','누르면 이 표를 AI에게 보내 담당자 보고서를 받아요']}
-];
-const LAST=STEPS.length;
-STEPS.forEach((s,i)=>{const b=document.createElement('button');b.innerHTML=`<i>${i+1}</i>${s.name}${s.t?`<small>${s.t}</small>`:''}`;b.onclick=()=>go(i+1);$('nav').appendChild(b)});
-$('sPrev').onclick=()=>go(cur-1);
-$('sNext').onclick=()=>go(cur<LAST?cur+1:0);
-function side(){const s=STEPS[cur-1];
- $('sWho').textContent=`${cur} / ${LAST} · ${s.who}`;$('sTitle').textContent=s.title;$('sSee').textContent=s.see;$('sAi').textContent=s.ai;
- $('sGoodL').textContent=s.goodL;const gd=s.good();$('sGood').textContent=gd;$('sGood').style.fontSize=gd.length>12?'34px':'';$('sGoodS').textContent=s.goodS();
- $('sPrev').disabled=cur===1;$('sNext').textContent=cur<LAST?`다음: ${STEPS[cur].name}${STEPS[cur].t?' '+STEPS[cur].t:''} →`:'처음 화면으로';}
-function go(n){cur=n;$('home').style.display=n?'none':'';$('tour').classList.toggle('on',!!n);window.scrollTo(0,0);
- if(!n){hlOff();return}
- seen.add(n);
- document.querySelectorAll('.pane').forEach((p,i)=>p.classList.toggle('on',i+1===n));
- [...$('nav').children].forEach((b,i)=>{b.classList.toggle('on',i+1===n);b.classList.toggle('done',seen.has(i+1)&&i+1!==n)});
- {const nv=$('nav'),ob=nv.children[n-1];if(ob&&nv.scrollWidth>nv.clientWidth){const r=ob.getBoundingClientRect(),q=nv.getBoundingClientRect();nv.scrollLeft+=(r.left+r.width/2)-(q.left+q.width/2)}}
- ({1:fc,2:shop,3:visit,4:youth,5:ride,6:rp6})[n]();
- side();requestAnimationFrame(()=>setTimeout(hlStep,60));
- try{history.replaceState(null,'','#step'+n)}catch(e){}}
-// ---------- 볼 곳 표시 ----------
-let hlSel=null,hlRaf=0;
-function hlStep(){if(!cur)return;const [sel,tip]=STEPS[cur-1].hl();hlOn(sel,tip)}
-// 화면 높이보다 긴 볼 곳(휴대폰의 8팀 표 등)은 가운데 맞춤 대신 윗부분부터 보여 줌
-const hlTall=r=>r.height>innerHeight-220;
-function hlOn(sel,tip){const t=document.querySelector(sel);if(!t||!t.offsetParent){hlOff();return}hlSel=sel;$('hlT').textContent=tip;
- hlScroll(t);hlPlace();
- // 글꼴·지도·대화창 스크롤이 늦게 자리 잡아 볼 곳이 밀리는 일이 있어 잠깐 뒤 다시 맞춤(볼 곳이 화면 밖으로 나갔을 때만 다시 스크롤)
- [250,700,1500].forEach(ms=>setTimeout(()=>{if(hlSel!==sel)return;const r=t.getBoundingClientRect();if(r.bottom<70||r.top>innerHeight-100)hlScroll(t);hlPlace()},ms))}
-function hlScroll(t){const r0=t.getBoundingClientRect(),th=$('hl').querySelector('.tip').offsetHeight||90;
- if(hlTall(r0)){const want=72+th+24;if(Math.abs(r0.top-want)>40)window.scrollBy(0,r0.top-want);return}
- // 볼 곳과 그 아래 쪽지가 함께 화면(위 단계 줄·아래 단추 줄 사이)에 들어가면 둘 다 보이게 맞춤
- const vis=innerHeight-90-64,need=r0.height+th+24;
- if(need<=vis){if(r0.top<72||r0.bottom+th+24>innerHeight-90)window.scrollBy(0,r0.top-(64+(vis-need)/2));return}
- if(r0.top<80||r0.bottom>innerHeight-90)t.scrollIntoView({block:'center'})}
-function hlPlace(){const t=hlSel&&document.querySelector(hlSel);if(!t||!t.offsetParent)return;
- const st=$('stage'),r=t.getBoundingClientRect(),s=st.getBoundingClientRect(),h=$('hl');
- const L=Math.max(r.left-s.left-8,-s.left+2),Wd=Math.min(r.width+16,innerWidth-4-(L+s.left));
- Object.assign(h.style,{display:'block',left:L+'px',top:(r.top-s.top-8)+'px',width:Wd+'px',height:(r.height+16)+'px'});
- st.classList.add('dim');
- // 아래 자리가 모자라면 오른쪽 빈자리(옆 칸) 맨 아래(무대 바닥 쪽)에 먼저 두고, 그것도 없으면 위·안쪽에 둠(볼 곳 위 핵심 숫자를 덜 가림)
- // 긴 볼 곳은 위쪽(자리 있으면) 아니면 안쪽의 화면 아래 끝에 둠
- // 자리는 무대 안이면서 지금 보이는 화면 안(위 단계 줄 64·아래 단추 줄 90 빼고)으로 셈
- const below=s.bottom-r.bottom,bV=Math.min(s.bottom,innerHeight-90)-r.bottom,aV=r.top-Math.max(s.top,64),tp=h.querySelector('.tip'),room=s.right-r.right-8,th=tp.offsetHeight,fitB=bV>=th+24,side=!fitB&&room>=240;
- const tall=!side&&hlTall(r),up=!side&&!fitB&&aV>=th+24,inn=!side&&!fitB&&!up,pin=inn&&tall;
- tp.style.maxWidth=side?Math.min(330,room-16)+'px':'';tp.style.bottom=side?Math.min(8,14-below)+'px':pin?'auto':'';
- tp.style.top=pin?Math.max(12,Math.min(r.height+16-th-12,innerHeight-100-th-(r.top-8)))+'px':'';
- tp.classList.toggle('side',side);tp.classList.toggle('up',up);tp.classList.toggle('in',inn);
- if(side){tp.style.left=(Wd+12)+'px';return}
- tp.style.left='0px';const tw=tp.offsetWidth,ov=L+s.left+tw-(innerWidth-8);if(ov>0)tp.style.left=(-ov)+'px';}
-const hlSoon=()=>{if(!hlSel||hlRaf)return;hlRaf=requestAnimationFrame(()=>{hlRaf=0;hlPlace()})};
-document.addEventListener('scroll',e=>{if(e.target!==document)hlSoon()},true);
-if(window.ResizeObserver)new ResizeObserver(hlSoon).observe($('stage'));
-function hlOff(){hlSel=null;$('hl').style.display='none';$('stage').classList.remove('dim')}
-addEventListener('resize',()=>{if(hlSel)hlStep()});
-addEventListener('hashchange',()=>{const m=/^#step([1-6])$/.exec(location.hash);if(m&&+m[1]!==cur)go(+m[1])});
-Object.assign(window,{go,hlOff,hlStep});
-
-// ---------- 공통 ----------
-function score(k){const n=D.night.nights[k];let a=0,r=0,m=0,l=0,fa=0;
- for(const c of D.night.codes)H().forEach((h,i)=>{const x=n[c];if(busy(x.a[i],x.b[i])){a++;if(busy(x.r[i],x.b[i]))r++;if(busy(x.n[i],x.b[i]))m++;if(busy(x.l[i],x.b[i]))l++}else if(busy(x.r[i],x.b[i]))fa++});
- return{a,r,m,l,fa}}
-function nightOpts(sel){sel.innerHTML=Object.keys(D.night.nights).map(k=>`<option value="${k}"${k===D.night.demo?' selected':''}>${nightName(k)}</option>`).join('')}
-function badge(r){if(r.fallback)return `<span class="badge ex">${esc(r.fallback)} 예시 답 · 계산 결과로 만듦</span>`;return `<span class="badge ai">✦ AI 답${r.cached?' · 저장된 답':''}${r.model?' · '+esc(r.model):''}</span>`}
-function md(t){const L=esc(t).split('\n');let h='',inL=false,tb=[];
- const flushT=()=>{if(!tb.length)return;const rows=tb.filter(r=>!/^\|?\s*:?-{2,}/.test(r)).map(r=>r.replace(/^\||\|$/g,'').split('|'));
-  h+='<div class="scrollx"><table>'+rows.map((c,i)=>'<tr>'+c.map(x=>i?`<td>${x.trim()}</td>`:`<th>${x.trim()}</th>`).join('')+'</tr>').join('')+'</table></div>';tb=[]};
- for(let l of L){l=l.replace(/\*\*(.+?)\*\*/g,'<b>$1</b>');
-  if(/^\s*\|/.test(l)){if(inL){h+='</ul>';inL=false}tb.push(l.trim());continue}flushT();
-  if(/^#{1,4}\s/.test(l)){if(inL){h+='</ul>';inL=false}h+=`<h3>${l.replace(/^#+\s/,'')}</h3>`}
-  else if(/^\s*[-·*]\s|^\s*\d+[.)]\s/.test(l)){if(!inL){h+='<ul>';inL=true}h+=`<li>${l.replace(/^\s*([-·*]|\d+[.)])\s/,'')}</li>`}
-  else if(l.trim()){if(inL){h+='</ul>';inL=false}h+=`<p>${l}</p>`}}
- flushT();if(inL)h+='</ul>';return h}
-const plain=t=>esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/^#+\s*/gm,'');
-async function post(path,body){const r=await fetch(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});const j=await r.json();if(j.error)throw new Error(j.error);return j}
-const typing=t=>`<div class="typing" style="margin:6px 0"><i></i><i></i><i></i></div><span class="small">${t}</span>`;
-
-// ---------- 지도 ----------
-function base(svg,vb){svg.setAttribute('viewBox',vb.join(' '));let s='';
- for(const c in D.dongs)s+=`<path class="dong" data-c="${c}" d="${D.dongs[c].d}"/>`;svg.innerHTML=s}
-function paint(svg,j,now,fs){
- for(const c of D.night.codes){const p=P(c,j,kindAt(now,j)),e=svg.querySelector(`[data-c="${c}"]`);if(!e)continue;
-  e.style.fill=p>30?'#ff7a1a':p>10?'#7a3d18':'#2a2a37';e.style.stroke='#0c0c12';
-  const [x,y]=D.dongs[c].c;svg.insertAdjacentHTML('beforeend',`<text x="${x}" y="${y}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#fff" paint-order="stroke" stroke="#0c0c12" stroke-width="${fs/4}">${nm(c)} ${sgn(p)}</text>`)}}
-// 가게 핀: 동 이름 아래에 세로로 줄 세워 찍음(한 동에 여러 가게가 있어도 안 겹침, 시연용 예시 가게, 실제 위치 아님)
-const OFF=[[-8,5],[-8,13],[-8,21],[-8,29],[-8,37],[-8,45]];
-function pins(svg,list,fs){const cnt={};
- list.forEach((s,k)=>{const i=cnt[s.dong]=(cnt[s.dong]||0)+1,[x0,y0]=D.dongs[s.dong].c,[dx,dy]=OFF[(i-1)%OFF.length],x=x0+dx*fs/4,y=y0+dy*fs/4;
-  svg.insertAdjacentHTML('beforeend',`<g><circle cx="${x}" cy="${y}" r="${fs*.8}" fill="#fff"/><text x="${x}" y="${y+fs*.36}" text-anchor="middle" font-size="${fs}" font-weight="800" fill="#d4590f">${k+1}</text><text x="${x+fs*1.1}" y="${y+fs*.36}" font-size="${fs*.85}" font-weight="700" fill="#fff" paint-order="stroke" stroke="#0c0c12" stroke-width="${fs/4}">${esc(s.name.replace('골목 가게 ','').replace('큰길 가게 ',''))}</text></g>`)})}
-// 시연 가게 거리의 기준점(합정역 앞, 시연 예시), 이름표는 합정동 글 아래에 둬 서교동 가게 핀과 안 겹침
-function eventMark(svg,fs){const [x,y]=D.dongs['11440680'].c;
- svg.insertAdjacentHTML('beforeend',`<g><rect x="${x-fs*2.8}" y="${y+fs*.9}" width="${fs*5.6}" height="${fs*1.5}" rx="${fs*.4}" fill="#6ea8ff"/><text x="${x}" y="${y+fs*1.98}" text-anchor="middle" font-size="${fs*.9}" font-weight="800" fill="#0c0c12">합정역 앞</text></g>`)}
-
-// ---------- 첫 화면 ----------
-function hero(){const A=D.night.all,j=H().indexOf(EVENT_H),[cx,cy]=D.org[AREA].c,svg=$('heroMap');
- $('stHit').innerHTML=`<em>${A.한시간앞.맞힘}%</em>`;$('stHitS').innerHTML=`붐빈 시간 1시간 앞 맞힘<br>지난주 그대로면 ${A.지난주.맞힘}%`;
- base(svg,[cx-34,cy-34,80,70]);paint(svg,j,EVENT_H,3.6);eventMark(svg,3);
- const r=rankAt(EVENT_H,EVENT_H,COND);pins(svg,r.list.slice(0,3),3);
- $('heroCap').textContent=`${AREA} · ${nightName(D.night.demo)} 밤 10시 1시간 앞 예보(평소 대비), 숫자는 추천 순서`;
- const [s1,s2,s3]=r.list,sg=D.org[AREA].codes.map(c=>({c,p:P(c,j,'r')})).sort((a,b)=>b.p-a.p);
- const sp=split([5,6,7]);
- $('heroChat').innerHTML=`<div class="me anim" style="animation-delay:.9s">${YOUTH}</div>
-  <div class="ai anim" style="animation-delay:1.5s">22시 <b>${nm(sg[0].c)} ${sgn(sg[0].p)}</b>(${lv(sg[0].p)})${sg[0].p>RANK.BUSY?`라 ${nm(sg[0].c)} 가게는 안내하지 않고, <b>${nm(sg[1].c)} ${sgn(sg[1].p)}</b>`:`, <b>${nm(sg[1].c)} ${sgn(sg[1].p)}</b>로 덜 붐벼요,`} 맞는 가게 ${r.list.length}곳 중 바로 앉을 곳부터</div>
-  <div class="box anim" style="animation-delay:1.9s"><div class="h">맞춤 추천<em>광고 없음</em></div>
-   ${[s1,s2,s3].filter(Boolean).map((s,i)=>`<div class="kv">${i+1}. ${esc(s.name)} · ${s.walk}분<b>${s.street==='골목'?'빈자리 '+s.seats:'대기 '+(s.wait?s.wait+'분':'없음')}</b></div>`).join('')}</div>
-  <div class="ticket anim" style="animation-delay:2.3s"><div class="tt">1회용 QR 쿠폰 · ${esc(s1.name)}</div>계산대에서 찍으면 <b>${fmt(s1.offer)}원 할인</b>, 다시 못 씀</div>
-  <div class="box anim" style="animation-delay:2.6s"><div class="h">막차 뒤 귀가<em>같은 방향 합승</em></div><div class="kv">1:30 화곡 방향 3명<b>1인 ${fmt(sp.each[2])}원</b></div></div>`;}
-
-// ---------- 1 예보 엔진 ----------
-function fc(){const s=score(NIGHT),A=D.night.all;
- $('fcK').innerHTML=`<div><b>${s.a}시간</b><span>19개 동이 실제로 붐빈 시간(동마다 센 합)</span></div><div><b class="o">${s.r}시간</b><span>그중 1시간 앞 예보가 미리 맞힘</span></div><div><b>${s.l}시간</b><span>지난주 그대로였다면 맞힘</span></div>`;
- chart();story();
- $('fcAllT').textContent=`학습에 안 쓴 ${A.밤}밤 전체 · 붐빈 시간 맞힘`;
- const row=(t,v,o)=>`<div class="br"><span>${t}</span><i class="${o?'o':''}" style="width:${v}%"></i><b>${v}%</b></div>`;
- $('fcBars').innerHTML=row('1시간 앞',A.한시간앞.맞힘,1)+row('낮 12시',A.낮12시.맞힘)+(A.한시간전?row('1시간 전 그대로',A.한시간전.맞힘):'')+row('지난주 그대로',A.지난주.맞힘);
- $('fcAllS').innerHTML=`붐빈다고 했을 때 실제로 붐빈 비율 <b>${A.한시간앞.맞은비율}%</b>(${A.한시간전?`1시간 전 그대로 ${A.한시간전.맞은비율}%, `:''}지난주 그대로 ${A.지난주.맞은비율}%)<br>10% 넘게 빗나간 시간 <b>${A.한시간앞.크게빗나감}%</b>(지난주 그대로 ${A.지난주.크게빗나감}%)<br>붐빈 시간 ${fmt(A.한시간앞.붐빈)}개 기준<br><span class="small">시험은 며칠 뒤 공개되는 생활인구 확정값을 「바로 전 시각 인구」로 넣어 잼, 운영 때는 실시간 도시데이터·통신사 실시간 인구를 받으므로 시범 때 다시 잼</span>`;
- let h=`<tr><th></th><th></th>${H().map(x=>`<th>${hs(x)}</th>`).join('')}</tr>`;
- const n=D.night.nights[NIGHT],ML={r:'1시간 앞 예보',n:'낮 12시 예보',l:'지난주 그대로',a:'실제'};
- ORGS().forEach((o,oi)=>{const cs=D.org[o].codes;if(oi)h+='<tr class="gap"><td colspan="11"></td></tr>';
-  cs.forEach((c,ci)=>{h+='<tr>'+(ci?'':`<td class="o" rowspan="${cs.length}">${o}</td>`)+`<td class="d">${nm(c)}</td>`;
-   H().forEach((x,i)=>{const v=n[c],p=pct(v[MODE][i],v.b[i]),act=busy(v.a[i],v.b[i]);
-    const bg=p>30?'rgba(255,122,26,.85)':p>10?'rgba(255,122,26,.4)':'#1d1d27';
-    h+=`<td class="c${act?' hit':''}" style="background:${bg}" title="${nm(c)} ${hs(x)} ${ML[MODE]} ${sgn(p)}">${sgn(p)}</td>`});h+='</tr>'})});
- $('fcHeat').innerHTML=h;
- $('fcNote').textContent=`칸 숫자는 ${ML[MODE]}의 평소 대비, 평소는 같은 요일 지난 4주 같은 시각 평균 · ${nightName(NIGHT)} 1시간 앞 헛경보(붐빈다 했는데 아님) ${s.fa}칸 · ${D.night.src}`;
- if(cur===1)side()}
-function story(){const x0=D.night.nights[NIGHT][DONG],Aa=H().map((h,i)=>pct(x0.a[i],x0.b[i])),pk=Aa.indexOf(Math.max(...Aa));
- const hit=H().map((h,i)=>busy(x0.a[i],x0.b[i])),cnt=k=>hit.filter((b,i)=>b&&busy(x0[k][i],x0.b[i])).length,ab=hit.filter(Boolean).length,ev=EVENTS[NIGHT];
- $('fcStory').innerHTML=`${ev?`<b>${esc(nightName(NIGHT).split(' ')[0])} ${esc(ev)}</b>, `:`<b>${esc(nightName(NIGHT))}</b>, `}${nm(DONG)} 실제 가장 붐빈 때 ${hs(H()[pk])} <b>${sgn(Aa[pk])}</b>`
-  +(ab?`, 붐빈 ${ab}시간 중 <b>1시간 앞 예보 ${cnt('r')}시간</b> · 낮 12시 미리보기 ${cnt('n')}시간 · 지난주 그대로 ${cnt('l')}시간 맞힘`:', 이 밤은 붐빈 시간 없음')
-  +(ab&&cnt('r')>cnt('n')?`<small>낮 12시 미리보기는 지난 몇 주 흐름으로 그려 큰 행사 인파를 잘 못 잡고, 밤에는 바로 전 시각 실제 인구를 보고 1시간마다 다시 예보해 따라잡아요</small>`:'')}
-function chart(){const x0=D.night.nights[NIGHT][DONG],V=k=>H().map((h,i)=>pct(x0[k][i],x0.b[i]));
- const A=V('a'),R=V('r'),Nn=V('n'),L=V('l'),all=[...A,...R,...Nn,...L],lo=Math.min(-10,...all),hi=Math.max(40,...all);
- const W=640,Ht=270,pl=46,pr=74,pt=14,pb=34,cw=(W-pl-pr)/9,x=i=>pl+(i+.5)*cw,y=v=>pt+(hi-v)/(hi-lo)*(Ht-pt-pb),bw=cw*.56;
- let s='';
- for(const g of [0,10,30].filter(g=>g>=lo&&g<=hi))s+=`<line x1="${pl}" x2="${W-pr}" y1="${y(g)}" y2="${y(g)}" stroke="${g===10?'#ff7a1a':'#2a2a37'}" stroke-width="1" ${g===10?'stroke-dasharray="5 4" opacity=".8"':''}/><text x="${pl-8}" y="${y(g)+5}" text-anchor="end" font-size="14" fill="#a3a3b5">${sgn(g)}</text>`;
- s+=`<text x="${W-pr+6}" y="${y(10)+5}" font-size="13" fill="#ff9a50">붐빔 기준</text>`;
- A.forEach((v,i)=>{const y0=y(0),yv=y(v),b=v>10;s+=`<rect x="${x(i)-bw/2}" y="${Math.min(y0,yv)}" width="${bw}" height="${Math.max(1.5,Math.abs(yv-y0))}" rx="3" fill="${b?'#4a4a5e':'#2e2e3c'}"${b?' stroke="#fff" stroke-width="1.5"':''}/>`});
- const line=(V,c,d)=>`<polyline fill="none" stroke="${c}" stroke-width="${d?2:3}" stroke-linejoin="round"${d?` stroke-dasharray="${d}"`:''} points="${V.map((v,i)=>x(i)+','+y(v)).join(' ')}"/>`;
- s+=line(L,'#8a8a9c','2 5')+line(Nn,'#ffcf9a','7 5')+line(R,'#ff7a1a')+R.map((v,i)=>`<circle cx="${x(i)}" cy="${y(v)}" r="4" fill="#ff7a1a"/>`).join('');
- s+=H().map((h,i)=>`<text x="${x(i)}" y="${Ht-10}" text-anchor="middle" font-size="14" fill="#a3a3b5">${hs(h)}</text>`).join('');
- $('fcChart').innerHTML=s;
- $('fcChartT').textContent=`${nm(DONG)} 시각별 인구 · 평소 대비`;}
-
-// ---------- 2 사장님 18:00 ----------
-function opts(id,list,isOn,click,after){$(id).innerHTML=list.map((x,i)=>`<button data-i="${i}" class="${isOn(x)?'on':''}">${x.html||esc(x)}</button>`).join('');
- [...$(id).children].forEach((b,i)=>b.onclick=()=>{click(list[i]);after()})}
-function dash(id){const o=owner(),left=OWN.status==='만석'?0:(BILL.left??OWN.seats);
- $(id).innerHTML=`<div id="${id}a"><b class="o">${POSTED?left+'자리':'-'}</b>남은 빈자리</div><div id="${id}b"><b>${BILL.used}건</b>쿠폰 사용 완료</div><div id="${id}c"><b>${fmt(BILL.used*1000)}원</b>청구(1건 1,000원)</div>`;
- document.querySelectorAll('.ownName').forEach(e=>e.textContent=`${o.name}(${nm(o.dong)}, ${o.menu}, 1인 ${fmt(o.price)}원)`)}
-function shop(){const o=owner(),j0=H().indexOf(EVENT_H),other=D.org[AREA].codes.find(c=>c!==o.dong),Pn=H().map((h,i)=>P(o.dong,i,'n'));
- opts('shStatus',['여유','보통','만석'],s=>s===OWN.status,s=>{OWN.status=s;if(s==='만석')OWN.seats=0;else if(!OWN.seats)OWN.seats=4;BILL.left=null},shop);
- $('seatN').textContent=OWN.seats+'자리';$('seatM').disabled=OWN.status==='만석'||OWN.seats<=1;$('seatP').disabled=OWN.status==='만석'||OWN.seats>=20;
- opts('shHours',H().map(h=>({h,html:`${hs(h)}<small>${EVENTS[D.night.demo]&&EVL[h]?EVL[h]:sgn(Pn[H().indexOf(h)])}</small>`})),x=>OWN.hours.includes(x.h),x=>{const k=OWN.hours.indexOf(x.h);if(k>=0)OWN.hours.splice(k,1);else{OWN.hours.push(x.h);if(OWN.hours.length>4)OWN.hours.shift()}OWN.hours.sort((a,b)=>H().indexOf(a)-H().indexOf(b))},shop);
- opts('shOffer',[{v:2000,html:'2,000원 할인'},{v:1000,html:'1,000원 할인'},{v:0,html:'혜택 없음'}],x=>x.v===OWN.offer,x=>OWN.offer=x.v,shop);
- const hrs=OWN.hours.map(hs).join('·');
- $('shSum').textContent=OWN.status==='만석'?`${o.name} · 오늘 만석(추천에 안 뜸)`:`${o.name} · ${OWN.status} · 빈자리 ${OWN.seats} · ${hrs||'혜택 시간을 골라 주세요'} · ${OWN.offer?fmt(OWN.offer)+'원 할인':'혜택 없음'}`;
- $('shRun').disabled=!OWN.hours.length;
- const p19=P(other,0,'r');
- $('shAlert').innerHTML=`<span>📢</span><span><b>오늘 알림</b> 서울세계불꽃축제(여의도, 불꽃쇼 20:00~21:10), 끝나면 관람 인파가 지하철로 흩어지며 번화가에 들름<br>옆 ${nm(other)} 19시 1시간 앞 예보 <b>${sgn(p19)}</b>(${lv(p19)}), 18시 실제 인구로 낸 예보</span>`;
- $('shFcT').textContent=`${nm(o.dong)}(우리 동) 오늘 밤 · 낮 12시 미리보기, 평소 대비`;
- const mx=Math.max(...Pn.map(Math.abs),12);
- $('shBars').innerHTML=Pn.map((p,i)=>`<div class="${lvl(p)}${OWN.hours.includes(H()[i])?' on':''}"><b>${sgn(p)}</b><s style="height:${Math.max(4,Math.abs(p)/mx*96)}px"></s>${hs(H()[i])}</div>`).join('');
- $('shCmp').innerHTML=`낮 12시 미리보기는 22시 ${nm(o.dong)} <b>${sgn(P(o.dong,j0,'n'))}</b> · 옆 ${nm(other)} <b>${sgn(P(other,j0,'n'))}</b>로 평소와 비슷, 큰 행사 인파는 미리보기가 잘 못 잡아 밤에 1시간마다 실제 인구로 다시 예보해 3·4단계 추천에 씀`;
- dash('ownDash2');if(cur===2)side()}
-$('seatM').onclick=()=>{OWN.seats=Math.max(1,OWN.seats-1);BILL.left=null;shop()};
-$('seatP').onclick=()=>{OWN.seats=Math.min(20,OWN.seats+1);BILL.left=null;shop()};
-$('shRun').onclick=async()=>{hlOff();const b=$('shRun');b.disabled=true;$('shOut').innerHTML=typing('AI가 빈자리 글을 쓰는 중');
- try{const r=await post('api/shop',{status:OWN.status,seats:OWN.seats,hours:[...OWN.hours],offer:OWN.offer});SHOPR=r;POSTED=true;BILL.left=null;
-  $('shOut').innerHTML=badge(r)+md(r.text);shop();if(cur===2)setTimeout(hlStep,80);
- }catch(e){$('shOut').innerHTML='<span class="small">잠시 뒤에 다시 눌러 주세요 ('+esc(e.message)+')</span>'}
- b.disabled=false};
-
-// ---------- 3 관광객 21:00 ----------
-function move3(){const j=H().indexOf(EVENT_H),cs=D.org[AREA].codes.map(c=>({n:nm(c),p:P(c,j,kindAt(21,j))})).sort((a,b)=>b.p-a.p);return{from:cs[0],to:cs[cs.length-1]}}
-function visit(){const m=move3();
- $('tvSum').textContent=`불꽃쇼 끝난 뒤 22시 ${m.from.n} ${sgn(m.from.p)}(${lv(m.from.p)}), ${m.to.n} ${sgn(m.to.p)}(${lv(m.to.p)})`;
- if(!$('q3').value)$('q3').value=THAI;m3()}
-function m3(){const hi=F3&&F3.고른_시각?H().indexOf(+F3.고른_시각.slice(0,2)):H().indexOf(EVENT_H),j=hi<0?H().indexOf(EVENT_H):hi;
- const [cx,cy]=D.org[AREA].c,svg=$('m3');base(svg,[cx-40,cy-27,80,54]);paint(svg,j,21,3.2);eventMark(svg,2.6);
- const rc=F3&&F3.맞춤_추천&&Array.isArray(F3.맞춤_추천.순서)?F3.맞춤_추천.순서.map(x=>SH.shops.find(s=>s.name===x.가게)).filter(Boolean):rankAt(21,H()[j],{people:2}).list;
- pins(svg,rc.slice(0,3),2.6);
- svg.insertAdjacentHTML('beforeend',`<text x="${cx-38}" y="${cy-23}" font-size="2.8" fill="#c9c9d6" font-weight="600">${AREA} · ${hs(H()[j])} ${KIND[kindAt(21,j)]}(평소 대비) · 숫자는 추천 순서</text>`)}
-$('chips3').innerHTML=EX3.map((q,i)=>`<button>${['ไทย','English','中文','日本語','한국어'][i]}</button>`).join('');
-[...$('chips3').children].forEach((b,i)=>b.onclick=()=>{$('q3').value=EX3[i];ask3()});
-$('run3').onclick=()=>ask3();
-$('q3').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask3()}});
-async function ask3(){const q=$('q3').value.trim();if(!q)return;hlOff();$('run3').disabled=true;
- const chat=$('chat3');chat.innerHTML=`<div class="me">${esc(q)}</div><div class="typing"><i></i><i></i><i></i></div>`;
- try{const r=await post('api/plan',{q,now:21,owner:{...OWN}});F3=r.facts&&r.facts.고른_시각_상권?r.facts:null;
-  chat.innerHTML=`<div class="me">${esc(q)}</div>${badge(r)}<div class="ai">${plain(r.text)}</div>`;facts3();m3();chat.scrollTop=0;
- }catch(e){chat.innerHTML=`<div class="me">${esc(q)}</div><div class="ai">잠시 뒤에 다시 보내 주세요 (${esc(e.message)})</div>`}
- $('run3').disabled=false;side();setTimeout(hlStep,80)}
-function facts3(){if(!F3){$('aiFacts').textContent='상권과 시각을 알아듣지 못했어요, 상권과 시각을 넣어 다시 물어봐 주세요';return}
- const f=F3,row=(k,v)=>`<tr><td>${k}</td><td>${v}</td></tr>`,rc=f.맞춤_추천,g=f.귀가;
- let h=row('상권·시각',`<b>${esc(f.상권)} ${esc(f.고른_시각)}</b> ${esc(f.고른_시각_상권.예보_종류)} ${esc(f.고른_시각_상권.예보_인구)}, 평소 대비 <b>${esc(f.고른_시각_상권.평소_대비)}</b>`);
- h+=row('동별 예보(덜 붐비는 순)',f.고른_시각_동별_덜_붐비는_순.map(d=>`${esc(d.동)} <b>${esc(d.평소_대비)}</b>${d.붐빔==='매우 붐빔'?' <span class="small">매우 붐빔, 보내지 않음</span>':''}`).join(' · '));
- h+=row('맞춤 추천',rc&&Array.isArray(rc.순서)?rc.순서.slice(0,3).map(x=>`${x.순위}. <b>${esc(x.가게)}</b> ${esc(x.걸어서)}, ${esc(x.자리)}${x.혜택!=='없음'?', 쿠폰 '+esc(x.혜택.split(', ')[0]):''}`).join('<br>'):esc(rc||'없음'));
- h+=row('더 늦은 시각',Array.isArray(f.이_상권_더_늦은_덜_붐비는_시각)?f.이_상권_더_늦은_덜_붐비는_시각.map(d=>`${esc(d.시각)} ${esc(d.평소_대비)}`).join(' · '):esc(f.이_상권_더_늦은_덜_붐비는_시각));
- h+=row('다른 상권(지하철)',Array.isArray(f.덜_붐비는_다른_상권)?f.덜_붐비는_다른_상권.map(d=>`${esc(d.상권)}(${d.거리_km}km) ${esc(d.평소_대비)}`).join(' · '):esc(f.덜_붐비는_다른_상권));
- if(g)h+=row('귀가',typeof g==='string'?esc(g):`${esc(g.도착)} ${g.거리_km}km<br>막차 ${esc(g.막차)}<br>${esc(g.도착_동_심야버스)}, 택시 ${esc(g.택시_요금_추정.split('(')[0])}`);
- $('aiFacts').innerHTML=`<table class="facts"><tbody>${h}</tbody></table><p class="note">${esc(f.시연_밤)} · ${esc(f.붐빔_기준)}</p>`}
-
-// ---------- 4 청년 넷 22:00 ----------
-const MENUS=()=>['',...SH.menus],BUD=[0,10000,15000,20000,30000],PPL=[1,2,3,4,5,6];
-function youthQ(){if(COND.menu==='한식'&&COND.budget===20000&&COND.people===4)return YOUTH;
- return `${COND.menu||'메뉴 상관없이'}, ${COND.people}명, ${COND.budget?'1인 '+(COND.budget/10000)+'만 원':'예산 상관없음'}`}
-function youth(){
- opts('ckMenu',MENUS(),m=>m===COND.menu,m=>COND.menu=m,youthCond);[...$('ckMenu').children][0].textContent='상관없음';
- opts('ckBudget',BUD.map(v=>({v,html:v?fmt(v)+'원':'상관없음'})),x=>x.v===COND.budget,x=>COND.budget=x.v,youthCond);
- opts('ckPeople',PPL.map(v=>({v,html:v+'명'})),x=>x.v===COND.people,x=>COND.people=x.v,youthCond);
- if(!$('q4').value)$('q4').value=youthQ();
- const r=rankAt(22,22,COND),j=H().indexOf(22),held=CP&&CP.isOwn&&BILL.left!=null;
- $('rkT').textContent=held?`22시 다음 팀(같은 조건)에게 보이는 순서 · ${owner().name} ${OWN.seats-BILL.left}자리 잡아 둠, 남은 ${BILL.left}자리 · 맞는 가게 ${r.list.length}곳`:`22시 추천 순서 · 맞는 가게 ${r.list.length}곳(1시간 앞 예보로 대기 짐작)`;
- $('rkBody').innerHTML=r.list.map((s,i)=>`<tr class="${s.wait?'wait':''}"><td class="n">${i+1}</td><td><span class="tag ${s.street==='골목'?'g':'b'}">${s.street}</span><b>${esc(s.name.replace(/^(골목|큰길) /,''))}</b><br><span class="small">${nm(s.dong)} ${sgn(s.p)}(${lv(s.p)}) · ${esc(s.menu)}</span></td><td>${s.street==='골목'?`<b>빈자리 ${s.seats}</b>`:s.wait?`대기 ${s.wait}분 짐작`:'대기 없음 짐작'}</td><td>${fmt(s.price)}원</td><td>${s.walk}분</td><td>${s.street==='골목'&&s.offer&&(s.hours||[]).includes(22)?`쿠폰 ${fmt(s.offer)}원`:'<span class="small">없음</span>'}</td></tr>`).join('')||'<tr><td colspan="6" class="small">조건에 맞는 가게가 없어요, 조건을 넓혀 보세요</td></tr>';
- const o=r.out;$('rkOut').innerHTML=`<span>뺀 가게</span>`+[['메뉴 다름',o.메뉴],['예산 넘음',o.예산],['빈자리 모자람',o.자리],['매우 붐빈 동(안전)',o.붐빔]].map(([t,v])=>`<span>${t} <b>${v}곳</b></span>`).join('');
- $('rkNote').textContent='순서: 조건에 맞는 가게만, 바로 앉을 곳 먼저(골목은 사장님이 올린 빈자리, 큰길은 그 동 예보로 짐작한 대기 0분), 그다음 덜 붐비는 동, 가까운 순, 수수료·혜택 금액은 순서에 넣지 않음 · 시연용 예시 가게';
- dash('ownDash4');teamView();if(cur===4)side()}
-// 같은 시각 여러 팀(시연 예시 8팀): 모두 같은 1순위로 보낼 때와, 앞 팀이 쿠폰으로 잡은 자리를 빼고 남은 자리만큼 나눠 보낼 때
-const TEAMS=[{menu:'한식',budget:20000,people:4},{menu:'',budget:15000,people:2},{menu:'한식',budget:20000,people:3},{menu:'고기·구이',budget:30000,people:4},{menu:'분식',budget:10000,people:2},{menu:'이자카야',budget:30000,people:3},{menu:'',budget:20000,people:5},{menu:'한식',budget:20000,people:4}];
-// 1팀이 이 화면의 청년 넷이라, 쿠폰으로 잡은 자리를 또 빼지 않게 사장님이 올린 빈자리 그대로 셈
-function teams(){const j=H().indexOf(22),pOf=d=>P(d,j,kindAt(22,j)),base=SH.shops.map(s=>s.owner?{...s,...OWN,seats:OWN.status==='만석'?0:OWN.seats}:s),seat=s=>s.street==='골목'?(s.seats||0):Infinity;
- const same={},split={},left=Object.fromEntries(base.map(s=>[s.id,seat(s)]));let wait1=0,wait2=0;const to=[];
- TEAMS.forEach(t=>{const a=RANK.rank(base,t,pOf).list[0];if(!a||a.wait)wait1+=t.people;else same[a.id]=(same[a.id]||0)+t.people;
-  const b=RANK.rank(base.map(s=>({...s,seats:left[s.id]===Infinity?s.seats:left[s.id]})),t,pOf).list[0];to.push(b);
-  if(!b||b.wait)wait2+=t.people;else{split[b.id]=(split[b.id]||0)+t.people;if(left[b.id]!==Infinity)left[b.id]-=t.people}});
- const ov1=wait1+Object.entries(same).reduce((a,[id,n])=>a+Math.max(0,n-seat(base.find(s=>s.id===id))),0);
- return{base,same,split,to,ov1,ov2:wait2,total:TEAMS.reduce((a,t)=>a+t.people,0)}}
-function teamView(){const t=teams(),ids=t.base.filter(s=>s.street==='골목'&&(t.same[s.id]||t.split[s.id])).map(s=>s.id);
- $('tmK').innerHTML=`<div><b>${TEAMS.length}팀 ${t.total}명</b><span>22시에 함께 물은 사람(시연 예시)</span></div><div><b class="r">${t.ov1}명</b><span>모두 같은 1순위로 보내면 자리 넘쳐 줄 섬</span></div><div><b class="o">${t.ov2}명</b><span>남은 자리만큼 나눠 보내면</span></div>`;
- const cell=(n,s)=>{const over=n>s;return n?`<span class="bar${over?' over':''}"><i style="width:${Math.min(100,n/s*100)}%"></i></span>${n}명${over?`<span class="x">${n-s}명 넘침</span>`:''}`:'<span class="small">0명</span>'};
- $('tmBody').innerHTML=ids.map(id=>{const s=t.base.find(x=>x.id===id);return `<tr><td><b>${esc(s.name)}</b> <span class="small">(${s.seats})</span></td><td${t.same[id]>s.seats?' class="x"':''}>${cell(t.same[id]||0,s.seats)}</td><td>${cell(t.split[id]||0,s.seats)}</td></tr>`}).join('');
- $('tmNote').textContent=`8팀: `+TEAMS.map((x,i)=>`${i+1}팀 ${x.menu||'메뉴 상관없음'} ${x.people}명 ${x.budget/10000}만 원 → ${t.to[i]?t.to[i].name:'자리 없음'}`).join(' · ')+` · 위 추천과 같은 계산 규칙, 쿠폰을 받으면 그 자리를 잡아 두어 다음 팀에는 남은 자리만 보여 줌, 매우 붐빈 동 가게는 빼고 셈`}
-function youthCond(){$('q4').value=youthQ();youth();if(cur===4)setTimeout(hlStep,60)}
-$('run4').onclick=()=>ask4();
-$('q4').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();ask4()}});
-async function ask4(){const q=$('q4').value.trim();if(!q)return;hlOff();$('run4').disabled=true;CP=null;
- const chat=$('chat4');chat.innerHTML=`<div class="me">${esc(q)}</div><div class="typing"><i></i><i></i><i></i></div>`;
- try{const r=await post('api/plan',{q,now:22,owner:{...OWN,seats:OWN.status==='만석'?0:(BILL.left??OWN.seats)}});R4=r;
-  const rc=r.facts&&r.facts.맞춤_추천,list=rc&&Array.isArray(rc.순서)?rc.순서:[],c=list.find(x=>x.혜택!=='없음');
-  chat.innerHTML=`<div class="me">${esc(q)}</div>${badge(r)}<div class="ai">${plain(r.text)}</div>`+(c?`<button class="btn or cta" id="cpGet">${esc(c.가게)} 1회용 QR 쿠폰 받기</button>`:'');
-  if(c)$('cpGet').onclick=()=>coupon(c);chat.scrollTop=0;
- }catch(e){chat.innerHTML=`<div class="me">${esc(q)}</div><div class="ai">잠시 뒤에 다시 보내 주세요 (${esc(e.message)})</div>`}
- $('run4').disabled=false;side();setTimeout(hlStep,80)}
-// 1회용 QR 쿠폰: 계산대 QR을 찍으면 「사용 완료」, 다시 찍으면 막힘(시연은 이 화면 안에서만 셈)
-function qrSvg(seed){let s=seed,b='';const R=()=>(s=(s*1103515245+12345)%2147483648)/2147483648,F=(x,y)=>`<rect x="${x}" y="${y}" width="7" height="7" fill="#000"/><rect x="${x+1}" y="${y+1}" width="5" height="5" fill="#fff"/><rect x="${x+2}" y="${y+2}" width="3" height="3" fill="#000"/>`;
- for(let y=0;y<21;y++)for(let x=0;x<21;x++){if((x<8&&y<8)||(x>12&&y<8)||(x<8&&y>12))continue;if(R()<.5)b+=`<rect x="${x}" y="${y}" width="1" height="1" fill="#000"/>`}
- return `<svg viewBox="0 0 21 21" shape-rendering="crispEdges">${F(0,0)+F(14,0)+F(0,14)+b}</svg>`}
-// 쿠폰을 받으면 그 가게 자리를 인원만큼 잡아 둠(다음 팀에는 남은 자리만 보임), 계산대에서 찍으면 사용 완료와 청구
-function coupon(c){const id='CP'+String(Date.now()).slice(-6),isOwn=c.가게===owner().name;CP={id,shop:c.가게,off:parseInt(c.혜택.replace(/,/g,'')),used:0,isOwn};$('cpGet').remove();
- let held='';if(isOwn){const b=BILL.left??OWN.seats;BILL.left=Math.max(0,b-COND.people);held=`<div class="box own"><div class="h">사장님 화면 · ${esc(c.가게)}<em>쿠폰 받자마자</em></div><div class="kv">${COND.people}자리 잡아 둠<b>남은 빈자리 ${b} → ${BILL.left}자리</b></div></div>`}
- $('chat4').insertAdjacentHTML('beforeend',`<div class="ticket" id="cpBox"><div class="tt">1회용 QR 쿠폰 · ${esc(c.가게)}</div><div class="qr" id="cpQr">${qrSvg(+id.slice(2))}<div>계산대에서 찍으면 <b>${fmt(CP.off)}원 할인</b><br><span class="small">${id} · 오늘 22:00~23:59 · 한 번만</span></div></div><button class="btn or cta" style="width:100%;margin:10px 0 0" id="cpScan">계산대 QR 찍기(시연)</button></div>${held}`);
- $('cpScan').onclick=scan;const ch=$('chat4');ch.scrollTop=ch.scrollHeight;youth();side();setTimeout(hlStep,80)}
-function scan(){const box=$('cpBox');
- if(CP.used){box.insertAdjacentHTML('beforeend',`<div class="warn" style="margin-top:8px">이미 사용한 쿠폰이에요, 다시 쓸 수 없어요</div>`);$('cpScan').remove();return}
- CP.used=1;const isOwn=CP.isOwn;
- if(isOwn)BILL.used++;
- $('cpQr').classList.add('used');$('cpScan').textContent='같은 쿠폰 다시 찍어 보기';
- box.insertAdjacentHTML('beforeend',`<div class="stamp">사용 완료 · ${fmt(CP.off)}원 할인</div>`);
- $('chat4').insertAdjacentHTML('beforeend',`<div class="box own"><div class="h">사장님 화면 · ${esc(CP.shop)}<em>찍자마자 바뀜</em></div>${isOwn?`<div class="kv">쿠폰 사용 완료<b>${BILL.used}건</b></div><div class="kv">이번 달 청구<b>${fmt(BILL.used*1000)}원</b></div>`:`<div class="kv">쿠폰 사용 완료<b>1건, 청구 1,000원</b></div>`}</div>`);
- const ch=$('chat4');ch.scrollTop=ch.scrollHeight;youth();['ownDash4a','ownDash4b','ownDash4c'].forEach(i=>{const e=$(i);if(e){e.classList.remove('flash');void e.offsetWidth;e.classList.add('flash')}});side();setTimeout(hlStep,80)}
-
-// ---------- 5 귀가 0:30 ----------
-function ride(){const g=D.home.g[AREA]['1'],top=g[0],mx=Math.max(...g.flatMap(x=>[x[1],x[2]])),lt=D.last[AREA],sat=D.night.nights[D.night.demo].w==='토';
- $('hmT').textContent=`새벽 1시대 ${AREA}를 떠난 사람의 도착 구 · ${nightName(D.home.night)}`;
- $('hmBars').innerHTML=g.map(([d,a,f],i)=>`<div class="br"><span>${esc(d)}</span><i class="${i?'':'o'}" style="width:${f/mx*100}%;${i?'background:#7a3d18':''}"><em style="left:${a/f*100}%"></em></i><b>약 ${r10(f)}명 <span class="small">(${a})</span></b></div>`).join('');
- const p10=Math.round(top[2]*.1);
- $('hmS').innerHTML=`<b>${esc(top[0])}</b>(화곡 쪽) 방향 예보 <b>약 ${r10(top[2])}명</b>(실제 ${top[1]}명), 10%만 예약해도 <b>${p10}명</b> → 3명씩 <b>${Math.ceil(p10/3)}대</b>(추정)<br>숫자 오른쪽 괄호는 실제, ${esc(D.home.src)}`;
- const s=split([5,6,7]);
- $('fareBody').innerHTML=[5,6,7].map((k,i)=>`<tr><td>${k}km</td><td>${fmt(fare(k))}원</td><td class="o">${fmt(s.each[i])}원</td></tr>`).join('')+`<tr><td colspan="3">기사가 받는 돈: 혼자 태우면 ${fmt(s.top)}원, 셋을 묶어 태우면 <b class="o">${fmt(s.driver)}원</b>(3명 합)</td></tr>`;
- $('fareNote').textContent=`서울 택시 심야 요금(23~2시 40% 할증, 기본 6,700원 1.6km, 131m마다 140원), 가장 먼 7km 미터 ${fmt(s.top)}원을 내리는 거리만큼 나누고 1인 3,000원(호출료 2,000원은 기사, 1,000원은 플랫폼), 모두 ${fmt(s.top+9000)}원은 기사 ${fmt(s.driver)}원·플랫폼 ${fmt(s.platform)}원, 합승 배차는 택시 플랫폼이 함(법 허용), 노쇼는 예약금으로 막음`;
- if(!$('chat5').innerHTML){const last=sat?lt.토요일:lt.평일;
-  $('chat5').innerHTML=`<div class="me">막차 끊겼어, 화곡 가야 해</div>${'<span class="badge ex">시연 예시 흐름</span>'}<div class="ai">${lt.역}역 ${sat?'토요일':'금요일'} 막차 ${last[0]}~${last[1]}는 <b>이미 지났어요</b>, 화곡 쪽 7km를 택시 혼자 타면 약 <b>${fmt(fare(7))}원</b>(심야 40% 할증)
-같은 방향 손님과 묶어 타면 덜 내요, 출발편을 골라 주세요</div>
-   <div class="opts" id="rideBtns" style="margin:0 12px 10px"><button data-t="1:00">1:00 출발<small>화곡 방향</small></button><button data-t="1:30">1:30 출발<small>화곡 방향</small></button></div>`;
-  [...$('rideBtns').querySelectorAll('[data-t]')].forEach(b=>b.onclick=()=>book(b.dataset.t));}
- if(cur===5)side()}
-function book(t){if(RIDE)return;RIDE=t;const s=split([5,6,7]);
- $('rideBtns').querySelectorAll('button').forEach(b=>b.disabled=true);
- $('chat5').insertAdjacentHTML('beforeend',`<div class="me">${t} 출발로 예약</div><div class="ai"><b>${t} 화곡 방향 출발편에 묶였어요</b>, 같은 방향 3명(법에 따라 본인 확인 뒤 같은 성별끼리만), 집 가까운 순으로 내려요</div>
-  <div class="box"><div class="h">${t} 화곡 방향<em>택시 플랫폼 배차</em></div><div class="kv">같은 방향<b>3명(5·6·7km에 내림)</b></div><div class="kv">1인 요금(7km)<b>${fmt(s.each[2])}원</b></div><div class="kv">승차<b>합정역 앞(시연 예시)</b></div><div class="kv">혼자 타면<b>${fmt(s.top)}원</b></div></div>
-  <div class="ticket"><div class="tt">출발 10분 전에 알림</div>승차 위치와 차 번호를 보내 드려요<br><span class="small">합승 인원·요금은 시연 예시(추정)</span></div>`);
- const ch=$('chat5');ch.scrollTop=ch.scrollHeight;side();setTimeout(hlStep,80)}
-
-// ---------- 6 서울시 다음 날 9:00 ----------
-function rp6(){rp();if(!RP6&&!$('rpRun').disabled)report()}
-function rp(){const k=$('rpNight').value,n=D.night.nights[k],s=score(k),late=[];
- for(const c of D.night.codes)H().forEach((h,i)=>{if(h<=2&&busy(n[c].a[i],n[c].b[i]))late.push({c,h,p:pct(n[c].a[i],n[c].b[i]),r:pct(n[c].r[i],n[c].b[i])})});late.sort((x,y)=>y.p-x.p);
- $('rpK').innerHTML=`<div><b>${s.a}시간</b><span>19개 동이 실제로 붐빈 시간(합)</span></div><div><b class="o">${s.r}시간</b><span>1시간 앞 예보가 맞힘</span></div><div><b>${s.l}시간</b><span>지난주 그대로였다면 맞힘</span></div><div><b>${late.length}시간</b><span>그중 0~2시</span></div>`;
- $('rpOps').innerHTML=`<h3>시범 운영 때 매일 아침 함께 받는 숫자 <span class="ex">목표는 기획안 성과 지표, 실제 값은 운영 뒤</span></h3><div class="dash"><div><b class="o">+20%</b>목표: 행사 끝 1시간 주변 골목 가게 결제(대조 밤보다)</div><div><b>+15%</b>목표: 참여 가게 야간 매출(대조 상권보다)</div><div><b>${BILL.used}건</b>이 시연에서 쓴 QR 쿠폰(청구 ${fmt(BILL.used*1000)}원)</div></div>`;
- const rows=ORGS().map(o=>{const cs=D.org[o].codes;let a=0,r=0,m=0,pk={p:-999};
-  for(const c of cs)H().forEach((h,i)=>{const x=n[c];if(busy(x.a[i],x.b[i])){a++;if(busy(x.r[i],x.b[i]))r++;if(busy(x.n[i],x.b[i]))m++}const p=pct(x.a[i],x.b[i]);if(p>pk.p)pk={p,c,i}});
-  const alt=ORGS().filter(q=>q===o||kmOf(D.org[o].c,D.org[q].c)<=3).flatMap(q=>D.org[q].codes.map(c=>[q,c])).filter(([,c])=>c!==pk.c).map(([q,c])=>({q,c,p:pct(n[c].a[pk.i],n[c].b[pk.i])})).sort((x,y)=>x.p-y.p)[0];
-  return{o,a,r,m,pk,alt:alt&&alt.p<pk.p?alt:null}}).sort((x,y)=>y.a-x.a);
- const zero=rows.filter(r=>!r.a);
- $('rpBody').innerHTML=rows.filter(r=>r.a).map(r=>`<tr><td><b>${r.o}</b></td><td>${r.a}</td><td style="color:var(--or2);font-weight:700">${r.r}</td><td>${r.m}</td><td style="text-align:left">${nm(r.pk.c)} ${hs(H()[r.pk.i])} <b>${sgn(r.pk.p)}</b>${r.pk.p>RANK.BUSY?'<br><span class="small">매우 붐빔: 이 동으로는 손님을 보내지 않음</span>':''}</td><td style="text-align:left">${r.alt?`${nm(r.alt.c)}${r.alt.q!==r.o?`(${r.alt.q})`:''} <b>${sgn(r.alt.p)}</b>`:'<span class="small">근처(3km 안)에 더 한산한 동 없음</span>'}</td></tr>`).join('')+(zero.length?`<tr><td colspan="6" class="small" style="text-align:left">붐빈 칸 없음: ${zero.map(r=>r.o).join(', ')}</td></tr>`:'');
- $('rpLate').innerHTML=late.length?late.slice(0,12).map(x=>`<span>${nm(x.c)} ${hs(x.h)} <b>${sgn(x.p)}</b></span>`).join('')+(late.length>12?`<span class="small">외 ${late.length-12}칸</span>`:''):'<span class="small">이 밤은 0~2시 붐빈 칸 없음</span>';
- const hm=Object.entries(D.home.g).flatMap(([g,t])=>(t['1']||[]).map(([d,y,f])=>({g,d,y,f}))).sort((a,b)=>b.f-a.f).slice(0,6);
- $('rpHome').innerHTML=hm.map(x=>`<span>${esc(x.g)} → ${esc(x.d)} <b>약 ${r10(x.f)}명</b> <span class="small">(실제 ${x.y})</span></span>`).join('');
- $('rpNote').textContent=`${nightName(k)} · 칸은 동 하나×1시간, 평소(같은 요일 지난 4주 같은 시각 평균)보다 10% 넘게 많으면 붐빔, 실제 값은 다음 날 확인 · 귀가 흐름은 ${nightName(D.home.night)} 생활이동 자료 예보(괄호는 실제)`;
- if(cur===6)side()}
-// 6단계에 들어오면 보고서를 한 번 바로 받아 둠(서버가 밤마다 저장해 두어 두 번째부터는 바로 뜸), 밤을 바꾸면 다시 받음
-let RP6=null;
-$('rpNight').onchange=()=>{rp();report()};
-$('rpRun').onclick=()=>report(true);
-async function report(scroll){hlOff();const b=$('rpRun'),k=$('rpNight').value;b.disabled=true;RP6=null;$('rpOut').innerHTML=typing('AI가 보고서를 쓰는 중 (처음엔 30초쯤)');
- try{const r=await post('api/report',{night:k});if($('rpNight').value!==k)return;RP6=r;$('rpOut').innerHTML=badge(r)+md(r.text);if(scroll&&cur!==6)$('rpOutCard').scrollIntoView({block:'start',behavior:'smooth'})}
- catch(e){$('rpOut').innerHTML='<span class="small">잠시 뒤에 다시 눌러 주세요 ('+esc(e.message)+')</span>'}
- finally{b.disabled=false}
- if(cur===6){side();setTimeout(hlStep,80)}}
-
-// ---------- 시작 ----------
-Promise.all([fetch('data.json').then(r=>r.json()),fetch('shops.json').then(r=>r.json())]).then(([d,s])=>{D=d;SH=s;NIGHT=D.night.demo;
- document.querySelectorAll('.nightS').forEach(e=>e.textContent=nightName(D.night.demo).split(' ')[0]+' 밤');
- nightOpts($('fcNight'));nightOpts($('rpNight'));
- $('fcDong').innerHTML=ORGS().flatMap(o=>D.org[o].codes.map(c=>`<option value="${c}"${c===DONG?' selected':''}>${o} · ${nm(c)}</option>`)).join('');
- $('fcNight').onchange=()=>{NIGHT=$('fcNight').value;fc()};
- $('fcDong').onchange=()=>{DONG=$('fcDong').value;fc()};
- [...$('fcMode').children].forEach(b=>b.onclick=()=>{MODE=b.dataset.m;[...$('fcMode').children].forEach(x=>x.classList.toggle('on',x===b));fc()});
- hero();
- const n=+(location.hash.match(/^#step(\d)$/)||[])[1];if(n>=1&&n<=LAST)go(n);});
-</script>
+<body class="dark">
+<div class="wrap" id="app" aria-live="polite"></div>
+<div id="layer"></div>
+<script type="module" src="/app/visitor.js"></script>
 </body>
 </html>

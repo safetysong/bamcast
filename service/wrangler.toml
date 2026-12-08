@@ -1,7 +1,7 @@
-# 밤예보 AI 시연 페이지(서울 야간경제 해커톤 예선 기획안 QR). 화면·자료는 public/, 방문객·사장님·서울시 AI 비서만 src/index.js가 Claude를 부름(Worker 이름은 비밀 값 때문에 그대로)
-# 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(대시보드 Settings → Variables and Secrets)에만 둠
-name = "moata-demo"
-main = "src/index.js"
+# 밤캐스트 서울 야간경제 서비스(해커톤 본선 MVP, 기획안에는 주소 없음). 화면·자료는 public/, 방문객·사장님·서울시 AI 비서만 src/index.js가 Claude를 부름(주소 https://bamcast.safetysong91.workers.dev, 12/08 16시 30분 기획자 지시로 옛 moata-demo에서 옮김)
+# 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY·SEOUL_API_KEY(대시보드 bamcast → Settings → Variables and Secrets)에만 둠
+name = "bamcast"
+main = "src/worker.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
 
@@ -12,3 +12,18 @@ binding = "ASSETS"
 [vars]
 MODEL = "claude-opus-5-5"
 EFFORT = "low"
+# "1"이면 Claude를 부르지 않음(본선 진출하면 "0"으로 바꿔 다시 배포, 열쇠는 그대로 둠)
+AI_OFF = "1"
+
+# 공용 저장소(가게 상태·쿠폰·귀가 신청을 모든 폰이 함께 봄), SQLite Durable Object는 무료 판에서 됨
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "Live"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Live"]
+
+# 10분마다 서울 실시간 인구 받기(인증키 SEOUL_API_KEY 비밀 값이 있을 때만 받음, 하루 864번)
+[triggers]
+crons = ["*/10 * * * *"]
