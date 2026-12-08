@@ -15,7 +15,7 @@ import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import RANK from "../public/rank.js";
 import { collect } from "./seoul.js";
-import { pickCourse, couponNow, nextHour, fits, budgetHint } from "../public/app/course.js";
+import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint } from "../public/app/course.js";
 import { briefFacts, briefTpl } from "../public/app/brief.js";
 
 const ORGS = Object.keys(AI.org);
@@ -36,7 +36,7 @@ const ipHits = new Map();
 const pct = (v, b) => Math.round((v / b - 1) * 100);
 const sgn = (p) => (p > 0 ? "+" : "") + p + "%";
 // 붐빔 기준은 시험과 같음: 평소(같은 요일 지난 4주 같은 시각 평균)보다 10% 넘게 많으면 붐빔
-const level = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p > 0 ? "평소 수준" : "한산");
+const level = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p >= -10 ? "평소 수준" : "한산"); // 화면(ui.js level)과 같은 기준
 const hh = (h) => String(h).padStart(2, "0") + ":00";
 const nightName = (k) => { const n = N.nights[k]; return `${k}(${n.w})${n.tag ? " " + n.tag : ""}`; };
 function hourIndex(s) {
@@ -371,7 +371,8 @@ async function once(env, system, input, max) {
 const ASK_LANGS = { ko: "한국어", en: "English", th: "ภาษาไทย(태국어)", ja: "日本語(일본어)", zh: "简体中文(중국어 간체)" };
 const ASK_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」 손님 폰의 코스 찾기 비서다. 홍대·합정 골목에 온 손님(외국인 관광객 포함)이 아무 나라 말로 쓴 바람을 읽고 find_course 도구를 한 번 부른 뒤, 고른 까닭을 한 문장 쓴다.
 도구 입력
-- 손님이 말하지 않은 칸은 people 0, menu "", budget 0
+- 손님이 말하지 않은 칸은 people 0, menu "", budget 0, quiet·soup·mild false
+- quiet: 붐비지 않는 곳·조용한 곳·한적한 곳을 바라면 true, soup: 국물 요리(국밥·탕·찌개·국수·전골)를 바라면 true, mild: 맵지 않은 것을 바라면 true
 - 메뉴는 목록에서 가장 가까운 것(삼겹살·갈비 → 고기·구이, 술 한잔 → 이자카야, 떡볶이 → 분식, 커피·디저트 → 카페), 목록에 없는 음식이면 ""
 - budget은 1인 원 단위(「1인 2만 원」 → 20000, 「넷이서 모두 8만 원」 → 20000), 원이 아닌 돈(달러·바트·엔)은 0
 고른 까닭(도구 결과를 받은 뒤)
@@ -384,7 +385,7 @@ const ASK_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」 손�
 const askMenus = (d) => [...new Set(d.shops.map((s) => s.menu))];
 const askTool = (menus) => ({
   name: "find_course",
-  description: "손님 조건으로 홍대·합정 골목 참여 가게 코스(1~2곳)를 고른다. 순서는 서버 규칙: 만석 빼고 빈자리가 인원 이상·1인 가격이 예산 안, 사장님이 「여유」를 누른 곳 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 바꾸지 않음). 결과: 조건, 코스 가게마다 메뉴·1인 가격·걸어서 몇 분·자리 상태·빈자리·지금 할인, 조건에 맞는 가게 수, 다음 시각 동네 예보(평소 대비)",
+  description: "손님 조건으로 홍대·합정 골목 참여 가게 코스(1~2곳)를 고른다. 순서는 서버 규칙: 만석 빼고 빈자리가 인원 이상·1인 가격이 예산 안(quiet면 「여유」인 곳만, mild면 안 매운 곳만, soup면 1차는 국물 요리), 사장님이 「여유」를 누른 곳 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 바꾸지 않음). 결과: 조건, 코스 가게마다 메뉴·1인 가격·걸어서 몇 분·자리 상태·빈자리·지금 할인, 조건에 맞는 가게 수, 다음 시각 동네 예보(평소 대비)",
   strict: true,
   input_schema: {
     type: "object",
@@ -392,44 +393,57 @@ const askTool = (menus) => ({
       people: { type: "integer", description: "인원(1~10), 말하지 않았으면 0" },
       menu: { type: "string", enum: ["", ...menus], description: "원하는 메뉴, 말하지 않았거나 목록에 없으면 빈 문자열" },
       budget: { type: "integer", description: "1인 예산(원), 말하지 않았으면 0" },
+      quiet: { type: "boolean", description: "붐비지 않는(조용한·한적한) 곳을 바라면 true" },
+      soup: { type: "boolean", description: "국물 요리를 바라면 true" },
+      mild: { type: "boolean", description: "맵지 않은 것을 바라면 true" },
     },
-    required: ["people", "menu", "budget"],
+    required: ["people", "menu", "budget", "quiet", "soup", "mild"],
     additionalProperties: false,
   },
 });
 // AI·규칙이 뽑은 값 다듬기: 인원 없으면 폰의 인원 칸 그대로, 메뉴는 골목 가게 메뉴만, 예산은 1,000원 이상만
+// heard = 손님 글에서 알아들은 칸(손님 폰이 「알아들은 것」 줄로 보여 줌, 비면 「조건은 그대로예요」)
 function askCond(x, menus, dflt) {
-  const people = Number.isInteger(x.people) && x.people >= 1 ? Math.min(10, x.people) : dflt;
+  const said = Number.isInteger(x.people) && x.people >= 1;
+  const people = said ? Math.min(10, x.people) : dflt;
   const menu = menus.includes(x.menu) ? x.menu : "";
   const budget = Number.isInteger(x.budget) && x.budget >= 1000 ? Math.min(1000000, x.budget) : 0;
-  return { people, menu, budget };
+  const quiet = x.quiet === true, soup = x.soup === true, mild = x.mild === true;
+  const heard = [said && "people", menu && "menu", budget && "budget", quiet && "quiet", soup && "soup", mild && "mild"].filter(Boolean);
+  return { people, menu, budget, quiet, soup, mild, heard };
 }
 // AI 없이 규칙으로 뽑기(꺼짐·한도·오류 때): 다섯 언어의 흔한 말만
 const ASK_PPL = [[1, /혼자|혼밥|\balone\b|\bsolo\b|一人で|一个人|คนเดียว/i], [2, /둘이|두\s*명|\btwo\b|\bcouple\b|二人|两个?人|兩個?人|สองคน/i],
   [3, /셋이|세\s*명|\bthree\b|三人|三个人|สามคน/i], [4, /넷이|네\s*명|\bfour\b|四人|四个人|สี่คน/i], [5, /다섯|\bfive\b|五人|五个人|ห้าคน/i], [6, /여섯|\bsix\b|六人|六个人|หกคน/i]];
+// 붐비지 않는 곳·국물·안 매운(다섯 언어), 「ไม่เผ็ด」 안의 「เผ็ด」처럼 반대말이 들어 있어도 안 매운 쪽만 봄
+const ASK_QUIET = /안\s*붐비|붐비지\s*않|덜\s*붐비|북적이지\s*않|조용|한적|한산|여유\s*있|not\s+(?:too\s+)?crowded|less\s+crowded|uncrowded|\bquiet\b|\bcalm\b|no\s+(?:crowds?|wait|queue|line)|ไม่แออัด|ไม่พลุกพล่าน|เงียบ|คนไม่เยอะ|คนน้อย|空いて|静か|混んでいない|混雑していない|人少|不挤|不拥挤|安静|清静/i;
+const ASK_SOUP = /국물|국밥|갈비탕|곰탕|설렁탕|해장국|찌개|칼국수|국수|전골|\bsoups?\b|\bstew\b|\bbroth\b|ซุป|น้ำซุป|ต้ม|スープ|鍋|汤|湯/i;
+const ASK_MILD = /안\s*매운|안\s*맵|맵지\s*않|순한|매운\s*(?:거|건|것)\s*(?:못|싫|빼)|not\s+(?:too\s+)?spicy|non[-\s]?spicy|no\s+spice|\bmild\b|ไม่เผ็ด|辛くない|辛いのは(?:苦手|ダメ|無理)|不辣|不要辣|不吃辣|不能吃辣|微辣都不/i;
 function askGuess(q, menus, dflt = 2) {
   // 「korean bbq」「韓国焼肉」은 고기·구이: 한식(korean·韓)은 다른 메뉴가 안 맞을 때만
   const menu = ([...MENU_X.filter(([m]) => m !== "한식"), ...MENU_X.filter(([m]) => m === "한식")].find(([m, re]) => menus.includes(m) && re.test(q)) || [""])[0];
   // 「1인 2만 원」「1人2万」의 1인은 인원이 아님
   const q2 = q.replace(/(^|[^\d])1\s*(?:인|人)(?=\s*(?:당|当たり)?\s*[\d₩])/g, "$1 ");
-  const pm = q2.match(/(\d{1,2})\s*(?:个|個)?\s*(명|人|people|persons|pax|of us|คน|名)/i);
+  // 「table for 4」「party of 5」도 인원(「for 20,000 won」같은 돈은 아님)
+  const pm = q2.match(/(\d{1,2})\s*(?:个|個)?\s*(명|人|people|persons|pax|of us|คน|名)/i) || q2.match(/\b(?:for|party of)\s+(\d{1,2})(?!\d|[,.]\d|\s*(?:won|krw|k\b|원|만|천))/i);
   let people = pm ? +pm[1] : (ASK_PPL.find(([, re]) => re.test(q2)) || [0])[0];
   const bm = q.match(/(\d+(?:\.\d+)?)\s*(만|万|萬)/), bw = q.match(/(\d{1,3}(?:,\d{3})+|\d{4,7})\s*(원|won|krw|ウォン|韩元|韓元|วอน)/i) || q.match(/(?:₩|krw)\s*(\d{1,3}(?:,\d{3})+|\d{4,7})/i);
   let budget = bm ? Math.round(+bm[1] * 10000) : bw ? +bw[1].replace(/,/g, "") : 0;
   const n = people || dflt;
   if (budget && n > 1 && /총|모두|합쳐|in total|\btotal\b|总共|一共|合計|全部で|ทั้งหมด|รวม/i.test(q)) budget = Math.floor(budget / n / 1000) * 1000;
-  return askCond({ people, menu, budget }, menus, dflt);
+  return askCond({ people, menu, budget, quiet: ASK_QUIET.test(q), soup: ASK_SOUP.test(q), mild: ASK_MILD.test(q) }, menus, dflt);
 }
 // 도구 결과(사실 칸): 코스·맞는 가게 수·다음 시각 예보, 가게 이름은 넣지 않음
 function askFacts(d, cond) {
   const cs = pickCourse(d, cond), nx = nextHour(d.fc, d.clock), p = d.fc.r[d.fc.h.indexOf(nx)];
   const hint = budgetHint(d, cond);
   return {
-    조건: { 인원: cond.people + "명", 메뉴: cond.menu || "아무거나", 예산: cond.budget ? "1인 " + cond.budget + "원 이하" : "상관없음" },
+    조건: { 인원: cond.people + "명", 메뉴: cond.menu || "아무거나", 예산: cond.budget ? "1인 " + cond.budget + "원 이하" : "상관없음",
+      ...(cond.quiet ? { 붐빔: "「여유」인 곳만" } : {}), ...(cond.soup ? { 국물: "1차는 국물 요리" } : {}), ...(cond.mild ? { 매운맛: "안 매운 곳만" } : {}) },
     지금: hh(d.clock),
-    코스: cs.map((s, k) => ({ 순서: k + 1 + "차", 메뉴: s.menu, 가격: "1인 " + s.price + "원", 걸어서: s.walk + "분", 자리: s.status, 빈자리: s.seats + "석",
+    코스: cs.map((s, k) => ({ 순서: k + 1 + "차", 메뉴: s.menu, 대표_메뉴: s.sig, 국물: s.soup ? "있음" : "없음", 매운_정도: ["안 매움", "조금 매움", "매움"][s.spicy || 0], 가격: "1인 " + s.price + "원", 걸어서: s.walk + "분", 자리: s.status, 빈자리: s.seats + "석",
       지금_할인: couponNow(d, s) ? `1인 ${s.offer}원, 결제의 ${s.rate ?? d.rate}%까지` : "없음" })),
-    조건에_맞는_가게: d.shops.filter((s) => fits(s, cond) && (!cond.menu || s.menu === cond.menu)).length + "곳",
+    조건에_맞는_가게: d.shops.filter((s) => fits(s, cond) && mainOk(s, cond)).length + "곳",
     다음_시각_동네_예보: `${hh(nx)} 평소보다 ${sgn(p)}(${level(p)})`,
     ...(hint ? { 예산을_올리면: `1인 ${hint.budget}원이면 ${hint.n}곳` } : {}),
   };
@@ -739,7 +753,7 @@ async function handle(req, env, kind) {
 // 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
-const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan"];
+const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = req.headers.get("cf-connecting-ip") || "x";

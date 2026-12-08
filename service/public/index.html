@@ -40,6 +40,7 @@
 .chip { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r2); font-size: 16px; font-weight: 600; flex: none; color: var(--t2); }
 .chip[aria-pressed="true"] { background: var(--moon); color: #0B1020; font-weight: 800; }
 .chip.bud span { margin-left: 8px; font-weight: 700; }
+.chip.dirc small { margin-left: 8px; font-size: 15px; font-weight: 600; }
 /* 말로 찾기: 칸 하나 + 찾기 단추, 기다리는 동안 한 줄 */
 .ask { display: flex; gap: 8px; margin-top: 12px; }
 .ask input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--r2); border: 1px solid var(--ln); color: var(--t1); font-size: 16px; }
@@ -50,6 +51,8 @@
 .ask :disabled { opacity: .6; }
 .askst { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--t2); }
 .askst.bad { color: var(--c3); }
+.askst.heard { color: var(--t1); font-size: 16px; font-weight: 600; }
+.askst.heard.none { color: var(--t2); font-weight: 400; }
 .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ln); border-top-color: var(--moon); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-color: var(--moon); } }
@@ -69,6 +72,8 @@
 .pitch { display: block; margin-top: 6px; font-size: 15px; line-height: 1.45; color: var(--t2); }
 .gap { display: flex; align-items: center; gap: 10px; padding: 4px 0 4px 42px; color: var(--t3); font-size: 15px; font-weight: 600; }
 .gap:before { content: ""; width: 2px; height: 22px; background: repeating-linear-gradient(to bottom, var(--t3) 0 4px, transparent 4px 8px); }
+.src { font-size: 15px; color: var(--t2); margin-top: 10px; line-height: 1.45; }
+.mainout { margin-top: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--ln); font-size: 15px; color: var(--t2); line-height: 1.5; }
 .why { margin-top: 14px; font-size: 16px; color: var(--t2); line-height: 1.5; }
 .why b { color: var(--t1); }
 .more { margin-top: 6px; }
@@ -109,7 +114,7 @@
 .st .s.on { color: var(--moon); font-weight: 700; }
 .st.now { background: var(--r2); }
 .st.now .k { color: var(--moon); }
-.stamp { position: absolute; right: 18px; top: 10px; width: 70px; height: 70px; border-radius: 50%; border: 2.5px solid var(--moon); color: var(--moon); display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-12deg); line-height: 1.15; }
+.stamp { position: absolute; right: 18px; top: 10px; width: 70px; height: 70px; border-radius: 50%; border: 2.5px solid var(--moon); color: var(--moon); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
 .stamp b { font-size: 15px; font-weight: 700; } .stamp em { font-style: normal; font-size: 18px; font-weight: 800; }
 .st.used .b { padding-right: 76px; }
 .tkfoot { padding: 14px 20px 18px; border-top: 1px solid var(--ln); font-size: 15px; color: var(--t3); }
@@ -150,6 +155,7 @@
 .used .mark { background: #fff; color: var(--used); }
 .other .mark { background: var(--l1); color: #fff; }
 .resl { font-size: 20px; font-weight: 700; margin-top: 22px; opacity: .92; }
+.respk { font-size: 20px; font-weight: 700; margin-top: 18px; }
 .resbig { font-size: 44px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.18; margin-top: 4px; }
 .resshop { font-size: 20px; font-weight: 600; margin-top: 10px; }
 .clock { margin-top: 24px; font-size: 38px; font-weight: 800; letter-spacing: .02em; padding: 8px 22px; border-radius: 16px; background: rgba(11,16,32,.28); }
@@ -169,6 +175,7 @@
 .band b { display: block; font-size: 16px; font-weight: 800; }
 .band .bt span { display: block; font-size: 15px; color: var(--t2); margin-top: 1px; }
 .band.warn b, .band.on b { color: var(--moon); }
+.hero .band { margin: 12px 0 0; background: var(--r1); border: 1px solid var(--ln); }
 .chev { flex: none; color: var(--t3); font-size: 24px; font-weight: 700; line-height: 1; }
 .st.rd { width: 100%; text-align: left; align-items: center; }
 .st.rd .chev { margin-left: auto; }
@@ -182,6 +189,10 @@
 .plate b { display: block; font-size: 34px; font-weight: 800; letter-spacing: .02em; line-height: 1.25; }
 .pane .ghost { margin-top: 12px; padding: 0; }
 .fine { text-align: center; font-size: 15px; color: var(--t3); margin-top: 8px; }
+.fine.guide { margin: 0 0 10px; font-size: 16px; line-height: 1.45; color: var(--t2); }
+.how { margin-top: 6px; }
+.how summary { padding: 11px 0; font-size: 16px; font-weight: 600; color: var(--t2); cursor: pointer; }
+.how summary::marker { color: var(--t3); }
 
 /* ---------- 언어(한·영·태·일·중): 오른쪽 위 언어 단추, 외국어일 때 간판 한국어 이름, 긴 말 줄바꿈 ---------- */
 .top h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
