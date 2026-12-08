@@ -27,6 +27,22 @@ const S = {
   cam: null, camOn: false, digits: "", hold: null, amount: "", result: null,
   rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", rideGender: store.get("rideGender") || "", from: "home",
 };
+// 앱을 닫았다 다시 열어도 이어서: 고른 조건·가게·쓰던 글(6시간 안), 금액 넣던 표(5분 표가 살아 있을 때만), 이 폰에만 남김
+const CK = "c." + (ROOM || "live"), HK = "h." + (ROOM || "live"), KEEP_MS = 6 * 3600e3;
+(() => {
+  const c = store.get(CK);
+  if (c && Date.now() - c.at < KEEP_MS) {
+    S.menu = typeof c.menu === "string" ? c.menu : ""; S.budget = +c.budget || 0; S.quiet = !!c.quiet; S.soup = !!c.soup; S.mild = !!c.mild;
+    S.pick = Array.isArray(c.pick) && c.pick.length ? c.pick : null; S.why = c.why || null; S.heard = Array.isArray(c.heard) ? c.heard : null; S.q = typeof c.q === "string" ? c.q : "";
+  }
+  const h = store.get(HK);
+  if (h && h.hold && h.tk && h.tk === S.tk && Date.now() < h.hold.at + HOLD_MS - 5e3) { S.hold = h.hold; S.amount = /^\d{0,7}$/.test(h.amount || "") ? h.amount || "" : ""; S.view = "amount"; }
+  else if (h) store.set(HK, null);
+})();
+function keep() {
+  store.set(CK, { at: Date.now(), menu: S.menu, budget: S.budget, quiet: S.quiet, soup: S.soup, mild: S.mild, pick: S.pick, why: S.why, heard: S.heard, q: S.q });
+  store.set(HK, S.view === "amount" && S.hold ? { hold: S.hold, amount: S.amount, tk: S.tk } : null);
+}
 const foreign = () => L !== "ko";
 // 가게 이름: 외국어면 번역 이름 + 작은 간판 한국어 이름(길에서 간판과 맞춰 보게)
 const shopNm = (ko, cls = "nm") => `<span class="${cls}" style="display:block">${esc(v(ko))}</span>${foreign() && v(ko) !== ko ? `<span class="ko" lang="ko">${esc(ko)}</span>` : ""}`;
@@ -79,6 +95,7 @@ function onSnap(d) {
       if (S.ticket) return check(code);
       S.note = "needTicket";
     }
+    if (S.view === "amount") { if (S.ticket) return render(); S.view = "home"; S.hold = null; } // 금액 넣던 표로 다시 열림(티켓이 없어졌으면 처음으로)
   }
   if (S.view === "home" && typingQ()) { S.dirty = true; return; }
   if (["home", "ticket", "ride", "noroom"].includes(S.view)) render();
@@ -402,6 +419,7 @@ function resultView() {
 function render() {
   if (!S.snap && S.view !== "noroom") { $app.innerHTML = `<div class="gone"><p>${t("loading")}</p></div>`; return; }
   if (S.view === "noroom") { $app.innerHTML = `<div class="gone"><h2>${t("noroomH")}</h2><p>${t("noroomP", esc(ROOM))}</p></div>`; $layer.innerHTML = ""; return; }
+  keep();
   if (S.view === "result") { $layer.innerHTML = resultView(); return; }
   $layer.innerHTML = S.sheet || "";
   const view = { home: homeView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>${t("checking")}</p></div>` }[S.view] || homeView;
@@ -571,7 +589,7 @@ async function rideShare() {
 
 // ---------- 누르기 ----------
 // 말로 찾기 칸: 쓰는 글은 S.q에 두어 다시 그려도 남음, 엔터·찾기 단추로 보냄
-document.addEventListener("input", (e) => { if (e.target.name === "q") S.q = e.target.value; });
+document.addEventListener("input", (e) => { if (e.target.name === "q") { S.q = e.target.value; if (S.snap) keep(); } });
 document.addEventListener("submit", (e) => { if (e.target.dataset.form === "ask") { e.preventDefault(); document.activeElement?.blur(); askGo(); } });
 // 글 쓰는 동안 미룬 다시 그리기: 칸을 떠날 때, 다른 곳을 누르는 중이면 누름(click)이 끝난 뒤에
 let ptr = false;

@@ -105,7 +105,12 @@ await look(v, "손님 찍기");
 await tap(v, '[data-act="code"]');
 await typeDigits(v, "dig", await ownerCode(o));
 await v.waitForSelector("#amt");
-await typeDigits(v, "amt", "40000");
+await typeDigits(v, "amt", "400");
+// 금액 넣다 앱을 닫았다 다시 열어도(5분 표가 살아 있으면) 그 금액 칸으로
+await v.reload();
+ok(await v.waitForSelector("#amt", { timeout: 10000 }).then(() => true).catch(() => false), "다시 열어도 금액 칸으로");
+ok((await v.innerText("#amt").catch(() => "")).trim() === "400원", "다시 열어도 넣던 금액 400원 그대로");
+await typeDigits(v, "amt", "00");
 ok(/할인 8,000원/.test(await v.innerText("#prev")), "미리 보기 8,000원");
 await shot(v, "5_손님_금액");
 await look(v, "손님 금액");
@@ -760,6 +765,13 @@ cs = await condsOf(kask);
 ok(cs.ppl === "4명" && cs.menu === "한식" && /1인 20,000원까지/.test(cs.bud) && cs.stops >= 1, `「넷이서 한식, 1인 2만 원」 → 4명·한식·1인 2만 원 ${JSON.stringify(cs)}`);
 const hd = await kask.innerText(".askst.heard").catch(() => "");
 ok(/^알아들은 것: 4명 · 한식 · /.test(hd) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원", `「알아들은 것」 한 줄·쓴 글 남음 ${hd}`);
+// 앱을 닫았다 다시 열어도 고른 조건·쓴 글·알아들은 것 그대로
+const stops0 = await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join());
+await kask.reload();
+await kask.waitForSelector(".ask input", { timeout: 10000 });
+const csR = await condsOf(kask);
+ok(csR.ppl === "4명" && csR.menu === "한식" && /1인 20,000원까지/.test(csR.bud) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원" && /^알아들은 것: 4명 · 한식 · /.test(await kask.innerText(".askst.heard").catch(() => "")), `다시 열어도 조건·쓴 글 그대로 ${JSON.stringify(csR)}`);
+ok(await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join()) === stops0 && stops0.length > 0, `다시 열어도 같은 코스 ${stops0}`);
 // 못 알아들으면 조건·코스 그대로, 「알아들은 조건이 없어요」만
 ok(await ask(kask, "ㅎㅎ"), "못 알아듣는 글 찾기 끝남");
 const cs0 = await condsOf(kask);
