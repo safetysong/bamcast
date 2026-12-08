@@ -61,7 +61,7 @@ function roomPage() {
 // 같이 타기 묶음(성별은 안 보임): 방향 · 출발편 · 몇 명, 3명 안 찬 묶음에 가상 손님 넣기
 function rideList(d) {
   const g = d.rides.groups;
-  return `<div class="rides"><div class="rh"><h3>같이 타기</h3><p>신청 ${d.rides.people}명 · 묶임 ${d.rides.matched} · 기다림 ${d.rides.waiting}</p></div>
+  return `<div class="rides"><div class="rh"><h3>같이 타기</h3><p>신청 ${d.rides.people}명 · 묶임 ${d.rides.matched} · 기다림 ${d.rides.waiting} · 성별끼리 따로 묶음(성별은 안 보임)</p></div>
     ${g.length ? `<ul>${g.map((x) => `<li><b>${esc(x.dir)} · ${esc(x.slot)}</b><span>${x.n}명${x.fake ? `(가상 ${x.fake})` : ""} · ${x.n >= 2 ? "묶임" : "기다림"} · ${esc(x.t)} 신청</span>
       ${mine && x.n < 3 && x.n > x.fake ? `<button data-act="fake" data-g="${esc(x.g)}" ${S.busy ? "disabled" : ""}>가상 손님 한 명</button>` : ""}</li>`).join("")}</ul>`
       : `<p class="none">아직 신청 없음, 손님 폰에서 아래 띠 「같이 타기」를 눌러 보세요</p>`}</div>`;

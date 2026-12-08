@@ -1,4 +1,5 @@
 // 새 앱 화면 끝에서 끝까지 시험(브라우저 여럿): 방 열기 → 손님 티켓 → 사장님 계산대 번호 → 금액 → 양쪽 파랑 화면 → 다시 찍으면 ✕ → 다른 가게면 ! → QR 주소로 바로 금액 칸
+//   → 귀가 묶기: 진행판 0시 → 막차 띠 → 티켓 귀가 줄 → 같은 방향·성별 두 사람 묶임(같은 차 번호) → 진행판 가상 손님 → 시험 단추·취소 → 1시 막차 끊김
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev, 열쇠 없음)를 띄운 뒤 node test/화면고리_시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
 // 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
 import { createRequire } from "node:module";
@@ -221,6 +222,80 @@ ok(/티켓\s*1장/.test(nums), "진행판 티켓 1장");
 ok(/쓴 쿠폰\s*2\//.test(nums) || !c2, "진행판 쓴 쿠폰 2");
 await shot(pc, "15_진행판");
 await look(pc, "진행판");
+
+// 10) 귀가 묶기: 진행판이 시각을 0시로 → 손님 둘이 같은 방향·출발편·성별로 묶임
+const textOf = async (p) => (await p.innerText("body")).replace(/\s+/g, " ");
+const waitText = (p, re, ms = 15000) => p.waitForFunction((src) => new RegExp(src).test(document.body.innerText.replace(/\s+/g, " ")), re.source, { timeout: ms }).then(() => true).catch(() => false);
+await tap(pc, '[data-act="clock"][data-h="0"]');
+ok(await waitText(pc, /시연 시각 0시/), "진행판 시각 0시");
+const r1 = await page(PHONE, "귀가 손님1");
+await r1.goto(`${BASE}/?r=${ROOM}`);
+await r1.waitForSelector(".band");
+ok(/막차까지 43분/.test(await r1.innerText(".band")), "첫 화면 띠: 막차까지 43분(0시, 홍대입구 0:43)");
+ok(/같이 타기 1인 [\d,]+원부터/.test(await r1.innerText(".band")), "첫 화면 띠: 같이 타기 1인 얼마부터");
+await shot(r1, "16_손님_첫화면_막차띠");
+await look(r1, "손님 첫 화면 막차 띠");
+await tap(r1, '[data-act="take"]');
+await r1.waitForSelector(".st.rd");
+ok(/같이 타기/.test(await r1.innerText(".st.rd")), "티켓에 귀가 줄");
+await shot(r1, "17_손님_티켓_귀가줄");
+await tap(r1, ".st.rd");
+await r1.waitForSelector('[data-act="rgo"]');
+ok(await r1.locator('[data-act="rgo"]').isDisabled(), "성별 고르기 전에는 잡기 단추 꺼짐");
+ok(/0:28까지 묶임을 정해요/.test(await textOf(r1)), "막차 15분 전(0:28)까지 묶임");
+ok((await r1.locator('[data-act="rslot"]').count()) === 3, "0시엔 출발편 셋");
+await tap(r1, '[data-act="rgen"][data-v="여"]');
+await shot(r1, "18_손님_같이타기_고르기");
+await look(r1, "같이 타기 고르기");
+await tap(r1, '[data-act="rgo"]');
+ok(await waitText(r1, /같은 방향 찾는 중/), "첫 신청: 찾는 중");
+await shot(r1, "19_손님_찾는중");
+await look(r1, "찾는 중");
+const r2 = await page(PHONE, "귀가 손님2");
+await r2.goto(`${BASE}/?r=${ROOM}`);
+await r2.waitForSelector(".band");
+await tap(r2, ".band");
+await tap(r2, '[data-act="rgen"][data-v="여"]');
+await tap(r2, '[data-act="rgo"]');
+ok(await waitText(r2, /묶였어요 · 2명/), "둘째 신청: 바로 묶였어요 2명");
+ok(await waitText(r1, /묶였어요 · 2명/), "첫 손님 화면도 묶였어요 2명(새로 고침 없이)");
+const plate1 = await r1.innerText(".plate b"), plate2 = await r2.innerText(".plate b");
+ok(plate1 === plate2 && /^서울 \d{2}바 \d{4}$/.test(plate1), `두 사람 같은 차 번호 ${plate1}`);
+await shot(r2, "20_손님_묶였어요");
+await look(r2, "묶였어요");
+await tap(r1, '[data-act="back"]');
+await r1.waitForSelector(".tk");
+ok(/묶였어요 2명/.test(await r1.innerText(".st.rd")), "닫으면 티켓으로, 귀가 줄 묶였어요 2명");
+// 진행판: 묶음 목록, 가상 손님 한 명 → 두 손님 화면 3명
+ok(await waitText(pc, /같이 타기 신청 2명 · 묶임 1 · 기다림 0/), "진행판 같이 타기 2명 묶임 1");
+await shot(pc, "21_진행판_귀가");
+await look(pc, "진행판 귀가");
+await tap(pc, '.rides [data-act="fake"]');
+ok(await waitText(r2, /묶였어요 · 3명/), "진행판 가상 손님 → 손님 화면 3명");
+ok(!(await r2.locator('.note:has-text("한 명 더 묶이면")').count()), "3명이면 「한 명 더」 줄 없음");
+ok(await waitText(pc, /3명\(가상 1\)/), "진행판 3명(가상 1)");
+ok(!(await pc.locator('.rides [data-act="fake"]').count()), "다 찬 묶음엔 가상 손님 단추 없음");
+// 다른 성별은 따로, 손님 화면 시험 단추, 취소
+const r3 = await page(PHONE, "귀가 손님3");
+await r3.goto(`${BASE}/?r=${ROOM}`);
+await r3.waitForSelector(".band");
+await tap(r3, ".band");
+await tap(r3, '[data-act="rgen"][data-v="남"]');
+await tap(r3, '[data-act="rgo"]');
+ok(await waitText(r3, /같은 방향 찾는 중/), "다른 성별은 따로 찾는 중");
+await tap(r3, '[data-act="rfake"]');
+ok(await waitText(r3, /묶였어요 · 2명/), "시험 단추로 2명");
+ok(/남성끼리/.test(await textOf(r3)), "남성끼리 표시");
+await tap(r3, '[data-act="rcancel"]');
+await r3.waitForSelector(".band");
+ok(/막차까지 43분/.test(await r3.innerText(".band")), "기록 지우면 첫 화면 띠로");
+ok(await r3.evaluate((r) => localStorage.getItem("bamcast.r." + r), ROOM) === "null" || await r3.evaluate((r) => localStorage.getItem("bamcast.r." + r), ROOM) === null, "폰에 남은 신청 번호 없음");
+ok(await waitText(pc, /같이 타기 신청 3명/), "진행판: 취소한 묶음(가상만 남음)은 사라짐");
+// 1시: 막차 끊김
+await tap(pc, '[data-act="clock"][data-h="1"]');
+ok(await waitText(r3, /막차가 끊겼어요/), "1시 첫 화면 띠: 막차가 끊겼어요");
+await shot(r3, "22_손님_1시_막차끊김");
+await look(r3, "1시 첫 화면");
 
 console.log("브라우저 오류", errors.length ? errors : "없음");
 ok(errors.length === 0, "브라우저 오류 0");
