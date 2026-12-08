@@ -308,7 +308,7 @@ svg.chart{width:100%;height:auto;display:block}
    <button class="btn or go anim" style="animation-delay:.3s" onclick="go(1)">하루 흐름 따라 보기 <small>6단계 · 5분</small></button>
    <div class="stats anim" style="animation-delay:.45s">
     <div><b id="stHit"></b><span id="stHitS"></span></div>
-    <div><b>19개 동</b>번화가 10곳 1시간 단위</div>
+    <div><b id="stOv"></b><span id="stOvS"></span></div>
     <div><b>5개 언어</b>한·영·중·일·태</div>
    </div>
   </div>
@@ -627,7 +627,7 @@ function eventMark(svg,fs){const [x,y]=D.dongs['11440680'].c;
 
 // ---------- 첫 화면 ----------
 function hero(){const A=D.night.all,j=H().indexOf(EVENT_H),[cx,cy]=D.org[AREA].c,svg=$('heroMap');
- $('stHit').innerHTML=`<em>${A.한시간앞.맞힘}%</em>`;$('stHitS').innerHTML=`붐빈 시간 1시간 앞 맞힘<br>지난주 그대로면 ${A.지난주.맞힘}%`;
+ $('stHit').innerHTML=`<em>${A.한시간앞.맞힘}%</em>`;stOv();$('stHitS').innerHTML=`붐빈 시간 1시간 앞 맞힘<br>지난주 그대로면 ${A.지난주.맞힘}%`;
  base(svg,[cx-34,cy-34,80,70]);paint(svg,j,EVENT_H,3.6);eventMark(svg,3);
  const r=rankAt(EVENT_H,EVENT_H,COND);pins(svg,r.list.slice(0,3),3);
  $('heroCap').textContent=`${AREA} · ${nightName(D.night.demo)} 밤 10시 1시간 앞 예보(평소 대비), 숫자는 추천 순서`;
@@ -760,7 +760,8 @@ function teams(){const j=H().indexOf(22),pOf=d=>P(d,j,kindAt(22,j)),base=SH.shop
   if(!b||b.wait)wait2+=t.people;else{split[b.id]=(split[b.id]||0)+t.people;if(left[b.id]!==Infinity)left[b.id]-=t.people}});
  const ov1=wait1+Object.entries(same).reduce((a,[id,n])=>a+Math.max(0,n-seat(base.find(s=>s.id===id))),0);
  return{base,same,split,to,ov1,ov2:wait2,total:TEAMS.reduce((a,t)=>a+t.people,0)}}
-function teamView(){const t=teams(),ids=t.base.filter(s=>s.street==='골목'&&(t.same[s.id]||t.split[s.id])).map(s=>s.id);
+function stOv(){const t=teams();$('stOv').innerHTML=`${t.ov1}명 → <em>${t.ov2}명</em>`;$('stOvS').innerHTML=`자리 넘쳐 줄 서는 사람<br>22시 ${TEAMS.length}팀, 시연 예시`}
+function teamView(){stOv();const t=teams(),ids=t.base.filter(s=>s.street==='골목'&&(t.same[s.id]||t.split[s.id])).map(s=>s.id);
  $('tmK').innerHTML=`<div><b>${TEAMS.length}팀 ${t.total}명</b><span>22시에 함께 물은 사람(시연 예시)</span></div><div><b class="r">${t.ov1}명</b><span>모두 같은 1순위로 보내면 자리 넘쳐 줄 섬</span></div><div><b class="o">${t.ov2}명</b><span>남은 자리만큼 나눠 보내면</span></div>`;
  const cell=(n,s)=>{const over=n>s;return n?`<span class="bar${over?' over':''}"><i style="width:${Math.min(100,n/s*100)}%"></i></span>${n}명${over?`<span class="x">${n-s}명 넘침</span>`:''}`:'<span class="small">0명</span>'};
  $('tmBody').innerHTML=ids.map(id=>{const s=t.base.find(x=>x.id===id);return `<tr><td><b>${esc(s.name)}</b> <span class="small">(${s.seats})</span></td><td${t.same[id]>s.seats?' class="x"':''}>${cell(t.same[id]||0,s.seats)}</td><td>${cell(t.split[id]||0,s.seats)}</td></tr>`}).join('');

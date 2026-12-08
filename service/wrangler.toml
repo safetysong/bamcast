@@ -1,4 +1,4 @@
-# 밤예보 AI 시연 페이지(서울 야간경제 해커톤 예선 기획안 QR). 화면·자료는 public/, 방문객·사장님·서울시 AI 비서만 src/index.js가 Claude를 부름(Worker 이름은 비밀 값 때문에 그대로)
+# 밤캐스트 서울 야간경제 서비스(해커톤 본선 MVP, 기획안에는 주소 없음). 화면·자료는 public/, 방문객·사장님·서울시 AI 비서만 src/index.js가 Claude를 부름(Worker 이름은 비밀 값 때문에 그대로)
 # 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(대시보드 Settings → Variables and Secrets)에만 둠
 name = "moata-demo"
 main = "src/index.js"
