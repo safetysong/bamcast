@@ -21,8 +21,8 @@ const I = {
 
 const S = {
   snap: null, view: "home", link: "", started: false, busy: false, err: "", note: "",
-  people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", budget: 0, pick: null,
-  q: "", asking: 0, why: null, askErr: "", dirty: false,
+  people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", budget: 0, quiet: false, soup: false, mild: false, pick: null,
+  q: "", asking: 0, why: null, askErr: "", heard: null, dirty: false,
   tk: store.get(TK), ticket: null, pending: null,
   cam: null, camOn: false, digits: "", hold: null, amount: "", result: null,
   rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", rideGender: store.get("rideGender") || "", from: "home",
@@ -87,7 +87,8 @@ function onSnap(d) {
 // ---------- 코스 고르기: 규칙은 course.js 하나(서버 말로 찾기와 같음), 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳 ----------
 const nextHour = (h) => nhOf(S.snap.fc, h);
 const couponNow = (s) => cpNow(S.snap, s);
-const cond = () => ({ people: S.people, menu: S.menu, budget: S.budget });
+const cond = () => ({ people: S.people, menu: S.menu, budget: S.budget, quiet: S.quiet, soup: S.soup, mild: S.mild });
+const FLAGS = { quiet: "cQuiet", soup: "cSoup", mild: "cMild" };
 const byScore = (a, b) => (a.status === "여유" ? 0 : 100) + (couponNow(a) ? 0 : 50) + a.walk - ((b.status === "여유" ? 0 : 100) + (couponNow(b) ? 0 : 50) + b.walk);
 function course() {
   const shops = S.snap.shops;
@@ -97,7 +98,9 @@ function course() {
 // AI가 쓴 고른 까닭: 지금 보이는 코스·언어가 그 글을 쓸 때와 같을 때만 보임(가게를 바꿔 고르거나 언어를 바꾸면 정해진 문장으로)
 const aiWhy = (cs) => (S.why && S.why.lang === L && S.why.ids === cs.map((s) => s.id).join() ? S.why.text : "");
 
-// ---------- 말로 찾기: 서버(/api/ask)가 인원·메뉴·1인 예산을 뽑고 같은 규칙으로 코스, AI가 켜져 있으면 까닭 한 줄 ----------
+// ---------- 말로 찾기: 서버(/api/ask)가 인원·메뉴·1인 예산·안 붐비는·국물·안 매운을 뽑고 같은 규칙으로 코스, AI가 켜져 있으면 까닭 한 줄 ----------
+// 쓴 글은 지우지 않고, 서버가 알아들은 칸(heard)을 「알아들은 것: 2명 · 국물 · 안 매운」 한 줄로 보임
+const heardText = (ks) => ks.map((k) => (k === "people" ? t("ppl", S.people) : k === "menu" ? v(S.menu) : k === "budget" ? t("budgetChip", won(S.budget)) : t(FLAGS[k]))).join(" · ");
 let askSeq = 0;
 async function askGo() {
   const q = S.q.trim();
@@ -119,11 +122,15 @@ async function askGo() {
   clearTimeout(slow);
   if (my !== askSeq) return;
   S.asking = 0;
+  const heard = Array.isArray(r.heard) ? r.heard : [];
+  S.heard = heard;
+  if (!heard.length) { render(); return; } // 못 알아들으면 조건·코스는 그대로, 「알아들은 조건이 없어요」만
   S.people = r.people; store.set("people", S.people);
   S.menu = r.menu || ""; S.budget = r.budget || 0;
+  S.quiet = !!r.quiet; S.soup = !!r.soup; S.mild = !!r.mild;
   S.pick = r.pick && r.pick.length ? r.pick : null;
   S.why = r.why ? { text: r.why, ids: (r.pick || []).join(), lang: L } : null;
-  S.q = ""; S.seeMenu = true;
+  S.seeMenu = true;
   render();
 }
 const typingQ = () => document.activeElement && document.activeElement.name === "q" && $app.contains(document.activeElement);
@@ -156,7 +163,8 @@ function trains() {
 const untilLast = () => trains()[0].m - nowMin(); // 가장 이른 막차까지 남은 분
 const openSlots = () => S.snap.slots.filter((x) => nightMin(x) >= nowMin());
 const dirOf = (gu) => S.snap.dirs.find((d) => d.gu === gu);
-const curDir = () => dirOf(S.rideDir) || S.snap.dirs[0];
+const curDir = () => dirOf(S.rideDir); // 손님이 고르기 전엔 없음(첫 방향을 미리 고르지 않음)
+const fromThree = () => curDir()?.three ?? Math.min(...S.snap.dirs.map((x) => x.three)); // 「1인 N원부터」: 고르기 전엔 가장 싼 방향
 const nightName = (d) => { const [, m, dd] = String(d || "").split("-").map(Number); return m ? md(m, dd) : ""; };
 const chev = `<span class="chev" aria-hidden="true">›</span>`;
 const lastHead = (u, tr0) => (u > 45 ? t("lastAt", esc(v(tr0.st)), tr0.t) : u > 0 ? t("lastIn", u) : t("lastGone"));
@@ -164,7 +172,7 @@ function rideBand() {
   const r = S.ride, u = untilLast(), first = trains()[0];
   if (r) return `<button class="band on" data-act="ride"><span class="bt"><b>${t("rideOn", esc(r.slot), esc(v(r.dir)))}</b><span>${r.n >= 2 ? t("matched", r.n, won(r.each)) : t("seeking")}</span></span>${chev}</button>`;
   if (!openSlots().length) return "";
-  return `<button class="band ${u > 0 && u <= 45 ? "warn" : ""}" data-act="ride"><span class="bt"><b>${lastHead(u, first)}</b><span>${t("rideFrom", u > 0, won(curDir().three))}</span></span>${chev}</button>`;
+  return `<button class="band ${u > 0 && u <= 45 ? "warn" : ""}" data-act="ride"><span class="bt"><b>${lastHead(u, first)}</b><span>${t("rideFrom", u > 0, won(fromThree()))}</span></span>${chev}</button>`;
 }
 
 // ---------- 그리기 ----------
@@ -193,22 +201,24 @@ function homeView() {
     <input name="q" type="search" maxlength="200" value="${esc(S.q)}" placeholder="${esc(t("askPh"))}" aria-label="${esc(t("askAria"))}" enterkeyhint="search" autocomplete="off" ${S.asking ? "disabled" : ""}>
     <button type="submit" aria-label="${esc(t("askGo"))}" ${S.asking ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></form>
     ${S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
-    ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}`;
+    ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}
+    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}" role="status">${S.heard.length ? esc(t("heard", heardText(S.heard))) : esc(t("heardNone"))}</p>` : ""}`;
   const conds = `<div class="conds" role="group" aria-label="${esc(t("condAria"))}">
     <div class="crow c1"><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}">−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}">+</button></span>
-    ${S.budget ? `<button class="chip bud" data-act="nobudget" aria-pressed="true" aria-label="${esc(t("budgetChip", won(S.budget)) + ", " + t("budgetOff"))}">${t("budgetChip", won(S.budget))}<span aria-hidden="true">✕</span></button>` : ""}</div>
+    ${S.budget ? `<button class="chip bud" data-act="nobudget" aria-pressed="true" aria-label="${esc(t("budgetChip", won(S.budget)) + ", " + t("budgetOff"))}">${t("budgetChip", won(S.budget))}<span aria-hidden="true">✕</span></button>` : ""}
+    ${Object.keys(FLAGS).filter((k) => S[k]).map((k) => `<button class="chip bud" data-act="nocond" data-k="${k}" aria-pressed="true" aria-label="${esc(t(FLAGS[k]) + ", " + t("condOff"))}">${t(FLAGS[k])}<span aria-hidden="true">✕</span></button>`).join("")}</div>
     <div class="crow" data-row="menu"><button class="chip" data-act="menu" data-m="" aria-pressed="${!S.menu}">${t("any")}</button>
     ${menus.map((m) => `<button class="chip" data-act="menu" data-m="${esc(m)}" aria-pressed="${S.menu === m}">${esc(v(m))}</button>`).join("")}</div>
   </div>`;
   const stop = (s, i) => `<li><button class="stop" data-act="shop" data-id="${s.id}" data-slot="${i}">
       <span class="thumb">${esc(thumb(s.menu))}</span>
       <span class="b"><span class="ord">${t("ord", i + 1, s.walk)}</span>${shopNm(s.name)}
-      <span class="meta"><span>${t("menuPrice", esc(v(s.menu)), won(s.price))}</span>${statusTag(s)}</span>${dealTag(s)}</span></button></li>`;
+      <span class="meta"><span>${t("menuPrice", esc(v(s.sig || s.menu)), won(s.price))}</span>${statusTag(s)}</span>${dealTag(s)}</span></button></li>`;
   const why = aiWhy(cs), hint = cs.length ? null : budgetHint(d, cond());
   const list = cs.length
     ? `<ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
        ${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p><p class="note">${t("noAds")}</p>` : `<p class="why">${t("why")}</p>`}`
-    : `<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;
+    : `<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.quiet || S.soup || S.mild ? t("emptyC") : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;
   const stations = st.map((x, i) => `${esc(v(x))} ${hhmm(last[i] || "")}`).filter((x, i) => st[i]).join(", ");
   return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`) + `
   <section class="hero">
@@ -260,7 +270,7 @@ function rideRow() {
   const r = S.ride, first = trains()[0];
   if (!r && !openSlots().length) return "";
   const line = r ? (r.n >= 2 ? `<p class="s on">${t("matched", r.n, won(r.each))}</p>` : `<p class="s">${t("seeking")}</p>`)
-    : `<p class="s">${t("rideRowL", esc(v(first.st)), first.t, won(curDir().three))}</p>`;
+    : `<p class="s">${t("rideRowL", esc(v(first.st)), first.t, won(fromThree()))}</p>`;
   return `<button class="st rd" data-act="ride"><span class="k">${t("rideK")}</span><div class="b"><p class="n">${r ? t("rideRowN", esc(r.slot), esc(v(r.dir))) : t("shared")}</p>${line}</div>${chev}</button>`;
 }
 
@@ -278,26 +288,26 @@ function rideView() {
   <section class="pane">
     <h2>${lastHead(u, tr[0])}</h2>
     <p class="sub">${tr.map((x) => `${esc(v(x.st))} ${x.t}`).join(" · ")}${u > 0 ? "" : t("passed")}</p>
-    <p class="lab">${t("homeDir")}</p>${chips("rdir", d.dirs.map((x) => x.gu), dir.gu, v)}
-    <div class="rows cmp">
+    <p class="lab">${t("homeDir")}</p>${chips("rdir", d.dirs.map((x) => x.gu), dir?.gu, v)}
+    ${dir ? `<div class="rows cmp">
       <div><span class="k">${t("subway")}</span><span class="v">${u > 0 ? t("subwayV", tr[0].t, won(1550)) : t("cut")}</span></div>
       <div class="hi"><span class="k">${t("sharedSlot", esc(slot))}</span><span class="v">${t("range", won(dir.three), won(dir.two))}</span></div>
       <div><span class="k">${t("alone")}</span><span class="v">${won(dir.alone)}</span></div>
     </div>
     <p class="note">${t("fareNote", dir.km, won(3000))}</p>
-    ${dir.fc ? `<p class="note">${t("odNote", esc(v(d.area)), esc(v(dir.gu)), num(dir.fc))}${d.homeNight ? t("odNight", nightName(d.homeNight)) : ""}</p>` : ""}
+    ${dir.fc ? `<p class="note">${t("odNote", esc(v(d.area)), esc(v(dir.gu)), num(dir.fc))}${d.homeNight ? t("odNight", nightName(d.homeNight)) : ""}</p>` : ""}` : ""}
     <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
     <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
     <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   </section>
-  <div class="dock"><button class="cta" data-act="rgo" data-slot="${esc(slot)}" ${S.rideGender && !S.busy ? "" : "disabled"}>${S.busy ? t("grabbing") : S.rideGender ? t("grab", esc(slot)) : t("pickGen")}</button>
+  <div class="dock"><button class="cta" data-act="rgo" data-slot="${esc(slot)}" ${dir && S.rideGender && !S.busy ? "" : "disabled"}>${S.busy ? t("grabbing") : !dir ? t("pickDir") : S.rideGender ? t("grab", esc(slot)) : t("pickGen")}</button>
     <p class="fine">${t("privacy")}</p></div>`;
 }
 
 // ⑦ 묶였어요 / 같은 방향 찾는 중
 function myRideView() {
-  const r = S.ride, dir = dirOf(r.dir) || curDir(), tr = trains();
+  const r = S.ride, dir = dirOf(r.dir) || S.snap.dirs[0], tr = trains();
   const due = tr[0].m - 15 - nowMin() > 0 ? minText(tr[0].m - 15) : "";
   const close = top(t("shared"), `<button class="pill" data-act="back">${t("close")}</button>`);
   const err = S.err ? `<p class="err">${esc(S.err)}</p>` : "";
@@ -422,20 +432,21 @@ function shopSheet(id) {
   S.sheet = `<div class="sheet-bg" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(v(s.name))}"><div class="grab"></div>
     <h3>${esc(v(s.name))}</h3>${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}<p class="meta">${statusTag(s)}</p>
     <div class="rows">
-      <div><span class="k">${t("menuK")}</span><span class="v">${t("menuPrice", esc(v(s.menu)), won(s.price))}</span></div>
+      <div><span class="k">${t("menuK")}</span><span class="v">${t("menuPrice", esc(v(s.menu)), won(s.price))}</span></div>${s.sig ? `
+      <div><span class="k">${t("sigK")}</span><span class="v">${esc(v(s.sig))}<br>${[s.soup ? t("cSoup") : "", t("sp" + (s.spicy || 0))].filter(Boolean).join(" · ")}</span></div>` : ""}
       <div><span class="k">${t("fromStn", esc(v(NEAR_STN)))}</span><span class="v">${t("walkV", s.walk)}</span></div>
       <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("each1", won(s.offer))} · ${t("cap", rateOf(s))}<br>${hoursText(s.hours)}` : t("none")}</span></div>${s.offer && s.pitch?.[L] ? `
       <div class="pl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></div>` : ""}
-      <div><span class="k">${t("leftK")}</span><span class="v">${t("leftV", left, S.snap.quota)}</span></div>
+      ${s.offer && s.status !== "만석" ? `<div><span class="k">${t("leftK")}</span><span class="v">${t("leftV", left, S.snap.quota)}</span></div>` : ""}
     </div>
-    <div class="two"><button class="pri" data-act="pick" data-id="${s.id}" data-slot="0">${t("add", 1)}</button><button data-act="pick" data-id="${s.id}" data-slot="1">${t("add", 2)}</button></div>
+    ${s.status === "만석" ? `<p class="nodeal">${t("fullNo")}</p>` : `<div class="two"><button class="pri" data-act="pick" data-id="${s.id}" data-slot="0">${t("add", 1)}</button><button data-act="pick" data-id="${s.id}" data-slot="1">${t("add", 2)}</button></div>`}
   </div>`;
   $layer.innerHTML = S.sheet;
 }
 function listSheet() {
   const rows = [...S.snap.shops].sort((a, b) => (a.status === "만석") - (b.status === "만석") || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
     <span class="thumb">${esc(thumb(s.menu))}</span><span class="b" style="flex:1">${shopNm(s.name)}
-    <span class="meta"><span>${esc(v(s.menu))} · ${t("walkV", s.walk)}</span>${stTag(s.status)}${couponNow(s) ? `<span style="color:var(--moon);font-weight:700">${t("discK")}</span>` : ""}</span></span></button></li>`).join("");
+    <span class="meta"><span>${esc(v(s.sig || s.menu))} · ${t("walkV", s.walk)}</span>${stTag(s.status)}${couponNow(s) ? `<span style="color:var(--moon);font-weight:700">${t("discK")}</span>` : ""}</span></span></button></li>`).join("");
   S.sheet = `<div class="sheet-bg" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(t("listH"))}"><div class="grab"></div><h3>${t("listH")}</h3><ul class="list">${rows}</ul></div>`;
   $layer.innerHTML = S.sheet;
 }
@@ -447,6 +458,7 @@ function langSheet() {
   $layer.innerHTML = S.sheet;
 }
 function pick(id, slot) {
+  if (S.snap.shops.find((s) => s.id === id)?.status === "만석") return;
   const cur = course().map((s) => s.id), arr = [cur[0], cur[1]];
   const other = 1 - slot;
   if (arr[other] === id) arr[other] = arr[slot];
@@ -541,7 +553,7 @@ async function rideSend(name, body, after) {
   else after(r.data);
   render(); conn.refresh(true);
 }
-const rideGo = (slot) => rideSend("ride", { dir: curDir().gu, slot, gender: S.rideGender, consent: true }, (d) => { S.rideId = d.ride.id; S.ride = d.ride; store.set(RK, S.rideId); scrollTo(0, 0); });
+const rideGo = (slot) => curDir() && rideSend("ride", { dir: curDir().gu, slot, gender: S.rideGender, consent: true }, (d) => { S.rideId = d.ride.id; S.ride = d.ride; store.set(RK, S.rideId); scrollTo(0, 0); });
 const rideFake = () => rideSend("fake", { id: S.rideId }, (d) => { S.ride = d.ride; });
 const rideCancel = () => rideSend("cancel", { id: S.rideId }, () => { S.rideId = null; S.ride = null; store.set(RK, null); S.view = S.from === "ride" ? "home" : S.from; scrollTo(0, 0); });
 async function rideShare() {
@@ -568,10 +580,11 @@ document.addEventListener("click", (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.act;
   // 조건을 손으로 바꾸면 AI 까닭은 지움(그 조건으로 쓴 글이라 같은 코스가 나와도 맞지 않을 수 있음)
-  if (a === "ppl") { S.people = Math.min(10, Math.max(1, S.people + +b.dataset.d)); store.set("people", S.people); S.pick = null; S.why = null; render(); }
-  else if (a === "menu") { S.menu = b.dataset.m; S.pick = null; S.why = null; render(); }
-  else if (a === "nobudget") { S.budget = 0; S.pick = null; S.why = null; render(); }
-  else if (a === "braise") { S.budget = +b.dataset.b; S.pick = null; S.why = null; render(); }
+  if (a === "ppl") { S.people = Math.min(10, Math.max(1, S.people + +b.dataset.d)); store.set("people", S.people); S.pick = null; S.why = null; S.heard = null; render(); }
+  else if (a === "menu") { S.menu = b.dataset.m; S.pick = null; S.why = null; S.heard = null; render(); }
+  else if (a === "nobudget") { S.budget = 0; S.pick = null; S.why = null; S.heard = null; render(); }
+  else if (a === "nocond" && FLAGS[b.dataset.k]) { S[b.dataset.k] = false; S.pick = null; S.why = null; S.heard = null; render(); }
+  else if (a === "braise") { S.budget = +b.dataset.b; S.pick = null; S.why = null; S.heard = null; render(); }
   else if (a === "shop") shopSheet(b.dataset.id);
   else if (a === "list") listSheet();
   else if (a === "lang") langSheet();

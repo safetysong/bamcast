@@ -118,7 +118,7 @@ export class LiveCore {
     const st = r ? { status: r.status, seats: r.seats, offer: r.offer, hours: JSON.parse(r.hours), t: r.t } : { ...BASE[id], t: 0 };
     // 18시 준비 때: 사장님이 아직 안 고른 가게는 오늘 할인 없음(고르면 그 값, 22시로 넘기면 안 고른 가게는 기본값)
     if (this.get("prep") && !this.get("plan:" + id)) { st.offer = 0; st.hours = []; }
-    return { id, name: s.name, dong: s.dong, menu: s.menu, price: s.price, walk: s.walk, street: "골목", ...st,
+    return { id, name: s.name, dong: s.dong, menu: s.menu, sig: s.sig || "", soup: !!s.soup, spicy: s.spicy || 0, price: s.price, walk: s.walk, street: "골목", ...st,
       rate: +this.get("rate:" + id) || RATE, pitch: JSON.parse(this.get("pitch:" + id) || "null"),
       ...(this.get("prep") ? { plan: this.get("plan:" + id) || null } : {}) };
   }

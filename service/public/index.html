@@ -50,6 +50,8 @@
 .ask :disabled { opacity: .6; }
 .askst { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--t2); }
 .askst.bad { color: var(--c3); }
+.askst.heard { color: var(--t1); font-size: 16px; font-weight: 600; }
+.askst.heard.none { color: var(--t2); font-weight: 400; }
 .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ln); border-top-color: var(--moon); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-color: var(--moon); } }

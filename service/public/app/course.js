@@ -1,6 +1,7 @@
 // 코스 고르기 규칙: 손님 폰(visitor.js)과 서버 말로 찾기(src/index.js /api/ask)가 같은 규칙을 씀
 // 만석 빼고 빈자리가 인원 이상·1인 가격이 예산 안, 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 순서를 바꾸지 않음)
-// d = /api/live 스냅샷(shops·clock·fc·cp), 조건 = { people 인원, menu "" 아무거나, budget 1인 예산 원(0 = 상관없음) }
+// d = /api/live 스냅샷(shops·clock·fc·cp), 조건 = { people 인원, menu "" 아무거나, budget 1인 예산 원(0 = 상관없음),
+//   quiet 붐비지 않는 곳 = 사장님이 「여유」를 누른 곳만(1·2차 모두), mild 안 매운 = 매운 정도 0만(1·2차 모두), soup 국물 = 1차만(메뉴처럼) }
 export const nextHour = (fc, h) => fc.h[(fc.h.indexOf(h) + 1) % fc.h.length];
 
 export function couponNow(d, s) {
@@ -9,12 +10,15 @@ export function couponNow(d, s) {
 }
 export const score = (d, s) => (s.status === "여유" ? 0 : 100) + (couponNow(d, s) ? 0 : 50) + s.walk;
 
-export const fits = (s, { people = 2, budget = 0 } = {}) => s.status !== "만석" && (s.seats || 0) >= people && (!budget || s.price <= budget);
+export const fits = (s, { people = 2, budget = 0, quiet = false, mild = false } = {}) =>
+  s.status !== "만석" && (s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);
+// 1차(밥집) 조건: 메뉴·국물
+export const mainOk = (s, { menu = "", soup = false } = {}) => (!menu || s.menu === menu) && (!soup || !!s.soup);
 
 export function pickCourse(d, cond = {}) {
   const ok = d.shops.filter((s) => fits(s, cond));
   const by = (a, b) => score(d, a) - score(d, b);
-  const first = ok.filter((s) => !cond.menu || s.menu === cond.menu).sort(by)[0];
+  const first = ok.filter((s) => mainOk(s, cond)).sort(by)[0];
   if (!first) return [];
   const second = ok.filter((s) => s.id !== first.id && s.menu !== first.menu).sort(by)[0];
   return second ? [first, second] : [first];
@@ -23,7 +27,7 @@ export function pickCourse(d, cond = {}) {
 // 빈 코스일 때 예산을 얼마로 올리면 몇 곳이 더 맞는지(예산 때문에 빠진 것만, 없으면 null)
 export function budgetHint(d, cond = {}) {
   if (!cond.budget) return null;
-  const more = d.shops.filter((s) => fits(s, { ...cond, budget: 0 }) && (!cond.menu || s.menu === cond.menu) && s.price > cond.budget);
+  const more = d.shops.filter((s) => fits(s, { ...cond, budget: 0 }) && mainOk(s, cond) && s.price > cond.budget);
   if (!more.length) return null;
   const need = Math.ceil(Math.min(...more.map((s) => s.price)) / 10000) * 10000;
   return { budget: need, n: more.filter((s) => s.price <= need).length };
