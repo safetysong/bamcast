@@ -12,6 +12,7 @@ import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import RANK from "../public/rank.js";
 import { collect } from "./seoul.js";
+import { pickCourse, couponNow, nextHour, fits, budgetHint } from "../public/app/course.js";
 
 const ORGS = Object.keys(AI.org);
 const N = AI.night, H = N.h;
@@ -361,6 +362,133 @@ async function once(env, system, input, max) {
   return { text: textOf(r) };
 }
 
+// ---------- 말로 찾기(새 앱 손님 폰): 아무 나라 말 → 인원·메뉴·1인 예산, 코스는 서버 규칙(public/app/course.js)이 고르고 AI는 고른 까닭 한 줄 ----------
+// AI가 하지 않는 일: 순서 정하기(규칙만), 없는 숫자 만들기(까닭 속 숫자는 도구 결과에 있는 것만, 아니면 버리고 정해진 문장)
+const ASK_LANGS = { ko: "한국어", en: "English", th: "ภาษาไทย(태국어)", ja: "日本語(일본어)", zh: "简体中文(중국어 간체)" };
+const ASK_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」 손님 폰의 코스 찾기 비서다. 홍대·합정 골목에 온 손님(외국인 관광객 포함)이 아무 나라 말로 쓴 바람을 읽고 find_course 도구를 한 번 부른 뒤, 고른 까닭을 한 문장 쓴다.
+도구 입력
+- 손님이 말하지 않은 칸은 people 0, menu "", budget 0
+- 메뉴는 목록에서 가장 가까운 것(삼겹살·갈비 → 고기·구이, 술 한잔 → 이자카야, 떡볶이 → 분식, 커피·디저트 → 카페), 목록에 없는 음식이면 ""
+- budget은 1인 원 단위(「1인 2만 원」 → 20000, 「넷이서 모두 8만 원」 → 20000), 원이 아닌 돈(달러·바트·엔)은 0
+고른 까닭(도구 결과를 받은 뒤)
+- 지정된 손님 언어로 한 문장, 한국어·일본어·중국어는 70자, 영어·태국어는 140자 안
+- 도구 결과의 사실(자리 상태, 지금 할인, 걸어서 몇 분, 다음 시각 동네 예보)로 왜 이 코스가 손님 조건에 맞는지 쓴다
+- 숫자는 도구 결과에 있는 숫자만 그대로 쓴다(없는 숫자·순위·대기 시간을 만들지 않음)
+- 가게 이름·광고·수수료는 쓰지 않는다(가게는 「1차」「2차」로)
+- 코스가 비었으면 무엇을 바꾸면 되는지 한 문장(결과에 예산을_올리면 칸이 있으면 그 숫자로)
+- 머리말·따옴표·이모지·「—」 대시 없이 문장만`;
+const askMenus = (d) => [...new Set(d.shops.map((s) => s.menu))];
+const askTool = (menus) => ({
+  name: "find_course",
+  description: "손님 조건으로 홍대·합정 골목 참여 가게 코스(1~2곳)를 고른다. 순서는 서버 규칙: 만석 빼고 빈자리가 인원 이상·1인 가격이 예산 안, 사장님이 「여유」를 누른 곳 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 바꾸지 않음). 결과: 조건, 코스 가게마다 메뉴·1인 가격·걸어서 몇 분·자리 상태·빈자리·지금 할인, 조건에 맞는 가게 수, 다음 시각 동네 예보(평소 대비)",
+  strict: true,
+  input_schema: {
+    type: "object",
+    properties: {
+      people: { type: "integer", description: "인원(1~10), 말하지 않았으면 0" },
+      menu: { type: "string", enum: ["", ...menus], description: "원하는 메뉴, 말하지 않았거나 목록에 없으면 빈 문자열" },
+      budget: { type: "integer", description: "1인 예산(원), 말하지 않았으면 0" },
+    },
+    required: ["people", "menu", "budget"],
+    additionalProperties: false,
+  },
+});
+// AI·규칙이 뽑은 값 다듬기: 인원 없으면 폰의 인원 칸 그대로, 메뉴는 골목 가게 메뉴만, 예산은 1,000원 이상만
+function askCond(x, menus, dflt) {
+  const people = Number.isInteger(x.people) && x.people >= 1 ? Math.min(10, x.people) : dflt;
+  const menu = menus.includes(x.menu) ? x.menu : "";
+  const budget = Number.isInteger(x.budget) && x.budget >= 1000 ? Math.min(1000000, x.budget) : 0;
+  return { people, menu, budget };
+}
+// AI 없이 규칙으로 뽑기(꺼짐·한도·오류 때): 다섯 언어의 흔한 말만
+const ASK_PPL = [[1, /혼자|혼밥|\balone\b|\bsolo\b|一人で|一个人|คนเดียว/i], [2, /둘이|두\s*명|\btwo\b|\bcouple\b|二人|两个?人|兩個?人|สองคน/i],
+  [3, /셋이|세\s*명|\bthree\b|三人|三个人|สามคน/i], [4, /넷이|네\s*명|\bfour\b|四人|四个人|สี่คน/i], [5, /다섯|\bfive\b|五人|五个人|ห้าคน/i], [6, /여섯|\bsix\b|六人|六个人|หกคน/i]];
+function askGuess(q, menus, dflt = 2) {
+  // 「korean bbq」「韓国焼肉」은 고기·구이: 한식(korean·韓)은 다른 메뉴가 안 맞을 때만
+  const menu = ([...MENU_X.filter(([m]) => m !== "한식"), ...MENU_X.filter(([m]) => m === "한식")].find(([m, re]) => menus.includes(m) && re.test(q)) || [""])[0];
+  // 「1인 2만 원」「1人2万」의 1인은 인원이 아님
+  const q2 = q.replace(/(^|[^\d])1\s*(?:인|人)(?=\s*(?:당|当たり)?\s*[\d₩])/g, "$1 ");
+  const pm = q2.match(/(\d{1,2})\s*(명|人|people|persons|pax|of us|คน|名)/i);
+  let people = pm ? +pm[1] : (ASK_PPL.find(([, re]) => re.test(q2)) || [0])[0];
+  const bm = q.match(/(\d+(?:\.\d+)?)\s*(만|万|萬)/), bw = q.match(/(\d{1,3}(?:,\d{3})+|\d{4,7})\s*(원|won|krw|ウォン|韩元|韓元|วอน)/i) || q.match(/(?:₩|krw)\s*(\d{1,3}(?:,\d{3})+|\d{4,7})/i);
+  let budget = bm ? Math.round(+bm[1] * 10000) : bw ? +bw[1].replace(/,/g, "") : 0;
+  const n = people || dflt;
+  if (budget && n > 1 && /총|모두|합쳐|in total|\btotal\b|总共|一共|合計|全部で|ทั้งหมด|รวม/i.test(q)) budget = Math.floor(budget / n / 1000) * 1000;
+  return askCond({ people, menu, budget }, menus, dflt);
+}
+// 도구 결과(사실 칸): 코스·맞는 가게 수·다음 시각 예보, 가게 이름은 넣지 않음
+function askFacts(d, cond) {
+  const cs = pickCourse(d, cond), nx = nextHour(d.fc, d.clock), p = d.fc.r[d.fc.h.indexOf(nx)];
+  const hint = budgetHint(d, cond);
+  return {
+    조건: { 인원: cond.people + "명", 메뉴: cond.menu || "아무거나", 예산: cond.budget ? "1인 " + cond.budget + "원 이하" : "상관없음" },
+    지금: hh(d.clock),
+    코스: cs.map((s, k) => ({ 순서: k + 1 + "차", 메뉴: s.menu, 가격: "1인 " + s.price + "원", 걸어서: s.walk + "분", 자리: s.status, 빈자리: s.seats + "석",
+      지금_할인: couponNow(d, s) ? `1인 ${s.offer}원, 결제의 ${d.rate}%까지` : "없음" })),
+    조건에_맞는_가게: d.shops.filter((s) => fits(s, cond) && (!cond.menu || s.menu === cond.menu)).length + "곳",
+    다음_시각_동네_예보: `${hh(nx)} 평소보다 ${sgn(p)}(${level(p)})`,
+    ...(hint ? { 예산을_올리면: `1인 ${hint.budget}원이면 ${hint.n}곳` } : {}),
+  };
+}
+// 까닭 속 숫자 지킴이: 모든 숫자가 사실 칸에 있어야 통과(2,000 ↔ 2000, 2만·2千, 23시 ↔ 11시 같이 바꿔 쓴 것은 봐줌)
+const numsIn = (s) => (String(s).replace(/(\d),(?=\d{3})/g, "$1").match(/\d+(?:\.\d+)?/g) || []).map(Number);
+function whyOk(text, facts) {
+  const t = String(text || "").split("\n").map((x) => x.trim()).filter(Boolean)[0]?.replace(/^["'「『“]|["'」』”]$/g, "").replace(/\s*—\s*/g, ", ") || "";
+  if (!t || t.length > 200) return null;
+  const ok = new Set([0]);
+  const add = (n) => {
+    ok.add(n);
+    if (n >= 1000 && n % 1000 === 0) ok.add(n / 1000);
+    if (n >= 10000) ok.add(n / 10000);
+    if (n >= 13 && n <= 23) ok.add(n - 12);
+    if (n === 0) ok.add(12);
+  };
+  const walk = (x) => (typeof x === "object" && x ? Object.values(x).forEach(walk) : numsIn(x).forEach(add));
+  walk(facts);
+  return numsIn(t).every((n) => ok.has(n)) ? t : null;
+}
+async function askAI(env, q, lang, d, dflt) {
+  const c = client(env), menus = askMenus(d);
+  const system = ASK_SYSTEM + `\n손님 언어: ${ASK_LANGS[lang]}\n메뉴 목록: ${menus.join(", ")}\n지금 ${hh(d.clock)}, 손님 폰 인원 칸 ${dflt}명`;
+  const messages = [{ role: "user", content: q }];
+  let cond = null, facts = null;
+  for (let turn = 0; turn < 3; turn++) {
+    const r = await c.beta.messages.create({ ...base(env, 1500), system, tools: [askTool(menus)], tool_choice: { type: "auto" }, messages });
+    if (r.stop_reason === "refusal") break;
+    if (r.stop_reason !== "tool_use") {
+      if (!cond) break;
+      return { cond, why: whyOk(textOf(r), facts) };
+    }
+    messages.push({ role: "assistant", content: r.content });
+    messages.push({ role: "user", content: r.content.filter((b) => b.type === "tool_use").map((b) => {
+      if (b.name !== "find_course") return { type: "tool_result", tool_use_id: b.id, content: '{"error":"없는 도구"}', is_error: true };
+      cond = askCond(b.input || {}, menus, dflt); facts = askFacts(d, cond);
+      return { type: "tool_result", tool_use_id: b.id, content: JSON.stringify(facts) };
+    }) });
+  }
+  if (!cond) throw new Error("조건을 못 뽑음");
+  return { cond, why: null };
+}
+async function askRoute(req, env, u) {
+  if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
+  let body;
+  try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "잘못된 요청" }, 400);
+  const q = String(body.q || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
+  if (!q) return json({ error: "찾을 말을 넣어 주세요" }, 400);
+  const lang = ASK_LANGS[body.lang] ? body.lang : langOf(q) || "ko";
+  const dflt = Number.isInteger(body.people) && body.people >= 1 && body.people <= 10 ? body.people : 2;
+  const ip = req.headers.get("cf-connecting-ip") || "x", room = roomOf(u);
+  const d = await liveStub(env, room).call("snapshot", ip, { rm: !!room });
+  if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
+  const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, ...extra });
+  // 같은 말·같은 언어·같은 가게 상태면 같은 답(시연 길은 미리 한 번 돌려 두면 바로 나옴)
+  const state = d.shops.map((s) => `${s.id}${s.status}${s.seats}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(",");
+  return cached(["ask", d.fc.night, d.clock, state, lang, dflt, q].join("|"), () => run(env, ip,
+    async () => { const r = await askAI(env, q, lang, d, dflt); return out(r.cond, r.why, true); },
+    (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why })));
+}
+
 // ---------- AI 없이 돌려줄 예시 답(열쇠 없음·한도 넘음·오류 때) ----------
 const AREA = { 홍대: "홍대·합정", 합정: "홍대·합정", 연남: "홍대·합정", 상수: "홍대·합정", hongdae: "홍대·합정", hapjeong: "홍대·합정", 弘大: "홍대·합정", 弘益: "홍대·합정", ฮงแด: "홍대·합정",
   강남: "강남역", 신논현: "강남역", gangnam: "강남역", 江南: "강남역", คังนัม: "강남역", 을지로: "종로·을지로", 종로: "종로·을지로", 동대문: "종로·을지로",
@@ -586,13 +714,15 @@ export default {
     if (req.method === "POST" && u.pathname === "/api/plan") return handle(req, env, "plan");
     if (req.method === "POST" && u.pathname === "/api/shop") return handle(req, env, "shop");
     if (req.method === "POST" && u.pathname === "/api/report") return handle(req, env, "report");
+    if (req.method === "POST" && u.pathname === "/api/ask") return askRoute(req, env, u);
     if (u.pathname === "/api/status") {
       // rec: 진행판 「녹화본 틀기」용, 파일이 없을 때 화면이 404를 직접 받지 않게 서버가 대신 봄
-      const rec = await env.ASSETS.fetch(new Request(new URL("/rec/demo.mp4", u), { method: "HEAD" })).then((r) => r.ok).catch(() => false);
+      let rec = false;
+      try { rec = (await env.ASSETS.fetch(new Request(new URL("/rec/demo.mp4", u), { method: "HEAD" }))).ok; } catch { /* 못 읽으면 없음 */ }
       return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO, live: !!env.LIVE, seoul: !!env.SEOUL_API_KEY, rec });
     }
     return env.ASSETS.fetch(req);
   },
 };
 
-export { lookup, findDest, guessPlanInput, planFallback, shopInput, reportInput, ownerOf, MENUS };
+export { lookup, findDest, guessPlanInput, planFallback, shopInput, reportInput, ownerOf, MENUS, askGuess, askFacts, whyOk };
