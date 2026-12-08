@@ -26,6 +26,17 @@ const WIN = 30e3; // 계산대 번호가 바뀌는 간격
 const HOLD = 5 * 60e3; // 번호를 찍은 뒤 금액을 넣는 데 줄 시간
 const UNDO_KEEP = 10 * 60e3, TICKET_KEEP = 12 * 3600e3, MAX_TICKET = 3000, MAX_BAD = 12;
 const ALLEY = SHOPDATA.shops.filter((s) => s.street === "골목");
+// 방문객 첫 화면 예보 한 줄: 시연 상권 동들을 합친 밤 예보(평소 같은 요일 대비 %), 기본은 행사 없는 보통 금요일 밤 10/23 다시 보기
+export const FC_NIGHT = "2026-10-23";
+const pctRow = (v, key) => AI.night.h.map((_, i) => {
+  const codes = AI.orgCodes[AREA], b = codes.reduce((t, c) => t + v[c].b[i], 0);
+  return Math.round((codes.reduce((t, c) => t + v[c][key][i], 0) / b - 1) * 100);
+});
+function areaFc(night) {
+  const id = AI.night.nights[night] ? night : FC_NIGHT, v = AI.night.nights[id];
+  // n: 낮 12시 예보, r: 1시간 앞 다시 예보, a: 실제(지난 밤이라 있음)
+  return { night: id, w: v.w, tag: v.tag || "", h: AI.night.h, n: pctRow(v, "n"), r: pctRow(v, "r"), a: pctRow(v, "a"), last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율 };
+}
 const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seats: s.seats || 0, offer: s.offer || 0, hours: s.hours || [] }]));
 
 // 귀가 방향: 시연 상권에서 새벽 1시대 떠난 사람이 많은 도착 구 4곳(서울 생활이동 예보 data.json home), 거리는 구 안 동들의 가운데까지 길 거리(직선 × 1.3)
@@ -183,7 +194,7 @@ export class LiveCore {
       events: this.sql.exec("SELECT t, k, text FROM ev ORDER BY n DESC LIMIT 15").map((e) => ({ t: kst(e.t), k: e.k, text: e.text })),
       live: this.rtView(),
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
-      room: !!this.get("room"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null,
+      room: !!this.get("room"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: areaFc(this.get("night")),
       cp: this.cpView(),
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
