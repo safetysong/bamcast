@@ -1,0 +1,39 @@
+// 공용 저장소 Durable Object: 이름 "live" 하나만 씀, 일은 모두 src/live.js(LiveCore)가 함(node 시험과 같은 코드)
+// 바뀜 알림: 화면들이 웹소켓(잠자는 연결)으로 붙어 있다가 판 번호 {v}만 받고, 그때만 새 판을 읽음(몇 초마다 묻지 않아 무료 한도 안)
+import { DurableObject } from "cloudflare:workers";
+import { LiveCore } from "./live.js";
+
+const MAX_SOCKET = 500;
+
+export class Live extends DurableObject {
+  constructor(ctx, env) {
+    super(ctx, env);
+    this.core = new LiveCore({ exec: (q, ...v) => ctx.storage.sql.exec(q, ...v).toArray() });
+    // 화면이 연결 유지용으로 보내는 "ping"에는 깨우지 않고 바로 "pong"
+    ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair("ping", "pong"));
+  }
+  async fetch(req) {
+    if (req.headers.get("Upgrade") !== "websocket") return new Response("웹소켓만 받아요", { status: 426 });
+    if (this.ctx.getWebSockets().length >= MAX_SOCKET) return new Response("연결이 너무 많아요", { status: 503 });
+    const [client, server] = Object.values(new WebSocketPair());
+    this.ctx.acceptWebSocket(server);
+    return new Response(null, { status: 101, webSocket: client });
+  }
+  async call(name, ip, body) {
+    const before = this.core.v;
+    const r = this.core.call(name, ip, body);
+    if (this.core.v !== before) this.tell();
+    return r;
+  }
+  tell() {
+    const m = JSON.stringify({ v: this.core.v });
+    for (const ws of this.ctx.getWebSockets()) {
+      try { ws.send(m); } catch { /* 끊긴 연결은 넘김 */ }
+    }
+  }
+  async webSocketMessage() { /* 화면은 듣기만 함 */ }
+  async webSocketClose(ws, code, reason) {
+    try { ws.close(code, reason); } catch { /* 이미 닫힘 */ }
+  }
+  async webSocketError() {}
+}

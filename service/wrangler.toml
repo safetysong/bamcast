@@ -1,7 +1,7 @@
 # 밤캐스트 서울 야간경제 서비스(해커톤 본선 MVP, 기획안에는 주소 없음). 화면·자료는 public/, 방문객·사장님·서울시 AI 비서만 src/index.js가 Claude를 부름(Worker 이름은 비밀 값 때문에 그대로)
 # 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(대시보드 Settings → Variables and Secrets)에만 둠
 name = "moata-demo"
-main = "src/index.js"
+main = "src/worker.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
 
@@ -12,3 +12,12 @@ binding = "ASSETS"
 [vars]
 MODEL = "claude-opus-5-5"
 EFFORT = "low"
+
+# 공용 저장소(가게 상태·쿠폰·귀가 신청을 모든 폰이 함께 봄), SQLite Durable Object는 무료 판에서 됨
+[[durable_objects.bindings]]
+name = "LIVE"
+class_name = "Live"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Live"]

@@ -96,6 +96,7 @@ ok("짐작: 강남에서 잠실 가면 잠실이 도착", g("강남에서 2시�
 ok("짐작: 영어 I stay in Myeongdong이면 명동이 도착", g("Hongdae 11pm is packed. Where can I go? I stay in Myeongdong").destination === "명동");
 ok("짐작: 강남에 있으면 Gangnam은 도착으로 안 씀", g("Gangnam 1am where to go").destination === "");
 ok("짐작: 밤 「12시」는 0시, 낮 5pm은 저녁 7시로", g("홍대 12시 어디").hour === "00:00" && g("Hongdae 5pm").hour === "19:00" && g("Hongdae 12:30").hour === "00:00" && g("Hongdae 12pm").hour === "19:00");
+ok("짐작: 「2시간 안쪽」「2時間」은 시각이 아님(지금 22시 그대로)", g("4명 한식 2시간 안쪽", 22).hour === "22:00" && g("弘大 2時間くらい", 22).hour === "22:00", g("4명 한식 2시간 안쪽", 22));
 ok("짐작: 태국어 ฮงแด 5 ทุ่ม → 23:00", g("ฮงแด 5 ทุ่ม คนเยอะ").hour === "23:00", g("ฮงแด 5 ทุ่ม คนเยอะ"));
 ok("짐작: 1만5천 원·₩18,000 예산", g("1.5만 원 이하 고기").budget === 15000 && g("고기 ₩18,000").budget === 0 && g("고기 18,000원").budget === 18000 && g("고기 1.5만원").menu === "고기·구이");
 r = await post("/api/plan", { q: "건대 10시 어디" }, noKey); ok("건대입구면 근처 달빛야장 건대 맛의거리", /건대 맛의거리/.test(r.text) && /17~24시/.test(r.facts?.근처_서울시_달빛야장?.[0]), r.text);

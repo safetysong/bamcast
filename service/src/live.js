@@ -1,0 +1,239 @@
+// 공용 저장소(본선 MVP, 12/08): 방문객 폰·사장님 폰·서울시 PC가 같은 값을 봄, Cloudflare Durable Object 하나(이름 "live") 안의 SQLite
+//   가게 상태: 골목 참여 가게(shops.json street 골목)마다 사장님 앱이 올린 여유·보통·만석, 빈자리, 혜택, 혜택 시간
+//   쿠폰: 방문객이 받으면 그 가게 빈자리를 인원만큼 잡아 둠, 사장님 앱이 QR(또는 글자 6개)을 찍으면 사용 완료와 청구 1,000원
+//   귀가: 같은 방향·출발편·성별 신청을 2~3명씩 묶음(동의한 방향·성별만 받음, 6시간 지나면 지움, 서울시 판에는 성별 안 보임)
+//   시연 시각: 서울시 판에서 바꾸면 모든 폰의 추천·혜택 시간이 그 시각 기준으로 바뀜
+// 모든 쓰기는 고를 수 있는 값만 받음(자유 글 없음), 한 사람(IP)이 5분에 40번 넘게 쓰면 막음
+// 이 파일은 Cloudflare 전용 기능을 쓰지 않음: sql.exec(쿼리, ...값) → 행 배열만 받으면 돌아가서 node 시험(node:sqlite)에서도 그대로 씀
+import AI from "./ai.json";
+import SHOPDATA from "../public/shops.json";
+
+const H = AI.night.h; // 19~03시
+export const STATUS = ["여유", "보통", "만석"];
+export const OFFER = [2000, 1000, 0];
+export const SLOTS = ["1:00", "1:30", "2:00"];
+export const GENDERS = ["여", "남"];
+export const AREA = "홍대·합정";
+export const FEE = 1000; // 사용 완료 1건 청구
+const ALLEY = SHOPDATA.shops.filter((s) => s.street === "골목");
+const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seats: s.seats || 0, offer: s.offer || 0, hours: s.hours || [] }]));
+
+// 귀가 방향: 시연 상권에서 새벽 1시대 떠난 사람이 많은 도착 구 4곳(서울 생활이동 예보 data.json home), 거리는 구 안 동들의 가운데까지 길 거리(직선 × 1.3)
+const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * AI.mpp / 1000 * 1.3;
+function center(gu) {
+  const xs = Object.values(AI.dongs).filter((d) => d[1] === gu).map((d) => d[2]);
+  if (xs.length) return [xs.reduce((t, x) => t + x[0], 0) / xs.length, xs.reduce((t, x) => t + x[1], 0) / xs.length];
+  const o = Object.values(AI.outs).find((x) => x[0] === gu);
+  return o ? o[1] : null;
+}
+const SEOUL_GU = new Set(Object.values(AI.dongs).map((d) => d[1]));
+export const DIRS = (AI.home?.g?.[AREA]?.["1"] || [["강서구"], ["은평구"], ["관악구"], ["고양 덕양구"]]).slice(0, 4).map(([gu]) => {
+  const xy = center(gu);
+  return { gu, km: xy ? Math.round(km(AI.org[AREA], xy) * 10) / 10 : 8, out: !SEOUL_GU.has(gu) };
+});
+// 서울 택시 심야 요금(23~2시 40% 할증): 기본 6,700원(1.6km), 131m마다 140원, 시계 밖은 20% 더함
+export const fare = (k, out = false) => { const m = k * 1000; return Math.round((m <= 1600 ? 6700 : 6700 + Math.ceil((m - 1600) / 131) * 140) * (out ? 1.2 : 1)); };
+// 묶어 타면 1인: 미터 요금을 사람 수로 나눈 몫 + 1인 3,000원(호출료 2,000원은 기사, 1,000원은 플랫폼), 둘러보기·AI 도구와 같은 셈
+export const each = (top, n) => Math.round(top / n / 10) * 10 + 3000;
+
+const CODE = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"; // 헷갈리는 0·O·1·I 뺌
+const rnd = (n) => { const b = new Uint8Array(n); crypto.getRandomValues(b); return [...b].map((x) => CODE[x % 32]).join(""); };
+const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(11, 16);
+const hh = (h) => String(h).padStart(2, "0") + ":00";
+const won = (x) => Math.round(x).toLocaleString("ko-KR") + "원";
+const RIDE_KEEP = 6 * 3600e3, MAX_COUPON = 3000, MAX_RIDE = 600, MAX_EVENT = 200;
+// 본선 행사장은 심사위원·팀이 같은 와이파이(한 IP)일 수 있어 넉넉히, 막는 것은 한 곳에서 몰아 누르기만
+const WRITE_LIMIT = 300, WRITE_WINDOW = 300e3;
+
+export class LiveCore {
+  // sql: { exec(q, ...v) → 행 배열 }, now: 시계(시험에서 바꿔 끼움)
+  constructor(sql, now = () => Date.now()) {
+    this.sql = sql; this.now = now; this.hits = new Map();
+    const q = (s) => sql.exec(s);
+    q("CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)");
+    q("CREATE TABLE IF NOT EXISTS shop (id TEXT PRIMARY KEY, status TEXT, seats INTEGER, offer INTEGER, hours TEXT, t INTEGER)");
+    q("CREATE TABLE IF NOT EXISTS coupon (code TEXT PRIMARY KEY, shop TEXT, people INTEGER, off INTEGER, lang TEXT, hour INTEGER, t INTEGER, used INTEGER)");
+    q("CREATE TABLE IF NOT EXISTS ride (id TEXT PRIMARY KEY, dir TEXT, slot TEXT, gender TEXT, grp TEXT, fake INTEGER, t INTEGER)");
+    q("CREATE TABLE IF NOT EXISTS ev (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, k TEXT, text TEXT)");
+    if (!this.get("v")) this.reset(true);
+  }
+  get(k) { const r = this.sql.exec("SELECT v FROM meta WHERE k=?", k)[0]; return r ? r.v : null; }
+  set(k, v) { this.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, String(v)); }
+  get v() { return +this.get("v") || 0; }
+  get clock() { const c = +this.get("clock"); return H.includes(c) ? c : 22; }
+  bump() { this.set("v", this.v + 1); }
+  log(k, text) {
+    this.sql.exec("INSERT INTO ev (t, k, text) VALUES (?, ?, ?)", this.now(), k, text);
+    this.sql.exec("DELETE FROM ev WHERE n <= (SELECT max(n) FROM ev) - ?", MAX_EVENT);
+  }
+  allow(ip) {
+    const t = this.now(), h = (this.hits.get(ip) || []).filter((x) => t - x < WRITE_WINDOW);
+    if (h.length >= WRITE_LIMIT) return false;
+    h.push(t); this.hits.set(ip, h);
+    if (this.hits.size > 5000) this.hits.clear();
+    return true;
+  }
+  shopRow(id) {
+    const s = ALLEY.find((x) => x.id === id);
+    if (!s) return null;
+    const r = this.sql.exec("SELECT * FROM shop WHERE id=?", id)[0];
+    const st = r ? { status: r.status, seats: r.seats, offer: r.offer, hours: JSON.parse(r.hours), t: r.t } : { ...BASE[id], t: 0 };
+    return { id, name: s.name, dong: s.dong, menu: s.menu, price: s.price, walk: s.walk, street: "골목", ...st };
+  }
+  shops() { return ALLEY.map((s) => this.shopRow(s.id)); }
+  putShop(id, st) {
+    this.sql.exec("INSERT INTO shop (id, status, seats, offer, hours, t) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status=excluded.status, seats=excluded.seats, offer=excluded.offer, hours=excluded.hours, t=excluded.t",
+      id, st.status, st.seats, st.offer, JSON.stringify(st.hours), this.now());
+  }
+
+  // ---------- 서버 안에서 부름(맞춤 추천이 사장님들이 올린 값으로 순서를 냄) ----------
+  shopMap() { return { clock: this.clock, shops: Object.fromEntries(this.shops().map((s) => [s.id, { status: s.status, seats: s.seats, offer: s.offer, hours: s.hours }])) }; }
+
+  // ---------- 읽기(모든 앱이 2~3초마다): v가 같으면 짧게 ----------
+  snapshot({ v, coupon, ride } = {}) {
+    const cur = this.v;
+    if (v !== undefined && +v === cur) return { v: cur, same: true };
+    const all = this.sql.exec("SELECT shop, count(*) AS n, sum(CASE WHEN used IS NOT NULL THEN 1 ELSE 0 END) AS u FROM coupon GROUP BY shop");
+    const per = Object.fromEntries(all.map((r) => [r.shop, { issued: r.n, used: r.u || 0 }]));
+    const shops = this.shops().map((s) => ({ ...s, issued: per[s.id]?.issued || 0, used: per[s.id]?.used || 0, bill: (per[s.id]?.used || 0) * FEE }));
+    const issued = shops.reduce((t, s) => t + s.issued, 0), used = shops.reduce((t, s) => t + s.used, 0);
+    this.sql.exec("DELETE FROM ride WHERE t < ?", this.now() - RIDE_KEEP);
+    const groups = this.sql.exec("SELECT grp, dir, slot, count(*) AS n, sum(fake) AS f, min(t) AS t FROM ride GROUP BY grp ORDER BY t DESC LIMIT 30")
+      .map((g) => ({ dir: g.dir, slot: g.slot, n: g.n, fake: g.f || 0, t: kst(g.t) }));
+    const out = {
+      v: cur, clock: this.clock, area: AREA, fee: FEE, dirs: DIRS, slots: SLOTS,
+      shops,
+      coupons: { issued, used, bill: used * FEE, recent: this.sql.exec("SELECT shop, people, off, lang, t, used FROM coupon ORDER BY t DESC LIMIT 12").map((c) => ({ shop: this.shopRow(c.shop)?.name || c.shop, people: c.people, off: c.off, lang: c.lang, t: kst(c.t), used: c.used ? kst(c.used) : null })) },
+      rides: { people: groups.reduce((t, g) => t + g.n, 0), matched: groups.filter((g) => g.n >= 2).length, waiting: groups.filter((g) => g.n === 1).length, groups },
+      events: this.sql.exec("SELECT t, k, text FROM ev ORDER BY n DESC LIMIT 15").map((e) => ({ t: kst(e.t), k: e.k, text: e.text })),
+    };
+    if (coupon) out.myCoupon = this.couponView(coupon);
+    if (ride) out.myRide = this.rideView(ride);
+    return out;
+  }
+  couponView(code) {
+    const c = this.sql.exec("SELECT * FROM coupon WHERE code=?", String(code).toUpperCase())[0];
+    if (!c) return { gone: true };
+    return { code: c.code, shop: this.shopRow(c.shop)?.name, shopId: c.shop, people: c.people, off: c.off, hour: c.hour, t: kst(c.t), used: c.used ? kst(c.used) : null };
+  }
+  rideView(id) {
+    const r = this.sql.exec("SELECT * FROM ride WHERE id=?", String(id))[0];
+    if (!r) return { gone: true };
+    const n = this.sql.exec("SELECT count(*) AS n, sum(fake) AS f FROM ride WHERE grp=?", r.grp)[0];
+    const d = DIRS.find((x) => x.gu === r.dir), top = fare(d.km, d.out);
+    return { id: r.id, dir: r.dir, slot: r.slot, gender: r.gender, n: n.n, fake: n.f || 0, km: d.km, alone: top, each: n.n >= 2 ? each(top, n.n) : null, full: n.n >= 3 };
+  }
+
+  // ---------- 쓰기 ----------
+  // 어떤 쓰기든 이 문으로: 지킴이(횟수) → 처리 → 판 번호 올림
+  call(name, ip, body = {}) {
+    if (name === "snapshot") return this.snapshot(body);
+    if (name === "shopMap") return this.shopMap();
+    const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, reset: () => this.reset() }[name];
+    if (!fn) return { error: "없는 요청", status: 404 };
+    if (!body || typeof body !== "object") return { error: "잘못된 요청", status: 400 };
+    if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
+    const r = fn.call(this, body);
+    if (!r.error) this.bump();
+    return { ...r, v: this.v };
+  }
+
+  // 사장님: 오늘 상태·빈자리·혜택·혜택 시간(고르기만)
+  setShop({ id, status, seats, offer, hours }) {
+    const s = this.shopRow(id);
+    if (!s) return { error: "골목 참여 가게를 골라 주세요", status: 400 };
+    const hrs = Array.isArray(hours) ? [...new Set(hours.map(Number))] : null;
+    if (!STATUS.includes(status) || !Number.isInteger(seats) || seats < 0 || seats > 30 || !OFFER.includes(offer) || !hrs || hrs.length > 9 || !hrs.every((h) => H.includes(h)))
+      return { error: "오늘 상태·빈자리 수(0~30)·혜택·혜택 시간을 골라 주세요", status: 400 };
+    const st = { status, seats: status === "만석" ? 0 : seats, offer, hours: hrs.sort((a, b) => H.indexOf(a) - H.indexOf(b)) };
+    this.putShop(id, st);
+    this.log("shop", `${s.name} ${st.status}, 빈자리 ${st.seats}${st.offer ? `, 혜택 ${won(st.offer)}` : ""}`);
+    return { shop: this.shopRow(id) };
+  }
+
+  // 방문객: 추천받은 골목 가게 쿠폰 받기, 받자마자 그 가게 빈자리를 인원만큼 잡아 둠
+  issue({ shop, people, lang }) {
+    const s = this.shopRow(shop);
+    if (!s) return { error: "쿠폰은 골목 참여 가게만 있어요", status: 400 };
+    if (!Number.isInteger(people) || people < 1 || people > 10) return { error: "인원(1~10명)을 골라 주세요", status: 400 };
+    const hour = this.clock;
+    if (!s.offer || !s.hours.includes(hour)) return { error: `${s.name}은(는) 지금(${hh(hour)}) 혜택이 없어요`, status: 409 };
+    if (s.status === "만석" || s.seats < people) return { error: `${s.name} 빈자리가 ${s.seats}자리라 ${people}명은 못 받아요`, status: 409 };
+    const code = rnd(6), seats = s.seats - people;
+    this.sql.exec("INSERT INTO coupon (code, shop, people, off, lang, hour, t, used) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)", code, s.id, people, s.offer, ["ko", "en", "ja", "zh", "es"].includes(lang) ? lang : "ko", hour, this.now());
+    this.sql.exec("DELETE FROM coupon WHERE code IN (SELECT code FROM coupon ORDER BY t DESC LIMIT -1 OFFSET ?)", MAX_COUPON);
+    this.putShop(s.id, { status: seats === 0 ? "만석" : s.status, seats, offer: s.offer, hours: s.hours });
+    this.log("coupon", `${s.name} 쿠폰 발급 ${people}명, 빈자리 ${s.seats} → ${seats}`);
+    return { coupon: this.couponView(code) };
+  }
+
+  // 사장님: 손님 쿠폰 QR(또는 글자 6개)을 찍음 → 사용 완료, 청구 1,000원, 한 번만
+  scan({ shop, code }) {
+    const s = this.shopRow(shop);
+    if (!s) return { error: "먼저 내 가게를 골라 주세요", status: 400 };
+    const m = String(code || "").toUpperCase().match(/BAMCAST:([A-Z0-9]{6})|^\s*([A-Z0-9]{6})\s*$/);
+    if (!m) return { ok: false, why: "밤캐스트 쿠폰이 아니에요" };
+    const c = this.sql.exec("SELECT * FROM coupon WHERE code=?", m[1] || m[2])[0];
+    if (!c) return { ok: false, why: "없는 쿠폰이에요(글자를 다시 확인해 주세요)" };
+    if (c.shop !== s.id) return { ok: false, why: `다른 가게(${this.shopRow(c.shop)?.name}) 쿠폰이에요` };
+    if (c.used) return { ok: false, why: `이미 ${kst(c.used)}에 사용한 쿠폰이에요, 다시 쓸 수 없어요` };
+    this.sql.exec("UPDATE coupon SET used=? WHERE code=?", this.now(), c.code);
+    const u = this.sql.exec("SELECT count(*) AS n FROM coupon WHERE shop=? AND used IS NOT NULL", s.id)[0].n;
+    this.log("scan", `${s.name} 쿠폰 사용 완료(${c.people}명, ${won(c.off)} 할인), 청구 ${won(FEE)}`);
+    return { ok: true, coupon: this.couponView(c.code), shopUsed: u, shopBill: u * FEE };
+  }
+
+  // 방문객: 귀가 묶기 신청(동의한 사람만), 같은 방향·출발편·성별의 덜 찬 묶음에 먼저 들어감
+  ride({ dir, slot, gender, consent }) {
+    if (consent !== true) return { error: "방향·성별을 묶기에만 쓰는 데 동의해 주세요", status: 400 };
+    if (!DIRS.some((d) => d.gu === dir) || !SLOTS.includes(slot) || !GENDERS.includes(gender)) return { error: "방향·출발편·성별을 골라 주세요", status: 400 };
+    const id = this.join(dir, slot, gender, 0);
+    const r = this.rideView(id);
+    this.log("ride", r.n >= 2 ? `귀가 ${dir} ${slot} 묶음 ${r.n}명` : `귀가 ${dir} ${slot} 신청(같은 방향 기다림)`);
+    return { ride: r };
+  }
+  join(dir, slot, gender, fake) {
+    this.sql.exec("DELETE FROM ride WHERE t < ?", this.now() - RIDE_KEEP);
+    const g = this.sql.exec("SELECT grp, count(*) AS n FROM ride WHERE dir=? AND slot=? AND gender=? GROUP BY grp HAVING n < 3 ORDER BY n DESC, min(t) LIMIT 1", dir, slot, gender)[0];
+    const id = rnd(10);
+    this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t) VALUES (?, ?, ?, ?, ?, ?, ?)", id, dir, slot, gender, g ? g.grp : rnd(8), fake, this.now());
+    this.sql.exec("DELETE FROM ride WHERE id IN (SELECT id FROM ride ORDER BY t DESC LIMIT -1 OFFSET ?)", MAX_RIDE);
+    return id;
+  }
+  // 혼자 시험할 때: 내 묶음에 같은 방향·출발편·성별 가상 신청자 한 명(묶음이 다 차면 안 됨)
+  fake({ id }) {
+    const me = this.rideView(id);
+    if (me.gone) return { error: "귀가 신청을 먼저 해 주세요", status: 400 };
+    if (me.full) return { error: "이미 3명이 묶였어요", status: 409 };
+    const r = this.sql.exec("SELECT grp FROM ride WHERE id=?", id)[0];
+    this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t) VALUES (?, ?, ?, ?, ?, 1, ?)", rnd(10), me.dir, me.slot, me.gender, r.grp, this.now());
+    const v = this.rideView(id);
+    this.log("ride", `귀가 ${v.dir} ${v.slot} 묶음 ${v.n}명(가상 신청자 포함)`);
+    return { ride: v };
+  }
+  cancel({ id }) {
+    const me = this.rideView(id);
+    if (me.gone) return { error: "없는 신청이에요", status: 404 };
+    const r = this.sql.exec("SELECT grp FROM ride WHERE id=?", id)[0];
+    this.sql.exec("DELETE FROM ride WHERE id=?", id);
+    this.sql.exec("DELETE FROM ride WHERE grp=? AND fake=1 AND NOT EXISTS (SELECT 1 FROM ride WHERE grp=? AND fake=0)", r.grp, r.grp);
+    this.log("ride", `귀가 ${me.dir} ${me.slot} 신청 취소`);
+    return { ride: { gone: true } };
+  }
+
+  // 서울시 판: 시연 시각(19~03시) 바꾸기
+  setClock({ h }) {
+    if (!H.includes(h)) return { error: "19:00~03:00 사이 시각을 골라 주세요", status: 400 };
+    this.set("clock", h);
+    this.log("clock", `시연 시각 ${hh(h)}`);
+    return { clock: h };
+  }
+
+  // 처음 상태로(가게 기본값, 쿠폰·귀가·기록 지움, 시각 22:00)
+  reset(first = false) {
+    this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
+    this.set("clock", 22); this.set("v", (first ? 0 : this.v) + 1);
+    this.log("reset", "시연 처음 상태(가게 기본값, 22:00)");
+    return { ok: true, v: this.v };
+  }
+}

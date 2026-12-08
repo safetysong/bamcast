@@ -2,6 +2,8 @@
 //   POST /api/shop   사장님(18:00): 오늘 상태(여유·보통·만석)·빈자리 수·혜택 시간·혜택(고르기만) → 그 동 낮 12시 예보를 근거로 안내와 5개 언어 빈자리 글
 //   POST /api/plan   방문객(21:00 관광객, 22:00 청년 넷): 「한식, 넷이서 1인 2만 원」 → 밤 예보 도구로 덜 붐비는 동·시각, 맞춤 추천 순서(public/rank.js), 1회용 QR 쿠폰 혜택, 귀가 길
 //   POST /api/report 서울시(다음 날 9:00): 고른 밤의 상권별 실제 붐빔·예보 적중·손님을 나눌 곳·0~2시 소음·귀가 흐름 → 담당자 보고서
+//   GET  /api/live, POST /api/live/{shop|coupon|scan|ride|fake|cancel|clock|reset} 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
+//   POST /api/plan에 live: true를 주면 사장님들이 공용 저장소에 올린 값과 서울시 판 시연 시각으로 추천
 // 예보 숫자는 src/ai.json의 지난 밤 시험 결과(tools/고도화예보_넣기.py): 낮 12시 예보(n), 1시간 앞 예보(r, 밤에 1시간마다 실제 인구로 다시 냄), 지난주 그대로(l), 실제(a), 평소(b)
 // 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠. 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
 import Anthropic from "@anthropic-ai/sdk";
@@ -108,13 +110,16 @@ function ownerOf(o, strict = false) {
   return { ...OWNER, status, seats, hours, offer: okO ? o.offer : OWNER.offer };
 }
 const shopsWith = (owner) => SHOPS.map((s) => (s.owner ? owner : s));
+// 공용 저장소에 사장님들이 올린 골목 가게 값(id → 상태·빈자리·혜택·혜택 시간)을 덮어씀
+const shopsLive = (live) => SHOPS.map((s) => (live[s.id] ? { ...s, ...live[s.id] } : s));
+const liveKey = (live) => Object.entries(live).map(([id, o]) => `${id}${STATUS.indexOf(o.status)}.${o.seats}.${o.offer / 1000}.${o.hours.join("-")}`).join(",");
 const ownerKey = (o) => [o.status, o.seats, o.hours.join("."), o.offer].join(",");
 
 // 맞춤 추천(화면 4단계와 같은 규칙 public/rank.js): 시연 가게는 홍대·합정(서교동·합정동)에만 있음
-function recommend(org, i, now, cond, owner) {
+function recommend(org, i, now, cond, shops) {
   if (org !== SHOP_AREA && kmOf(AI.org[org], AI.org[SHOP_AREA]) * 1.3 > WALK_KM) return `시연 가게는 ${SHOP_AREA}(서교동·합정동)에만 있음`;
   const n = N.nights[DEMO], k = kindAt(now, i);
-  const R = RANK.rank(shopsWith(owner), cond, (d) => pct(n[d][k][i], n[d].b[i]));
+  const R = RANK.rank(shops, cond, (d) => pct(n[d][k][i], n[d].b[i]));
   const want = [cond.menu || "메뉴 무관", cond.budget ? `1인 ${won(cond.budget)} 이하` : "예산 무관", cond.people ? `${cond.people}명` : "인원 무관"].join(", ");
   return {
     조건: want,
@@ -136,7 +141,7 @@ const fromSix = (h, m = 0) => ((h + 24 - 18) % 24) * 60 + m;
 const passed = (now, t) => { const [h, m] = t.split(":").map(Number); return fromSix(now) > fromSix(h, m); };
 
 // 방문객 비서 도구: 시연 밤 한 상권의 시각별·동별 예보, 맞춤 추천, 덜 붐비는 근처 상권, 귀가 길
-function lookup({ area, hour, destination, menu, budget, people }, { now = 22, owner = OWNER } = {}) {
+function lookup({ area, hour, destination, menu, budget, people }, { now = 22, owner = OWNER, live = null } = {}) {
   const org = ORGS.includes(area) ? area : null;
   if (!org) return { error: "상권을 다음 중에서 고르세요: " + ORGS.join(", ") };
   const i = hourIndex(hour);
@@ -163,7 +168,7 @@ function lookup({ area, hour, destination, menu, budget, people }, { now = 22, o
     상권_시간별_예보: strip(hours.filter((x) => x.j >= Math.max(ni, 0))),
     밤_외국인_비율: AI.foreign[org] + "%(서울 평균 1.6%)",
     ...(org === SHOP_AREA ? { 오늘_행사: EVENT } : {}),
-    맞춤_추천: recommend(org, i, now, cond, owner),
+    맞춤_추천: recommend(org, i, now, cond, live ? shopsLive(live) : shopsWith(owner)),
     ...(dalbit(org).length ? { 근처_서울시_달빛야장: dalbit(org) } : {}),
     붐빔_기준: RULE,
   };
@@ -369,7 +374,7 @@ function guessPlanInput(q, now = 22) {
   const hits = Object.keys(AREA).map((k) => [k, low.indexOf(k.toLowerCase())]).filter((p) => p[1] >= 0).sort((a, b) => a[1] - b[1]);
   const area = hits.length ? AREA[hits[0][0]] : "홍대·합정", areaWord = hits.length ? hits[0][0] : "";
   let h = /หลัง(งาน|ดอกไม้ไฟ)|ดอกไม้ไฟ\S*จบ|after the (event|show|festival|fireworks)|(행사|불꽃\S*)\s*(끝|뒤|후)|끝나고|散场|结束后|終わった/i.test(q) ? EVENT_END : now;
-  const m = low.match(/(\d{1,2})\s*(시|時|点|點|pm|am|:\d\d|\s*ทุ่ม)/);
+  const m = low.match(/(\d{1,2})\s*(시(?!간)|時(?!間)|点|點|pm|am|:\d\d|\s*ทุ่ม)/); // 「2시간」「2時間」은 시각이 아님
   if (m) { h = +m[1]; if (/pm|ทุ่ม/.test(m[2]) && h < 12) h = /ทุ่ม/.test(m[2]) ? h + 18 : h + 12; if (/am/.test(m[2]) && h === 12) h = 0; if (h >= 4 && h <= 11 && !/am/.test(m[2])) h += 12; }
   if (h === 24 || (h === 12 && m && !/pm/.test(m[2]))) h = 0; // 밤 「12시」「12:30」은 자정(12pm만 낮)
   if (h > 3 && h < 19) h = 19; // 예보가 없는 낮 시각은 가장 이른 저녁 7시로
@@ -501,8 +506,12 @@ async function handle(req, env, kind) {
   if (kind === "plan") {
     const q = String(body.q || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
     if (!q) return json({ error: "질문을 넣어 주세요" }, 400);
-    const ctx = { now: H.includes(body.now) ? body.now : 22, owner: ownerOf(body.owner) };
-    return cached(["plan", DEMO, ctx.now, ownerKey(ctx.owner), q].join("|"), () => run(env, ip, () => plan(env, q, ctx), (why) => planFallback(q, why, ctx)));
+    let ctx = { now: H.includes(body.now) ? body.now : 22, owner: ownerOf(body.owner) }, key = ownerKey(ctx.owner);
+    if (body.live === true && env.LIVE) {
+      const m = await liveStub(env).call("shopMap", ip, {});
+      ctx = { now: m.clock, owner: OWNER, live: m.shops }; key = "live:" + liveKey(m.shops);
+    }
+    return cached(["plan", DEMO, ctx.now, key, q].join("|"), () => run(env, ip, () => plan(env, q, ctx), (why) => planFallback(q, why, ctx)));
   }
   if (kind === "shop") {
     const x = shopInput(body);
@@ -514,13 +523,41 @@ async function handle(req, env, kind) {
   return cached("report|" + JSON.stringify(x), async () => ({ ...(await run(env, ip, () => once(env, REPORT_SYSTEM, x, 4000), (why) => reportFallback(x, why))), input: x }));
 }
 
+// ---------- 공용 저장소(본선 MVP): 고르는 값만 받아 Durable Object로 넘김 ----------
+const liveStub = (env) => env.LIVE.getByName("live");
+const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset"];
+async function live(req, env, u) {
+  if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
+  const ip = req.headers.get("cf-connecting-ip") || "x";
+  // 바뀜 알림 연결(웹소켓): 판 번호만 받고 바뀌면 화면이 GET으로 새 판을 읽음
+  if (u.pathname === "/api/live/ws") {
+    if (req.method !== "GET" || req.headers.get("Upgrade") !== "websocket") return json({ error: "웹소켓만 받아요" }, 426);
+    return liveStub(env).fetch(req);
+  }
+  if (req.method === "GET") {
+    const g = (k) => (u.searchParams.get(k) || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || undefined;
+    return json(await liveStub(env).call("snapshot", ip, { v: g("v"), coupon: g("coupon"), ride: g("ride") }));
+  }
+  const name = u.pathname.slice("/api/live/".length);
+  if (req.method !== "POST" || !LIVE_POST.includes(name)) return json({ error: "없는 요청" }, 404);
+  let body;
+  try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "잘못된 요청" }, 400);
+  // 처음 상태로 되돌리기는 운영 비밀번호(ADMIN_PIN 비밀 값)를 둔 경우 그 값이 맞을 때만
+  if (name === "reset" && env.ADMIN_PIN && body.pin !== env.ADMIN_PIN) return json({ error: "운영 비밀번호가 달라요" }, 403);
+  const r = await liveStub(env).call(name, ip, body);
+  const { status, ...out } = r;
+  return json(out, status || 200);
+}
+
 export default {
   async fetch(req, env) {
     const u = new URL(req.url);
+    if (u.pathname === "/api/live" || u.pathname.startsWith("/api/live/")) return live(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/plan") return handle(req, env, "plan");
     if (req.method === "POST" && u.pathname === "/api/shop") return handle(req, env, "shop");
     if (req.method === "POST" && u.pathname === "/api/report") return handle(req, env, "report");
-    if (u.pathname === "/api/status") return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO });
+    if (u.pathname === "/api/status") return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO, live: !!env.LIVE });
     return env.ASSETS.fetch(req);
   },
 };
