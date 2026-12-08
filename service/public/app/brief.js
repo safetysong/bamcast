@@ -3,7 +3,7 @@
 // AI는 이 사실 칸으로 첫 줄 판단·잘된 곳·걱정되는 곳 세 문장을 쓰고, 문장 속 숫자가 사실 칸에 없으면 서버가 버리고 아래 정해진 문장을 씀
 export const AREA = "홍대·합정";
 const sign = (p) => (p > 0 ? "+" : "") + p + "%";
-const lv = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p > 0 ? "평소 수준" : "한산");
+const lv = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p >= -10 ? "평소 수준" : "한산"); // 화면(ui.js level)과 같은 기준
 const won = (x) => Math.round(x).toLocaleString("ko-KR") + "원";
 export const dayOf = (id, w) => { const [, m, d] = id.split("-").map(Number); return `${m}월 ${d}일(${w})`; };
 const peak = (fc) => fc.a.reduce((i, x, j) => (x > fc.a[i] ? j : i), 0);

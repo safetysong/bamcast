@@ -133,7 +133,7 @@ function today() {
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <div class="grid">
     <section class="col">
-      <div class="sh"><h3>1시간 뒤 ${h}시 붐빔 예보</h3><p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "한산", "평소 수준", "붐빔", "매우 붐빔"][k])).join("")}</p></div>
+      <div class="sh"><h3>1시간 뒤 ${h}시 붐빔 예보</h3><p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "한산 −10% 아래", "평소 수준 ±10%", "붐빔 +10% 넘음", "매우 붐빔 +30% 넘음"][k])).join("")}</p></div>
       <div class="map">${mapSvg(lv)}</div>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === AREA ? "me" : ""}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], level(x.p).name)}<span class="p">${sign(x.p)}</span></li>`).join("")}</ol>
     </section>

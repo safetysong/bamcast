@@ -15,14 +15,14 @@
 .qr { background: #fff; padding: 18px 20px; display: flex; gap: 18px; align-items: center; border-top: 1px solid var(--lln); border-bottom: 1px solid var(--lln); }
 .qrbox { width: 168px; height: 168px; flex: none; }
 .qrbox svg { width: 100%; height: 100%; display: block; }
-.qrt { font-size: 15px; font-weight: 700; color: var(--l3); }
+.qrt { font-size: 16px; font-weight: 700; color: var(--l2); }
 .qrh { font-size: 22px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; margin-top: 2px; }
 .code { font-size: 26px; font-weight: 800; letter-spacing: .06em; margin-top: 10px; }
 .tmr { height: 6px; border-radius: 3px; background: var(--lln); margin-top: 10px; overflow: hidden; }
 .tmr i { display: block; height: 100%; background: var(--ink); transition: width .25s linear; }
-.tmrt { font-size: 15px; color: var(--l3); margin-top: 6px; }
+.tmrt { font-size: 16px; color: var(--l2); margin-top: 6px; }
 .prop { margin: 18px 20px 0; padding: 16px 18px 18px; border-radius: 16px; background: var(--ink); color: #fff; }
-.prop .pk { font-size: 15px; font-weight: 700; opacity: .92; }
+.prop .pk { font-size: 16px; font-weight: 700; opacity: .92; }
 .prop .ph { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; margin-top: 2px; }
 .prop .pw { font-size: 16px; font-weight: 600; margin-top: 4px; opacity: .95; }
 .prop .pb { display: flex; gap: 8px; margin-top: 14px; }
@@ -41,13 +41,14 @@
 .when { font-size: 15px; font-weight: 700; color: var(--l2); white-space: nowrap; }
 /* 18시 준비: 낮 12시 예보 줄 + 19~3시 띠(빈 시각 표시) */
 .fc { background: #fff; padding: 18px 20px 16px; border-top: 1px solid var(--lln); border-bottom: 1px solid var(--lln); }
-.fck { font-size: 15px; font-weight: 700; color: var(--l3); }
+.fcl { margin-top: 10px; font-size: 16px; color: var(--l2); line-height: 1.45; }
+.fck { font-size: 16px; font-weight: 700; color: var(--l2); }
 .fch { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; margin-top: 4px; }
 .fcs { font-size: 18px; font-weight: 700; color: var(--l2); margin-top: 6px; }
 .band { display: grid; grid-template-columns: repeat(9, 1fr); margin-top: 14px; }
 .band .c { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 0 5px; border-radius: 8px; }
 .band .c.on { background: var(--inkbg); }
-.band .hh { font-size: 15px; font-weight: 600; color: var(--l3); font-variant-numeric: tabular-nums; }
+.band .hh { font-size: 16px; font-weight: 600; color: var(--l2); font-variant-numeric: tabular-nums; }
 .band .b { width: 72%; height: 10px; border-radius: 4px; }
 .band .b.lv1 { background: var(--k1); } .band .b.lv2 { background: var(--k2); } .band .b.lv3 { background: var(--k3); } .band .b.lv4 { background: var(--k4); }
 .band .pp { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -80,7 +81,7 @@
 .sec { padding: 18px 20px 0; }
 .sech { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .sech b { font-size: 19px; font-weight: 800; }
-.sech span { font-size: 15px; color: var(--l3); }
+.sech span { font-size: 16px; color: var(--l2); }
 .seg { display: flex; gap: 8px; margin-top: 10px; }
 .seg button { flex: 1; height: 64px; border-radius: 14px; background: #fff; border: 1.5px solid var(--lln); font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .seg i { width: 12px; height: 12px; border-radius: 50%; }
@@ -94,11 +95,15 @@
 .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 14px 20px 0; background: #fff; border: 1px solid var(--lln); border-radius: 16px; }
 .stats > div { padding: 12px 12px 12px 14px; }
 .stats > div + div { border-left: 1px solid var(--lln); }
-.stats .l { font-size: 15px; font-weight: 600; color: var(--l3); }
+.stats .l { font-size: 16px; font-weight: 600; color: var(--l2); }
 .stats .v { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
 .stats .v small { font-size: 16px; font-weight: 700; color: var(--l2); }
-.terms { margin: 12px 20px 24px; font-size: 15px; color: var(--l3); line-height: 1.5; }
-.terms b { color: var(--l2); }
+.offnow { display: flex; align-items: center; gap: 12px; margin: 16px 20px 0; }
+.offnow p { flex: 1; font-size: 17px; color: var(--l2); line-height: 1.45; }
+.offnow b { color: var(--l1); }
+.offnow button { flex: none; height: 48px; padding: 0 16px; border-radius: 12px; border: 1.5px solid var(--lln); background: #fff; font-size: 16px; font-weight: 700; color: var(--l1); }
+.terms { margin: 8px 20px 24px; font-size: 16px; color: var(--l2); line-height: 1.5; }
+.terms b { color: var(--l1); }
 
 /* 찍힌 순간(손님 폰과 같은 모양) */
 .res { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: auto; }
@@ -114,6 +119,11 @@
 .ok .mark { background: #fff; color: #3A4BD6; } .used .mark { background: #fff; color: var(--used); } .other .mark { background: var(--l1); color: #fff; }
 .resl { font-size: 20px; font-weight: 700; margin-top: 20px; opacity: .92; }
 .resbig { font-size: 46px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; margin-top: 4px; }
+.respay { margin-top: 14px; width: 100%; max-width: 360px; }
+.respay p { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 6px 0; }
+.respay p + p { border-top: 1px solid rgba(255,255,255,.35); }
+.respay span { font-size: 21px; font-weight: 700; }
+.respay b { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; }
 .reshow { font-size: 21px; font-weight: 700; margin-top: 12px; }
 .resline { margin-top: 24px; padding-top: 18px; border-top: 1px solid rgba(255,255,255,.3); width: 100%; font-size: 19px; font-weight: 700; }
 .other .resline { border-color: var(--lln); }

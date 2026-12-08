@@ -140,7 +140,8 @@ const pitchTag = (s) => (couponNow(s) && s.pitch?.[L] ? `<span class="pitch"><sp
 const dealTag = (s) => (couponNow(s)
   ? `<span class="deal">${t("deal", won(s.offer))}<small>${t("cap", rateOf(s))}</small></span>${pitchTag(s)}`
   : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`);
-const pctText = (p) => (p > 0 ? t("pctUp", p) : p < 0 ? t("pctDown", -p) : t("pctSame"));
+// ±10% 안은 「평소와 비슷해요 · +6%」(단계 「평소 수준」과 같은 말), 그 밖은 많아요·적어요
+const pctText = (p) => (p > 10 ? t("pctUp", p) : p < -10 ? t("pctDown", -p) : t("pctSame") + (p ? ` · ${p > 0 ? "+" : ""}${p}%` : ""));
 const hhmm = (s) => s.replace(/^0(\d):/, "$1:");
 const hoursText = (hs) => (hs && hs.length ? t("hours", hs[0], (hs[hs.length - 1] + 1) % 24) : "");
 
@@ -237,7 +238,7 @@ function ticketView() {
   const row = (s, i) => {
     const c = s.coupon, used = c && c.used, now = next && next.id === s.id;
     const line = !c ? `<p class="s">${t("noCoupon")}</p>`
-      : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount))}</p>`
+      : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount - c.off))}</p>`
       : `<p class="s on">${t("deal", won(c.per))} · ${t("cap", c.rate)}</p>`;
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
       <div class="n">${shopNm(s.name, "nn")}</div><p class="s"><span>${t("walkSt", esc(v(s.menu)), s.walk)}</span>${stTag(s.status)}</p>${line}</div>
@@ -371,8 +372,8 @@ function resultView() {
   if (r.kind === "ok") {
     const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("cap", r.rate);
     return `<div class="res ok" role="dialog" aria-label="${esc(t("okL"))}"><div class="in"><div class="resbody">
-      <span class="mark">${I.ok}</span><p class="resl">${t("okL")}</p><p class="resbig">${t("offBig", won(r.off))}</p>
-      <p class="resshop">${t("shopPay", esc(v(r.shop)), won(r.amount))}</p><p class="clock" id="clk">${kstClock()}</p>
+      <span class="mark">${I.ok}</span><p class="resl">${t("okL")} · ${esc(v(r.shop))}</p><p class="respk">${t("payK")}</p><p class="resbig">${won(r.amount - r.off)}</p>
+      <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock()}</p>
       <p class="resnote">${how}<br>${t("sameOnOwner")}</p></div>
       <button class="resbtn" data-act="done">${t("toTicket")}</button></div></div>`;
   }

@@ -54,7 +54,7 @@ function render() {
   if (!P && qrFor !== m.code) { qrFor = m.code; qrHtml = qrSvg(payUrl(SHOP, m.code), 168, `손님이 찍는 계산대 QR, 번호 ${m.code}`); }
   $app.innerHTML = `
   <header class="top"><h1>${esc(m.name)}</h1>
-    ${P ? `<span class="when">18:00 준비</span>` : `<button class="awake ${S.lock ? "on" : ""}" data-act="wake" id="awake"><i></i>${S.lock ? "화면 켜 둠" : "화면 켜 두기"}</button>`}</header>
+    ${P ? `<span class="when">18:00 준비</span>` : `<button class="awake ${S.lock ? "on" : ""}" data-act="wake" id="awake"><i></i>${S.lock ? "화면 안 꺼짐" : "화면 안 꺼지게"}</button>`}</header>
   ${P ? fcBlock(P) + offerBlock(m) : `<section class="qr" aria-label="계산대 QR">
     <div class="qrbox">${qrHtml}</div>
     <div><p class="qrt">손님이 찍는 QR</p><p class="qrh">계산할 때</p>
@@ -72,10 +72,12 @@ function render() {
   ${P ? "" : `<div class="coming ${c.teams ? "" : "none"}">${c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명</b><span>${esc(c.t)} 티켓</span>` : `<b>오는 중 없음</b>`}</div>
   <div class="stats">
     <div><p class="l">쓴 쿠폰</p><p class="v">${t.used}<small>장</small></p></div>
-    <div><p class="l">수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
+    <div><p class="l">낼 수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
     <div><p class="l">남은 쿠폰</p><p class="v">${t.left}<small>/${m.quota}</small></p></div>
   </div>
-  <p class="terms">${m.offer ? `<b>할인</b> 1인 ${won(m.offer)} · 결제의 ${m.rate}%까지 · ${hoursLabel(m.hours)}<br>` : "<b>할인</b> 오늘 없음<br>"}오늘 할인해 준 돈 ${won(t.off)} · 쿠폰 손님 결제 ${won(t.amount)}</p>`}`;
+  <div class="offnow"><p>${m.paused ? "<b>할인 멈춤</b> · 티켓에 담긴 쿠폰은 그대로" : m.offer ? `<b>할인</b> 1인 ${won(m.offer)} · 결제의 ${m.rate}%까지 · ${hoursLabel(m.hours)}` : "<b>할인</b> 오늘 없음"}</p>
+    ${m.paused || m.offer ? `<button data-act="pause" data-on="${m.paused ? 0 : 1}" ${S.busy ? "disabled" : ""}>${m.paused ? "다시 열기" : "할인 멈추기"}</button>` : ""}</div>
+  <p class="terms"><b>쿠폰</b> 1장 = 손님 한 팀 · 쓰인 장마다 수수료 ${won(m.fee || 1000)}<br>오늘 할인해 준 돈 ${won(t.off)} · 쿠폰 손님 결제 ${won(t.amount)}</p>`}`;
   tick(); paintHold();
 }
 
@@ -84,7 +86,7 @@ const sign = (p) => (p > 0 ? "+" : "") + p + "%";
 // 낮 12시 예보: 이 동네 오늘 밤 시각마다 평소 같은 요일 대비, 가장 많은 시각으로 장보기·일손 한마디, 빈 시각(18시 제안 시각)은 띠에 표시
 function fcBlock(P) {
   const o = P.offer, mx = P.max;
-  const say = mx.p > 10 ? "재료·일손 넉넉히" : mx.p > 0 ? "평소만큼 준비" : "재료·일손 줄여도 됨";
+  const say = mx.p > 10 ? "재료·일손 넉넉히" : mx.p >= -10 ? "평소만큼 준비" : "재료·일손 줄여도 됨";
   const cells = P.h.map((h, j) => `<span class="c${o && o.hours.includes(h) ? " on" : ""}"><span class="hh">${h}</span><i class="b lv${level(P.n[j]).lv}"></i><span class="pp">${P.n[j] > 0 ? "+" : ""}${P.n[j]}</span></span>`).join("");
   const lab = o ? `<span class="vac" style="grid-column:${P.h.indexOf(o.hours[0]) + 1} / span ${o.hours.length}">빈 시각</span>` : "";
   const aria = "평소 대비 " + P.h.map((h, j) => `${h}시 ${sign(P.n[j])}`).join(", ") + (o ? `, 빈 시각 ${hoursLabel(o.hours)}` : "");
@@ -93,6 +95,7 @@ function fcBlock(P) {
     <p class="fch">오늘 밤 ${esc(P.area)}<br>${mx.p > 0 ? `평소 ${esc(P.w)}요일보다 최대 ${sign(mx.p)}` : `평소 ${esc(P.w)}요일보다 한산`}</p>
     <p class="fcs">${mx.p > 0 ? `${mx.h}시 가장 많음 · ` : ""}${say}</p>
     <div class="band" role="img" aria-label="${esc(aria)}">${cells}${lab}</div>
+    <p class="fcl">숫자 = 이 동네 사람 수, 평소 ${esc(P.w)}요일 대비 %${o ? " · 빈 시각 = 동네엔 사람이 있는데 우리 가게는 보통 비는 시각" : ""}</p>
   </section>`;
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)
@@ -111,7 +114,7 @@ function holdUi(H) {
 function offerBlock(m) {
   const P = m.prep, o = P.offer, H = S.hold && S.hold.kind === "plan" ? S.hold : null;
   if (P.plan && !S.redo && !H) {
-    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 올림</b>${[`빈 ${hoursLabel(n.hours)}`, `1인 ${won(n.per)}`, `결제의 ${n.rate}%까지`, `${n.n}장`].map((x) => `<span class="nw">${x}</span>`).join(" · ")}` : `<b>오늘은 할인 안 함</b>`;
+    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 올림</b>${[`빈 ${hoursLabel(n.hours)}`, `1인 ${won(n.per)}`, `결제의 ${n.rate}%까지`, `${n.n}팀`].map((x) => `<span class="nw">${x}</span>`).join(" · ")}` : `<b>오늘은 할인 안 함</b>`;
     return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy || S.hold ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
   }
   if (!o) return `<p class="nooffer">오늘 할인 제안 없음</p>`;
@@ -124,8 +127,8 @@ function offerBlock(m) {
       <div class="pb two"><button data-act="edit" ${dis}>고치기</button><button data-act="skip" ${dis}>오늘은 안 함</button></div>`;
   return `<section class="prop offer" aria-label="18시 할인 제안">
     <p class="pk">18:00 제안 · 12시 예보로 셈</p>
-    <p class="ph">빈 ${hoursLabel(o.hours)}에 1인 ${won(per)} 할인 ${o.n}장 올릴까요?</p>
-    <p class="pw">결제의 ${rate}%까지</p>
+    <p class="ph">빈 ${hoursLabel(o.hours)}에 1인 ${won(per)} 할인, 손님 ${o.n}팀 받을까요?</p>
+    <p class="pw">결제의 ${rate}%까지 · 쿠폰 1장 = 한 팀 · 쓰인 장마다 수수료 ${won(m.fee || 1000)}(가게가 냄)</p>
     ${act}
   </section>${preview(m, per, rate)}`;
 }
@@ -170,6 +173,16 @@ function hold(kind, name, body, label) {
   render();
 }
 function unhold() { clearTimeout(holdT); clearInterval(holdI); S.hold = null; render(); }
+// 3초 사이에 화면을 닫거나 다른 앱으로 가면 기다리지 않고 바로 보냄(되돌리기를 안 눌렀으니 누른 대로, 조용히 취소되지 않게)
+function flushHold() {
+  const h = S.hold;
+  if (!h) return;
+  clearTimeout(holdT); clearInterval(holdI); S.hold = null;
+  if (h.kind === "plan") { S.edit = null; S.redo = false; }
+  api(h.name, { shop: SHOP, key: KEY, ...h.body }, true).then((r) => { if (r.ok && r.data.myShop) { S.me = { ...S.me, ...r.data.myShop }; render(); } });
+}
+addEventListener("pagehide", flushHold);
+document.addEventListener("visibilitychange", () => { if (document.hidden) flushHold(); });
 function paintHold() {
   const el = document.getElementById("holdt"), bar = document.getElementById("holdbar");
   if (!S.hold || !el || !bar) return;
@@ -178,7 +191,7 @@ function paintHold() {
 }
 // 시각은 「방금 · N분 전」으로(손님 화면과 같은 방식): 진행판이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
 const agoOf = (at) => { const n = Math.max(0, Math.floor((Date.now() + S.off - at) / 60e3)); return n < 1 ? "방금" : n < 60 ? `${n}분 전` : `${Math.floor(n / 60)}시간 전`; };
-const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "오늘 기본값");
+const stLabel = (m) => (m.status === "만석" ? "손님 화면에도 만석 · " : "") + (m.statusT ? agoOf(m.statusT) + " 바꿈" : "오늘 기본값");
 // 구청 제안(서울시 판에서 보냄): 답할 것이 있으면 파랑 띠 + 받기·안 받기, 답한 뒤엔 한 줄
 const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
 function propBlock(m) {
@@ -222,8 +235,9 @@ function paintRes() {
   if (r.kind === "ok") {
     const how = r.off === r.people * r.per ? `${r.people}명 × ${won(r.per)}` : `결제의 ${r.rate}%까지`;
     $layer.innerHTML = `<div class="res ok" role="alertdialog" aria-label="할인해 주세요"><div class="in"><div class="resbody">
-      <span class="mark">${I.ok}</span><p class="resl">할인해 주세요</p><p class="resbig">${won(r.off)}<br>빼 주세요</p>
-      <p class="reshow">결제 ${won(r.amount)} · ${how}</p>
+      <span class="mark">${I.ok}</span><p class="resl">할인해 주세요</p>
+      <div class="respay"><p><span>빼 주세요</span><b>${won(r.off)}</b></p><p><span>받을 돈</span><b>${won(r.amount - r.off)}</b></p></div>
+      <p class="reshow">원래 금액 ${won(r.amount)} · ${how}</p>
       <div class="resline"><span id="clk">${kstClock()}</span> 손님 폰과 같은 화면${r.step ? `<br>자리 ${esc(r.step[0])} → ${esc(r.step[1])}로 바꿈` : ""}
       ${r.step && m && m.undo ? `<br><button class="resundo" data-act="undo">자리 되돌리기</button>` : ""}</div></div>${close}</div></div>`;
   } else if (r.kind === "used") {
@@ -268,6 +282,7 @@ document.addEventListener("click", (e) => {
   const a = b.dataset.act;
   if (a === "status") { if (b.dataset.s !== S.me.status) send("status", { status: b.dataset.s }); }
   else if (a === "undo") send("undo", {});
+  else if (a === "pause") send("pause", { on: b.dataset.on === "1" });
   else if (a === "ans") hold("prop", "answer", { yes: b.dataset.y === "1" }, b.dataset.y === "1" ? "받는 중" : "안 받음");
   else if (a === "unhold") unhold();
   else if (a === "up" && S.me.prep) hold("plan", "plan", { yes: true, ...vals(S.me) }, "올리는 중");

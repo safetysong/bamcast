@@ -247,7 +247,7 @@ export class LiveCore {
     if (name === "offerFacts") return this.offerFacts(body);
     if (name === "planDraft") return this.planDraft(body);
     const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, stage: this.setStage, reset: (b) => this.reset(false, b),
-      claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan }[name];
+      claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
     const r = fn.call(this, body);
@@ -352,7 +352,7 @@ export class LiveCore {
     if (this.get("room") && (!admin || admin !== this.get("admin"))) return { error: "진행판에서만 시각을 바꿔요", status: 403 };
     // 18시 = 사장님 준비 때: 영업 전이라 시계는 19시, 가게 할인은 기본값으로 돌리고 사장님이 오늘 할인을 새로 고름(자리 상태는 그대로)
     if (h === PREP_H) {
-      this.sql.exec("DELETE FROM meta WHERE k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%'");
+      this.sql.exec("DELETE FROM meta WHERE k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%'");
       for (const s of ALLEY) this.putShop(s.id, { offer: BASE[s.id].offer, hours: BASE[s.id].hours });
       this.set("prep", String(this.now())); this.set("clock", H[0]); // 값 = 준비를 시작한 때(18시를 다시 누르면 사장님 폰이 새 준비로 알아봄)
       this.log("clock", "18:00 사장님 준비(오늘 할인 고르기)");
@@ -388,7 +388,7 @@ export class LiveCore {
     if (!first && this.get("room") && (!body || body.admin !== this.get("admin"))) return { error: "진행판에서만 처음으로 되돌려요", status: 403 };
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
     this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp");
-    this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%'");
+    this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%'");
     this.set("clock", 22); this.set("scene", 1);
     if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 폰도 원래 언어로
     this.set("v", (first ? 0 : this.v) + 1);
@@ -545,6 +545,26 @@ export class LiveCore {
     this.log("shop", `${s.name} ${s.status} → ${status}`);
     return { myShop: this.ownerView(shop, key) };
   }
+  // 밤 화면: 오늘 할인 멈추기·다시 열기(멈춰도 손님 티켓에 이미 담긴 쿠폰은 그대로 쓰고, 새 티켓에만 안 담김)
+  pause({ shop, key, on }) {
+    if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
+    if (typeof on !== "boolean") return { error: "멈추기·다시 열기 중에 골라 주세요", status: 400 };
+    if (this.get("prep")) return { error: "18시 준비 때는 위 제안에서 골라요", status: 409 };
+    const s = this.shopRow(shop), p = JSON.parse(this.get("pause:" + shop) || "null");
+    if (on) {
+      if (p) return { myShop: this.ownerView(shop, key) };
+      if (!s.offer) return { error: "멈출 할인이 없어요", status: 409 };
+      this.set("pause:" + shop, JSON.stringify({ offer: s.offer, hours: s.hours }));
+      this.putShop(shop, { offer: 0, hours: [] });
+      this.log("shop", `${s.name} 오늘 할인 멈춤`);
+    } else {
+      if (!p) return { myShop: this.ownerView(shop, key) };
+      this.putShop(shop, p);
+      this.sql.exec("DELETE FROM meta WHERE k=?", "pause:" + shop);
+      this.log("shop", `${s.name} 할인 다시 엶`);
+    }
+    return { myShop: this.ownerView(shop, key) };
+  }
   undo({ shop, key }) {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
     const u = JSON.parse(this.get("undo:" + shop) || "null");
@@ -560,7 +580,7 @@ export class LiveCore {
     if (!this.ownerOk(shop, key)) return { bad: true };
     const s = this.shopRow(shop), c = this.codeOf(shop), st = this.cpStats()[shop];
     const u = JSON.parse(this.get("undo:" + shop) || "null");
-    return { id: s.id, name: s.name, status: s.status, statusT: s.t, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, prep: this.prepView(shop),
+    return { id: s.id, name: s.name, status: s.status, statusT: s.t, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, fee: FEE, paused: !!this.get("pause:" + shop), prep: this.prepView(shop),
       code: c.code, ends: (c.w + 1) * WIN, now: this.now(), today: st, coming: st.coming,
       scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && this.now() - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop) };
   }

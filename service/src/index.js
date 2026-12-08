@@ -36,7 +36,7 @@ const ipHits = new Map();
 const pct = (v, b) => Math.round((v / b - 1) * 100);
 const sgn = (p) => (p > 0 ? "+" : "") + p + "%";
 // 붐빔 기준은 시험과 같음: 평소(같은 요일 지난 4주 같은 시각 평균)보다 10% 넘게 많으면 붐빔
-const level = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p > 0 ? "평소 수준" : "한산");
+const level = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p >= -10 ? "평소 수준" : "한산"); // 화면(ui.js level)과 같은 기준
 const hh = (h) => String(h).padStart(2, "0") + ":00";
 const nightName = (k) => { const n = N.nights[k]; return `${k}(${n.w})${n.tag ? " " + n.tag : ""}`; };
 function hourIndex(s) {
@@ -739,7 +739,7 @@ async function handle(req, env, kind) {
 // 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
-const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan"];
+const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = req.headers.get("cf-connecting-ip") || "x";

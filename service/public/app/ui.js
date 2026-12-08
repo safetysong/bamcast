@@ -28,10 +28,12 @@ export const hoursLabel = (hs) => (hs && hs.length ? `${hs[0]}시~${(hs[hs.lengt
 export const kstClock = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(11, 19);
 
 // ---------- 붐빔 단계(평소 같은 요일 대비 %), 옛 시연판과 같은 기준 ----------
+// 붐빔 단계(평소 같은 요일 대비): ±10% 안은 평소 수준(「+6%인데 한산·평소보다 많아요」처럼 말과 단계가 어긋나지 않게), 기준 숫자는 범례에 그대로 보임
+export const LV_CUT = [-10, 10, 30];
 export function level(p) {
   if (p > 30) return { lv: 4, name: "매우 붐빔" };
   if (p > 10) return { lv: 3, name: "붐빔" };
-  if (p > 0) return { lv: 2, name: "평소 수준" };
+  if (p >= -10) return { lv: 2, name: "평소 수준" };
   return { lv: 1, name: "한산" };
 }
 export const STATUS_LV = { 여유: 1, 보통: 2, 만석: 4 };
@@ -39,9 +41,10 @@ export const bars = () => `<span class="bar" aria-hidden="true"><i></i><i></i><i
 export const lvTag = (lv, text) => `<span class="cw lv${lv}">${bars()}<span class="t">${esc(text)}</span></span>`;
 
 // ---------- 쓰기 ----------
-export async function api(name, body = {}) {
+// keepalive: 화면을 닫는 순간 보내는 요청도 끝까지 가게(사장님 3초 되돌리기 중 닫기)
+export async function api(name, body = {}, keepalive = false) {
   try {
-    const r = await fetch("/api/live/" + name + withRoom(), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
+    const r = await fetch("/api/live/" + name + withRoom(), { method: "POST", keepalive, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
     const data = await r.json().catch(() => ({}));
     return { ok: r.ok && !data.error, status: r.status, data };
   } catch {
