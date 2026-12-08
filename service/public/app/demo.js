@@ -7,7 +7,9 @@ import { ROOM, esc, won, num, store, connect, api, qrSvg } from "./ui.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
-const CLOCKS = [[22, "22시"], [0, "0시 · 막차 전"], [1, "1시 · 막차 뒤"]];
+// 18시 = 사장님 준비 때(사장님 폰에 12시 예보·18시 할인 제안, 시계는 19시), 22시로 넘기면 영업 중
+const CLOCKS = [[18, "18시 · 사장님 준비"], [22, "22시"], [0, "0시 · 막차 전"], [1, "1시 · 막차 뒤"]];
+const PLAN = { y: "할인 올림", n: "오늘 안 함" };
 const S = { snap: null, busy: false, err: "", D: null, rec: false };
 // 장면 셋: 숫자는 예보 시험 결과(data.json)와 이 방 기록, 할인 예는 서버와 같은 셈(1인 2,000원 × 2명, 결제의 20%까지)
 const off2 = (amount) => Math.min(2 * 2000, Math.floor((amount * 20) / 1000) * 10);
@@ -52,7 +54,7 @@ function roomPage() {
   $app.innerHTML = `${head}
   <section class="room">
     <div class="rhead"><p class="rno">방 번호<b>${esc(ROOM)}</b></p>
-      <p class="rmeta">${d ? `시연 시각 ${d.clock}시 · 가게마다 쿠폰 ${d.quota}장 · 결제의 ${d.rate}%까지` : "불러오는 중"}</p>
+      <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 기본 결제의 ${d.rate}%까지` : "불러오는 중"}</p>
       <div class="rbtn"><a href="/city?r=${esc(ROOM)}" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}<button data-act="rec" ${S.rec ? "" : "disabled"}>${S.rec ? "녹화본 틀기" : "녹화본 없음"}</button>${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<a href="/demo">새 방</a></div></div>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     ${d ? scenes(d) : ""}
@@ -63,7 +65,7 @@ function roomPage() {
       <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>
       <div><p class="l">수수료</p><p class="v">${num(n("fee"))}<small>원</small></p></div>
     </div>
-    ${mine && d ? `<div class="clk" role="group" aria-label="시연 시각">${CLOCKS.map(([h, t]) => `<button data-act="clock" data-h="${h}" aria-pressed="${d.clock === h}" ${S.busy ? "disabled" : ""}>${t}</button>`).join("")}</div>` : ""}
+    ${mine && d ? `<div class="clk" role="group" aria-label="시연 시각">${CLOCKS.map(([h, t]) => `<button data-act="clock" data-h="${h}" aria-pressed="${h === 18 ? d.prep : !d.prep && d.clock === h}" ${S.busy ? "disabled" : ""}>${t}</button>`).join("")}</div>` : ""}
     <div class="who">
       <div class="vis"><h3>손님 폰</h3><div class="qrb">${qrSvg(visitorUrl(), 220, "손님 주소 QR")}</div>
         <a class="link" href="${esc(visitorUrl())}" target="_blank" rel="noopener">${esc(visitorUrl())}</a>
@@ -103,7 +105,7 @@ function shopRow(s, cp) {
   if (!k) return "";
   const u = ownerUrl(s.id, k), p = cp && cp.per[s.id];
   return `<div class="shop"><div class="qrb">${qrSvg(u, 96, s.name + " 사장님 주소 QR")}</div>
-    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${DOT[s.status] || "var(--l3)"}"></i>${esc(s.status)}${p ? ` · 쿠폰 ${p.used}/${p.issued} 씀 · 남은 ${p.left}장` : ""}</p>
+    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${DOT[s.status] || "var(--l3)"}"></i>${esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 쿠폰 ${p.used}/${p.issued} 씀 · 남은 ${p.left}장` : ""}</p>
     <a href="${esc(u)}" target="_blank" rel="noopener">사장님 화면 열기</a></div></div>`;
 }
 

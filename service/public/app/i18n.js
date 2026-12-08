@@ -36,6 +36,8 @@ export function setLang(l, keep = true) {
 const n0 = (x) => Math.round(x).toLocaleString("en-US");
 export const num = n0;
 export const won = (x) => [`${n0(x)}원`, `₩${n0(x)}`, `${n0(x)} วอน`, `${n0(x)}ウォン`, `${n0(x)}韩元`][LI];
+// 지금 화면 언어와 상관없이 그 언어로(사장님 화면의 손님 카드 미리 보기)
+export const wonIn = (l, x) => [`${n0(x)}원`, `₩${n0(x)}`, `${n0(x)} วอน`, `${n0(x)}ウォン`, `${n0(x)}韩元`][Math.max(0, CODES.indexOf(l))];
 const MON_EN = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const MON_TH = ["", "ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 export const md = (m, d) => [`${m}월 ${d}일`, `${MON_EN[m]} ${d}`, `${d} ${MON_TH[m]}`, `${m}月${d}日`, `${m}月${d}日`][LI];
@@ -86,6 +88,7 @@ const V = {
 };
 // 서버 값 → 지금 언어(표에 없으면 한국어 그대로)
 export const v = (ko) => (LI && V[ko] ? V[ko][LI - 1] : ko);
+export const vIn = (l, ko) => { const i = CODES.indexOf(l); return i > 0 && V[ko] ? V[ko][i - 1] : ko; };
 // 썸네일 칸(60px) 안 짧은 말
 const THUMB = {
   한식: ["한식", "Meal", "อาหาร", "韓食", "韩餐"], "고기·구이": ["구이", "BBQ", "ปิ้งย่าง", "焼肉", "烤肉"], "치킨·호프": ["호프", "Beer", "เบียร์", "ビール", "啤酒"],

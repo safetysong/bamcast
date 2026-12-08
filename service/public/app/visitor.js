@@ -134,8 +134,11 @@ function ago(at) {
 }
 const stTag = (status) => lvTag(STATUS_LV[status] || 2, v(status));
 const statusTag = (s) => stTag(s.status) + (s.t ? `<span>${ago(s.t)}</span>` : "");
+// 사장님이 18시에 올린 혜택이면 그 가게가 고른 %, 그 아래 AI가 쓴 혜택 한 줄(이 언어 줄이 숫자 지킴이를 통과했을 때만)
+const rateOf = (s) => s.rate ?? S.snap.rate;
+const pitchTag = (s) => (couponNow(s) && s.pitch?.[L] ? `<span class="pitch"><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}</span>` : "");
 const dealTag = (s) => (couponNow(s)
-  ? `<span class="deal">${t("deal", won(s.offer))}<small>${t("cap", S.snap.rate)}</small></span>`
+  ? `<span class="deal">${t("deal", won(s.offer))}<small>${t("cap", rateOf(s))}</small></span>${pitchTag(s)}`
   : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`);
 const pctText = (p) => (p > 0 ? t("pctUp", p) : p < 0 ? t("pctDown", -p) : t("pctSame"));
 const hhmm = (s) => s.replace(/^0(\d):/, "$1:");
@@ -420,7 +423,7 @@ function shopSheet(id) {
     <div class="rows">
       <div><span class="k">${t("menuK")}</span><span class="v">${t("menuPrice", esc(v(s.menu)), won(s.price))}</span></div>
       <div><span class="k">${t("fromStn", esc(v(NEAR_STN)))}</span><span class="v">${t("walkV", s.walk)}</span></div>
-      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("each1", won(s.offer))} · ${t("cap", S.snap.rate)}<br>${hoursText(s.hours)}` : t("none")}</span></div>
+      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("each1", won(s.offer))} · ${t("cap", rateOf(s))}<br>${hoursText(s.hours)}${s.pitch?.[L] ? `<br><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}` : ""}` : t("none")}</span></div>
       <div><span class="k">${t("leftK")}</span><span class="v">${t("leftV", left, S.snap.quota)}</span></div>
     </div>
     <div class="two"><button class="pri" data-act="pick" data-id="${s.id}" data-slot="0">${t("add", 1)}</button><button data-act="pick" data-id="${s.id}" data-slot="1">${t("add", 2)}</button></div>

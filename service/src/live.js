@@ -23,6 +23,8 @@ export const FEE = 1000; // 사용 완료 1건 청구
 //   할인 = 1인 금액 × 인원, 단 결제의 20%까지(둘 중 작은 값), 한 팀 최대는 없음(기획자 12/08 19시 24분), 쿠폰 1장 = 한 팀 한 번 계산
 export const RATE = 20;
 export const QUOTA = 10; // 가게마다 오늘 쿠폰 10장(10팀)
+// 18시 사장님 준비: 진행판이 시각 18을 보내면 준비 때(영업 전), 사장님이 고칠 수 있는 1인 금액·결제 %
+export const PREP_H = 18, PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30];
 export const discount = (people, per, amount, rate = RATE) => Math.min(people * per, Math.floor((amount * rate) / 1000) * 10);
 const WIN = 30e3; // 계산대 번호가 바뀌는 간격
 const HOLD = 5 * 60e3; // 번호를 찍은 뒤 금액을 넣는 데 줄 시간
@@ -114,10 +116,20 @@ export class LiveCore {
     if (!s) return null;
     const r = this.sql.exec("SELECT * FROM shop WHERE id=?", id)[0];
     const st = r ? { status: r.status, seats: r.seats, offer: r.offer, hours: JSON.parse(r.hours), t: r.t } : { ...BASE[id], t: 0 };
-    return { id, name: s.name, dong: s.dong, menu: s.menu, price: s.price, walk: s.walk, street: "골목", ...st };
+    // 18시 준비 때: 사장님이 아직 안 고른 가게는 오늘 할인 없음(고르면 그 값, 22시로 넘기면 안 고른 가게는 기본값)
+    if (this.get("prep") && !this.get("plan:" + id)) { st.offer = 0; st.hours = []; }
+    return { id, name: s.name, dong: s.dong, menu: s.menu, price: s.price, walk: s.walk, street: "골목", ...st,
+      rate: +this.get("rate:" + id) || RATE, pitch: JSON.parse(this.get("pitch:" + id) || "null"),
+      ...(this.get("prep") ? { plan: this.get("plan:" + id) || null } : {}) };
   }
   shops() { return ALLEY.map((s) => this.shopRow(s.id)); }
-  putShop(id, st) {
+  // 저장된 값 그대로(준비 때 가리기 전), 쓰기는 바꾼 칸만 받아 나머지는 이것으로 채움
+  rawShop(id) {
+    const r = this.sql.exec("SELECT * FROM shop WHERE id=?", id)[0];
+    return r ? { status: r.status, seats: r.seats, offer: r.offer, hours: JSON.parse(r.hours) } : { ...BASE[id] };
+  }
+  putShop(id, part) {
+    const st = { ...this.rawShop(id), ...part };
     this.sql.exec("INSERT INTO shop (id, status, seats, offer, hours, t) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET status=excluded.status, seats=excluded.seats, offer=excluded.offer, hours=excluded.hours, t=excluded.t",
       id, st.status, st.seats, st.offer, JSON.stringify(st.hours), this.now());
   }
@@ -200,7 +212,7 @@ export class LiveCore {
       events: this.sql.exec("SELECT t, k, text FROM ev ORDER BY n DESC LIMIT 15").map((e) => ({ t: kst(e.t), k: e.k, text: e.text })),
       live: this.rtView(),
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
-      room: !!this.get("room"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: areaFc(this.get("night")),
+      room: !!this.get("room"), prep: !!this.get("prep"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: areaFc(this.get("night")),
       cp: this.cpView(), prop: this.propView(), stage: this.stageView(),
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
@@ -231,8 +243,11 @@ export class LiveCore {
     if (name === "snapshot") return this.snapshot(body);
     if (name === "shopMap") return this.shopMap();
     if (name === "keys") return { keys: this.keys() }; // 입구가 운영 비밀번호를 확인한 뒤에만 부름
+    // 18시 혜택 문구: 입구(/api/offer)만 부름(LIVE_POST에 없어 손님 폰이 직접 못 부름), 문구는 서버가 AI로 만든 것만 저장
+    if (name === "offerFacts") return this.offerFacts(body);
+    if (name === "planDraft") return this.planDraft(body);
     const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, stage: this.setStage, reset: (b) => this.reset(false, b),
-      claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer }[name];
+      claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
     const r = fn.call(this, body);
@@ -264,7 +279,7 @@ export class LiveCore {
     const code = rnd(6), seats = s.seats - people;
     this.sql.exec("INSERT INTO coupon (code, shop, people, off, lang, hour, t, used) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)", code, s.id, people, s.offer, LANGS.includes(lang) ? lang : "ko", hour, this.now());
     this.sql.exec("DELETE FROM coupon WHERE code IN (SELECT code FROM coupon ORDER BY t DESC LIMIT -1 OFFSET ?)", MAX_COUPON);
-    this.putShop(s.id, { status: seats === 0 ? "만석" : s.status, seats, offer: s.offer, hours: s.hours });
+    this.putShop(s.id, { status: seats === 0 ? "만석" : s.status, seats });
     this.log("coupon", `${s.name} 쿠폰 발급 ${people}명, 빈자리 ${s.seats} → ${seats}`);
     return { coupon: this.couponView(code) };
   }
@@ -335,7 +350,16 @@ export class LiveCore {
   setClock({ h, admin }) {
     // 시험용 방은 그 방을 연 진행판만 시각을 바꿈(손님 폰이 바꾸면 모두의 화면이 바뀜)
     if (this.get("room") && (!admin || admin !== this.get("admin"))) return { error: "진행판에서만 시각을 바꿔요", status: 403 };
+    // 18시 = 사장님 준비 때: 영업 전이라 시계는 19시, 가게 할인은 기본값으로 돌리고 사장님이 오늘 할인을 새로 고름(자리 상태는 그대로)
+    if (h === PREP_H) {
+      this.sql.exec("DELETE FROM meta WHERE k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%'");
+      for (const s of ALLEY) this.putShop(s.id, { offer: BASE[s.id].offer, hours: BASE[s.id].hours });
+      this.set("prep", "1"); this.set("clock", H[0]);
+      this.log("clock", "18:00 사장님 준비(오늘 할인 고르기)");
+      return { clock: PREP_H };
+    }
     if (!H.includes(h)) return { error: "19:00~03:00 사이 시각을 골라 주세요", status: 400 };
+    this.sql.exec("DELETE FROM meta WHERE k='prep'");
     this.set("clock", h);
     this.log("clock", `시연 시각 ${hh(h)}`);
     return { clock: h };
@@ -364,7 +388,7 @@ export class LiveCore {
     if (!first && this.get("room") && (!body || body.admin !== this.get("admin"))) return { error: "진행판에서만 처음으로 되돌려요", status: 403 };
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
     this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp");
-    this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%'");
+    this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%'");
     this.set("clock", 22); this.set("scene", 1);
     if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 폰도 원래 언어로
     this.set("v", (first ? 0 : this.v) + 1);
@@ -436,7 +460,7 @@ export class LiveCore {
     let got = 0;
     ss.forEach((s, i) => {
       if (!s.offer || s.status === "만석" || !(s.hours.includes(h) || s.hours.includes(next)) || per[s.id].issued >= QUOTA) return;
-      this.sql.exec("INSERT INTO cp (code, ticket, shop, ord, people, per, rate, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rnd(8), id, s.id, i, people, s.offer, RATE, now);
+      this.sql.exec("INSERT INTO cp (code, ticket, shop, ord, people, per, rate, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rnd(8), id, s.id, i, people, s.offer, s.rate, now);
       got++;
     });
     if (this.sql.exec("SELECT count(*) AS n FROM tk")[0].n > MAX_TICKET) {
@@ -498,7 +522,7 @@ export class LiveCore {
     const s = this.shopRow(c.shop), lighter = { 만석: "보통", 보통: "여유" }[s.status] || null;
     if (lighter) {
       this.set("undo:" + s.id, JSON.stringify({ status: s.status, at: now }));
-      this.putShop(s.id, { status: lighter, seats: s.seats || BASE[s.id].seats, offer: s.offer, hours: s.hours });
+      this.putShop(s.id, { status: lighter, seats: s.seats || BASE[s.id].seats });
     }
     const st = this.cpStats()[s.id];
     const r = { kind: "ok", shop: s.name, people: c.people, per: c.per, rate: c.rate, amount, off, at: kst(now), step: lighter ? [s.status, lighter] : null, used: st.used, fee: st.fee };
@@ -517,7 +541,7 @@ export class LiveCore {
     if (!STATUS.includes(status)) return { error: "여유·보통·만석 중에 골라 주세요", status: 400 };
     const s = this.shopRow(shop);
     this.set("undo:" + shop, JSON.stringify({ status: s.status, at: this.now() }));
-    this.putShop(shop, { status, seats: status === "만석" ? 0 : s.seats || BASE[shop].seats, offer: s.offer, hours: s.hours });
+    this.putShop(shop, { status, seats: status === "만석" ? 0 : s.seats || BASE[shop].seats });
     this.log("shop", `${s.name} ${s.status} → ${status}`);
     return { myShop: this.ownerView(shop, key) };
   }
@@ -526,7 +550,7 @@ export class LiveCore {
     const u = JSON.parse(this.get("undo:" + shop) || "null");
     if (!u || this.now() - u.at > UNDO_KEEP) return { error: "되돌릴 것이 없어요", status: 409 };
     const s = this.shopRow(shop);
-    this.putShop(shop, { status: u.status, seats: u.status === "만석" ? 0 : s.seats || BASE[shop].seats, offer: s.offer, hours: s.hours });
+    this.putShop(shop, { status: u.status, seats: u.status === "만석" ? 0 : s.seats || BASE[shop].seats });
     this.sql.exec("DELETE FROM meta WHERE k=?", "undo:" + shop);
     this.log("shop", `${s.name} 되돌림 → ${u.status}`);
     return { myShop: this.ownerView(shop, key) };
@@ -536,7 +560,7 @@ export class LiveCore {
     if (!this.ownerOk(shop, key)) return { bad: true };
     const s = this.shopRow(shop), c = this.codeOf(shop), st = this.cpStats()[shop];
     const u = JSON.parse(this.get("undo:" + shop) || "null");
-    return { id: s.id, name: s.name, status: s.status, statusT: s.t, offer: s.offer, rate: RATE, hours: s.hours, quota: QUOTA,
+    return { id: s.id, name: s.name, status: s.status, statusT: s.t, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, prep: this.prepView(shop),
       code: c.code, ends: (c.w + 1) * WIN, now: this.now(), today: st, coming: st.coming,
       scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && this.now() - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop) };
   }
@@ -566,7 +590,7 @@ export class LiveCore {
     if (this.get("propr:" + shop)) return { error: "이미 답했어요", status: 409 };
     const s = this.shopRow(shop);
     this.set("propr:" + shop, yes ? "y" : "n");
-    if (yes && !s.hours.includes(p.h)) this.putShop(shop, { status: s.status, seats: s.seats, offer: s.offer, hours: [...s.hours, p.h].sort((a, b) => H.indexOf(a) - H.indexOf(b)) });
+    if (yes && !s.hours.includes(p.h)) this.putShop(shop, { hours: [...this.rawShop(shop).hours, p.h].sort((a, b) => H.indexOf(a) - H.indexOf(b)) });
     this.log("prop", `${s.name} 구청 제안 ${yes ? "받음" : "안 받음"}(${hh(p.h)} 할인)`);
     return { myShop: this.ownerView(shop, key) };
   }
@@ -585,5 +609,71 @@ export class LiveCore {
     const a = this.get("propr:" + shop);
     if (!a && !this.propLive(p)) return null;
     return { t: kst(p.at), h: p.h, pct: p.pct, offer: this.shopRow(shop).offer, ans: a || null };
+  }
+
+  // ================= 18시 사장님 준비(설계서 8-1·8-2·11장) =================
+  // 제안 숫자는 서버가 셈(AI는 숫자를 정하지 않음):
+  //   빈 시각 = 가게가 평소 비는 시각(가게 기본값) 중 이 동네 낮 12시 예보가 평소 이상인 시각(골목으로 나눌 손님이 있을 때), 이어진 첫 묶음만
+  //   1인 금액 = 1인 가격의 20%가 2,000원 이상이면 2,000원, 아니면 1,000원(할인이 결제의 20%를 넘지 않게), 10장, 결제의 20%까지
+  offerFor(id) {
+    const b = BASE[id], s = ALLEY.find((x) => x.id === id), fc = areaFc(this.get("night"));
+    if (!b || !b.offer) return null; // 평소 할인을 하지 않는 가게(늘 만석인 곳 등)
+    const ok = b.hours.filter((h) => fc.n[H.indexOf(h)] >= 0).sort((x, y) => H.indexOf(x) - H.indexOf(y)), hours = [];
+    for (const h of ok) { if (hours.length && H.indexOf(h) !== H.indexOf(hours.at(-1)) + 1) break; hours.push(h); }
+    if (!hours.length) return null;
+    return { hours, per: (s.price * RATE) / 100 >= 2000 ? 2000 : 1000, rate: RATE, n: QUOTA, fc: hours.map((h) => fc.n[H.indexOf(h)]) };
+  }
+  // 사장님 준비 칸: 낮 12시 예보 줄(시각마다 평소 대비 %, 가장 많은 시각), 18시 제안, 고른 것, 손님에게 보일 혜택 문구
+  prepView(id) {
+    if (!this.get("prep")) return null;
+    const fc = areaFc(this.get("night")), i = fc.n.reduce((k, x, j) => (x > fc.n[k] ? j : k), 0), plan = this.get("plan:" + id) || null, raw = this.rawShop(id);
+    return { night: fc.night, w: fc.w, area: AREA, h: fc.h, n: fc.n, max: { h: fc.h[i], p: fc.n[i] }, offer: this.offerFor(id), plan,
+      now: plan === "y" ? { per: raw.offer, rate: +this.get("rate:" + id) || RATE, hours: raw.hours, n: QUOTA } : null,
+      pitch: JSON.parse(this.get((plan === "y" ? "pitch:" : "pd:") + id) || "null") };
+  }
+  // 사장님: 올리기(1인 금액·결제 %는 고치기로 바꾼 값) 또는 오늘은 안 함, 준비 때는 몇 번이든 다시 고름
+  //   손님에게 보일 문구는 요청에서 받지 않고 서버가 만든 초안(pd)만 옮김
+  plan({ shop, key, yes, per, rate }) {
+    if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
+    if (!this.get("prep")) return { error: "오늘 할인은 18시 준비 때 골라요", status: 409 };
+    if (typeof yes !== "boolean") return { error: "올리기·오늘은 안 함 중에 골라 주세요", status: 400 };
+    const s = this.shopRow(shop);
+    if (!yes) {
+      this.putShop(shop, { offer: 0, hours: [] });
+      this.set("plan:" + shop, "n");
+      this.sql.exec("DELETE FROM meta WHERE k=? OR k=?", "rate:" + shop, "pitch:" + shop);
+      this.log("plan", `${s.name} 오늘 할인 안 함`);
+      return { myShop: this.ownerView(shop, key) };
+    }
+    const o = this.offerFor(shop);
+    if (!o) return { error: "오늘은 할인할 빈 시각이 없어요", status: 409 };
+    if (!PLAN_PER.includes(per) || !PLAN_RATE.includes(rate)) return { error: "1인 금액(1,000·2,000·3,000원)과 결제 %(10·20·30)를 골라 주세요", status: 400 };
+    this.putShop(shop, { offer: per, hours: o.hours });
+    this.set("rate:" + shop, rate); this.set("plan:" + shop, "y");
+    const pd = this.get("pd:" + shop);
+    if (pd) this.set("pitch:" + shop, pd); else this.sql.exec("DELETE FROM meta WHERE k=?", "pitch:" + shop);
+    this.log("plan", `${s.name} 오늘 할인 올림: 1인 ${won(per)}, 결제의 ${rate}%까지, ${hh(o.hours[0])}부터 ${o.hours.length}시간, ${QUOTA}장`);
+    return { myShop: this.ownerView(shop, key) };
+  }
+  // 입구(/api/offer)만: AI가 혜택 문구를 쓸 사실 칸(할인 숫자는 넣지 않음, 고치기로 바뀌어도 문구가 맞게)
+  offerFacts({ shop, key }) {
+    if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
+    if (!this.get("prep")) return { error: "18시 준비 때만 만들어요", status: 409 };
+    const o = this.offerFor(shop);
+    if (!o) return { error: "오늘은 할인할 빈 시각이 없어요", status: 409 };
+    const s = ALLEY.find((x) => x.id === shop), sg = (p) => (p > 0 ? "+" : "") + p + "%";
+    return { facts: {
+      가게: s.name, 메뉴: s.menu, 일인_가격: won(s.price), 역에서_걸어서: s.walk + "분", 골목: "큰길에서 한 블록 안쪽 골목",
+      빈_시각: `${o.hours[0]}시~${(o.hours.at(-1) + 1) % 24}시`,
+      그_시각_이_동네_낮12시_예보: o.hours.map((h, j) => ({ 시각: h + "시", 평소_같은_요일보다: sg(o.fc[j]) })),
+    } };
+  }
+  // 입구(/api/offer)만: 숫자 지킴이를 통과한 문구 초안을 둠(올리기를 누르면 손님 화면으로)
+  planDraft({ shop, key, pitch }) {
+    if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
+    if (!pitch || typeof pitch !== "object" || typeof pitch.ko !== "string") { this.sql.exec("DELETE FROM meta WHERE k=?", "pd:" + shop); return { ok: true }; }
+    const clean = Object.fromEntries(LANGS.filter((l) => typeof pitch[l] === "string" && pitch[l]).map((l) => [l, pitch[l].slice(0, 160)]));
+    this.set("pd:" + shop, JSON.stringify(clean));
+    return { ok: true };
   }
 }
