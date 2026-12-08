@@ -48,8 +48,9 @@ function render() {
   const m = S.me;
   if (!m) { $app.innerHTML = `<div class="gone"><p>불러오는 중</p></div>`; return; }
   const t = m.today, c = m.coming, P = m.prep;
-  if (!P) Object.assign(S, { asked: false, pitch: null, edit: null, redo: false });
-  else ask(m);
+  // 준비가 새로 시작되면(18시를 다시 누름) 고르던 것·받은 문구를 비우고 문구를 다시 부탁
+  if (!P || S.prepAt !== P.at) Object.assign(S, { prepAt: P ? P.at : 0, asked: false, pitch: null, edit: null, redo: false });
+  if (P) ask(m);
   if (!P && qrFor !== m.code) { qrFor = m.code; qrHtml = qrSvg(payUrl(SHOP, m.code), 168, `손님이 찍는 계산대 QR, 번호 ${m.code}`); }
   $app.innerHTML = `
   <header class="top"><h1>${esc(m.name)}</h1>
@@ -111,10 +112,10 @@ function offerBlock(m) {
   const P = m.prep, o = P.offer, H = S.hold && S.hold.kind === "plan" ? S.hold : null;
   if (P.plan && !S.redo && !H) {
     const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 올림</b>빈 ${hoursLabel(n.hours)} · 1인 ${won(n.per)} · 결제의 ${n.rate}%까지 · ${n.n}장` : `<b>오늘은 할인 안 함</b>`;
-    return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
+    return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy || S.hold ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
   }
   if (!o) return `<p class="nooffer">오늘 할인 제안 없음</p>`;
-  const { per, rate } = vals(m), dis = S.busy ? "disabled" : "";
+  const { per, rate } = vals(m), dis = S.busy || S.hold ? "disabled" : "";
   const chips = (k, list, cur, f) => `<div class="row" role="group" aria-label="${k}">${list.map((x) => `<button data-act="pick" data-k="${k}" data-x="${x}" aria-pressed="${cur === x}" ${dis}>${f(x)}</button>`).join("")}</div>`;
   const act = H ? holdUi(H)
     : S.edit ? `<div class="chips"><p class="cl">1인 금액</p>${chips("per", PLAN_PER, per, won)}<p class="cl">결제의 몇 %까지</p>${chips("rate", PLAN_RATE, rate, (x) => x + "%")}</div>
@@ -187,7 +188,7 @@ function propBlock(m) {
     <p class="pk">구청 제안 · ${esc(p.t)}</p>
     <p class="ph">${p.h}시도 골목 할인 열기</p>
     <p class="pw">${p.offer ? `1인 ${won(p.offer)} · 결제의 ${m.rate}%까지 · ` : ""}이 동네 ${p.h}시 ${pctT(p.pct)}</p>
-    ${H ? holdUi(H) : `<div class="pb"><button class="main" data-act="ans" data-y="1" ${S.busy ? "disabled" : ""}>받기</button><button data-act="ans" data-y="0" ${S.busy ? "disabled" : ""}>안 받기</button></div>`}
+    ${H ? holdUi(H) : `<div class="pb"><button class="main" data-act="ans" data-y="1" ${S.busy || S.hold ? "disabled" : ""}>받기</button><button data-act="ans" data-y="0" ${S.busy || S.hold ? "disabled" : ""}>안 받기</button></div>`}
   </section>`;
 }
 function tick() {

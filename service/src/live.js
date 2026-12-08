@@ -354,7 +354,7 @@ export class LiveCore {
     if (h === PREP_H) {
       this.sql.exec("DELETE FROM meta WHERE k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%'");
       for (const s of ALLEY) this.putShop(s.id, { offer: BASE[s.id].offer, hours: BASE[s.id].hours });
-      this.set("prep", "1"); this.set("clock", H[0]);
+      this.set("prep", String(this.now())); this.set("clock", H[0]); // 값 = 준비를 시작한 때(18시를 다시 누르면 사장님 폰이 새 준비로 알아봄)
       this.log("clock", "18:00 사장님 준비(오늘 할인 고르기)");
       return { clock: PREP_H };
     }
@@ -627,7 +627,7 @@ export class LiveCore {
   prepView(id) {
     if (!this.get("prep")) return null;
     const fc = areaFc(this.get("night")), i = fc.n.reduce((k, x, j) => (x > fc.n[k] ? j : k), 0), plan = this.get("plan:" + id) || null, raw = this.rawShop(id);
-    return { night: fc.night, w: fc.w, area: AREA, h: fc.h, n: fc.n, max: { h: fc.h[i], p: fc.n[i] }, offer: this.offerFor(id), plan,
+    return { at: +this.get("prep"), night: fc.night, w: fc.w, area: AREA, h: fc.h, n: fc.n, max: { h: fc.h[i], p: fc.n[i] }, offer: this.offerFor(id), plan,
       now: plan === "y" ? { per: raw.offer, rate: +this.get("rate:" + id) || RATE, hours: raw.hours, n: QUOTA } : null,
       pitch: JSON.parse(this.get((plan === "y" ? "pitch:" : "pd:") + id) || "null") };
   }
