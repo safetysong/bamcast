@@ -172,7 +172,7 @@ let bt = 0;
 function wantBrief() {
   if (S.aiOn !== true || S.tab !== "report" || !S.snap || S.bad) return;
   const k = briefKey(S.snap);
-  if (k === S.bkey) return;
+  if (k === S.bkey || k === S.bfail) return; // 실패한 판은 판이 바뀔 때까지 다시 안 물음
   S.bkey = k; clearTimeout(bt);
   bt = setTimeout(async () => {
     S.bwait = true; render();
@@ -181,7 +181,7 @@ function wantBrief() {
     if (S.bkey !== k) return;
     S.bwait = false;
     S.brief = r && !r.error ? { ...r, k } : null;
-    if (!r || r.error) S.bkey = ""; // 못 받았으면 다음 판에 다시 물음
+    if (!r || r.error) { S.bfail = k; S.bkey = ""; } // 못 받았으면 다음 판에 다시 물음(같은 판은 1초마다 되풀이하지 않음)
     render();
   }, 1000);
 }
