@@ -1,6 +1,6 @@
-# 밤캐스트 서울 야간경제 서비스(해커톤 본선 MVP, 기획안에는 주소 없음). 화면·자료는 public/, 방문객·사장님·서울시 AI 비서만 src/index.js가 Claude를 부름(Worker 이름은 비밀 값 때문에 그대로)
-# 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(대시보드 Settings → Variables and Secrets)에만 둠
-name = "moata-demo"
+# 밤캐스트 서울 야간경제 서비스(해커톤 본선 MVP, 기획안에는 주소 없음). 화면·자료는 public/, 방문객·사장님·서울시 AI 비서만 src/index.js가 Claude를 부름(주소 https://bamcast.safetysong91.workers.dev, 12/08 16시 30분 기획자 지시로 옛 moata-demo에서 옮김)
+# 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY·SEOUL_API_KEY(대시보드 bamcast → Settings → Variables and Secrets)에만 둠
+name = "bamcast"
 main = "src/worker.js"
 compatibility_date = "2026-10-01"
 workers_dev = true
