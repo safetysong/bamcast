@@ -321,7 +321,8 @@ const TOOL = {
   },
 };
 
-const apiKey = (env) => env.CLAUDE_API_KEY || env.ANTHROPIC_API_KEY;
+// AI_OFF = "1"이면 열쇠가 있어도 Claude를 부르지 않고 예시 답(12/08 16시 50분 기획자 지시)
+const apiKey = (env) => (env.AI_OFF === "1" ? null : env.CLAUDE_API_KEY || env.ANTHROPIC_API_KEY);
 function client(env) {
   return new Anthropic({ apiKey: apiKey(env), maxRetries: 1, timeout: 45000 });
 }

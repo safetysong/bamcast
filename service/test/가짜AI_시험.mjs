@@ -44,6 +44,13 @@ const THAI = "หลังดอกไม้ไฟจบไปไหนต่อ
 
 const st = await (await W.fetch(new Request("https://x/api/status"), env)).json();
 ok("상태: CLAUDE_API_KEY를 읽고 시연 밤 9/5", st.night === "2026-09-05" && st.ai === true, st);
+{ // AI_OFF="1"이면 열쇠가 있어도 꺼짐, 모델을 부르지 않고 예시 답
+  const off = { ...env, AI_OFF: "1" }, n0 = log.length;
+  const so = await (await W.fetch(new Request("https://x/api/status"), off)).json();
+  ok("끄기: AI_OFF=1이면 상태 ai:false", so.ai === false, so);
+  const ro = await (await W.fetch(new Request("https://x/api/plan", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "9.9.9.1" }, body: JSON.stringify({ q: "끄기 시험 질문", now: 21 }) }), off)).json();
+  ok("끄기: AI_OFF=1이면 모델을 안 부르고 예시 답", log.length === n0 && ro.fallback, ro);
+}
 // 방문객 비서(22:00 청년 넷)
 let r = await post("/api/plan", { q: YOUTH, now: 22, owner: OWNER });
 ok("청년: 도구를 불러 사실을 찾고 답함", r.text === "가짜 답: 홍대·합정 22:00 1위 솥밥 골목집" && r.facts && !r.fallback && log.length === 2, r);
