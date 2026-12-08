@@ -9,6 +9,10 @@ const CODES = LANGS.map((x) => x[0]);
 function first() {
   const q = (Q.get("lang") || "").toLowerCase();
   if (CODES.includes(q)) return q;
+  return own();
+}
+// 이 폰의 원래 언어: 손님이 고른 언어, 없으면 폰 언어(진행판이 「원래 언어로」를 누르면 여기로 돌아옴)
+export function own() {
   const saved = store.get("lang");
   if (CODES.includes(saved)) return saved;
   for (const l of navigator.languages || [navigator.language || ""]) {
@@ -19,9 +23,11 @@ function first() {
 }
 export let L = first();
 let LI = CODES.indexOf(L);
-export function setLang(l) {
+// keep=false: 진행판이 잠깐 바꾼 언어라 이 폰에 기억하지 않음
+export function setLang(l, keep = true) {
   if (!CODES.includes(l)) return;
-  L = l; LI = CODES.indexOf(l); store.set("lang", l);
+  L = l; LI = CODES.indexOf(l);
+  if (keep) store.set("lang", l);
   document.documentElement.lang = l;
   document.title = t("docTitle");
 }

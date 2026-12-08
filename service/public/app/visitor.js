@@ -3,7 +3,7 @@
 // 로그인 없음, 티켓·귀가 신청 번호는 이 폰에만, 카메라는 「카메라 켜기」를 누를 때만 켬, 귀가는 방향·성별만 보내고 내리면 지움
 // 다섯 언어(한·영·태·일·중): 문구는 i18n.js 표에서, 오른쪽 위 언어 단추, 외국어는 AI 번역이라고 밝히고 가게는 간판 한국어 이름을 함께 보임
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, lvTag, api, connect, readPay, scanner } from "./ui.js";
-import { L, LANGS, setLang, t, tIn, tErr, won, num, v, thumb, md, wd, hr } from "./i18n.js";
+import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, thumb, md, wd, hr } from "./i18n.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
@@ -56,6 +56,11 @@ const conn = connect({ params: () => ({ t: S.tk || "", ride: S.rideId || "" }), 
 function onSnap(d) {
   S.snap = d;
   if (d.noroom) { S.view = "noroom"; stopCam(); return render(); }
+  // 진행판 「태국어로 바꾸기」: 바뀐 번호(n)가 새로 오면 그 언어로, 빈 값이면 이 폰의 원래 언어로(n이 0이면 아직 안 누름)
+  if (d.stage && d.stage.n !== S.stageN) {
+    const was = S.stageN; S.stageN = d.stage.n;
+    if (d.stage.n > 0 && (d.stage.lang || was !== undefined)) { const l = d.stage.lang || own(); if (l !== L) setLang(l, false); } // 다른 화면(금액 넣는 중 등)은 다음에 그릴 때 바뀜
+  }
   if (S.tk && d.myTicket) {
     if (d.myTicket.gone) { S.tk = null; S.ticket = null; store.set(TK, null); if (S.view === "ticket") S.view = "home"; }
     else S.ticket = d.myTicket;

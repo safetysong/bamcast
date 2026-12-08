@@ -12,6 +12,7 @@ import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화
 
 const H = AI.night.h; // 19~03시
 const LANGS = ["ko", "en", "ja", "zh", "es", "th"]; // 쿠폰·티켓이 같은 목록을 씀
+const SHOW = ["th", "en", "ja", "zh"], SHOW_NAME = { th: "태국어", en: "영어", ja: "일본어", zh: "중국어" }; // 진행판이 손님 폰을 바꿀 수 있는 언어
 export const STATUS = ["여유", "보통", "만석"];
 export const OFFER = [2000, 1000, 0];
 export const SLOTS = ["1:00", "1:30", "2:00"];
@@ -200,7 +201,7 @@ export class LiveCore {
       live: this.rtView(),
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
       room: !!this.get("room"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: areaFc(this.get("night")),
-      cp: this.cpView(), prop: this.propView(),
+      cp: this.cpView(), prop: this.propView(), stage: this.stageView(),
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
     if (ticket) out.myTicket = this.ticketView(ticket);
@@ -230,7 +231,7 @@ export class LiveCore {
     if (name === "snapshot") return this.snapshot(body);
     if (name === "shopMap") return this.shopMap();
     if (name === "keys") return { keys: this.keys() }; // 입구가 운영 비밀번호를 확인한 뒤에만 부름
-    const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, reset: (b) => this.reset(false, b),
+    const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, stage: this.setStage, reset: (b) => this.reset(false, b),
       claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
@@ -340,6 +341,23 @@ export class LiveCore {
     return { clock: h };
   }
 
+  // 진행판: 지금 장면(1~3, 서울시 판이 그 탭으로 넘어감)과 손님 폰 언어(태국어로 바꾸기 → 이 방 손님 폰이 모두 그 언어로, ""는 각자 원래 언어로)
+  setStage({ admin, scene, lang }) {
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 바꿔요", status: 403 };
+    if (scene !== undefined) {
+      if (![1, 2, 3].includes(scene)) return { error: "장면 1~3을 골라 주세요", status: 400 };
+      this.set("scene", scene); this.set("scn", (+this.get("scn") || 0) + 1); // 같은 장면을 다시 눌러도 서울시 판이 그 탭으로
+      this.log("stage", `장면 ${scene}`);
+    }
+    if (lang !== undefined) {
+      if (!["", ...SHOW].includes(lang)) return { error: "언어를 골라 주세요", status: 400 };
+      this.set("slang", lang); this.set("sn", (+this.get("sn") || 0) + 1);
+      this.log("stage", lang ? `손님 폰 ${SHOW_NAME[lang]}로` : "손님 폰 원래 언어로");
+    }
+    return { stage: this.stageView() };
+  }
+  stageView() { return { scene: +this.get("scene") || 1, sc: +this.get("scn") || 0, lang: this.get("slang") || "", n: +this.get("sn") || 0 }; }
+
   // 처음 상태로(가게 기본값, 쿠폰·귀가·기록 지움, 시각 22:00)
   reset(first = false, body = {}) {
     // 방은 그 방을 연 진행판(admin)만, 기본 공용 판은 입구가 운영 비밀번호를 확인함
@@ -347,7 +365,9 @@ export class LiveCore {
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
     this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp");
     this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%'");
-    this.set("clock", 22); this.set("v", (first ? 0 : this.v) + 1);
+    this.set("clock", 22); this.set("scene", 1);
+    if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 폰도 원래 언어로
+    this.set("v", (first ? 0 : this.v) + 1);
     this.log("reset", "시연 처음 상태(가게 기본값, 22:00)");
     return { ok: true, v: this.v };
   }

@@ -530,7 +530,7 @@ async function handle(req, env, kind) {
 // 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
-const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer"];
+const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer", "stage"];
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = req.headers.get("cf-connecting-ip") || "x";

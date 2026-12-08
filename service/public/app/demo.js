@@ -1,12 +1,27 @@
 // 시험용 방 열기(진행하는 사람이 PC로 봄): 방을 열면 손님 주소 1개 + 골목 가게 8곳 사장님 주소(QR)를 줌
 // 방마다 따로 판이라 여러 사람이 동시에 시험해도 안 섞임, 24시간 뒤 저절로 지워짐, 사장님 열쇠는 방을 연 이 기기에만 둠
 // 방을 연 기기만: 시연 시각(22시·0시·1시) 바꾸기, 같이 타기 묶음에 가상 손님 한 명 넣기(혼자 시험할 때 묶임 화면을 보려고)
+// 진행판(발표자만 봄, 설계서 13장): 장면 셋마다 「볼 것 · AI가 한 일 · 좋은 점」 한 줄씩, 장면을 누르면 서울시 판이 그 탭으로,
+//   「태국어로 바꾸기」는 이 방 손님 폰을 모두 태국어로(다시 누르면 각자 원래 언어로), 「녹화본 틀기」는 /rec/demo.mp4가 있을 때만
 import { ROOM, esc, won, num, store, connect, api, qrSvg } from "./ui.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
 const CLOCKS = [[22, "22시"], [0, "0시 · 막차 전"], [1, "1시 · 막차 뒤"]];
-const S = { snap: null, busy: false, err: "" };
+const S = { snap: null, busy: false, err: "", D: null, rec: false };
+// 장면 셋: 숫자는 예보 시험 결과(data.json)와 이 방 기록, 할인 예는 서버와 같은 셈(1인 2,000원 × 2명, 결제의 20%까지)
+const off2 = (amount) => Math.min(2 * 2000, Math.floor((amount * 20) / 1000) * 10);
+const SCENES = [
+  { t: "어젯밤 예보와 실제", see: "서울시 판 「예보 정확도」, 예보가 그 밤 실제와 맞았는지",
+    ai: "낮 12시에 그 밤 19~03시 붐빔을 예보하고, 밤에는 1시간마다 다시 예보",
+    good: () => { const a = S.D && S.D.night.all; return a ? `붐빈 시간 맞힘 1시간 앞 <b>${a.한시간앞.맞힘}%</b> · 낮 12시 ${a.낮12시.맞힘}% · 지난주 그대로 ${a.지난주.맞힘}%(학습에 안 쓴 가을 ${a.밤}밤)` : "불러오는 중"; } },
+  { t: "심사위원 폰 한 흐름", see: "손님 QR → 코스 → 티켓 → 계산대 QR → 사장님 폰 파랑 · 서울시 판 ▲1 · 자리 상태 → 0시 같이 타기",
+    ai: "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 화면은 AI 번역(태국어로 바꾸기)",
+    good: (d) => `2명이 3만 원 내면 <b>${num(off2(30000))}원</b> 할인(결제의 20%까지) · 가게는 계산한 팀만 수수료 ${num(d.fee)}원 · 이 방 계산 ${d.cp ? d.cp.used : 0}건` },
+  { t: "아침 보고서", see: "서울시 판 「아침 보고서」 첫 줄과 오늘 밤 할 일",
+    ai: "그 밤 예보와 실제를 견줘 첫 줄에 씀, 할 일은 이 방 기록에서 뽑음",
+    good: (d) => `아침에 한 장으로 확인 · 이 방 티켓 ${d.cp ? d.cp.tickets : 0}팀 · 할인 ${num(d.cp ? d.cp.off : 0)}원 · 같이 타기 ${d.rides.people}명` },
+];
 const mine = ROOM ? store.get("demo." + ROOM) : null;
 const recent = (store.get("demo.list") || []).filter((r) => Date.now() - r.at < 24 * 3600e3);
 
@@ -38,8 +53,9 @@ function roomPage() {
   <section class="room">
     <div class="rhead"><p class="rno">방 번호<b>${esc(ROOM)}</b></p>
       <p class="rmeta">${d ? `시연 시각 ${d.clock}시 · 가게마다 쿠폰 ${d.quota}장 · 결제의 ${d.rate}%까지` : "불러오는 중"}</p>
-      <div class="rbtn"><a href="/city?r=${esc(ROOM)}" target="_blank" rel="noopener">서울시 판</a>${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<a href="/demo">새 방</a></div></div>
+      <div class="rbtn"><a href="/city?r=${esc(ROOM)}" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}<button data-act="rec" ${S.rec ? "" : "disabled"}>${S.rec ? "녹화본 틀기" : "녹화본 없음"}</button>${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<a href="/demo">새 방</a></div></div>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+    ${d ? scenes(d) : ""}
     <div class="nums">
       <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>장</small></p></div>
       <div><p class="l">손님</p><p class="v">${n("people")}<small>명</small></p></div>
@@ -57,6 +73,22 @@ function roomPage() {
     </div>
     ${d ? rideList(d) : ""}
   </section>`;
+}
+function langBtn(d) {
+  const on = d.stage && d.stage.lang === "th";
+  return `<button data-act="lang" aria-pressed="${on}" ${S.busy ? "disabled" : ""}>${on ? "원래 언어로" : "태국어로 바꾸기"}</button>`;
+}
+// 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 판이 따라옴), 지금 장면의 세 줄만 크게
+function scenes(d) {
+  const cur = (d.stage && d.stage.scene) || 1, sc = SCENES[cur - 1];
+  const step = (x, i) => mine
+    ? `<button data-act="scene" data-n="${i + 1}" aria-pressed="${cur === i + 1}" ${S.busy ? "disabled" : ""}><i>${i + 1}</i>${x.t}</button>`
+    : `<span aria-current="${cur === i + 1}"><i>${i + 1}</i>${x.t}</span>`;
+  return `<div class="scn"><div class="steps" role="group" aria-label="장면">${SCENES.map(step).join("")}</div>
+    <dl class="say"><dt>볼 것</dt><dd>${esc(sc.see)}</dd><dt>AI가 한 일</dt><dd>${esc(sc.ai)}</dd><dt>좋은 점</dt><dd>${sc.good(d)}</dd></dl></div>`;
+}
+function playRec() {
+  $layer.innerHTML = `<div class="vid" role="dialog" aria-label="녹화본"><video src="/rec/demo.mp4" controls autoplay playsinline></video><button data-act="vclose">닫기</button></div>`;
 }
 // 같이 타기 묶음(성별은 안 보임): 방향 · 출발편 · 몇 명, 3명 안 찬 묶음에 가상 손님 넣기
 function rideList(d) {
@@ -76,7 +108,11 @@ function shopRow(s, cp) {
 }
 
 const render = () => (ROOM ? roomPage() : openPage());
-if (ROOM) connect({ onSnap: (d) => { S.snap = d; render(); } });
+if (ROOM) {
+  connect({ onSnap: (d) => { S.snap = d; render(); } });
+  fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; render(); }).catch(() => {});
+  fetch("/rec/demo.mp4", { method: "HEAD" }).then((r) => { S.rec = r.ok; render(); }).catch(() => {});
+}
 render();
 
 document.addEventListener("click", async (e) => {
@@ -84,6 +120,17 @@ document.addEventListener("click", async (e) => {
   if (!b || b.disabled) return;
   const a = b.dataset.act;
   if (a === "copy") return copy(b.dataset.u);
+  if (a === "rec") return playRec();
+  if (a === "vclose") { $layer.innerHTML = ""; return; }
+  if (a === "scene" || a === "lang") {
+    S.busy = true; S.err = ""; render();
+    const body = a === "scene" ? { admin: mine.admin, scene: +b.dataset.n } : { admin: mine.admin, lang: S.snap.stage && S.snap.stage.lang === "th" ? "" : "th" };
+    const r = await api("stage", body);
+    S.busy = false;
+    if (!r.ok) S.err = r.data.error || "다시 눌러 주세요";
+    else if (a === "lang") toast(body.lang ? "손님 폰 태국어로" : "손님 폰 원래 언어로");
+    return render();
+  }
   if (a === "open") {
     S.busy = true; S.err = ""; render();
     const r = await api("room", {});

@@ -164,6 +164,13 @@ function acc() {
   </section>`;
 }
 
+// 첫 줄: 그 밤 실제가 평소 같은 요일보다 가장 많았던 시각(붐빔 단계)과, 밤 내내 예보와 실제의 평균 차이(%p, 모두 같은 밤 자료)
+function firstLine(fc) {
+  let i = 0;
+  fc.a.forEach((x, j) => { if (x > fc.a[i]) i = j; });
+  const gap = (k) => (fc.a.reduce((t, x, j) => t + Math.abs(x - fc[k][j]), 0) / fc.a.length).toFixed(1);
+  return `${AREA}은 평소 ${fc.w}요일보다 최대 ${sign(fc.a[i])}(${fc.h[i]}시)로 ${level(fc.a[i]).name}, 예보와 실제 차이는 낮 12시 예보 평균 ${gap("n")}%p · 1시간 앞 예보 ${gap("r")}%p`;
+}
 function report() {
   const d = S.snap, cp = d.cp, rd = d.rides, pr = d.prop;
   const list = d.shops.map((s) => ({ s, p: cp.per[s.id] }));
@@ -177,6 +184,7 @@ function report() {
   if (full.length) tips.push(`지금 만석 ${full.join(", ")} → 오늘 밤 추천에서 뒤로`);
   return `<section class="rep" aria-label="아침 보고서">
     <div class="shh"><div><p class="k">아침 보고서</p><h2>${esc(AREA)} 골목 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤</h2></div><button class="pr" data-act="print">인쇄</button></div>
+    <p class="lead">${esc(firstLine(d.fc))}</p>
     <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b> · 골목 가게 계산 <b>${cp.used}건</b> · 결제 <b>${won(cp.amount)}</b> · 할인 <b>${won(cp.off)}</b> · 수수료 <b>${won(cp.fee)}</b></p>
     <h3>오늘 밤 할 일과 건의</h3>
     ${tips.length ? `<ol class="tips">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : `<p class="none">건의할 것 없음</p>`}
@@ -202,7 +210,16 @@ function fitChart() {
 addEventListener("resize", fitChart);
 
 fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; render(); }).catch(() => { S.bad = "예보 자료를 못 읽었어요, 새로 고쳐 주세요"; render(); });
-connect({ onSnap: (d) => { if (d.noroom) S.bad = `${ROOM}번 방은 지워졌거나 열린 적이 없어요`; else S.snap = d; render(); } });
+// 진행판이 장면을 누르면 이 판도 그 탭으로(장면 1 예보 정확도 · 2 오늘 밤 · 3 아침 보고서), 처음 열 때는 그대로(주소의 #탭 또는 오늘 밤)
+const SCENE_TAB = { 1: "acc", 2: "today", 3: "report" };
+let sc = null;
+function follow(d) {
+  if (!d.stage) return;
+  const was = sc; sc = d.stage.sc;
+  if (was === null || was === sc) return;
+  S.tab = SCENE_TAB[d.stage.scene] || "today"; history.replaceState(null, "", "#" + S.tab);
+}
+connect({ onSnap: (d) => { if (d.noroom) S.bad = `${ROOM}번 방은 지워졌거나 열린 적이 없어요`; else { S.snap = d; follow(d); } render(); } });
 render();
 
 document.addEventListener("click", async (e) => {
