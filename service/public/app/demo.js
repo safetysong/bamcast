@@ -14,7 +14,7 @@ const S = { snap: null, busy: false, err: "", D: null, rec: false };
 // 장면 셋: 숫자는 예보 시험 결과(data.json)와 이 방 기록, 할인 예는 서버와 같은 셈(1인 2,000원 × 2명, 결제의 20%까지)
 const off2 = (amount) => Math.min(2 * 2000, Math.floor((amount * 20) / 1000) * 10);
 const SCENES = [
-  { t: "어젯밤 예보와 실제", see: "서울시 판 「예보 정확도」, 예보가 그 밤 실제와 맞았는지",
+  { t: (d) => { const [, m, dd] = d.fc.night.split("-").map(Number); return `${m}월 ${dd}일 밤 예보와 실제`; }, see: "서울시 판 「예보 정확도」, 예보가 그 밤 실제와 맞았는지",
     ai: "낮 12시에 그 밤 19~03시 붐빔을 예보하고, 밤에는 1시간마다 다시 예보",
     good: () => { const a = S.D && S.D.night.all; return a ? `붐빈 시간 맞힘 1시간 앞 <b>${a.한시간앞.맞힘}%</b> · 낮 12시 ${a.낮12시.맞힘}% · 지난주 그대로 ${a.지난주.맞힘}%(학습에 안 쓴 가을 ${a.밤}밤)` : "불러오는 중"; } },
   { t: "심사위원 폰 한 흐름", see: "손님 QR → 코스 → 티켓 → 계산대 QR → 사장님 폰 파랑 · 서울시 판 ▲1 · 자리 상태 → 0시 같이 타기",
@@ -84,9 +84,10 @@ function langBtn(d) {
 // 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 판이 따라옴), 지금 장면의 세 줄만 크게
 function scenes(d) {
   const cur = (d.stage && d.stage.scene) || 1, sc = SCENES[cur - 1];
+  const tt = (x) => esc(typeof x.t === "function" ? x.t(d) : x.t);
   const step = (x, i) => mine
-    ? `<button data-act="scene" data-n="${i + 1}" aria-pressed="${cur === i + 1}" ${S.busy ? "disabled" : ""}><i>${i + 1}</i>${x.t}</button>`
-    : `<span ${cur === i + 1 ? 'aria-current="step"' : ""}><i>${i + 1}</i>${x.t}</span>`;
+    ? `<button data-act="scene" data-n="${i + 1}" aria-pressed="${cur === i + 1}" ${S.busy ? "disabled" : ""}><i>${i + 1}</i>${tt(x)}</button>`
+    : `<span ${cur === i + 1 ? 'aria-current="step"' : ""}><i>${i + 1}</i>${tt(x)}</span>`;
   return `<div class="scn"><div class="steps" role="group" aria-label="장면">${SCENES.map(step).join("")}</div>
     <dl class="say"><dt>볼 것</dt><dd>${esc(sc.see)}</dd><dt>AI가 한 일</dt><dd>${esc(sc.ai)}</dd><dt>좋은 점</dt><dd>${sc.good(d)}</dd></dl></div>`;
 }

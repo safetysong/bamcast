@@ -77,6 +77,7 @@ await v.waitForSelector('[data-act="take"]');
 for (let i = 0; i < 2; i++) await tap(v, '[data-act="ppl"][data-d="1"]');
 await shot(v, "1_손님_첫화면");
 await look(v, "손님 첫 화면");
+ok(/자료: 서울 열린데이터광장 생활인구/.test(await v.innerText(".hero .src").catch(() => "")), "손님 첫 화면 출처 한 줄");
 await tap(v, '[data-act="take"]');
 await v.waitForSelector('[data-act="scan"]');
 const tk = await v.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.t." + r)), ROOM);
@@ -241,7 +242,7 @@ if (c2) {
 // 9) 진행판 숫자
 await pc.waitForTimeout(1500);
 const nums = await pc.innerText(".nums");
-ok(/티켓\s*1장/.test(nums), "진행판 티켓 1장");
+ok(/티켓\s*1\s*팀/.test(nums) && /이 방 지금까지/.test(await pc.innerText(".numh").catch(() => "")), "진행판 이 방 지금까지 티켓 1팀");
 ok(/쓴 쿠폰\s*2\//.test(nums) || !c2, "진행판 쓴 쿠폰 2");
 await shot(pc, "15_진행판");
 await look(pc, "진행판");
@@ -274,6 +275,7 @@ ok(await r1.locator(".rows.cmp").count() === 1, "방향 고르면 요금 비교 
 ok(await r1.locator('[data-act="rgo"]').isDisabled(), "성별 고르기 전에는 잡기 단추 꺼짐");
 await tap(r1, '[data-act="rgen"][data-v="여"]');
 await shot(r1, "18_손님_같이타기_고르기");
+ok(/자료: 서울 열린데이터광장 생활이동/.test(await r1.innerText(".pane .src").catch(() => "")), "귀가 화면 출처 한 줄");
 await look(r1, "같이 타기 고르기");
 await tap(r1, '[data-act="rgo"]');
 ok(await waitText(r1, /같은 방향 찾는 중/), "첫 신청: 찾는 중");
@@ -290,6 +292,7 @@ ok(await waitText(r2, /묶였어요 · 2명/), "둘째 신청: 바로 묶였어�
 ok(await waitText(r1, /묶였어요 · 2명/), "첫 손님 화면도 묶였어요 2명(새로 고침 없이)");
 const plate1 = await r1.innerText(".plate b"), plate2 = await r2.innerText(".plate b");
 ok(plate1 === plate2 && /^서울 \d{2}바 \d{4}$/.test(plate1), `두 사람 같은 차 번호 ${plate1}`);
+ok(/배차·요금\s*택시 플랫폼\(협의 전\)/.test(await r2.innerText(".rows.cmp").catch(() => "")), "묶였어요: 배차·요금 택시 플랫폼(협의 전)");
 await shot(r2, "20_손님_묶였어요");
 await look(r2, "묶였어요");
 await tap(r1, '[data-act="back"]');
@@ -343,6 +346,7 @@ ok(await city.locator("#chart svg path").count() === 3, "사람 수 그림 줄 �
 const cNums = (await city.innerText(".nums")).replace(/\s+/g, " ");
 ok(/티켓 [1-9]\d*\s*팀/.test(cNums) && /골목 가게 계산 [1-9]\d*\s*건/.test(cNums), `서울시 판 숫자 = 방 기록(${cNums})`);
 await look(city, "서울시 판 오늘 밤");
+ok(/자료: 서울 열린데이터광장 서울 생활인구\(OA-23016\)/.test(await city.innerText(".col .src").catch(() => "")), "서울시 판 오늘 밤 출처 한 줄");
 await shot(city, "23_서울시판_오늘밤");
 const want = +(await city.innerText('[data-act="propose"]')).match(/(\d+)곳/)[1];
 // 제안 단추 → 확인 창(까닭·가게 표·누가 무엇을 내는지) → 취소하면 아무것도 안 보냄 → 다시 열어 보내기
@@ -632,6 +636,8 @@ await pc.bringToFront();
 await pc.waitForSelector(".steps");
 ok(await pc.locator('.steps [data-act="scene"]').count() === 3, "진행판 장면 단추 셋");
 ok(await pc.getAttribute('[data-act="scene"][data-n="1"]', "aria-pressed") === "true", "처음엔 장면 1");
+const sc1 = await pc.innerText('[data-act="scene"][data-n="1"]');
+ok(/\d+월 \d+일 밤 예보와 실제/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
 ok(/87%/.test(say1) && /46%/.test(say1) && /20%/.test(say1), `장면 1 좋은 점에 정확도 87·46·20(${say1.slice(-80)})`);
@@ -777,10 +783,10 @@ await kask.waitForSelector(".ask input", { timeout: 10000 });
 const csR = await condsOf(kask);
 ok(csR.ppl === "4명" && csR.menu === "한식" && /1인 20,000원까지/.test(csR.bud) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원" && /^알아들은 것: 4명 · 한식 · /.test(await kask.innerText(".askst.heard").catch(() => "")), `다시 열어도 조건·쓴 글 그대로 ${JSON.stringify(csR)}`);
 ok(await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join()) === stops0 && stops0.length > 0, `다시 열어도 같은 코스 ${stops0}`);
-// 못 알아들으면 조건·코스 그대로, 「알아들은 조건이 없어요」만
+// 못 알아들으면 조건·코스 그대로, 「조건은 그대로예요」만
 ok(await ask(kask, "ㅎㅎ"), "못 알아듣는 글 찾기 끝남");
 const cs0 = await condsOf(kask);
-ok(cs0.ppl === "4명" && cs0.menu === "한식" && /20,000/.test(cs0.bud) && /알아들은 조건이 없어요/.test(await kask.innerText(".askst.heard.none").catch(() => "")), `못 알아들으면 조건 그대로 ${JSON.stringify(cs0)}`);
+ok(cs0.ppl === "4명" && cs0.menu === "한식" && /20,000/.test(cs0.bud) && /조건은 그대로예요/.test(await kask.innerText(".askst.heard.none").catch(() => "")), `못 알아들으면 조건 그대로 ${JSON.stringify(cs0)}`);
 ok(/<b>고른 까닭<\/b>/.test(await kask.innerHTML(".why")) && !(await kask.$(".aim")), "AI 꺼짐: 정해진 까닭 문장, AI 표시 없음");
 await shot(kask, "47_손님_말로찾기_한국어");
 // AI가 켜졌을 때 모양: 서버 답을 브라우저 안에서 가짜로 바꿔 끼움(실제 AI·배포한 곳 안 부름) → 「고른 까닭」 옆 AI 표시 + 광고 아님 한 줄, 조건을 바꾸면 정해진 문장으로
@@ -816,9 +822,15 @@ ok(/18:00 준비/.test(await pw.innerText("header")) && await pw.locator('[data-
 ok(await pw.locator(".qr").count() === 0 && await pw.locator(".stats").count() === 0, "준비 때는 계산대 QR·쿠폰 숫자 없음");
 const fcT = (await pw.innerText(".fc")).replace(/\s+/g, " ");
 ok(/낮 12시 AI 예보/.test(fcT) && /오늘 밤 홍대·합정 평소 금요일보다 최대 \+14%/.test(fcT) && /19시 가장 많음 · 재료·일손 넉넉히/.test(fcT), `예보 칸 ${fcT}`);
+ok(/자료: 서울 열린데이터광장 서울 생활인구/.test(fcT), "사장님 예보 칸 출처 한 줄");
 ok(await pw.locator(".band .c").count() === 9 && await pw.locator(".band .c.on").count() === 3 && (await pw.innerText(".band .vac")).trim() === "빈 시각", "시간 띠 9칸·빈 시각 3칸");
-ok((await pw.innerText(".band .c >> nth=0")).includes("+14%") && /한산.*평소.*붐빔.*매우 붐빔/.test((await pw.innerText(".lgd")).replace(/\s+/g, " ")), "띠 숫자에 %·색 뜻 넷");
+ok((await pw.innerText(".band .c >> nth=0")).includes("+14") && /띠 숫자 = 이 동네 사람 수가 평소 금요일보다 몇 % 많은지/.test(fcT) && /한산.*평소.*붐빔.*매우 붐빔/.test((await pw.innerText(".lgd")).replace(/\s+/g, " ")), "띠 숫자 뜻(%)·색 뜻 넷");
 ok(await pw.evaluate(() => [...document.querySelectorAll(".band .pp")].every((e) => e.getBoundingClientRect().width <= e.parentElement.getBoundingClientRect().width + 0.5)), "띠 % 숫자가 칸 안에");
+await pw.setViewportSize({ width: 360, height: 780 });
+await pw.waitForTimeout(200);
+ok(await pw.evaluate(() => { const c = [...document.querySelectorAll(".band .pp")].map((e) => e.getBoundingClientRect()); return c.every((r, i) => !i || r.left >= c[i - 1].right + 4); }), "360px에서도 띠 숫자끼리 안 붙음");
+await shot(pw, "52b_사장님_360_띠");
+await pw.setViewportSize({ width: PHONE.viewport.width, height: PHONE.viewport.height });
 ok(await pw.waitForSelector(".spin", { timeout: 1500 }).then(() => true).catch(() => false), "문구 기다리는 동안 「AI가 문구를 쓰는 중」");
 await shot(pw, "52_사장님_18시_문구기다림");
 ok(await pw.waitForSelector(".pt .aim", { timeout: 6000 }).then(() => true).catch(() => false), "문구 옴 → AI 표시");

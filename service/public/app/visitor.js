@@ -249,6 +249,7 @@ function homeView() {
     <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>
     ${rideBand() || `<p class="note">${t("noteLast", stations)}</p>`}
     <details class="how"><summary>${t("howFc")}</summary><p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p></details>
+    <p class="src">${t("srcFc")}</p>
   </section>
   ${S.note ? `<p class="err">${esc(t(S.note))}</p>` : ""}
   <section class="sect">
@@ -319,6 +320,7 @@ function rideView() {
     <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
     <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
     <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>
+    <p class="src">${t("srcRide")}</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   </section>
   <div class="dock"><button class="cta" data-act="rgo" data-slot="${esc(slot)}" ${dir && S.rideGender && !S.busy ? "" : "disabled"}>${S.busy ? t("grabbing") : !dir ? t("pickDir") : S.rideGender ? t("grab", esc(slot)) : t("pickGen")}</button>
@@ -340,6 +342,7 @@ function myRideView() {
       <div><span class="k">${t("pickup")}</span><span class="v">${t("pickupV")}</span></div>
       <div class="hi"><span class="k">${t("fareEach")}</span><span class="v">${won(r.each)}</span></div>
       <div><span class="k">${t("vsAlone")}</span><span class="v">${t("less", won(r.alone - r.each))}</span></div>
+      <div><span class="k">${t("taxiK")}</span><span class="v">${t("taxiV")}</span></div>
     </div>
     ${r.full ? "" : `<p class="note">${t("oneMore", won(dir.three))}</p>`}
     <p class="note">${t("checkPlate")}</p>${err}

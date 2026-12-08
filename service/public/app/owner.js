@@ -87,7 +87,7 @@ const sign = (p) => (p > 0 ? "+" : "") + p + "%";
 function fcBlock(P) {
   const o = P.offer, mx = P.max;
   const say = mx.p > 10 ? "재료·일손 넉넉히" : mx.p >= -10 ? "평소만큼 준비" : "재료·일손 줄여도 됨";
-  const cells = P.h.map((h, j) => `<span class="c${o && o.hours.includes(h) ? " on" : ""}"><span class="hh">${h}</span><i class="b lv${level(P.n[j]).lv}"></i><span class="pp">${sign(P.n[j])}</span></span>`).join("");
+  const cells = P.h.map((h, j) => `<span class="c${o && o.hours.includes(h) ? " on" : ""}"><span class="hh">${h}</span><i class="b lv${level(P.n[j]).lv}"></i><span class="pp">${(P.n[j] > 0 ? "+" : "") + P.n[j]}</span></span>`).join("");
   const lab = o ? `<span class="vac" style="grid-column:${P.h.indexOf(o.hours[0]) + 1} / span ${o.hours.length}">빈 시각</span>` : "";
   const aria = "평소 대비 " + P.h.map((h, j) => `${h}시 ${sign(P.n[j])}`).join(", ") + (o ? `, 빈 시각 ${hoursLabel(o.hours)}` : "");
   return `<section class="fc" aria-label="낮 12시 AI 예보">
@@ -96,7 +96,8 @@ function fcBlock(P) {
     <p class="fcs">${mx.p > 0 ? `${mx.h}시 가장 많음 · ` : ""}${say}</p>
     <div class="band" role="img" aria-label="${esc(aria)}">${cells}${lab}</div>
     <p class="lgd" aria-hidden="true">${[[1, "한산"], [2, "평소"], [3, "붐빔"], [4, "매우 붐빔"]].map(([k, x]) => `<span><i class="b lv${k}"></i>${x}</span>`).join("")}</p>
-    <p class="fcl">% = 이 동네 사람 수, 평소 ${esc(P.w)}요일 대비${o ? " · 빈 시각 = 동네엔 사람이 있는데 우리 가게는 보통 비는 시각" : ""}</p>
+    <p class="fcl">띠 숫자 = 이 동네 사람 수가 평소 ${esc(P.w)}요일보다 몇 % 많은지${o ? " · 빈 시각 = 동네엔 사람이 있는데 우리 가게는 보통 비는 시각" : ""}</p>
+    <p class="fcl">자료: 서울 열린데이터광장 서울 생활인구</p>
   </section>`;
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)

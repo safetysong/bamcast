@@ -402,7 +402,7 @@ const askTool = (menus) => ({
   },
 });
 // AI·규칙이 뽑은 값 다듬기: 인원 없으면 폰의 인원 칸 그대로, 메뉴는 골목 가게 메뉴만, 예산은 1,000원 이상만
-// heard = 손님 글에서 알아들은 칸(손님 폰이 「알아들은 것」 줄로 보여 줌, 비면 「알아들은 조건이 없어요」)
+// heard = 손님 글에서 알아들은 칸(손님 폰이 「알아들은 것」 줄로 보여 줌, 비면 「조건은 그대로예요」)
 function askCond(x, menus, dflt) {
   const said = Number.isInteger(x.people) && x.people >= 1;
   const people = said ? Math.min(10, x.people) : dflt;
