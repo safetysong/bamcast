@@ -54,7 +54,9 @@ function mapSvg(lv) {
 }
 
 // ---------- 홍대·합정 밤 사람 수 그림 ----------
-const CW = 680, CH = 300, X0 = 52, X1 = 600, Y0 = 18, Y1 = 254;
+// 그림 폭은 실제 칸 폭에 맞춰 다시 셈(글씨가 늘 15px로 보이게)
+let CW = 680, X1 = CW - 80;
+const CH = 300, X0 = 52, Y0 = 18, Y1 = 254;
 function chartSvg(hi, ni) {
   const H = S.D.night.h, n = H.length;
   const a = H.map((_, i) => sumOf(AREA, "a", i)), b = H.map((_, i) => sumOf(AREA, "b", i)), r = H.map((_, i) => sumOf(AREA, "r", i));
@@ -64,7 +66,8 @@ function chartSvg(hi, ni) {
   const line = (arr, from, to) => arr.slice(from, to + 1).map((v, k) => `${k ? "L" : "M"}${x(from + k).toFixed(1)},${y(v).toFixed(1)}`).join("");
   let g = "";
   for (let v = lo; v <= top; v += step) g += `<line x1="${X0}" x2="${X1}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#E3E5EA"/><text x="${X0 - 10}" y="${(y(v) + 5).toFixed(1)}" text-anchor="end" font-size="15" fill="#5A5F6E">${v / 1e4}</text>`;
-  const xl = H.map((h, i) => `<text x="${x(i).toFixed(1)}" y="${Y1 + 26}" text-anchor="middle" font-size="15" fill="${i === hi ? "#111318" : "#5A5F6E"}" font-weight="${i === hi ? 800 : 500}">${h}시</text>`).join("");
+  const every = CW < 520 ? 2 : 1;
+  const xl = H.map((h, i) => (i !== hi && (i % every || (every > 1 && Math.abs(i - hi) < 2)) ? "" : `<text x="${x(i).toFixed(1)}" y="${Y1 + 26}" text-anchor="middle" font-size="15" fill="${i === hi ? "#111318" : "#5A5F6E"}" font-weight="${i === hi ? 800 : 500}">${h}시</text>`)).join("");
   const lab = (i, v, t, dy, anc = "start", dx = 10) => `<text x="${(x(i) + dx).toFixed(1)}" y="${(y(v) + dy).toFixed(1)}" text-anchor="${anc}" font-size="15" font-weight="700" fill="#111318" stroke="#fff" stroke-width="4" paint-order="stroke">${t}</text>`;
   const dot = (i, v, c) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2.5"/>`;
   // 예보 끝 이름은 실제 줄과 겹치지 않게 위·아래를 고름
@@ -77,14 +80,15 @@ function chartSvg(hi, ni) {
     <path d="${line(r, 0, ni)}" fill="none" stroke="#3A4BD6" stroke-width="2.5" stroke-linejoin="round"/>
     <path d="${line(a, 0, hi)}" fill="none" stroke="#111318" stroke-width="2.5" stroke-linejoin="round"/>
     ${dot(ni, r[ni], "#3A4BD6")}${dot(hi, a[hi], "#111318")}
-    ${lab(n - 1, b[n - 1], "평소", 5)}
+    ${every > 1 ? "" : lab(n - 1, b[n - 1], "평소", 5)}
     ${ni !== hi ? lab(ni, r[ni], `예보 ${man(r[ni])}`, fUp ? -12 : 22) : ""}
     ${lab(hi, a[hi], `실제 ${man(a[hi])}`, fUp ? 24 : -12, "end", -10)}
     ${hit}</svg>`;
 }
 function tip(i) {
-  const H = S.D.night.h, hi = H.indexOf(S.snap.clock), ni = Math.min(hi + 1, H.length - 1), box = document.getElementById("ctip");
-  if (!box) return;
+  const box = document.getElementById("ctip");
+  if (!box || !S.D || !S.snap) return;
+  const H = S.D.night.h, hi = H.indexOf(S.snap.clock), ni = Math.min(hi + 1, H.length - 1);
   if (i === null) { box.hidden = true; return; }
   const rows = [];
   if (i <= hi) rows.push(["실제", man(sumOf(AREA, "a", i))]);
@@ -171,7 +175,7 @@ function report() {
   if (rd.waiting) tips.push(`같이 타기 혼자 남은 신청 ${rd.waiting}건 → 출발편 묶음 다시 봄`);
   const full = list.filter(({ s }) => s.status === "만석").map(({ s }) => s.name);
   if (full.length) tips.push(`지금 만석 ${full.join(", ")} → 오늘 밤 추천에서 뒤로`);
-  return `<section class="sheet" aria-label="아침 보고서">
+  return `<section class="rep" aria-label="아침 보고서">
     <div class="shh"><div><p class="k">아침 보고서</p><h2>${esc(AREA)} 골목 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤</h2></div><button class="pr" data-act="print">인쇄</button></div>
     <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b> · 골목 가게 계산 <b>${cp.used}건</b> · 결제 <b>${won(cp.amount)}</b> · 할인 <b>${won(cp.off)}</b> · 수수료 <b>${won(cp.fee)}</b></p>
     <h3>오늘 밤 할 일과 건의</h3>
@@ -189,7 +193,13 @@ function render() {
   if (S.bad) { $app.innerHTML = `${nav()}<main class="main"><p class="none big">${esc(S.bad)}</p></main>`; return; }
   if (!S.snap || !S.D) { $app.innerHTML = `${nav()}<main class="main"><p class="none big">불러오는 중</p></main>`; return; }
   $app.innerHTML = `${nav()}<main class="main">${S.tab === "acc" ? acc() : S.tab === "report" ? report() : today()}</main>`;
+  fitChart();
 }
+function fitChart() {
+  const c = document.getElementById("chart"), w = c ? Math.round(c.clientWidth) : 0;
+  if (w > 200 && Math.abs(w - CW) > 4) { CW = w; X1 = CW - 80; render(); }
+}
+addEventListener("resize", fitChart);
 
 fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; render(); }).catch(() => { S.bad = "예보 자료를 못 읽었어요, 새로 고쳐 주세요"; render(); });
 connect({ onSnap: (d) => { if (d.noroom) S.bad = `${ROOM}번 방은 지워졌거나 열린 적이 없어요`; else S.snap = d; render(); } });

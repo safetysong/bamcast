@@ -1,5 +1,6 @@
 // 새 앱 화면 끝에서 끝까지 시험(브라우저 여럿): 방 열기 → 손님 티켓 → 사장님 계산대 번호 → 금액 → 양쪽 파랑 화면 → 다시 찍으면 ✕ → 다른 가게면 ! → QR 주소로 바로 금액 칸
 //   → 귀가 묶기: 진행판 0시 → 막차 띠 → 티켓 귀가 줄 → 같은 방향·성별 두 사람 묶임(같은 차 번호) → 진행판 가상 손님 → 시험 단추·취소 → 1시 막차 끊김
+//   → 서울시 판: 22시로 → 지도·순위·숫자 → 구청 제안 → 사장님 폰 받기 → 서울시 판 받음 수·손님 할인 시각 → 다른 기기엔 단추 없음 → 정확도·아침 보고서
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev, 열쇠 없음)를 띄운 뒤 node test/화면고리_시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
 // 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
 import { createRequire } from "node:module";
@@ -296,6 +297,68 @@ await tap(pc, '[data-act="clock"][data-h="1"]');
 ok(await waitText(r3, /막차가 끊겼어요/), "1시 첫 화면 띠: 막차가 끊겼어요");
 await shot(r3, "22_손님_1시_막차끊김");
 await look(r3, "1시 첫 화면");
+
+// 11) 서울시 판(PC 1440): 구청 제안 → 사장님 받기 → 서울시 판·손님에 바로 이어짐
+await tap(pc, '[data-act="clock"][data-h="22"]');
+ok(await waitText(pc, /시연 시각 22시/), "진행판 시각 22시로");
+const city = await pc.context().newPage();
+city.on("console", (m) => { if (m.type() === "error") errors.push(`서울시 판: ${m.text()}`); });
+city.on("pageerror", (e) => errors.push(`서울시 판: ${e.message}`));
+await city.setViewportSize({ width: 1440, height: 900 });
+await city.goto(`${BASE}/city?r=${ROOM}`);
+await city.waitForSelector(".band h2");
+ok(/홍대·합정, 23시 평소 수준\s*평소 금요일보다 \+6%/.test(await city.innerText(".band h2")), "띠: 홍대·합정 23시 평소 수준 +6%(10/23 1시간 뒤 예보)");
+ok(await city.locator(".rank li").count() === 10, "번화가 10곳 순위");
+ok(await city.locator(".map svg path").count() > 400, "지도 동 모양");
+ok(await city.locator("#chart svg path").count() === 3, "사람 수 그림 줄 셋(실제·예보·평소)");
+const cNums = (await city.innerText(".nums")).replace(/\s+/g, " ");
+ok(/티켓 [1-9]\d*\s*팀/.test(cNums) && /골목 가게 계산 [1-9]\d*\s*건/.test(cNums), `서울시 판 숫자 = 방 기록(${cNums})`);
+await look(city, "서울시 판 오늘 밤");
+await shot(city, "23_서울시판_오늘밤");
+const want = +(await city.innerText('[data-act="propose"]')).match(/(\d+)곳/)[1];
+await tap(city, '[data-act="propose"]');
+ok(await waitText(city, new RegExp(`${want}곳 중 0곳 받음`)), `제안 보냄 ${want}곳 중 0곳 받음`);
+ok(/구청 제안 보냄: 23:00 골목 할인 열기/.test(await city.innerText(".evs")), "방금 일어난 일에 제안 보냄");
+// 제안 받은 가게(사장님 열쇠로 찾음) → 사장님 폰 받기
+let target = null;
+for (const [id, k] of Object.entries(keys)) {
+  const j = await city.evaluate(async ([r, id, k]) => (await fetch(`/api/live?r=${r}&s=${id}&k=${k}`)).json(), [ROOM, id, k]);
+  if (j.myShop && j.myShop.prop && !j.myShop.prop.ans) { target = { id, k, name: j.myShop.name }; break; }
+}
+ok(!!target, "제안 받은 가게 있음");
+const ow = await page(PHONE, "제안 사장님");
+await ow.goto(`${BASE}/shop?r=${ROOM}&s=${target.id}&k=${target.k}`);
+await ow.waitForSelector(".prop");
+ok(/23시도 골목 할인 열기/.test(await ow.innerText(".prop")), "사장님 폰: 23시도 골목 할인 열기");
+ok(/평소보다 \+6%/.test(await ow.innerText(".prop")), "사장님 폰: 이 동네 23시 평소보다 +6%");
+await shot(ow, "24_사장님_구청제안");
+await look(ow, "사장님 구청 제안");
+await tap(ow, '[data-act="ans"][data-y="1"]');
+ok(await waitText(ow, /구청 제안 받음 · 23시 할인 열림/), "사장님 받음 → 23시 할인 열림");
+ok(await waitText(city, new RegExp(`${want}곳 중 1곳 받음`)), "서울시 판 새로 고침 없이 1곳 받음");
+ok(new RegExp(`${target.name} 구청 제안 받음`).test(await city.innerText(".evs")), "방금 일어난 일에 사장님 받음");
+const vShop = await city.evaluate(async ([r, id]) => (await (await fetch(`/api/live?r=${r}`)).json()).shops.find((x) => x.id === id), [ROOM, target.id]);
+ok(vShop.hours.includes(23), "손님 쪽 가게 할인 시각에 23시 더해짐");
+await shot(city, "25_서울시판_받음");
+// 다른 기기(방 열쇠 없음)는 보기만
+const other = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판 다른 기기");
+await other.goto(`${BASE}/city?r=${ROOM}`);
+await other.waitForSelector(".band h2");
+ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 제안 단추 없음");
+// 예보 정확도·아침 보고서
+await tap(city, '[data-act="tab"][data-t="acc"]');
+await city.waitForSelector(".accp");
+ok(/87%/.test(await city.innerText(".accp")) && /20%/.test(await city.innerText(".accp")), "정확도: 1시간 앞 87% · 지난주 그대로 20%");
+await look(city, "서울시 판 정확도");
+await shot(city, "26_서울시판_정확도");
+await tap(city, '[data-act="tab"][data-t="report"]');
+await city.waitForSelector(".rep");
+const rep = (await city.innerText(".rep")).replace(/\s+/g, " ");
+ok(await city.locator(".rep tbody tr").count() === 8, "보고서 가게 8줄");
+ok(new RegExp(`구청 제안\\(23시 할인\\) ${want}곳 중 1곳 받음`).test(rep), "보고서에 구청 제안 받음 수");
+ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).position) === "static", "보고서는 페이지 안(폰 서랍처럼 뜨지 않음)");
+await look(city, "서울시 판 보고서");
+await shot(city, "27_서울시판_보고서");
 
 console.log("브라우저 오류", errors.length ? errors : "없음");
 ok(errors.length === 0, "브라우저 오류 0");
