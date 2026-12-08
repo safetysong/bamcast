@@ -38,7 +38,7 @@ function roomPage() {
   <section class="room">
     <div class="rhead"><p class="rno">방 번호<b>${esc(ROOM)}</b></p>
       <p class="rmeta">${d ? `시연 시각 ${d.clock}시 · 가게마다 쿠폰 ${d.quota}장 · 결제의 ${d.rate}%까지` : "불러오는 중"}</p>
-      <div class="rbtn">${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<a href="/demo">새 방</a></div></div>
+      <div class="rbtn"><a href="/city?r=${esc(ROOM)}" target="_blank" rel="noopener">서울시 판</a>${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<a href="/demo">새 방</a></div></div>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     <div class="nums">
       <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>장</small></p></div>

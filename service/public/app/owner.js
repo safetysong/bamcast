@@ -52,6 +52,7 @@ function render() {
       <p class="code" aria-label="번호 ${m.code}">${m.code.slice(0, 3)} ${m.code.slice(3)}</p>
       <div class="tmr"><i id="bar"></i></div><p class="tmrt" id="tmrt"></p></div>
   </section>
+  ${propBlock(m)}
   ${S.link === "poll" ? `<p class="err">연결이 느려요, 10초마다 새로 읽어요</p>` : ""}
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <section class="sec">
@@ -69,6 +70,19 @@ function render() {
   tick();
 }
 const hhmmOf = (ms) => kstClock(ms).slice(0, 5);
+// 구청 제안(서울시 판에서 보냄): 답할 것이 있으면 파랑 띠 + 받기·안 받기, 답한 뒤엔 한 줄
+const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
+function propBlock(m) {
+  const p = m.prop;
+  if (!p) return "";
+  if (p.ans) return `<p class="propdone">구청 제안 ${p.ans === "y" ? `받음 · ${p.h}시 할인 열림` : "안 받음"}</p>`;
+  return `<section class="prop" aria-label="구청 제안">
+    <p class="pk">구청 제안 · ${esc(p.t)}</p>
+    <p class="ph">${p.h}시도 골목 할인 열기</p>
+    <p class="pw">${p.offer ? `1인 ${won(p.offer)} · 결제의 ${m.rate}%까지 · ` : ""}이 동네 ${p.h}시 ${pctT(p.pct)}</p>
+    <div class="pb"><button data-act="ans" data-y="1" ${S.busy ? "disabled" : ""}>받기</button><button data-act="ans" data-y="0" ${S.busy ? "disabled" : ""}>안 받기</button></div>
+  </section>`;
+}
 function tick() {
   const m = S.me, bar = document.getElementById("bar"), tx = document.getElementById("tmrt");
   if (!m || !bar) return;
@@ -140,6 +154,7 @@ document.addEventListener("click", (e) => {
   const a = b.dataset.act;
   if (a === "status") { if (b.dataset.s !== S.me.status) send("status", { status: b.dataset.s }); }
   else if (a === "undo") send("undo", {});
+  else if (a === "ans") send("answer", { yes: b.dataset.y === "1" });
   else if (a === "wake") wake();
   else if (a === "rclose") closeRes();
 });

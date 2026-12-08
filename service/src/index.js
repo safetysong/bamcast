@@ -3,7 +3,7 @@
 //   POST /api/plan   방문객(21:00 관광객, 22:00 청년 넷): 「한식, 넷이서 1인 2만 원」 → 밤 예보 도구로 덜 붐비는 동·시각, 맞춤 추천 순서(public/rank.js), 1회용 QR 쿠폰 혜택, 귀가 길
 //   POST /api/report 서울시(다음 날 9:00): 고른 밤의 상권별 실제 붐빔·예보 적중·손님을 나눌 곳·0~2시 소음·귀가 흐름 → 담당자 보고서
 //   GET  /api/live, POST /api/live/{shop|coupon|scan|ride|fake|cancel|clock|reset} 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
-//   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|status|undo}, 모두 ?r=4자리 방 번호를 붙이면 그 방
+//   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|status|undo|propose|answer}, 모두 ?r=4자리 방 번호를 붙이면 그 방
 //   POST /api/plan에 live: true를 주면 사장님들이 공용 저장소에 올린 값과 서울시 판 시연 시각으로 추천
 // 예보 숫자는 src/ai.json의 지난 밤 시험 결과(tools/고도화예보_넣기.py): 낮 12시 예보(n), 1시간 앞 예보(r, 밤에 1시간마다 실제 인구로 다시 냄), 지난주 그대로(l), 실제(a), 평소(b)
 // 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠. 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
@@ -530,7 +530,7 @@ async function handle(req, env, kind) {
 // 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
-const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo"];
+const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer"];
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = req.headers.get("cf-connecting-ip") || "x";

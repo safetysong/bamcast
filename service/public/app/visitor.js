@@ -149,7 +149,7 @@ function homeView() {
   const stop = (s, i) => `<li><button class="stop" data-act="shop" data-id="${s.id}" data-slot="${i}">
       <span class="thumb">${esc(THUMB[s.menu] || "")}</span>
       <span class="b"><span class="ord">${i + 1}차 · 걸어서 ${s.walk}분</span><span class="nm" style="display:block">${esc(s.name)}</span>
-      <span class="meta"><span>${esc(s.menu)} · 1인 ${num(s.price / 1000)}천 원</span>${statusTag(s)}</span>${dealTag(s)}</span></button></li>`;
+      <span class="meta"><span>${esc(s.menu)} · 1인 ${won(s.price)}</span>${statusTag(s)}</span>${dealTag(s)}</span></button></li>`;
   const list = cs.length
     ? `<ol class="course">${cs.map((s, i) => (i ? `<li class="gap">그다음</li>` : "") + stop(s, i)).join("")}</ol>
        <p class="why"><b>고른 까닭</b> 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳 순이에요. 광고비로 순서를 바꾸지 않아요.</p>`

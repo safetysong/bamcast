@@ -200,7 +200,7 @@ export class LiveCore {
       live: this.rtView(),
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
       room: !!this.get("room"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: areaFc(this.get("night")),
-      cp: this.cpView(),
+      cp: this.cpView(), prop: this.propView(),
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
     if (ticket) out.myTicket = this.ticketView(ticket);
@@ -231,7 +231,7 @@ export class LiveCore {
     if (name === "shopMap") return this.shopMap();
     if (name === "keys") return { keys: this.keys() }; // 입구가 운영 비밀번호를 확인한 뒤에만 부름
     const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, reset: (b) => this.reset(false, b),
-      claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo }[name];
+      claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
     const r = fn.call(this, body);
@@ -346,7 +346,7 @@ export class LiveCore {
     if (!first && this.get("room") && (!body || body.admin !== this.get("admin"))) return { error: "진행판에서만 처음으로 되돌려요", status: 403 };
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
     this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp");
-    this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%'");
+    this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%'");
     this.set("clock", 22); this.set("v", (first ? 0 : this.v) + 1);
     this.log("reset", "시연 처음 상태(가게 기본값, 22:00)");
     return { ok: true, v: this.v };
@@ -518,6 +518,52 @@ export class LiveCore {
     const u = JSON.parse(this.get("undo:" + shop) || "null");
     return { id: s.id, name: s.name, status: s.status, statusT: s.t, offer: s.offer, rate: RATE, hours: s.hours, quota: QUOTA,
       code: c.code, ends: (c.w + 1) * WIN, now: this.now(), today: st, coming: st.coming,
-      scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && this.now() - u.at <= UNDO_KEEP ? u.status : null };
+      scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && this.now() - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop) };
+  }
+
+  // ================= 구청 제안(서울시 판 → 사장님 폰) =================
+  // 서울시 판의 「지금 할 일」 단추: 1시간 뒤 시각에 골목 혜택을 아직 안 연 가게(만석·혜택 없음 빼고)에 「그 시각 혜택 열기」 제안을 보냄
+  // 방은 그 방을 연 진행판 열쇠(admin)만, 기본 공용 판은 보내지 않음(심사위원 누구나 누르면 모든 화면이 바뀜)
+  propose({ admin }) {
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 제안을 보내요", status: 403 };
+    const h = H[H.indexOf(this.clock) + 1];
+    if (h === undefined) return { error: "03시 다음 시각이 없어요", status: 409 };
+    const shops = this.shops().filter((s) => s.status !== "만석" && s.offer > 0 && !s.hours.includes(h)).map((s) => s.id);
+    if (!shops.length) return { error: `${hh(h)} 할인은 골목 가게가 이미 모두 열었어요`, status: 409 };
+    const pct = areaFc(this.get("night")).r[H.indexOf(h)];
+    this.set("prop", JSON.stringify({ at: this.now(), h, pct, shops }));
+    this.sql.exec("DELETE FROM meta WHERE k LIKE 'propr:%'");
+    this.log("prop", `구청 제안 보냄: ${hh(h)} 골목 할인 열기, ${shops.length}곳`);
+    return { prop: this.propView() };
+  }
+  // 사장님: 받기(그 시각을 혜택 시간에 더함) 또는 안 받기, 한 번만
+  answer({ shop, key, yes }) {
+    if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
+    if (typeof yes !== "boolean") return { error: "받기·안 받기 중에 골라 주세요", status: 400 };
+    const p = this.propRaw();
+    if (!p || !p.shops.includes(shop)) return { error: "받은 제안이 없어요", status: 404 };
+    if (!this.propLive(p)) return { error: "지난 제안이에요", status: 409 };
+    if (this.get("propr:" + shop)) return { error: "이미 답했어요", status: 409 };
+    const s = this.shopRow(shop);
+    this.set("propr:" + shop, yes ? "y" : "n");
+    if (yes && !s.hours.includes(p.h)) this.putShop(shop, { status: s.status, seats: s.seats, offer: s.offer, hours: [...s.hours, p.h].sort((a, b) => H.indexOf(a) - H.indexOf(b)) });
+    this.log("prop", `${s.name} 구청 제안 ${yes ? "받음" : "안 받음"}(${hh(p.h)} 할인)`);
+    return { myShop: this.ownerView(shop, key) };
+  }
+  propRaw() { return JSON.parse(this.get("prop") || "null"); }
+  // 제안한 시각이 지금 시연 시각보다 뒤일 때만 살아 있음(시각을 넘기면 지난 제안)
+  propLive(p) { return H.indexOf(p.h) > H.indexOf(this.clock); }
+  propView() {
+    const p = this.propRaw();
+    if (!p) return null;
+    const ans = p.shops.map((id) => this.get("propr:" + id));
+    return { t: kst(p.at), h: p.h, pct: p.pct, n: p.shops.length, yes: ans.filter((x) => x === "y").length, no: ans.filter((x) => x === "n").length, live: this.propLive(p) };
+  }
+  propFor(shop) {
+    const p = this.propRaw();
+    if (!p || !p.shops.includes(shop)) return null;
+    const a = this.get("propr:" + shop);
+    if (!a && !this.propLive(p)) return null;
+    return { t: kst(p.at), h: p.h, pct: p.pct, offer: this.shopRow(shop).offer, ans: a || null };
   }
 }
