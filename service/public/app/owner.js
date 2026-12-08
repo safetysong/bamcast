@@ -225,7 +225,7 @@ function showScan(r) {
   S.res = r; S.resLeft = CLOSE_S;
   paintRes();
   clearInterval(resT);
-  resT = setInterval(() => { S.resLeft--; if (S.resLeft <= 0) closeRes(); else { const b = document.getElementById("rclose"); if (b) b.textContent = `닫기 · ${S.resLeft}초`; const k = document.getElementById("clk"); if (k) k.textContent = kstClock(); } }, 1000);
+  resT = setInterval(() => { S.resLeft--; if (S.resLeft <= 0) closeRes(); else { const b = document.getElementById("rclose"); if (b) b.textContent = `닫기 · ${S.resLeft}초`; const k = document.getElementById("clk"); if (k) k.textContent = kstClock(S.me?.clock); } }, 1000);
   try { navigator.vibrate && navigator.vibrate(r.kind === "ok" ? 200 : [120, 80, 120]); } catch { /* 진동 없음 */ }
 }
 function paintRes() {
@@ -238,16 +238,16 @@ function paintRes() {
       <span class="mark">${I.ok}</span><p class="resl">할인해 주세요</p>
       <div class="respay"><p><span>빼 주세요</span><b>${won(r.off)}</b></p><p><span>받을 돈</span><b>${won(r.amount - r.off)}</b></p></div>
       <p class="reshow">원래 금액 ${won(r.amount)} · ${how}</p>
-      <div class="resline"><span id="clk">${kstClock()}</span> 손님 폰과 같은 화면${r.step ? `<br>자리 ${esc(r.step[0])} → ${esc(r.step[1])}로 바꿈` : ""}
+      <div class="resline"><span id="clk">${kstClock(S.me?.clock)}</span> 손님 폰과 같은 화면${r.step ? `<br>자리 ${esc(r.step[0])} → ${esc(r.step[1])}로 바꿈` : ""}
       ${r.step && m && m.undo ? `<br><button class="resundo" data-act="undo">자리 되돌리기</button>` : ""}</div></div>${close}</div></div>`;
   } else if (r.kind === "used") {
     $layer.innerHTML = `<div class="res used" role="alertdialog" aria-label="이미 쓴 쿠폰"><div class="in"><div class="resbody">
       <span class="mark">${I.no}</span><p class="resl">할인하지 마세요</p><p class="resbig">이미 쓴<br>쿠폰</p>
-      <p class="reshow">${esc(r.usedAt)}에 씀</p><div class="resline"><span id="clk">${kstClock()}</span></div></div>${close}</div></div>`;
+      <p class="reshow">${esc(r.usedAt)}에 씀</p><div class="resline"><span id="clk">${kstClock(S.me?.clock)}</span></div></div>${close}</div></div>`;
   } else {
     $layer.innerHTML = `<div class="res other" role="alertdialog" aria-label="다른 가게 쿠폰"><div class="in"><div class="resbody">
       <span class="mark">${I.bang}</span><p class="resl">할인하지 마세요</p><p class="resbig">다른 가게<br>쿠폰</p>
-      <p class="reshow">${r.mine ? `이 손님 쿠폰은 ${esc(r.mine)}` : "이 손님은 이 가게 쿠폰이 없어요"}</p><div class="resline"><span id="clk">${kstClock()}</span></div></div>${close}</div></div>`;
+      <p class="reshow">${r.mine ? `이 손님 쿠폰은 ${esc(r.mine)}` : "이 손님은 이 가게 쿠폰이 없어요"}</p><div class="resline"><span id="clk">${kstClock(S.me?.clock)}</span></div></div>${close}</div></div>`;
   }
 }
 function closeRes() { clearInterval(resT); S.res = null; $layer.innerHTML = ""; }

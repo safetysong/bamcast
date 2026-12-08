@@ -25,7 +25,8 @@ export const hm = (h) => two(((h % 24) + 24) % 24) + ":00";
 // 혜택 시간 [21,22,23] → "21시~0시"
 export const hoursLabel = (hs) => (hs && hs.length ? `${hs[0]}시~${(hs[hs.length - 1] + 1) % 24}시` : "");
 // 한국 시각 HH:MM:SS(결과 화면에서 초가 흘러 캡처 화면이 아님을 보임)
-export const kstClock = (t = Date.now()) => new Date(t + 9 * 3600e3).toISOString().slice(11, 19);
+// 확인 화면 시계: 초까지 움직여 캡처가 아님을 보임, h(방 시연 시계)가 있으면 시는 시연 시계·분초는 실제(서버 dt와 같은 규칙)
+export const kstClock = (h, t = Date.now()) => { const s = new Date(t + 9 * 3600e3).toISOString().slice(11, 19); return Number.isInteger(h) ? String(h).padStart(2, "0") + s.slice(2) : s; };
 
 // ---------- 붐빔 단계(평소 같은 요일 대비 %), 옛 시연판과 같은 기준 ----------
 // 붐빔 단계(평소 같은 요일 대비): ±10% 안은 평소 수준(「+6%인데 한산·평소보다 많아요」처럼 말과 단계가 어긋나지 않게), 기준 숫자는 범례에 그대로 보임

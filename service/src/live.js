@@ -99,6 +99,8 @@ export class LiveCore {
   set(k, v) { this.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, String(v)); }
   get v() { return +this.get("v") || 0; }
   get clock() { const c = +this.get("clock"); return H.includes(c) ? c : 22; }
+  // 화면에 보이는 시각(쿠폰 쓴 때·확인 시각·일어난 일): 시는 시연 시계, 분은 실제(두 폰이 같은 방이면 같은 시각, 「22시인데 23:39에 씀」 어긋남 막음), 서울 실시간 자료 받은 시각만 실제 그대로
+  dt(t) { return String(this.clock).padStart(2, "0") + kst(t).slice(2); }
   bump() { this.set("v", this.v + 1); }
   log(k, text) {
     this.sql.exec("INSERT INTO ev (t, k, text) VALUES (?, ?, ?)", this.now(), k, text);
@@ -203,13 +205,13 @@ export class LiveCore {
     const issued = shops.reduce((t, s) => t + s.issued, 0), used = shops.reduce((t, s) => t + s.used, 0);
     this.sql.exec("DELETE FROM ride WHERE t < ?", this.now() - RIDE_KEEP);
     const groups = this.sql.exec("SELECT grp, dir, slot, count(*) AS n, sum(fake) AS f, min(t) AS t FROM ride GROUP BY grp ORDER BY t DESC LIMIT 30")
-      .map((g) => ({ g: g.grp, dir: g.dir, slot: g.slot, n: g.n, fake: g.f || 0, t: kst(g.t) }));
+      .map((g) => ({ g: g.grp, dir: g.dir, slot: g.slot, n: g.n, fake: g.f || 0, t: this.dt(g.t) }));
     const out = {
       v: cur, clock: this.clock, area: AREA, fee: FEE, dirs: DIRS, slots: SLOTS, homeNight: HOME_NIGHT,
       shops,
-      coupons: { issued, used, bill: used * FEE, recent: this.sql.exec("SELECT shop, people, off, lang, t, used FROM coupon ORDER BY t DESC LIMIT 12").map((c) => ({ shop: this.shopRow(c.shop)?.name || c.shop, people: c.people, off: c.off, lang: c.lang, t: kst(c.t), used: c.used ? kst(c.used) : null })) },
+      coupons: { issued, used, bill: used * FEE, recent: this.sql.exec("SELECT shop, people, off, lang, t, used FROM coupon ORDER BY t DESC LIMIT 12").map((c) => ({ shop: this.shopRow(c.shop)?.name || c.shop, people: c.people, off: c.off, lang: c.lang, t: this.dt(c.t), used: c.used ? this.dt(c.used) : null })) },
       rides: { people: groups.reduce((t, g) => t + g.n, 0), matched: groups.filter((g) => g.n >= 2).length, waiting: groups.filter((g) => g.n === 1).length, groups },
-      events: this.sql.exec("SELECT t, k, text FROM ev ORDER BY n DESC LIMIT 15").map((e) => ({ t: kst(e.t), at: e.t, k: e.k, text: e.text })),
+      events: this.sql.exec("SELECT t, k, text FROM ev ORDER BY n DESC LIMIT 15").map((e) => ({ t: this.dt(e.t), at: e.t, k: e.k, text: e.text })),
       live: this.rtView(),
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
       room: !!this.get("room"), prep: !!this.get("prep"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: areaFc(this.get("night")),
@@ -224,7 +226,7 @@ export class LiveCore {
   couponView(code) {
     const c = this.sql.exec("SELECT * FROM coupon WHERE code=?", String(code).toUpperCase())[0];
     if (!c) return { gone: true };
-    return { code: c.code, shop: this.shopRow(c.shop)?.name, shopId: c.shop, people: c.people, off: c.off, hour: c.hour, t: kst(c.t), used: c.used ? kst(c.used) : null };
+    return { code: c.code, shop: this.shopRow(c.shop)?.name, shopId: c.shop, people: c.people, off: c.off, hour: c.hour, t: this.dt(c.t), used: c.used ? this.dt(c.used) : null };
   }
   rideView(id) {
     const r = this.sql.exec("SELECT * FROM ride WHERE id=?", String(id))[0];
@@ -293,7 +295,7 @@ export class LiveCore {
     const c = this.sql.exec("SELECT * FROM coupon WHERE code=?", m[1] || m[2])[0];
     if (!c) return { ok: false, why: "없는 쿠폰이에요(글자를 다시 확인해 주세요)" };
     if (c.shop !== s.id) return { ok: false, why: `다른 가게(${this.shopRow(c.shop)?.name}) 쿠폰이에요` };
-    if (c.used) return { ok: false, why: `이미 ${kst(c.used)}에 사용한 쿠폰이에요, 다시 쓸 수 없어요` };
+    if (c.used) return { ok: false, why: `이미 ${this.dt(c.used)}에 사용한 쿠폰이에요, 다시 쓸 수 없어요` };
     this.sql.exec("UPDATE coupon SET used=? WHERE code=?", this.now(), c.code);
     const u = this.sql.exec("SELECT count(*) AS n FROM coupon WHERE shop=? AND used IS NOT NULL", s.id)[0].n;
     this.log("scan", `${s.name} 쿠폰 사용 완료(${c.people}명, ${won(c.off)} 할인), 청구 ${won(FEE)}`);
@@ -436,7 +438,7 @@ export class LiveCore {
     const out = {};
     for (const s of ALLEY) out[s.id] = { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: QUOTA, coming: { teams: 0, people: 0, t: null } };
     for (const r of rows) Object.assign(out[r.shop], { issued: r.n, used: r.u || 0, fee: (r.u || 0) * FEE, amount: r.a || 0, off: r.o || 0, left: Math.max(0, QUOTA - r.n) });
-    for (const r of com) out[r.shop].coming = { teams: r.teams, people: r.people, t: kst(r.t), at: r.t };
+    for (const r of com) out[r.shop].coming = { teams: r.teams, people: r.people, t: this.dt(r.t), at: r.t };
     return out;
   }
   cpView() {
@@ -477,9 +479,9 @@ export class LiveCore {
     const stops = JSON.parse(k.stops).map((sid) => {
       const s = this.shopRow(sid), c = cps.find((x) => x.shop === sid);
       return { id: sid, name: s.name, menu: s.menu, price: s.price, walk: s.walk, dong: s.dong, status: s.status, statusT: s.t,
-        coupon: c ? { per: c.per, rate: c.rate, used: c.used ? kst(c.used) : null, amount: c.amount, off: c.off } : null };
+        coupon: c ? { per: c.per, rate: c.rate, used: c.used ? this.dt(c.used) : null, amount: c.amount, off: c.off } : null };
     });
-    return { id: k.id, people: k.people, lang: k.lang, t: kst(k.t), ms: k.t, stops };
+    return { id: k.id, people: k.people, lang: k.lang, t: this.dt(k.t), ms: k.t, stops };
   }
 
   // 방문객: 계산대 QR(가게.6자리) 또는 6자리 번호를 찍음 → 맞으면 금액 넣을 5분 표(hold), 이미 씀·다른 가게는 사장님 폰에도 띄움
@@ -502,9 +504,9 @@ export class LiveCore {
       return { ok: false, kind: "other", shop: s.name, mine };
     }
     if (c.used) {
-      this.scanned(shop, { kind: "used", shop: s.name, usedAt: kst(c.used), people: c.people });
+      this.scanned(shop, { kind: "used", shop: s.name, usedAt: this.dt(c.used), people: c.people });
       this.log("check", `${s.name}에서 이미 쓴 쿠폰을 찍음(할인 안 함)`);
-      return { ok: false, kind: "used", shop: s.name, usedAt: kst(c.used), off: c.off };
+      return { ok: false, kind: "used", shop: s.name, usedAt: this.dt(c.used), off: c.off };
     }
     const hold = rnd(8);
     this.sql.exec("UPDATE cp SET hold=?, holdT=? WHERE code=?", hold, this.now(), c.code);
@@ -515,7 +517,7 @@ export class LiveCore {
     if (!Number.isInteger(amount) || amount < 1000 || amount > 3000000) return { error: "결제 금액(1,000원~300만 원)을 넣어 주세요", status: 400 };
     const c = this.sql.exec("SELECT * FROM cp WHERE ticket=? AND hold=? AND hold IS NOT NULL", String(ticket || ""), String(hold || ""))[0];
     if (!c) return { error: "QR을 다시 찍어 주세요", status: 409 };
-    if (c.used) return { ok: false, kind: "used", usedAt: kst(c.used), off: c.off };
+    if (c.used) return { ok: false, kind: "used", usedAt: this.dt(c.used), off: c.off };
     if (this.now() - c.holdT > HOLD) return { error: "시간이 지났어요, QR을 다시 찍어 주세요", status: 409 };
     const now = this.now(), off = discount(c.people, c.per, amount, c.rate);
     this.sql.exec("UPDATE cp SET used=?, amount=?, off=?, hold=NULL WHERE code=?", now, amount, off, c.code);
@@ -525,7 +527,7 @@ export class LiveCore {
       this.putShop(s.id, { status: lighter, seats: s.seats || BASE[s.id].seats });
     }
     const st = this.cpStats()[s.id];
-    const r = { kind: "ok", shop: s.name, people: c.people, per: c.per, rate: c.rate, amount, off, at: kst(now), step: lighter ? [s.status, lighter] : null, used: st.used, fee: st.fee };
+    const r = { kind: "ok", shop: s.name, people: c.people, per: c.per, rate: c.rate, amount, off, at: this.dt(now), step: lighter ? [s.status, lighter] : null, used: st.used, fee: st.fee };
     this.scanned(s.id, r);
     this.log("pay", `${s.name} 쿠폰 사용 ${c.people}명, 결제 ${won(amount)}, ${won(off)} 할인, 수수료 ${won(FEE)}`);
     return { ok: true, ...r, ticket: this.ticketView(c.ticket) };
@@ -581,7 +583,7 @@ export class LiveCore {
     const s = this.shopRow(shop), c = this.codeOf(shop), st = this.cpStats()[shop];
     const u = JSON.parse(this.get("undo:" + shop) || "null");
     return { id: s.id, name: s.name, status: s.status, statusT: s.t, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, fee: FEE, paused: !!this.get("pause:" + shop), prep: this.prepView(shop),
-      code: c.code, ends: (c.w + 1) * WIN, now: this.now(), today: st, coming: st.coming,
+      code: c.code, ends: (c.w + 1) * WIN, now: this.now(), clock: this.clock, today: st, coming: st.coming,
       scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && this.now() - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop) };
   }
 
@@ -621,14 +623,14 @@ export class LiveCore {
     const p = this.propRaw();
     if (!p) return null;
     const ans = p.shops.map((id) => this.get("propr:" + id));
-    return { t: kst(p.at), h: p.h, pct: p.pct, n: p.shops.length, yes: ans.filter((x) => x === "y").length, no: ans.filter((x) => x === "n").length, live: this.propLive(p) };
+    return { t: this.dt(p.at), h: p.h, pct: p.pct, n: p.shops.length, yes: ans.filter((x) => x === "y").length, no: ans.filter((x) => x === "n").length, live: this.propLive(p) };
   }
   propFor(shop) {
     const p = this.propRaw();
     if (!p || !p.shops.includes(shop)) return null;
     const a = this.get("propr:" + shop);
     if (!a && !this.propLive(p)) return null;
-    return { t: kst(p.at), at: p.at, h: p.h, pct: p.pct, offer: this.shopRow(shop).offer, ans: a || null };
+    return { t: this.dt(p.at), at: p.at, h: p.h, pct: p.pct, offer: this.shopRow(shop).offer, ans: a || null };
   }
 
   // ================= 18시 사장님 준비(설계서 8-1·8-2·11장) =================

@@ -305,7 +305,7 @@ function rideView() {
   <section class="pane">
     <h2>${lastHead(u, tr[0])}</h2>
     <p class="sub">${tr.map((x) => `${esc(v(x.st))} ${x.t}`).join(" · ")}${u > 0 ? "" : t("passed")}</p>
-    <p class="lab">${t("homeDir")}</p>${chips("rdir", d.dirs.map((x) => x.gu), dir?.gu, v)}
+    <p class="lab">${t("homeDir")}</p><div class="opts">${d.dirs.map((x) => `<button class="chip dirc" data-act="rdir" data-v="${esc(x.gu)}" aria-pressed="${x.gu === dir?.gu}">${esc(v(x.gu))}<small>${won(x.three)}~</small></button>`).join("")}</div>
     ${dir ? `<div class="rows cmp">
       <div><span class="k">${t("subway")}</span><span class="v">${u > 0 ? t("subwayV", tr[0].t, won(1550)) : t("cut")}</span></div>
       <div class="hi"><span class="k">${t("sharedSlot", esc(slot))}</span><span class="v">${t("range", won(dir.three), won(dir.two))}</span></div>
@@ -400,20 +400,20 @@ function resultView() {
     const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("cap", r.rate);
     return `<div class="res ok" role="dialog" aria-label="${esc(t("okL"))}"><div class="in"><div class="resbody">
       <span class="mark">${I.ok}</span><p class="resl">${t("okL")} · ${esc(v(r.shop))}</p><p class="respk">${t("payK")}</p><p class="resbig">${won(r.amount - r.off)}</p>
-      <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock()}</p>
+      <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock(S.snap?.clock)}</p>
       <p class="resnote">${how}<br>${t("sameOnOwner")}</p></div>
       <button class="resbtn" data-act="done">${t("toTicket")}</button></div></div>`;
   }
   if (r.kind === "used") {
     return `<div class="res used" role="dialog" aria-label="${esc(t("usedAria"))}"><div class="in"><div class="resbody">
       <span class="mark">${I.no}</span><p class="resl">${esc(v(r.shop || ""))}</p><p class="resbig">${t("usedBig")}</p>
-      <p class="clock" id="clk">${kstClock()}</p><p class="resnote">${t("usedNote", esc(r.usedAt))}</p></div>
+      <p class="clock" id="clk">${kstClock(S.snap?.clock)}</p><p class="resnote">${t("usedNote", esc(r.usedAt))}</p></div>
       <button class="resbtn" data-act="done">${t("toTicket")}</button></div></div>`;
   }
   const mine = (r.mine || [])[0];
   return `<div class="res other" role="dialog" aria-label="${esc(t("otherAria"))}"><div class="in"><div class="resbody">
     <span class="mark">${I.bang}</span><p class="resl">${esc(v(r.shop || ""))}</p><p class="resbig">${t("otherBig")}</p>
-    <p class="clock" id="clk">${kstClock()}</p><p class="resnote">${mine ? t("otherNote", esc(v(mine))) : t("otherNone")}</p></div>
+    <p class="clock" id="clk">${kstClock(S.snap?.clock)}</p><p class="resnote">${mine ? t("otherNote", esc(v(mine))) : t("otherNone")}</p></div>
     <button class="resbtn" data-act="done">${t("toTicket")}</button></div></div>`;
 }
 
@@ -564,7 +564,7 @@ async function share() {
     else { await navigator.clipboard.writeText(url); S.err = t("linkCopied"); render(); }
   } catch (e) { if (e && e.name !== "AbortError") copyOr(url, "linkCopied"); } // 닫은 것만 조용히, 보내기 안 되면 복사
 }
-setInterval(() => { const c = document.getElementById("clk"); if (c) c.textContent = kstClock(); }, 1000);
+setInterval(() => { const c = document.getElementById("clk"); if (c) c.textContent = kstClock(S.snap?.clock); }, 1000);
 
 // ---------- 귀가 신청·가상 손님(시험용 방)·취소·보내기 ----------
 async function rideSend(name, body, after) {
