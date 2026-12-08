@@ -1,0 +1,98 @@
+// 서울 실시간 인구(src/seoul.js)와 공용 저장소 쌓기·보기(rtSave·rtView) 시험
+// 실제 서울 API·배포한 곳은 부르지 않음: 응답은 12/08 샘플 키로 받은 test/서울실시간_샘플.json을 고쳐 씀
+// 실행: node test/실시간인구_시험.mjs
+import fs from "node:fs"; import path from "node:path"; import url from "node:url";
+import { DatabaseSync } from "node:sqlite";
+const dir = path.dirname(url.fileURLToPath(import.meta.url));
+const { parse, nightOf, placesAt, collect, fetchPlace, PLACES } = await import("../src/seoul.js");
+const src = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
+  .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
+  .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
+  .replace('from "./seoul.js";', 'from "../src/seoul.js";');
+const tmp = path.join(dir, ".live_실시간_시험.mjs"); fs.writeFileSync(tmp, src);
+const { LiveCore } = await import(tmp + "?" + Date.now());
+fs.unlinkSync(tmp);
+
+let fail = 0, pass = 0;
+const ok = (name, c, got) => { if (c) pass++; else { fail++; console.log("실패:", name, JSON.stringify(got)?.slice(0, 300)); } };
+const SAMPLE = JSON.parse(fs.readFileSync(path.join(dir, "서울실시간_샘플.json"), "utf8"));
+const like = (place, t, mn, mx) => { const j = structuredClone(SAMPLE); Object.assign(j["SeoulRtd.citydata_ppltn"][0], { AREA_NM: place, PPLTN_TIME: t, AREA_PPLTN_MIN: String(mn), AREA_PPLTN_MAX: String(mx) }); return j; };
+
+// 1 응답 읽기
+let p = parse(SAMPLE);
+ok("샘플: 광화문·덕수궁 48,000~50,000, 보통, 15:35", p && p.place === "광화문·덕수궁" && p.mn === 48000 && p.mx === 50000 && p.lvl === "보통" && p.t === "2026-12-08 15:35", p);
+ok("샘플: 서울시 예측 3시간(17·18·19시)", p.fc.length === 3 && p.fc[0][0] === "2026-12-08 17:00" && p.fc[0][3] === "붐빔", p.fc);
+ok("물은 장소와 다른 답(샘플 키)은 버림", parse(SAMPLE, "홍대 관광특구") === null);
+ok("오류 답은 버림", parse({ RESULT: { "RESULT.CODE": "INFO-200", "RESULT.MESSAGE": "해당하는 데이터가 없습니다." } }) === null);
+ok("이상한 숫자는 버림", parse(like("합정역", "2026-12-18 22:00", "많음", 3)) === null);
+ok("최대가 최소보다 작으면 버림", parse(like("합정역", "2026-12-18 22:00", 5000, 3000)) === null);
+ok("빈 값·글자는 버림", parse(null) === null && parse("x") === null && parse({}) === null);
+
+// 2 밤 날짜·요일 묶음
+let k = nightOf("2026-12-19 01:10");
+ok("새벽 1시는 전날(12/18 금) 밤", k.night === "2026-12-18" && k.h === 1 && k.weekend === true, k);
+k = nightOf("2026-12-08 15:35");
+ok("12/08 화 오후는 주중", k.night === "2026-12-08" && !k.weekend, k);
+ok("시각 모양이 다르면 null", nightOf("2026-12-08T15:35") === null);
+
+// 3 받을 장소(하루 864번)
+ok("정각·30분: 12곳", placesAt(0).length === 12 && placesAt(30).length === 12 && placesAt(35).length === 12);
+ok("그 밖 10분: 홍대·합정 3곳만", placesAt(10).length === 3 && placesAt(50).join() === PLACES["홍대·합정"].join());
+let day = 0; for (let m = 0; m < 1440; m += 10) day += placesAt(m % 60).length;
+ok("하루 864번(1,000번 아래)", day === 864, day);
+
+// 4 받기(가짜 fetch)
+ok("인증키 없으면 안 받음", (await collect({}, 0, () => { throw new Error("불리면 안 됨"); })).skip === "인증키 없음");
+const seen = [];
+const fakeFetch = async (u) => {
+  seen.push(u);
+  const place = decodeURIComponent(u.split("/").pop());
+  if (place === "합정역") throw Object.assign(new Error("t"), { name: "TimeoutError" });
+  if (place === "홍대입구역(2호선)") return { ok: false, status: 500 };
+  return { ok: true, json: async () => like(place, "2026-12-18 22:10", 40000, 42000) };
+};
+const c = await collect({ SEOUL_API_KEY: "키 시험" }, 10, fakeFetch);
+ok("10분: 3곳 물음, 주소 모양", seen.length === 3 && seen[0] === "http://openapi.seoul.go.kr:8088/%ED%82%A4%20%EC%8B%9C%ED%97%98/json/citydata_ppltn/1/5/" + encodeURIComponent("홍대 관광특구"), seen[0]);
+ok("받은 1곳, 못 받은 2곳(까닭)", c.rows.length === 1 && c.bad.join() === "홍대입구역(2호선) 응답 500,합정역 8초 넘음", c);
+ok("돌려준 값에 인증키 없음", !JSON.stringify(c).includes("키 시험"));
+ok("연결 실패도 까닭만", (await fetchPlace("k", "강남역", async () => { throw new Error("x"); })).why === "연결 실패");
+
+// 5 공용 저장소에 쌓기·보기
+const db = new DatabaseSync(":memory:");
+const sql = { exec: (q, ...v) => { const st = db.prepare(q); return st.columns().length ? st.all(...v) : (st.run(...v), []); } };
+let now = Date.parse("2026-12-18T13:20:00Z"); // 22:20 KST
+const L = new LiveCore(sql, () => now);
+let s = L.call("snapshot", "a", {});
+ok("쌓인 것 없으면 빈 칸", s.live && s.live.areas.length === 0 && s.live.got === null, s.live);
+const H3 = PLACES["홍대·합정"];
+const row = (place, t, m) => parse(like(place, t, m - 1000, m + 1000), place);
+// 지난 밤들 22시: 금·토(12/11·12/12)는 3곳 합 12만, 주중(12/14~17)은 9만
+const past = { "2026-12-11": 40000, "2026-12-12": 40000, "2026-12-14": 30000, "2026-12-15": 30000, "2026-12-16": 30000, "2026-12-17": 30000 };
+for (const [d, m] of Object.entries(past)) {
+  ok("지난 밤 넣기 " + d, L.rtSave(H3.map((p) => row(p, d + " 22:00", m)).concat(H3.map((p) => row(p, d + " 22:10", m)))) === 6);
+}
+ok("같은 것 다시 넣으면 0", L.rtSave(H3.map((p) => row(p, "2026-12-17 22:00", 30000))) === 0);
+ok("모르는 장소는 안 넣음", L.rtSave([row("광화문·덕수궁", "2026-12-18 22:10", 50000)]) === 0);
+// 오늘(12/18 금) 22:10: 3곳 합 15.6만 → 금·토 평소 12만보다 +30%
+L.rtSave(H3.map((p) => row(p, "2026-12-18 22:10", 52000)), ["합정역 8초 넘음"]);
+s = L.call("snapshot", "a", {});
+let a = s.live.areas.find((x) => x.area === "홍대·합정");
+ok("홍대·합정 지금 15.6만, 평소 12만(금·토 2밤), +30%", a.now === 156000 && a.usual === 120000 && a.pct === 30 && a.days === 2 && a.same === true, a);
+ok("서울시 예측 다음 시각 같이", a.seoulNext && a.seoulNext.t === "17:00", a.seoulNext);
+ok("장소별 값", a.places.length === 3 && a.places[0].now === 52000, a.places);
+ok("다른 번화가는 아직 없음", s.live.areas.find((x) => x.area === "강남역").none === true);
+ok("받은 시각·못 받은 곳", s.live.got === "22:20" && s.live.bad === "합정역 8초 넘음", s.live);
+// 금·토가 1밤뿐이면 모든 밤 평균으로(같은 요일 묶음 아님 표시)
+L.rtSave([row("강남역", "2026-12-11 23:00", 60000), row("강남역", "2026-12-18 23:00", 66000)]);
+a = L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "강남역");
+ok("강남역: 지난 밤 1밤이면 그 밤과 비교, 같은 요일 묶음 아님", a.pct === 10 && a.days === 1 && a.same === false, a);
+// 처음으로 되돌려도 쌓인 것은 남음
+L.call("reset", "a", {});
+ok("처음으로 해도 실시간 인구는 남음", L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "홍대·합정").pct === 30);
+// 60일 지난 것은 지움
+now = Date.parse("2027-02-20T13:00:00Z");
+L.rtSave([row("강남역", "2027-02-19 22:00", 50000)]);
+ok("60일 지난 줄 지움", sql.exec("SELECT count(*) AS n FROM rt WHERE t < '2026-12-22'")[0].n === 0, sql.exec("SELECT count(*) AS n FROM rt")[0]);
+
+console.log(fail ? `실패 ${fail}개, 통과 ${pass}개` : `모두 통과(${pass}개, 실제 서울 API·배포한 곳 부름 0번)`);
+process.exit(fail ? 1 : 0);

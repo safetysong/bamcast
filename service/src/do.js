@@ -25,6 +25,8 @@ export class Live extends DurableObject {
     if (this.core.v !== before) this.tell();
     return r;
   }
+  // 예약 실행이 받은 서울 실시간 인구를 넣음(밖에서 부르는 길 없음, LIVE_POST에 없음)
+  async saveRt(rows, bad) { const n = this.core.rtSave(rows, bad); if (n) { this.core.bump(); this.tell(); } return n; }
   tell() {
     const m = JSON.stringify({ v: this.core.v });
     for (const ws of this.ctx.getWebSockets()) {

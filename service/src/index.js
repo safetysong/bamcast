@@ -10,6 +10,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import RANK from "../public/rank.js";
+import { collect } from "./seoul.js";
 
 const ORGS = Object.keys(AI.org);
 const N = AI.night, H = N.h;
@@ -551,13 +552,19 @@ async function live(req, env, u) {
 }
 
 export default {
+  // 10분마다(wrangler.toml triggers): 서울 실시간 인구를 받아 공용 저장소에 쌓음, 인증키(SEOUL_API_KEY)가 없으면 그냥 끝
+  async scheduled(event, env, ctx) {
+    if (!env.LIVE || !env.SEOUL_API_KEY) return;
+    const r = await collect(env, new Date(event.scheduledTime).getUTCMinutes());
+    if (r.rows) await liveStub(env).saveRt(r.rows, r.bad);
+  },
   async fetch(req, env) {
     const u = new URL(req.url);
     if (u.pathname === "/api/live" || u.pathname.startsWith("/api/live/")) return live(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/plan") return handle(req, env, "plan");
     if (req.method === "POST" && u.pathname === "/api/shop") return handle(req, env, "shop");
     if (req.method === "POST" && u.pathname === "/api/report") return handle(req, env, "report");
-    if (u.pathname === "/api/status") return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO, live: !!env.LIVE });
+    if (u.pathname === "/api/status") return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO, live: !!env.LIVE, seoul: !!env.SEOUL_API_KEY });
     return env.ASSETS.fetch(req);
   },
 };

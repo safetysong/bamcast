@@ -7,6 +7,7 @@
 // 이 파일은 Cloudflare 전용 기능을 쓰지 않음: sql.exec(쿼리, ...값) → 행 배열만 받으면 돌아가서 node 시험(node:sqlite)에서도 그대로 씀
 import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
+import { PLACES, HOME, nightOf } from "./seoul.js";
 
 const H = AI.night.h; // 19~03시
 export const STATUS = ["여유", "보통", "만석"];
@@ -42,6 +43,7 @@ const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(11, 16);
 const hh = (h) => String(h).padStart(2, "0") + ":00";
 const won = (x) => Math.round(x).toLocaleString("ko-KR") + "원";
 const RIDE_KEEP = 6 * 3600e3, MAX_COUPON = 3000, MAX_RIDE = 600, MAX_EVENT = 200;
+const RT_KEEP = 60 * 864e5;
 // 본선 행사장은 심사위원·팀이 같은 와이파이(한 IP)일 수 있어 넉넉히, 막는 것은 한 곳에서 몰아 누르기만
 const WRITE_LIMIT = 300, WRITE_WINDOW = 300e3;
 
@@ -55,6 +57,9 @@ export class LiveCore {
     q("CREATE TABLE IF NOT EXISTS coupon (code TEXT PRIMARY KEY, shop TEXT, people INTEGER, off INTEGER, lang TEXT, hour INTEGER, t INTEGER, used INTEGER)");
     q("CREATE TABLE IF NOT EXISTS ride (id TEXT PRIMARY KEY, dir TEXT, slot TEXT, gender TEXT, grp TEXT, fake INTEGER, t INTEGER)");
     q("CREATE TABLE IF NOT EXISTS ev (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, k TEXT, text TEXT)");
+    // 서울 실시간 인구(10분마다 쌓음, 처음으로 되돌리기에도 지우지 않음, 60일 지나면 지움)
+    q("CREATE TABLE IF NOT EXISTS rt (place TEXT, t TEXT, night TEXT, h INTEGER, wk INTEGER, mn INTEGER, mx INTEGER, lvl TEXT, fc TEXT, PRIMARY KEY (place, t))");
+    q("CREATE INDEX IF NOT EXISTS rt_ph ON rt (place, h)");
     if (!this.get("v")) this.reset(true);
   }
   get(k) { const r = this.sql.exec("SELECT v FROM meta WHERE k=?", k)[0]; return r ? r.v : null; }
@@ -89,6 +94,57 @@ export class LiveCore {
   // ---------- 서버 안에서 부름(맞춤 추천이 사장님들이 올린 값으로 순서를 냄) ----------
   shopMap() { return { clock: this.clock, shops: Object.fromEntries(this.shops().map((s) => [s.id, { status: s.status, seats: s.seats, offer: s.offer, hours: s.hours }])) }; }
 
+  // ---------- 서울 실시간 인구: 예약 실행이 넣고(rtSave), 판에 번화가마다 지금·평소·평소 대비를 냄(rtView) ----------
+  rtSave(rows = [], bad = []) {
+    let n = 0;
+    for (const r of rows) {
+      const k = nightOf(r.t);
+      if (!k || !Object.values(PLACES).some((ps) => ps.includes(r.place))) continue;
+      const before = this.sql.exec("SELECT 1 FROM rt WHERE place=? AND t=?", r.place, r.t).length;
+      if (before) continue;
+      this.sql.exec("INSERT INTO rt (place, t, night, h, wk, mn, mx, lvl, fc) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", r.place, r.t, k.night, k.h, k.weekend ? 1 : 0, r.mn, r.mx, r.lvl, JSON.stringify(r.fc || []));
+      n++;
+    }
+    const cut = new Date(this.now() + 9 * 3600e3 - RT_KEEP).toISOString().slice(0, 16).replace("T", " ");
+    this.sql.exec("DELETE FROM rt WHERE t < ?", cut);
+    this.set("rtGot", this.now());
+    this.set("rtBad", bad.slice(0, 12).join(", "));
+    if (n) this.set("rtv", (+this.get("rtv") || 0) + 1);
+    return n;
+  }
+  rtView() {
+    const rtv = +this.get("rtv") || 0;
+    if (!this.rtCache || this.rtCache.rtv !== rtv) this.rtCache = { rtv, areas: rtv ? this.rtAreas() : [] };
+    const got = +this.get("rtGot") || 0;
+    return { areas: this.rtCache.areas, got: got ? kst(got) : null, bad: this.get("rtBad") || "", home: HOME };
+  }
+  rtAreas() {
+    const mid = (r) => (r.mn + r.mx) / 2;
+    const place = (p) => {
+      const cur = this.sql.exec("SELECT * FROM rt WHERE place=? ORDER BY t DESC LIMIT 1", p)[0];
+      if (!cur) return null;
+      // 평소: 같은 시(時)의 지난 밤들 평균, 같은 요일 묶음(금·토 밤 / 그 밖)이 2밤 넘으면 그것만
+      const per = (wk) => this.sql.exec("SELECT night, avg((mn + mx) / 2.0) AS m FROM rt WHERE place=? AND h=? AND night<>?" + (wk == null ? "" : " AND wk=?") + " GROUP BY night", ...[p, cur.h, cur.night, ...(wk == null ? [] : [wk])]);
+      let past = per(cur.wk), same = true;
+      if (past.length < 2) { past = per(null); same = false; }
+      const fc = JSON.parse(cur.fc || "[]")[0];
+      return { place: p, t: cur.t, now: mid(cur), lvl: cur.lvl, usual: past.length ? past.reduce((s, x) => s + x.m, 0) / past.length : null, days: past.length, same, next: fc ? { t: fc[0].slice(11), v: (fc[1] + fc[2]) / 2, lvl: fc[3] } : null };
+    };
+    return Object.entries(PLACES).map(([area, ps]) => {
+      const xs = ps.map(place).filter(Boolean);
+      if (!xs.length) return { area, none: true };
+      const all = xs.length === ps.length && xs.every((x) => x.usual);
+      const now = xs.reduce((s, x) => s + x.now, 0), usual = all ? xs.reduce((s, x) => s + x.usual, 0) : null;
+      const t = xs.map((x) => x.t).sort().at(-1);
+      return {
+        area, t, now: Math.round(now), usual: usual && Math.round(usual), pct: usual ? Math.round((now / usual - 1) * 100) : null,
+        days: Math.min(...xs.map((x) => x.days)), same: xs.every((x) => x.same), lvl: xs[0].lvl,
+        seoulNext: xs.every((x) => x.next) ? { t: xs[0].next.t, v: Math.round(xs.reduce((s, x) => s + x.next.v, 0)), lvl: xs[0].next.lvl } : null,
+        places: xs.map((x) => ({ place: x.place, t: x.t, now: Math.round(x.now), lvl: x.lvl })),
+      };
+    });
+  }
+
   // ---------- 읽기(모든 앱이 2~3초마다): v가 같으면 짧게 ----------
   snapshot({ v, coupon, ride } = {}) {
     const cur = this.v;
@@ -106,6 +162,7 @@ export class LiveCore {
       coupons: { issued, used, bill: used * FEE, recent: this.sql.exec("SELECT shop, people, off, lang, t, used FROM coupon ORDER BY t DESC LIMIT 12").map((c) => ({ shop: this.shopRow(c.shop)?.name || c.shop, people: c.people, off: c.off, lang: c.lang, t: kst(c.t), used: c.used ? kst(c.used) : null })) },
       rides: { people: groups.reduce((t, g) => t + g.n, 0), matched: groups.filter((g) => g.n >= 2).length, waiting: groups.filter((g) => g.n === 1).length, groups },
       events: this.sql.exec("SELECT t, k, text FROM ev ORDER BY n DESC LIMIT 15").map((e) => ({ t: kst(e.t), k: e.k, text: e.text })),
+      live: this.rtView(),
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
     if (ride) out.myRide = this.rideView(ride);

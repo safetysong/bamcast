@@ -5,7 +5,8 @@ import { DatabaseSync } from "node:sqlite";
 const dir = path.dirname(url.fileURLToPath(import.meta.url));
 const src = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
-  .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };');
+  .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
+  .replace('from "./seoul.js";', 'from "../src/seoul.js";');
 const tmp = path.join(dir, ".live_시험.mjs"); fs.writeFileSync(tmp, src);
 const { LiveCore, DIRS, fare, each } = await import(tmp + "?" + Date.now());
 fs.unlinkSync(tmp);

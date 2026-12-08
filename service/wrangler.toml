@@ -21,3 +21,7 @@ class_name = "Live"
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["Live"]
+
+# 10분마다 서울 실시간 인구 받기(인증키 SEOUL_API_KEY 비밀 값이 있을 때만 받음, 하루 864번)
+[triggers]
+crons = ["*/10 * * * *"]

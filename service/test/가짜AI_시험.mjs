@@ -7,7 +7,8 @@ const dir = path.dirname(url.fileURLToPath(import.meta.url));
 let src = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import Anthropic from "@anthropic-ai/sdk";', "const Anthropic = globalThis.__FakeAnthropic;")
   .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
-  .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };');
+  .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
+  .replace('from "./seoul.js";', 'from "../src/seoul.js";');
 const tmp = path.join(dir, ".index_가짜.mjs"); fs.writeFileSync(tmp, src);
 const store = new Map();
 globalThis.caches = { default: { match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => store.set(k.url, r) } };
