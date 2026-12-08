@@ -8,7 +8,8 @@ const { parse, nightOf, placesAt, collect, fetchPlace, PLACES } = await import("
 const src = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
   .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
-  .replace('from "./seoul.js";', 'from "../src/seoul.js";');
+  .replace('from "./seoul.js";', 'from "../src/seoul.js";')
+  .replace('import SHAPE from "./shape.json";', 'import SHAPE from "../src/shape.json" with { type: "json" };');
 const tmp = path.join(dir, ".live_실시간_시험.mjs"); fs.writeFileSync(tmp, src);
 const { LiveCore } = await import(tmp + "?" + Date.now());
 fs.unlinkSync(tmp);
@@ -78,6 +79,9 @@ L.rtSave(H3.map((p) => row(p, "2026-12-18 22:10", 52000)), ["합정역 8초 넘�
 s = L.call("snapshot", "a", {});
 let a = s.live.areas.find((x) => x.area === "홍대·합정");
 ok("홍대·합정 지금 15.6만, 평소 12만(금·토 2밤), +30%", a.now === 156000 && a.usual === 120000 && a.pct === 30 && a.days === 2 && a.same === true, a);
+const SHAPE = JSON.parse(fs.readFileSync(path.join(dir, "../src/shape.json"), "utf8"));
+ok("1시간 뒤 23:10 = 지금 × 금요일 22→23시 비율", a.ahead && a.ahead.t === "23:10" && a.ahead.v === Math.round(156000 * SHAPE.r["홍대·합정"][5]["22"]) && a.ahead.chg === Math.round((SHAPE.r["홍대·합정"][5]["22"] - 1) * 100), a.ahead);
+ok("모양 표: 번화가 10곳 × 7요일 × 15시각", Object.keys(SHAPE.r).length === 10 && Object.values(SHAPE.r).every((d) => Object.keys(d).length === 7 && Object.values(d).every((x) => Object.keys(x).length === 15 && Object.values(x).every((v) => v > 0.3 && v < 3))));
 ok("서울시 예측 다음 시각 같이", a.seoulNext && a.seoulNext.t === "17:00", a.seoulNext);
 ok("장소별 값", a.places.length === 3 && a.places[0].now === 52000, a.places);
 ok("다른 번화가는 아직 없음", s.live.areas.find((x) => x.area === "강남역").none === true);
@@ -86,6 +90,8 @@ ok("받은 시각·못 받은 곳", s.live.got === "22:20" && s.live.bad === "�
 L.rtSave([row("강남역", "2026-12-11 23:00", 60000), row("강남역", "2026-12-18 23:00", 66000)]);
 a = L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "강남역");
 ok("강남역: 지난 밤 1밤이면 그 밤과 비교, 같은 요일 묶음 아님", a.pct === 10 && a.days === 1 && a.same === false, a);
+L.rtSave([row("사당역", "2026-12-19 03:10", 20000)]);
+ok("새벽 3시 뒤는 1시간 뒤 없음", L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "사당").ahead === null);
 // 처음으로 되돌려도 쌓인 것은 남음
 L.call("reset", "a", {});
 ok("처음으로 해도 실시간 인구는 남음", L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "홍대·합정").pct === 30);

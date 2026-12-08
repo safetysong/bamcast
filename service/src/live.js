@@ -8,6 +8,7 @@
 import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf } from "./seoul.js";
+import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 
 const H = AI.night.h; // 19~03시
 export const STATUS = ["여유", "보통", "만석"];
@@ -136,9 +137,13 @@ export class LiveCore {
       const all = xs.length === ps.length && xs.every((x) => x.usual);
       const now = xs.reduce((s, x) => s + x.now, 0), usual = all ? xs.reduce((s, x) => s + x.usual, 0) : null;
       const t = xs.map((x) => x.t).sort().at(-1);
+      // 1시간 뒤 = 지금 × 지난 4주 같은 요일 그 시각 변화 비율(처음 보는 8주 붐빔 F1 85.3, 1시간 전 그대로 84.5)
+      const k = nightOf(t), r = k && SHAPE.r[area]?.[new Date(k.night + "T00:00:00Z").getUTCDay()]?.[k.h];
+      const two = (n) => String(n).padStart(2, "0");
       return {
         area, t, now: Math.round(now), usual: usual && Math.round(usual), pct: usual ? Math.round((now / usual - 1) * 100) : null,
         days: Math.min(...xs.map((x) => x.days)), same: xs.every((x) => x.same), lvl: xs[0].lvl,
+        ahead: r ? { t: two((k.h + 1) % 24) + ":" + two(k.min), v: Math.round(now * r), chg: Math.round((r - 1) * 100) } : null,
         seoulNext: xs.every((x) => x.next) ? { t: xs[0].next.t, v: Math.round(xs.reduce((s, x) => s + x.next.v, 0)), lvl: xs[0].next.lvl } : null,
         places: xs.map((x) => ({ place: x.place, t: x.t, now: Math.round(x.now), lvl: x.lvl })),
       };
