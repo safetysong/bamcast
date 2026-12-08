@@ -3,7 +3,7 @@
 // 로그인 없음, 티켓·귀가 신청 번호는 이 폰에만, 카메라는 「카메라 켜기」를 누를 때만 켬, 귀가는 방향·성별만 보내고 내리면 지움
 // 다섯 언어(한·영·태·일·중): 문구는 i18n.js 표에서, 오른쪽 위 언어 단추, 외국어는 AI 번역이라고 밝히고 가게는 간판 한국어 이름을 함께 보임
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, lvTag, api, connect, readPay, scanner } from "./ui.js";
-import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, thumb, md, wd, hr } from "./i18n.js";
+import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, thumb, md, wd, hr, hrS } from "./i18n.js";
 import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint } from "./course.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
@@ -210,7 +210,7 @@ function homeView() {
   const from = fc.h.indexOf(h), upto = Math.max(hi, from);
   const strip = fc.h.slice(from).map((x, i) => {
     const val = (from + i <= upto ? fc.r : fc.n)[from + i], l = level(val);
-    return `<div class="${i === 0 ? "now" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(4 + Math.min(40, Math.max(0, val)) * 1)}px"></i></span><span class="v">${val > 0 ? "+" : ""}${val}%</span><span class="h">${hr(x)}</span></div>`;
+    return `<div class="${i === 0 ? "now" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(4 + Math.min(40, Math.max(0, val)) * 1)}px"></i></span><span class="v">${val > 0 ? "+" : ""}${val}%</span><span class="h">${hrS(x)}</span></div>`;
   }).join("");
   const cs = course();
   const menus = [...new Set(d.shops.map((s) => s.menu))];
@@ -233,8 +233,9 @@ function homeView() {
       <span class="meta"><span>${t("menuPrice", esc(v(s.sig || s.menu)), won(s.price))}</span>${statusTag(s)}</span>${dealTag(s)}</span></button></li>`;
   const why = aiWhy(cs), hint = cs.length ? null : budgetHint(d, cond());
   const list = cs.length
-    ? `<ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
-       ${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p><p class="note">${t("noAds")}</p>` : `<p class="why">${t("why")}</p>`}`
+    ? `${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p>` : `<p class="why">${t("why")}</p>`}
+       <ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
+       ${why ? `<p class="note">${t("noAds")}</p>` : ""}`
     : `<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.quiet || S.soup || S.mild ? t("emptyC") : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;
   const stations = st.map((x, i) => `${esc(v(x))} ${hhmm(last[i] || "")}`).filter((x, i) => st[i]).join(", ");
   return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`) + `
@@ -243,7 +244,7 @@ function homeView() {
     <h2>${t("heroH", t("heroHr", nx), esc(v(AREA)), pctText(p))}</h2>
     <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t("fc1h")}</span></p>
     <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>
-    <p class="note">${t("noteLast", stations)}</p>
+    ${rideBand() || `<p class="note">${t("noteLast", stations)}</p>`}
     <details class="how"><summary>${t("howFc")}</summary><p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p></details>
   </section>
   ${S.note ? `<p class="err">${esc(t(S.note))}</p>` : ""}
@@ -254,7 +255,7 @@ function homeView() {
     ${foreign() ? `<p class="note ai">${t("aiNote")}</p>` : ""}
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-  <div class="dock">${rideBand()}${cs.length ? `<button class="cta" data-act="take" ${S.busy ? "disabled" : ""}>${S.busy ? t("taking") : S.ticket ? t("takeNew") : t("take")}</button>${S.ticket ? "" : `<p class="fine">${t("noSignup")}</p>`}` : ""}</div>`;
+  <div class="dock">${cs.length ? `<button class="cta" data-act="take" ${S.busy ? "disabled" : ""}>${S.busy ? t("taking") : S.ticket ? t("takeNew") : t("take")}</button>${S.ticket ? "" : `<p class="fine">${t("noSignup")}</p>`}` : ""}</div>`;
 }
 
 function ticketView() {
