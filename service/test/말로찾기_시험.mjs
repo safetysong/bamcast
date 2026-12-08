@@ -199,5 +199,17 @@ fakeIn = { people: 2, menu: "", budget: 0 }; fakeWhy = () => "x";
 await ask({ q: "二人で何でも", lang: "fr", people: 2 });
 ok("언어: lang fr이면 말(일본어)에서 짐작", /손님 언어: 日本語/.test(log[log.length - 2].system), log[log.length - 2].system.slice(-80));
 
+// 심사 고칠 것 4: 쿠폰이 다 떨어진 가게는 뒤로, 옆 골목 가게가 올라옴(손님 폰과 서버가 함께 쓰는 course.js)
+{
+  const { pickCourse } = await import("../public/app/course.js");
+  const SHJ = JSON.parse(fs.readFileSync(path.join(dir, "../public/shops.json"), "utf8")).shops.filter((s) => s.street === "골목");
+  const per = Object.fromEntries(SHJ.map((s) => [s.id, { left: 10 }]));
+  const dd = { clock: 22, fc: { h: [19, 20, 21, 22, 23, 0, 1, 2, 3] }, shops: SHJ, cp: { per } };
+  const a = pickCourse(dd, { people: 4, menu: "한식" });
+  per[a[0].id].left = 0;
+  const b = pickCourse(dd, { people: 4, menu: "한식" });
+  ok("쿠폰 0장 가게는 1차에서 빠지고 다른 골목 한식집이 올라옴", a[0] && b[0] && b[0].id !== a[0].id && b[0].menu === "한식" && b[0].street === "골목", [a.map((s) => s.name), b.map((s) => s.name)]);
+}
+
 console.log(`말로 찾기 시험: 통과 ${pass}, 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

@@ -402,7 +402,7 @@ ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 
 // 예보 정확도·아침 보고서
 await tap(city, '[data-act="tab"][data-t="acc"]');
 await city.waitForSelector(".accp");
-ok(/87%/.test(await city.innerText(".accp")) && /20%/.test(await city.innerText(".accp")), "정확도: 1시간 앞 87% · 지난주 그대로 20%");
+ok(/87%/.test(await city.innerText(".accp")) && /20%/.test(await city.innerText(".accp")) && /기획안의 77%는 .*112밤/.test(await city.innerText(".accp .plan")), "정확도: 1시간 앞 87% · 지난주 그대로 20% · 기획안 77%와 다른 까닭 한 줄");
 await look(city, "서울시 판 정확도");
 await shot(city, "26_서울시판_정확도");
 await tap(city, '[data-act="tab"][data-t="report"]');
@@ -815,13 +815,15 @@ await pw.waitForSelector(".fc");
 ok(/18:00 준비/.test(await pw.innerText("header")) && await pw.locator('[data-act="wake"]').count() === 0, "머리: 18:00 준비");
 ok(await pw.locator(".qr").count() === 0 && await pw.locator(".stats").count() === 0, "준비 때는 계산대 QR·쿠폰 숫자 없음");
 const fcT = (await pw.innerText(".fc")).replace(/\s+/g, " ");
-ok(/낮 12시 예보/.test(fcT) && /오늘 밤 홍대·합정 평소 금요일보다 최대 \+14%/.test(fcT) && /19시 가장 많음 · 재료·일손 넉넉히/.test(fcT), `예보 칸 ${fcT}`);
+ok(/낮 12시 AI 예보/.test(fcT) && /오늘 밤 홍대·합정 평소 금요일보다 최대 \+14%/.test(fcT) && /19시 가장 많음 · 재료·일손 넉넉히/.test(fcT), `예보 칸 ${fcT}`);
 ok(await pw.locator(".band .c").count() === 9 && await pw.locator(".band .c.on").count() === 3 && (await pw.innerText(".band .vac")).trim() === "빈 시각", "시간 띠 9칸·빈 시각 3칸");
+ok((await pw.innerText(".band .c >> nth=0")).includes("+14%") && /한산.*평소.*붐빔.*매우 붐빔/.test((await pw.innerText(".lgd")).replace(/\s+/g, " ")), "띠 숫자에 %·색 뜻 넷");
+ok(await pw.evaluate(() => [...document.querySelectorAll(".band .pp")].every((e) => e.getBoundingClientRect().width <= e.parentElement.getBoundingClientRect().width + 0.5)), "띠 % 숫자가 칸 안에");
 ok(await pw.waitForSelector(".spin", { timeout: 1500 }).then(() => true).catch(() => false), "문구 기다리는 동안 「AI가 문구를 쓰는 중」");
 await shot(pw, "52_사장님_18시_문구기다림");
 ok(await pw.waitForSelector(".pt .aim", { timeout: 6000 }).then(() => true).catch(() => false), "문구 옴 → AI 표시");
 const ph = (await pw.innerText(".prop.offer")).replace(/\s+/g, " ");
-ok(/18:00 제안 · 12시 예보로 셈/.test(ph) && /빈 21시~0시에 1인 2,000원 할인, 손님 10팀 받을까요\?/.test(ph) && /결제의 20%까지/.test(ph), `18시 제안 ${ph}`);
+ok(/18:00 제안 · 낮 12시 AI 예보로 셈/.test(ph) && /4명 68,000원 팀이면 ?할인 8,000원 · 수수료 1,000원 · 가게에 남는 돈 59,000원/.test(ph) && /빈 21시~0시에 1인 2,000원 할인, 손님 10팀 받을까요\?/.test(ph) && /결제의 20%까지/.test(ph), `18시 제안 ${ph}`);
 ok((await pw.innerText(".vc")).includes(PITCH.ko) && /1인 2,000원 할인/.test(await pw.innerText(".vc")), "미리 보기: 손님 카드 할인 줄 + AI 문구");
 ok(await pw.locator(".prop.offer").count() === 1 && await pw.locator(".prop").count() === 1, "색 칸은 18시 제안 하나");
 const tapH = await pw.evaluate(() => [...document.querySelectorAll(".prop.offer button, .pv button")].map((b) => Math.round(b.getBoundingClientRect().height)));

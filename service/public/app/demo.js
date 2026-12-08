@@ -58,8 +58,9 @@ function roomPage() {
       <div class="rbtn"><a href="/city?r=${esc(ROOM)}" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}<button data-act="rec" ${S.rec ? "" : "disabled"}>${S.rec ? "녹화본 틀기" : "녹화본 없음"}</button>${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<a href="/demo">새 방</a></div></div>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     ${d ? scenes(d) : ""}
+    <p class="numh">이 방 지금까지${d ? ` · ${d.prep ? "18시 사장님 준비, 손님 전" : `19시~${d.clock}시`}` : ""}</p>
     <div class="nums">
-      <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>장</small></p></div>
+      <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>팀</small></p></div>
       <div><p class="l">손님</p><p class="v">${n("people")}<small>명</small></p></div>
       <div><p class="l">쓴 쿠폰</p><p class="v">${n("used")}<small>/${n("issued")}</small></p></div>
       <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>

@@ -151,6 +151,7 @@ const T = {
   any: ["아무거나", "Any", "อะไรก็ได้", "なんでも", "都可以"],
   ord: [(i, w) => `${i}차 · 걸어서 ${w}분`, (i, w) => `Stop ${i} · ${w} min walk`, (i, w) => `ร้านที่ ${i} · เดิน ${w} นาที`, (i, w) => `${i}軒目 · 徒歩${w}分`, (i, w) => `第${i}站 · 步行${w}分钟`],
   menuPrice: [(m, p) => `${m} · 1인 ${p}`, (m, p) => `${m} · ${p}/person`, (m, p) => `${m} · คนละ ${p}`, (m, p) => `${m} · 1人${p}`, (m, p) => `${m} · 人均${p}`],
+  mainOut: [(n, h, lv) => `역 앞 큰길 ${n}곳은 뺐어요 · 빈자리 모름 · ${h} ${lv} 예상`, (n, h, lv) => `Skipped ${n} main-street places by the station · seats unknown · ${h} ${lv} expected`, (n, h, lv) => `ข้ามร้านถนนใหญ่หน้าสถานี ${n} ร้าน · ไม่ทราบที่นั่ง · ${h} คาดว่า${lv}`, (n, h, lv) => `駅前の大通り${n}軒は除外 · 空席不明 · ${h}は${lv}の予報`, (n, h, lv) => `已排除站前大路${n}家 · 空位未知 · ${h}预计${lv}`],
   then: ["그다음", "then", "ต่อด้วย", "次に", "然后"],
   why: ["<b>고른 까닭</b> 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳 순이에요. 광고비로 순서를 바꾸지 않아요.",
     "<b>Why these</b> Alley shops whose owners tapped “Free seats” come first, then shops with a discount now, then the closest. Ads never change the order.",

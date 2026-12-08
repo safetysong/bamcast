@@ -232,8 +232,11 @@ function homeView() {
       <span class="b"><span class="ord">${t("ord", i + 1, s.walk)}</span>${shopNm(s.name)}
       <span class="meta"><span>${t("menuPrice", esc(v(s.sig || s.menu)), won(s.price))}</span>${statusTag(s)}</span>${dealTag(s)}</span></button></li>`;
   const why = aiWhy(cs), hint = cs.length ? null : budgetHint(d, cond());
+  // 역 앞 큰길 가게: 같은 메뉴·예산에 맞는 곳 수와 다음 시각 동네 예보 단계(지어낸 대기 분 없음)
+  const mains = (d.main || []).filter((s) => (!S.menu || s.menu === S.menu) && (!S.budget || s.price <= S.budget) && !S.soup);
+  const mainLine = mains.length ? `<p class="mainout">${esc(t("mainOut", mains.length, t("heroHr", nx), v(lvl.name)))}</p>` : "";
   const list = cs.length
-    ? `${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p>` : `<p class="why">${t("why")}</p>`}
+    ? `${mainLine}${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p>` : `<p class="why">${t("why")}</p>`}
        <ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
        ${why ? `<p class="note">${t("noAds")}</p>` : ""}`
     : `<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.quiet || S.soup || S.mild ? t("emptyC") : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;

@@ -3,7 +3,7 @@
 // 주소: /shop?r=방&s=가게&k=가게 열쇠(시험용 방 열기 쪽에서 받음), 로그인 없음
 // 18시 준비 때(진행판 「18시 · 사장님 준비」)는 맨 위가 낮 12시 예보 줄 + 19~3시 띠 + 18시 할인 제안(설계서 8-2):
 //   할인 금액·장수·빈 시각은 서버가 예보로 셈, AI는 손님 카드에 붙는 문구 한 줄과 번역만(/api/offer), 올리기·오늘은 안 함·구청 제안 답은 누른 뒤 3초 되돌리기
-import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, hoursLabel, level } from "./ui.js";
+import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, hoursLabel, level, discount } from "./ui.js";
 import { tIn, wonIn, vIn } from "./i18n.js";
 import { dayOf } from "./brief.js";
 
@@ -87,15 +87,16 @@ const sign = (p) => (p > 0 ? "+" : "") + p + "%";
 function fcBlock(P) {
   const o = P.offer, mx = P.max;
   const say = mx.p > 10 ? "재료·일손 넉넉히" : mx.p >= -10 ? "평소만큼 준비" : "재료·일손 줄여도 됨";
-  const cells = P.h.map((h, j) => `<span class="c${o && o.hours.includes(h) ? " on" : ""}"><span class="hh">${h}</span><i class="b lv${level(P.n[j]).lv}"></i><span class="pp">${P.n[j] > 0 ? "+" : ""}${P.n[j]}</span></span>`).join("");
+  const cells = P.h.map((h, j) => `<span class="c${o && o.hours.includes(h) ? " on" : ""}"><span class="hh">${h}</span><i class="b lv${level(P.n[j]).lv}"></i><span class="pp">${sign(P.n[j])}</span></span>`).join("");
   const lab = o ? `<span class="vac" style="grid-column:${P.h.indexOf(o.hours[0]) + 1} / span ${o.hours.length}">빈 시각</span>` : "";
   const aria = "평소 대비 " + P.h.map((h, j) => `${h}시 ${sign(P.n[j])}`).join(", ") + (o ? `, 빈 시각 ${hoursLabel(o.hours)}` : "");
-  return `<section class="fc" aria-label="낮 12시 예보">
-    <p class="fck">낮 12시 예보 · ${esc(dayOf(P.night, P.w))}</p>
+  return `<section class="fc" aria-label="낮 12시 AI 예보">
+    <p class="fck">낮 12시 AI 예보 · ${esc(dayOf(P.night, P.w))}</p>
     <p class="fch">오늘 밤 ${esc(P.area)}<br>${mx.p > 0 ? `평소 ${esc(P.w)}요일보다 최대 ${sign(mx.p)}` : `평소 ${esc(P.w)}요일보다 한산`}</p>
     <p class="fcs">${mx.p > 0 ? `${mx.h}시 가장 많음 · ` : ""}${say}</p>
     <div class="band" role="img" aria-label="${esc(aria)}">${cells}${lab}</div>
-    <p class="fcl">숫자 = 이 동네 사람 수, 평소 ${esc(P.w)}요일 대비 %${o ? " · 빈 시각 = 동네엔 사람이 있는데 우리 가게는 보통 비는 시각" : ""}</p>
+    <p class="lgd" aria-hidden="true">${[[1, "한산"], [2, "평소"], [3, "붐빔"], [4, "매우 붐빔"]].map(([k, x]) => `<span><i class="b lv${k}"></i>${x}</span>`).join("")}</p>
+    <p class="fcl">% = 이 동네 사람 수, 평소 ${esc(P.w)}요일 대비${o ? " · 빈 시각 = 동네엔 사람이 있는데 우리 가게는 보통 비는 시각" : ""}</p>
   </section>`;
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)
@@ -109,6 +110,12 @@ function holdUi(H) {
   const left = Math.max(0, H.end - Date.now());
   return `<div class="hold" role="status"><p>${esc(H.label)} · <span id="holdt">${Math.ceil(left / 1000)}초</span></p><i class="hb" aria-hidden="true"><i id="holdbar" style="width:${((left / HOLD_MS) * 100).toFixed(1)}%"></i></i></div>
     <div class="pb"><button class="main" data-act="unhold">되돌리기</button></div>`;
+}
+// 사장님 돈 한 줄: 우리 가게 1인 가격으로 4명 한 팀 예, 할인은 손님 계산 때와 같은 셈(ui.js discount)
+function moneyLine(m, per, rate) {
+  if (!m.price) return "";
+  const fee = m.fee || 1000, bill = m.price * 4, off = discount(4, per, bill, rate);
+  return `<p class="pm">4명 ${won(bill)} 팀이면<span class="nw">할인 ${won(off)}</span> · <span class="nw">수수료 ${won(fee)}</span> · <span class="nw">가게에 남는 돈 <b>${won(bill - off - fee)}</b></span></p>`;
 }
 // 18시 제안: 화면에서 유일한 색 칸, 올리기 · 고치기(1인 금액·결제 %) · 오늘은 안 함, 고른 뒤엔 한 줄 + 바꾸기
 function offerBlock(m) {
@@ -126,9 +133,10 @@ function offerBlock(m) {
     : `<div class="pb"><button class="main" data-act="up" ${dis}>올리기</button></div>
       <div class="pb two"><button data-act="edit" ${dis}>고치기</button><button data-act="skip" ${dis}>오늘은 안 함</button></div>`;
   return `<section class="prop offer" aria-label="18시 할인 제안">
-    <p class="pk">18:00 제안 · 12시 예보로 셈</p>
+    <p class="pk">18:00 제안 · 낮 12시 AI 예보로 셈</p>
     <p class="ph">빈 ${hoursLabel(o.hours)}에 1인 ${won(per)} 할인, 손님 ${o.n}팀 받을까요?</p>
     <p class="pw">결제의 ${rate}%까지 · 쿠폰 1장 = 한 팀 · 쓰인 장마다 수수료 ${won(m.fee || 1000)}(가게가 냄)</p>
+    ${moneyLine(m, per, rate)}
     ${act}
   </section>${preview(m, per, rate)}`;
 }

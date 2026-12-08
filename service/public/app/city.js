@@ -152,6 +152,7 @@ function today() {
       <p class="unit">평소 = 같은 요일 지난 4주 같은 시각 평균</p>
     </section>
     <section class="col">
+      <div class="sh"><h3>이 방 지금까지</h3><p class="unit">${ROOM ? `시연 방 ${esc(ROOM)} · ` : ""}${d.prep ? "18시 사장님 준비, 손님 전" : `19시~${d.clock}시`}</p></div>
       <div class="nums">
         <div><p class="l">티켓</p><p class="v">${cp.tickets}<small>팀</small></p><p class="c">${cp.people}명</p></div>
         <div><p class="l">골목 가게 계산</p><p class="v">${cp.used}<small>건</small></p><p class="c">결제 ${won(cp.amount)}</p></div>
@@ -190,10 +191,11 @@ function acc() {
   const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
   return `<section class="accp">
-    <div class="sh"><h3>붐빈 시간 맞힘</h3><p class="unit">학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}) · 10곳의 붐빈 때 ${num(A.한시간앞.붐빈)}번 기준</p></div>
+    <div class="sh"><h3>실제 붐빈 때를 미리 맞힘</h3><p class="unit">학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}) · 10곳이 실제 붐빈 ${num(A.한시간앞.붐빈)}시간 중 · 놓칠수록 낮음</p></div>
     <div class="bars">${rows.map(([t, v, c]) => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${v.맞힘}%"></i></div><p class="bv">${v.맞힘}%</p></div>`).join("")}</div>
-    <div class="sh"><h3>붐빈다고 한 것 중 맞음</h3></div>
+    <div class="sh"><h3>「붐빔」 예보가 맞음</h3><p class="unit">「붐빔」이라고 한 시간 중 · 헛경보가 많을수록 낮음</p></div>
     <div class="bars">${rows.map(([t, v, c]) => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${v.맞은비율}%"></i></div><p class="bv">${v.맞은비율}%</p></div>`).join("")}</div>
+    <p class="plan">기획안의 77%는 예선 때 방식으로 처음 보는 112밤(8월 10일~11월 29일)을 잰 값, 여기는 예선 뒤 고친 방식을 방법 고를 때 안 본 가을 ${A.밤}밤으로 잰 값</p>
     <p class="src">${esc(S.D.night.src)}</p>
   </section>`;
 }

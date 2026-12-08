@@ -25,6 +25,10 @@
 .prop .pk { font-size: 16px; font-weight: 700; opacity: .92; }
 .prop .ph { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; margin-top: 2px; }
 .prop .pw { font-size: 16px; font-weight: 600; margin-top: 4px; opacity: .95; }
+.prop .pm { font-size: 16px; font-weight: 600; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(255,255,255,.35); line-height: 1.5; }
+.prop .pm .nw { white-space: nowrap; }
+.prop .pm .nw:first-child { margin-left: 6px; }
+.prop .pm b { font-weight: 800; }
 .prop .pb { display: flex; gap: 8px; margin-top: 14px; }
 .prop .pb button { height: 56px; padding: 0 22px; border-radius: 14px; font-size: 18px; font-weight: 800; border: 1.5px solid rgba(255,255,255,.85); color: #fff; }
 .prop .pb .main { flex: 1; background: #fff; color: var(--ink); border-color: #fff; }
@@ -51,7 +55,11 @@
 .band .hh { font-size: 16px; font-weight: 600; color: var(--l2); font-variant-numeric: tabular-nums; }
 .band .b { width: 72%; height: 10px; border-radius: 4px; }
 .band .b.lv1 { background: var(--k1); } .band .b.lv2 { background: var(--k2); } .band .b.lv3 { background: var(--k3); } .band .b.lv4 { background: var(--k4); }
-.band .pp { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.band .pp { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -0.04em; white-space: nowrap; }
+.lgd { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 15px; font-weight: 600; color: var(--l2); }
+.lgd span { display: inline-flex; align-items: center; gap: 6px; }
+.lgd .b { display: inline-block; width: 18px; height: 10px; border-radius: 4px; }
+.lgd .b.lv1 { background: var(--k1); } .lgd .b.lv2 { background: var(--k2); } .lgd .b.lv3 { background: var(--k3); } .lgd .b.lv4 { background: var(--k4); }
 .band .vac { grid-row: 2; text-align: center; font-size: 15px; font-weight: 800; color: var(--ink); border-top: 2px solid var(--ink); margin: 4px 3px 0; padding-top: 3px; }
 .plandone { margin: 18px 20px 0; padding-bottom: 14px; border-bottom: 1px solid var(--lln); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .plandone p { font-size: 16px; color: var(--l2); line-height: 1.5; }
