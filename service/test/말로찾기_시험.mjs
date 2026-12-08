@@ -125,7 +125,13 @@ const G = [
   ["coffee for two", 2, "카페", 0],
   ["이자카야 세 명 20000원", 3, "이자카야", 20000],
   ["치킨 먹을래", 3, "", 0],
+  ["4个人吃韩餐，人均2万", 4, "한식", 20000],
+  ["3 個人 韓餐", 3, "한식", 0],
 ];
+// 손님 화면 말로 찾기 칸의 예시 글(i18n.js askPh) 다섯 언어도 AI 없이 4명·한식으로 알아들음
+const ph = JSON.parse(fs.readFileSync(path.join(dir, "../public/app/i18n.js"), "utf8").match(/askPh: (\[.*\]),/)[1]);
+ok("예시 글 다섯 언어 읽음", ph.length === 5, ph);
+for (const q of ph) G.push([q, 4, "한식", /2만|₩20,000|2万/.test(q) ? 20000 : 0]);
 for (const [q, p, m, b] of G) {
   r = await ask({ q, lang: "ko", people: 3 }, off);
   ok(`꺼짐 「${q}」 → ${p}명·${m || "아무거나"}·${b}`, r.fallback && r.reason === "AI 연결 전" && r.people === p && r.menu === m && r.budget === b && r.why === null, r);

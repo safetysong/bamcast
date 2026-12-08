@@ -408,7 +408,7 @@ function askGuess(q, menus, dflt = 2) {
   const menu = ([...MENU_X.filter(([m]) => m !== "한식"), ...MENU_X.filter(([m]) => m === "한식")].find(([m, re]) => menus.includes(m) && re.test(q)) || [""])[0];
   // 「1인 2만 원」「1人2万」의 1인은 인원이 아님
   const q2 = q.replace(/(^|[^\d])1\s*(?:인|人)(?=\s*(?:당|当たり)?\s*[\d₩])/g, "$1 ");
-  const pm = q2.match(/(\d{1,2})\s*(명|人|people|persons|pax|of us|คน|名)/i);
+  const pm = q2.match(/(\d{1,2})\s*(?:个|個)?\s*(명|人|people|persons|pax|of us|คน|名)/i);
   let people = pm ? +pm[1] : (ASK_PPL.find(([, re]) => re.test(q2)) || [0])[0];
   const bm = q.match(/(\d+(?:\.\d+)?)\s*(만|万|萬)/), bw = q.match(/(\d{1,3}(?:,\d{3})+|\d{4,7})\s*(원|won|krw|ウォン|韩元|韓元|วอน)/i) || q.match(/(?:₩|krw)\s*(\d{1,3}(?:,\d{3})+|\d{4,7})/i);
   let budget = bm ? Math.round(+bm[1] * 10000) : bw ? +bw[1].replace(/,/g, "") : 0;

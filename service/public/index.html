@@ -29,13 +29,31 @@
 .secth { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
 .secth b { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 .secth span { font-size: 15px; color: var(--t3); }
-.conds { display: flex; gap: 8px; margin-top: 12px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
-.conds::-webkit-scrollbar { display: none; }
+.conds { margin-top: 12px; }
+.crow { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: none; }
+.crow::-webkit-scrollbar { display: none; }
+.crow + .crow { margin-top: 4px; }
+.crow.c1 { flex-wrap: wrap; overflow: visible; }
 .step { display: inline-flex; align-items: center; height: 44px; border-radius: 22px; background: var(--r2); flex: none; }
 .step button { width: 44px; height: 44px; font-size: 22px; font-weight: 700; color: var(--moon); }
 .step span { min-width: 44px; text-align: center; font-size: 17px; font-weight: 800; }
 .chip { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r2); font-size: 16px; font-weight: 600; flex: none; color: var(--t2); }
 .chip[aria-pressed="true"] { background: var(--moon); color: #0B1020; font-weight: 800; }
+.chip.bud span { margin-left: 8px; font-weight: 700; }
+/* 말로 찾기: 칸 하나 + 찾기 단추, 기다리는 동안 한 줄 */
+.ask { display: flex; gap: 8px; margin-top: 12px; }
+.ask input { flex: 1; min-width: 0; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--r2); border: 1px solid var(--ln); color: var(--t1); font-size: 16px; }
+.ask input::placeholder { color: var(--t3); }
+.ask input:focus { outline: 2px solid var(--moon); outline-offset: 1px; }
+.ask input::-webkit-search-cancel-button { display: none; }
+.ask button { width: 48px; height: 48px; border-radius: 50%; background: var(--moon); color: #0B1020; display: grid; place-items: center; flex: none; }
+.ask :disabled { opacity: .6; }
+.askst { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--t2); }
+.askst.bad { color: var(--c3); }
+.spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ln); border-top-color: var(--moon); animation: spin .8s linear infinite; flex: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; border-color: var(--moon); } }
+.aim { display: inline-block; padding: 0 6px; border: 1px solid var(--moon2); border-radius: 6px; color: var(--moon2); font-size: 15px; font-weight: 800; line-height: 20px; vertical-align: 1px; }
 
 .course { list-style: none; margin-top: 14px; }
 .stop { display: flex; gap: 14px; align-items: flex-start; width: 100%; text-align: left; padding: 14px; border-radius: 18px; background: var(--r1); }
@@ -54,6 +72,7 @@
 .why b { color: var(--t1); }
 .more { margin-top: 6px; }
 .empty { margin-top: 14px; padding: 18px; border-radius: 18px; background: var(--r1); font-size: 17px; color: var(--t2); }
+.empty .chip { margin-top: 12px; background: var(--moon); color: #0B1020; font-weight: 800; }
 
 /* 가게 판 */
 .sheet h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }

@@ -4,6 +4,7 @@
 // 다섯 언어(한·영·태·일·중): 문구는 i18n.js 표에서, 오른쪽 위 언어 단추, 외국어는 AI 번역이라고 밝히고 가게는 간판 한국어 이름을 함께 보임
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, lvTag, api, connect, readPay, scanner } from "./ui.js";
 import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, thumb, md, wd, hr } from "./i18n.js";
+import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint } from "./course.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
@@ -20,7 +21,8 @@ const I = {
 
 const S = {
   snap: null, view: "home", link: "", started: false, busy: false, err: "", note: "",
-  people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", pick: null,
+  people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", budget: 0, pick: null,
+  q: "", asking: 0, why: null, askErr: "", dirty: false,
   tk: store.get(TK), ticket: null, pending: null,
   cam: null, camOn: false, digits: "", hold: null, amount: "", result: null,
   rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", rideGender: store.get("rideGender") || "", from: "home",
@@ -78,26 +80,53 @@ function onSnap(d) {
       S.note = "needTicket";
     }
   }
+  if (S.view === "home" && typingQ()) { S.dirty = true; return; }
   if (["home", "ticket", "ride", "noroom"].includes(S.view)) render();
 }
 
-// ---------- 코스 고르기: 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 순서를 바꾸지 않음) ----------
-const nextHour = (h) => { const hs = S.snap.fc.h; return hs[(hs.indexOf(h) + 1) % hs.length]; };
-function couponNow(s) {
-  const d = S.snap, h = d.clock, left = d.cp?.per?.[s.id]?.left ?? 0;
-  return s.offer > 0 && s.status !== "만석" && (s.hours.includes(h) || s.hours.includes(nextHour(h))) && left > 0;
-}
-const score = (s) => (s.status === "여유" ? 0 : 100) + (couponNow(s) ? 0 : 50) + s.walk;
-const byScore = (a, b) => score(a) - score(b);
+// ---------- 코스 고르기: 규칙은 course.js 하나(서버 말로 찾기와 같음), 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳 ----------
+const nextHour = (h) => nhOf(S.snap.fc, h);
+const couponNow = (s) => cpNow(S.snap, s);
+const cond = () => ({ people: S.people, menu: S.menu, budget: S.budget });
+const byScore = (a, b) => (a.status === "여유" ? 0 : 100) + (couponNow(a) ? 0 : 50) + a.walk - ((b.status === "여유" ? 0 : 100) + (couponNow(b) ? 0 : 50) + b.walk);
 function course() {
   const shops = S.snap.shops;
   if (S.pick) { const ps = S.pick.map((id) => shops.find((s) => s.id === id)).filter(Boolean); if (ps.length) return ps; }
-  const ok = shops.filter((s) => s.status !== "만석" && (s.seats || 0) >= S.people);
-  const first = ok.filter((s) => !S.menu || s.menu === S.menu).sort(byScore)[0];
-  if (!first) return [];
-  const second = ok.filter((s) => s.id !== first.id && s.menu !== first.menu).sort(byScore)[0];
-  return second ? [first, second] : [first];
+  return pickCourse(S.snap, cond());
 }
+// AI가 쓴 고른 까닭: 지금 보이는 코스·언어가 그 글을 쓸 때와 같을 때만 보임(가게를 바꿔 고르거나 언어를 바꾸면 정해진 문장으로)
+const aiWhy = (cs) => (S.why && S.why.lang === L && S.why.ids === cs.map((s) => s.id).join() ? S.why.text : "");
+
+// ---------- 말로 찾기: 서버(/api/ask)가 인원·메뉴·1인 예산을 뽑고 같은 규칙으로 코스, AI가 켜져 있으면 까닭 한 줄 ----------
+let askSeq = 0;
+async function askGo() {
+  const q = S.q.trim();
+  if (!q || S.asking) return;
+  const my = ++askSeq;
+  S.asking = 1; S.askErr = ""; render();
+  const slow = setTimeout(() => { if (my === askSeq && S.asking) { S.asking = 2; render(); } }, 900);
+  let r;
+  try {
+    const res = await fetch("/api/ask" + (ROOM ? "?r=" + ROOM : ""), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q, lang: L, people: S.people }) });
+    r = await res.json().catch(() => ({}));
+    if (!res.ok || r.error) throw new Error(r.error || "잠시 뒤에 다시 눌러 주세요");
+  } catch (e) {
+    clearTimeout(slow);
+    if (my !== askSeq) return;
+    S.asking = 0; S.askErr = tErr(e.message === "Failed to fetch" ? "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" : e.message); render();
+    return;
+  }
+  clearTimeout(slow);
+  if (my !== askSeq) return;
+  S.asking = 0;
+  S.people = r.people; store.set("people", S.people);
+  S.menu = r.menu || ""; S.budget = r.budget || 0;
+  S.pick = r.pick && r.pick.length ? r.pick : null;
+  S.why = r.why ? { text: r.why, ids: (r.pick || []).join(), lang: L } : null;
+  S.q = ""; S.seeMenu = true;
+  render();
+}
+const typingQ = () => document.activeElement && document.activeElement.name === "q" && $app.contains(document.activeElement);
 function ago(at) {
   if (!at) return "";
   const m = Math.max(0, Math.round((S.snap.now - at) / 60e3));
@@ -156,19 +185,26 @@ function homeView() {
   }).join("");
   const cs = course();
   const menus = [...new Set(d.shops.map((s) => s.menu))];
+  const askBox = `<form class="ask" data-form="ask" role="search">
+    <input name="q" type="search" maxlength="200" value="${esc(S.q)}" placeholder="${esc(t("askPh"))}" aria-label="${esc(t("askAria"))}" enterkeyhint="search" autocomplete="off" ${S.asking ? "disabled" : ""}>
+    <button type="submit" aria-label="${esc(t("askGo"))}" ${S.asking ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></form>
+    ${S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
+    ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}`;
   const conds = `<div class="conds" role="group" aria-label="${esc(t("condAria"))}">
-    <span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}">−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}">+</button></span>
-    <button class="chip" data-act="menu" data-m="" aria-pressed="${!S.menu}">${t("any")}</button>
-    ${menus.map((m) => `<button class="chip" data-act="menu" data-m="${esc(m)}" aria-pressed="${S.menu === m}">${esc(v(m))}</button>`).join("")}
+    <div class="crow c1"><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}">−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}">+</button></span>
+    ${S.budget ? `<button class="chip bud" data-act="nobudget" aria-pressed="true" aria-label="${esc(t("budgetChip", won(S.budget)) + ", " + t("budgetOff"))}">${t("budgetChip", won(S.budget))}<span aria-hidden="true">✕</span></button>` : ""}</div>
+    <div class="crow" data-row="menu"><button class="chip" data-act="menu" data-m="" aria-pressed="${!S.menu}">${t("any")}</button>
+    ${menus.map((m) => `<button class="chip" data-act="menu" data-m="${esc(m)}" aria-pressed="${S.menu === m}">${esc(v(m))}</button>`).join("")}</div>
   </div>`;
   const stop = (s, i) => `<li><button class="stop" data-act="shop" data-id="${s.id}" data-slot="${i}">
       <span class="thumb">${esc(thumb(s.menu))}</span>
       <span class="b"><span class="ord">${t("ord", i + 1, s.walk)}</span>${shopNm(s.name)}
       <span class="meta"><span>${t("menuPrice", esc(v(s.menu)), won(s.price))}</span>${statusTag(s)}</span>${dealTag(s)}</span></button></li>`;
+  const why = aiWhy(cs), hint = cs.length ? null : budgetHint(d, cond());
   const list = cs.length
     ? `<ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
-       <p class="why">${t("why")}</p>`
-    : `<p class="empty">${t("empty", S.people)}</p>`;
+       ${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p><p class="note">${t("noAds")}</p>` : `<p class="why">${t("why")}</p>`}`
+    : `<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;
   const stations = st.map((x, i) => `${esc(v(x))} ${hhmm(last[i] || "")}`).filter((x, i) => st[i]).join(", ");
   return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`) + `
   <section class="hero">
@@ -183,7 +219,7 @@ function homeView() {
   ${S.note ? `<p class="err">${esc(t(S.note))}</p>` : ""}
   <section class="sect">
     <div class="secth"><b>${t("courseH")}</b><span>${t("courseOf", d.shops.length)}</span></div>
-    ${conds}${list}
+    ${askBox}${conds}${list}
     <button class="ghost more" data-act="list">${t("more")}</button>
     ${foreign() ? `<p class="note ai">${t("aiNote")}</p>` : ""}
   </section>
@@ -356,7 +392,21 @@ function render() {
   if (S.view === "result") { $layer.innerHTML = resultView(); return; }
   $layer.innerHTML = S.sheet || "";
   const view = { home: homeView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>${t("checking")}</p></div>` }[S.view] || homeView;
+  S.dirty = false;
+  // 메뉴 칩 줄은 옆으로 밀림: 판이 바뀌어 다시 그려도 밀어 둔 자리 그대로, 말로 찾기 뒤엔 고른 메뉴가 보이게
+  const mr = $app.querySelector('[data-row="menu"]'), msl = mr ? mr.scrollLeft : 0;
   $app.innerHTML = view();
+  const mr2 = $app.querySelector('[data-row="menu"]');
+  if (mr2) {
+    mr2.scrollLeft = msl;
+    const c = S.seeMenu && mr2.querySelector('[aria-pressed="true"]');
+    if (c) {
+      const a = mr2.getBoundingClientRect(), b = c.getBoundingClientRect();
+      if (b.right > a.right) mr2.scrollLeft += b.right - a.right + 16;
+      else if (b.left < a.left) mr2.scrollLeft -= a.left - b.left + 16;
+    }
+  }
+  S.seeMenu = false;
   if (S.view === "amount") tickTimer();
 }
 
@@ -499,12 +549,24 @@ async function rideShare() {
 }
 
 // ---------- 누르기 ----------
+// 말로 찾기 칸: 쓰는 글은 S.q에 두어 다시 그려도 남음, 엔터·찾기 단추로 보냄
+document.addEventListener("input", (e) => { if (e.target.name === "q") S.q = e.target.value; });
+document.addEventListener("submit", (e) => { if (e.target.dataset.form === "ask") { e.preventDefault(); document.activeElement?.blur(); askGo(); } });
+// 글 쓰는 동안 미룬 다시 그리기: 칸을 떠날 때, 다른 곳을 누르는 중이면 누름(click)이 끝난 뒤에
+let ptr = false;
+document.addEventListener("pointerdown", () => { ptr = true; }, true);
+document.addEventListener("pointerup", () => { ptr = false; if (S.dirty) setTimeout(() => { if (S.dirty && !typingQ()) render(); }, 0); }, true);
+document.addEventListener("focusout", (e) => { if (e.target.name === "q" && S.dirty && !ptr) setTimeout(() => { if (S.dirty && !typingQ()) render(); }, 0); });
+
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
   if (!b || b.disabled) return;
   const a = b.dataset.act;
-  if (a === "ppl") { S.people = Math.min(10, Math.max(1, S.people + +b.dataset.d)); store.set("people", S.people); S.pick = null; render(); }
-  else if (a === "menu") { S.menu = b.dataset.m; S.pick = null; render(); }
+  // 조건을 손으로 바꾸면 AI 까닭은 지움(그 조건으로 쓴 글이라 같은 코스가 나와도 맞지 않을 수 있음)
+  if (a === "ppl") { S.people = Math.min(10, Math.max(1, S.people + +b.dataset.d)); store.set("people", S.people); S.pick = null; S.why = null; render(); }
+  else if (a === "menu") { S.menu = b.dataset.m; S.pick = null; S.why = null; render(); }
+  else if (a === "nobudget") { S.budget = 0; S.pick = null; S.why = null; render(); }
+  else if (a === "braise") { S.budget = +b.dataset.b; S.pick = null; S.why = null; render(); }
   else if (a === "shop") shopSheet(b.dataset.id);
   else if (a === "list") listSheet();
   else if (a === "lang") langSheet();

@@ -576,6 +576,94 @@ await tap(pc, '[data-act="reset"]');
 ok(await pc.waitForFunction(() => document.querySelector('[data-act="scene"][data-n="1"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 8000 }).then(() => true).catch(() => false), "처음 상태로 → 장면 1");
 ok(/태국어로 바꾸기/.test(await pc.innerText('[data-act="lang"]')), "처음 상태로 → 언어 단추 되돌림");
 
+// 13) 말로 찾기(AI 꺼짐 → 서버 규칙으로 뽑기): 태국어로 쓰면 인원·메뉴 칩이 바뀜 → 1인 예산 칩·✕ → 빈 코스면 「예산 올리면 N곳」 단추 → 판이 바뀌어도 쓰던 글·커서 그대로
+const ask = async (p, q) => {
+  await p.fill('.ask input[name="q"]', q);
+  await p.press('.ask input[name="q"]', "Enter");
+  return p.waitForFunction(() => !document.querySelector(".ask input")?.disabled && !document.querySelector(".askst"), null, { timeout: 10000 }).then(() => true).catch(() => false);
+};
+const condsOf = (p) => p.evaluate(() => ({
+  ppl: document.querySelector(".conds .step span")?.textContent.trim(),
+  menu: document.querySelector('.conds [data-act="menu"][aria-pressed="true"]')?.dataset.m,
+  bud: document.querySelector('.conds [data-act="nobudget"]')?.textContent.replace(/\s+/g, " ").trim() || "",
+  stops: document.querySelectorAll(".course .stop").length,
+  empty: document.querySelector(".empty")?.innerText.replace(/\s+/g, " ") || "",
+}));
+const tha = await page({ ...PHONE, locale: "th-TH" }, "손님 태국어 말로 찾기");
+await tha.goto(`${BASE}/?r=${ROOM}`);
+await tha.waitForSelector(".ask input", { timeout: 10000 });
+ok(await toLang(tha, "th"), "말로 찾기: 태국어 폰");
+ok(!/[가-힣]/.test(await tha.getAttribute(".ask input", "placeholder")), "말로 찾기 칸 안내 글에 한국어 없음");
+ok(await ask(tha, "2 คน อาหารเกาหลี"), "태국어로 찾기 끝남");
+let cs = await condsOf(tha);
+ok(cs.ppl === "2 คน" && cs.menu === "한식" && !cs.bud && cs.stops >= 1, `「2 คน อาหารเกาหลี」 → 2명·한식·코스 ${JSON.stringify(cs)}`);
+await hangul(tha, "말로 찾기 태국어");
+// 맨 끝 메뉴(카페)를 말로 고르면 메뉴 칩 줄이 밀려 고른 칩이 보임, 판이 바뀌어 다시 그려도 그 자리
+ok(await ask(tha, "coffee for two"), "카페 찾기 끝남");
+const seen = () => tha.evaluate(() => { const r = document.querySelector('[data-row="menu"]'), c = r?.querySelector('[aria-pressed="true"]'); if (!c) return "칩 없음"; const a = r.getBoundingClientRect(), b = c.getBoundingClientRect(); return { m: c.dataset.m, in: b.left >= a.left - 1 && b.right <= a.right + 1, sl: Math.round(r.scrollLeft) }; });
+let sn = await seen();
+ok(sn.m === "카페" && sn.in && sn.sl > 0, `말로 고른 맨 끝 메뉴 칩이 보임 ${JSON.stringify(sn)}`);
+await tap(pc, '[data-act="clock"][data-h="1"]');
+await waitText(pc, /시연 시각 1시/);
+await tha.waitForTimeout(2500);
+sn = await seen();
+ok(sn.m === "카페" && sn.in, `판이 바뀌어 다시 그려도 메뉴 칩 줄 자리 그대로 ${JSON.stringify(sn)}`);
+await tap(pc, '[data-act="clock"][data-h="22"]');
+await waitText(pc, /시연 시각 22시/);
+ok(await ask(tha, "4 คน คนละ 10000 วอน"), "태국어 예산 찾기 끝남");
+cs = await condsOf(tha);
+ok(cs.ppl === "4 คน" && cs.menu === "" && /10,000/.test(cs.bud) && cs.stops >= 1, `「4 คน คนละ 10000 วอน」 → 4명·아무거나·1인 1만 원 칩 ${JSON.stringify(cs)}`);
+ok(await ask(tha, "อาหารเกาหลี คนละ 10000 วอน"), "한식 1만 원 찾기 끝남");
+cs = await condsOf(tha);
+ok(cs.ppl === "4 คน" && cs.menu === "한식" && cs.stops === 0 && /20,000/.test(cs.empty) && /\b3\b/.test(cs.empty), `한식 1인 1만 원 → 빈 코스, 「2만 원이면 3곳」 ${JSON.stringify(cs)}`);
+await shot(tha, "46_손님_말로찾기_예산힌트");
+await look(tha, "말로 찾기 빈 코스");
+await tap(tha, '[data-act="braise"]');
+cs = await condsOf(tha);
+ok(cs.stops >= 1 && /20,000/.test(cs.bud), `예산 올리기 단추 → 1인 2만 원 칩·코스 ${JSON.stringify(cs)}`);
+await tap(tha, '[data-act="nobudget"]');
+cs = await condsOf(tha);
+ok(!cs.bud && cs.menu === "한식", `예산 칩 ✕ → 예산 빠짐 ${JSON.stringify(cs)}`);
+// 쓰는 중에 판이 바뀜(시연 시각 0시): 칸을 다시 그리지 않음 → 칸을 떠나면 그때 다시 그림, 쓰던 글은 남음
+await tha.click('.ask input[name="q"]');
+await tha.keyboard.type("ทดสอบ");
+await tha.evaluate(() => { document.querySelector(".ask").dataset.mark = "1"; });
+await tap(pc, '[data-act="clock"][data-h="0"]');
+await waitText(pc, /시연 시각 0시/);
+await tha.waitForTimeout(3000);
+const held = await tha.evaluate(() => ({ mark: document.querySelector(".ask")?.dataset.mark, focus: document.activeElement?.name, val: document.querySelector('.ask input[name="q"]')?.value }));
+ok(held.mark === "1" && held.focus === "q" && held.val === "ทดสอบ", `쓰는 중엔 다시 그리지 않음 ${JSON.stringify(held)}`);
+await tha.click(".secth b");
+const after = await tha.waitForFunction(() => !document.querySelector(".ask")?.dataset.mark, null, { timeout: 5000 }).then(() => true).catch(() => false);
+ok(after, "칸을 떠나면 미뤄 둔 판으로 다시 그림");
+ok(await tha.inputValue('.ask input[name="q"]') === "ทดสอบ", "다시 그려도 쓰던 글 남음");
+await tap(pc, '[data-act="clock"][data-h="22"]');
+await waitText(pc, /시연 시각 22시/);
+await tha.context().close();
+// 한국어: 칸 안내 글 예시 그대로 → 4명·한식·1인 2만 원
+const kask = await page(PHONE, "손님 한국어 말로 찾기");
+await kask.goto(`${BASE}/?r=${ROOM}`);
+await kask.waitForSelector(".ask input", { timeout: 10000 });
+ok(await ask(kask, "넷이서 한식, 1인 2만 원"), "한국어 찾기 끝남");
+cs = await condsOf(kask);
+ok(cs.ppl === "4명" && cs.menu === "한식" && /1인 20,000원까지/.test(cs.bud) && cs.stops >= 1, `「넷이서 한식, 1인 2만 원」 → 4명·한식·1인 2만 원 ${JSON.stringify(cs)}`);
+ok(/<b>고른 까닭<\/b>/.test(await kask.innerHTML(".why")) && !(await kask.$(".aim")), "AI 꺼짐: 정해진 까닭 문장, AI 표시 없음");
+await shot(kask, "47_손님_말로찾기_한국어");
+// AI가 켜졌을 때 모양: 서버 답을 브라우저 안에서 가짜로 바꿔 끼움(실제 AI·배포한 곳 안 부름) → 「고른 까닭」 옆 AI 표시 + 광고 아님 한 줄, 조건을 바꾸면 정해진 문장으로
+const AIWHY = "자리가 넉넉하고 지금 1인 2,000원 할인되는 한식집을 먼저, 걸어서 4분인 분식집을 2차로 넣었어요.";
+await kask.route("**/api/ask*", (rt) => rt.fulfill({ json: { people: 2, menu: "한식", budget: 0, pick: ["na", "cha"], why: AIWHY, ai: true } }));
+ok(await ask(kask, "둘이 한식"), "가짜 AI 답 받음");
+const aiw = await kask.evaluate(() => ({ why: document.querySelector(".why")?.innerText.replace(/\s+/g, " "), aim: document.querySelector(".why .aim")?.textContent, note: document.querySelector(".why + .note")?.innerText }));
+ok(aiw.aim === "AI" && aiw.why.includes(AIWHY) && /광고비/.test(aiw.note || ""), `AI 까닭 줄·AI 표시·광고 아님 ${JSON.stringify(aiw)}`);
+await kask.evaluate(() => document.querySelector(".secth").scrollIntoView({ block: "start" }));
+await shot(kask, "48_손님_AI까닭");
+await look(kask, "AI 까닭");
+await tap(kask, '[data-act="ppl"][data-d="1"]');
+ok(!(await kask.$(".why .aim")) && /광고비로 순서를 바꾸지 않아요/.test(await kask.innerText(".why")), "인원을 바꾸면 AI 까닭 대신 정해진 문장");
+await kask.unroute("**/api/ask*");
+await look(kask, "말로 찾기 한국어");
+await kask.context().close();
+
 console.log("브라우저 오류", errors.length ? errors : "없음");
 ok(errors.length === 0, "브라우저 오류 0");
 console.log(`통과 ${pass} · 실패 ${fail}`);
