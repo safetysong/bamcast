@@ -126,7 +126,7 @@ function today() {
   // 동네 손님이 평소보다 적은 시각은 골목으로 나눌 손님이 없어 제안하지 않음(사장님 18시 빈 시각 규칙과 같음)
   const few = p < 0;
   let act = "";
-  if (pr) act = `<div class="sent"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
+  if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
   else if (want && few) act = `<div class="sent"><b>제안 안 함</b><span>${h}시 동네 손님이 평소보다 적음</span></div>`;
   else if (want && mine) act = `<button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>골목 가게 ${want}곳에 ${h}시 할인 제안</button>`;
   else if (ni !== hi && !want) act = `<div class="sent"><b>${h}시 할인 모두 열림</b></div>`;
@@ -266,11 +266,16 @@ function render() {
 let lastLayer = "";
 function layer() {
   const html = S.cfm && S.tab === "today" ? cfmView() : "";
-  if (html === lastLayer) return;
-  const opening = !lastLayer && html;
-  lastLayer = html; $layer.innerHTML = html;
-  if (opening) $layer.querySelector(".yes")?.focus();
-  if (!html && S.back) { document.querySelector('[data-act="propose"]')?.focus(); S.back = false; }
+  if (html !== lastLayer) {
+    const opening = !lastLayer && html;
+    lastLayer = html; $layer.innerHTML = html;
+    if (opening) $layer.querySelector(".yes")?.focus();
+  }
+  // 창을 닫으면 초점을 제안 단추로, 보냈으면 「N곳 중 N곳 받음」 줄이 뜰 때 그 줄로(서버 소식이 늦게 와도)
+  if (!html && S.back) {
+    const el = document.querySelector(S.back === "sent" ? ".sent[tabindex]" : '[data-act="propose"]');
+    if (el) { el.focus(); S.back = false; }
+  }
 }
 function fitChart() {
   const c = document.getElementById("chart"), w = c ? Math.round(c.clientWidth) : 0;
@@ -306,7 +311,7 @@ document.addEventListener("click", async (e) => {
   if (a === "send") {
     S.busy = true; render();
     const r = await api("propose", { admin: mine.admin });
-    S.busy = false; S.cfm = false;
+    S.busy = false; S.cfm = false; S.back = r.ok ? "sent" : true;
     if (!r.ok) S.err = r.data.error || "다시 눌러 주세요";
     render();
   }

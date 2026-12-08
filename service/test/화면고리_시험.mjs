@@ -369,6 +369,7 @@ await tap(city, '[data-act="propose"]');
 await tap(city, '.dlg [data-act="send"]');
 ok(await waitText(city, new RegExp(`${want}곳 중 0곳 받음`)), `제안 보냄 ${want}곳 중 0곳 받음`);
 ok(/구청 제안 보냄: 23:00 골목 할인 열기/.test(await city.innerText(".evs")), "방금 일어난 일에 제안 보냄");
+ok(await city.waitForFunction(() => document.activeElement?.matches(".sent[tabindex]"), null, { timeout: 3000 }).then(() => true, () => false), "보낸 뒤 초점은 「N곳 중 N곳 받음」 줄로(창 닫혀도 자리 안 잃음)");
 // 제안 받은 가게(사장님 열쇠로 찾음) → 사장님 폰 받기
 let target = null;
 for (const [id, k] of Object.entries(keys)) {
