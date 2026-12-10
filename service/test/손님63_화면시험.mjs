@@ -154,6 +154,7 @@ const vt = backT ? await v.innerText(".st .s.vd") : "";
 const toastV = await v.locator(".toast").innerText().catch(() => "");
 ok(backT && (await v.locator(".res.ok").count()) === 0 && /38,000원 계산을 취소했어요/.test(vt) && /다시 찍어/.test(vt), "손님: 결과 화면 → 티켓, 취소 줄", vt);
 ok(/계산을 취소했어요/.test(toastV), "손님: 취소 알림", toastV);
+await v.waitForTimeout(300); // 알림이 다 나타난 뒤 찍음
 await shot(v, "8_계산취소_티켓");
 await clean(v, "계산 취소 뒤 티켓");
 ok(await payTo(30000), "다시 찍어 맞는 금액(30,000원) → 결과 화면");
