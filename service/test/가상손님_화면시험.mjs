@@ -141,7 +141,9 @@ ok("빈자리 칸: 솥밥 6석이 4+2명으로 다 참 · 다음 팀은 다른 �
 ok("빈자리 칸: 인쇄골목 8석 중 3석 · 1팀 오는 중", seatRows[1]?.t === "인쇄골목 국밥 8석 중 3석 · 1팀 오는 중" && seatRows[1].on === 3 && seatRows[1].all === 8, seatRows[1]);
 ok("빈자리 칸: 만석 칼국수는 칸 없이 안 보냄", seatRows.some((r) => r.c === "x" && r.t === "골목 칼국수 만석 · 안 보냄" && r.all === 0), seatRows.find((r) => r.t.startsWith("골목 칼국수")));
 ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 빈자리를 몰라 코스에 안 넣음 · 23시 \S+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
-ok("빈자리 칸은 띠 바로 아래(지도보다 위)", await city.evaluate(() => document.querySelector(".band").nextElementSibling?.classList.contains("seats") || document.querySelector(".band ~ .seats")?.getBoundingClientRect().top < document.querySelector(".grid").getBoundingClientRect().top));
+// #45: 넓은 화면(1440×900)은 빈자리 칸(오른쪽 위)과 지도(왼쪽 위)가 첫 화면에 함께(3회차 심사 「지도가 첫 화면 아래로 잘림」)
+const lay = await city.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r(".band"), se = r(".grid > .seats"), mp = r(".grid > .mapc .map svg"); return { b: b && Math.round(b.bottom), st: se && Math.round(se.top), sl: se && Math.round(se.left), sb: se && Math.round(se.bottom), mt: mp && Math.round(mp.top), ml: mp && Math.round(mp.left), mb: mp && Math.round(mp.bottom), h: innerHeight }; });
+ok("빈자리 칸은 띠 아래 오른쪽 위, 지도는 왼쪽에, 둘 다 첫 화면 안", lay.st > lay.b && lay.st - lay.b < 60 && lay.sl > lay.ml && lay.sb <= lay.h && lay.mt < lay.h && lay.mb <= lay.h + 40, lay);
 const whyAll = await city.$$eval(".why", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ")).join(" | "));
 ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /골목 가게 8곳 중 여유 \d+ · 오는 손님으로 빈자리 참 1/.test(whyAll), whyAll);
 await city.click('[data-act="tab"][data-t="report"]');
