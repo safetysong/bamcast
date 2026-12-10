@@ -205,11 +205,11 @@ function today() {
   // 동네 손님이 평소보다 적은 시각은 골목으로 나눌 손님이 없어 제안하지 않음(사장님 18시 빈 시각 규칙과 같음)
   const few = p == null || p < 0;
   let act = "";
-  if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
+  if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄(낮에 정한 규칙대로)${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
   else if (want && few) act = `<div class="sent"><b>제안 안 함</b><span>${h}시 동네 사람이 평소보다 적음</span></div>`;
-  else if (want && mine) act = `<button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>구청 제안: 골목 가게 ${want}곳에 ${h}시 할인</button>`;
+  else if (want && mine) act = `<div class="gw"><button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>구청 제안: 골목 가게 ${want}곳에 ${h}시 할인</button><span>운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음</span></div>`;
   // 진행판 열쇠가 없는 화면(다른 PC·심사위원): 구청이 할 일은 보이되 단추는 방을 연 PC에만(방 번호가 무대 화면에 보여 아무나 보내지 않게)
-  else if (want) act = `<div class="sent"><b>골목 가게 ${want}곳 ${h}시 할인 안 엶</b><span>${ROOM ? "할인 제안은 이 방을 연 진행 PC에서 보냄" : "할인 제안은 시연 방에서 보냄"}</span></div>`;
+  else if (want) act = `<div class="sent"><b>골목 가게 ${want}곳 ${h}시 할인 안 엶</b><span>운영 땐 낮에 정한 규칙대로 자동 · ${ROOM ? "시연은 이 방을 연 진행 PC에서 보냄" : "시연은 시연 방에서 보냄"}</span></div>`;
   else if (ni !== hi && !want) act = `<div class="sent"><b>${h}시 할인 모두 열림</b></div>`;
   if (!(want && mine && !few && !pr)) S.cfm = false;
   const cp = d.cp, rd = d.rides;
@@ -307,12 +307,16 @@ function cfmView() {
       <div><dt>할인</dt><dd>가게가 손님 계산에서 깎아 줌</dd></div>
       <div><dt>수수료</dt><dd>쿠폰 1장(손님 한 팀)이 쓰일 때마다 ${won(d.fee)}, 가게가 냄</dd></div>
       <div><dt>구청이 낼 돈</dt><dd>0원</dd></div>
-      <div><dt>답</dt><dd>사장님이 「받기」를 누른 가게만 ${h}시 할인을 엶, ${h}시까지 답 없으면 제안 끝</dd></div>
+      <div><dt>답</dt><dd>사장님이 「받기」를 누른 가게만 ${h}시 할인을 엶, ${h}시까지 답 없으면 제안 끝, 안 받아도 불이익 없음</dd></div>
+      <div><dt>보내는 때</dt><dd>운영 땐 구청·상인회가 낮에 정한 규칙(1시간 뒤 동네 사람이 평소보다 많음)대로 밤에 저절로 감, 구청 담당자는 밤에 일하지 않음, 시연은 이 단추로 보냄</dd></div>
+      <div><dt>가게 고르기</dt><dd>그 시각 할인을 안 연 골목 가게 모두, 구청이 가게를 골라 넣거나 빼지 않음</dd></div>
     </dl>
     <div class="dbtn"><button class="no" data-act="nocfm">취소</button><button class="yes" data-act="send" ${S.busy ? "disabled" : ""}>${S.busy ? "보내는 중" : `${ss.length}곳에 보내기`}</button></div>
   </section>`;
 }
 
+// 행사 밤 1시간 앞 성적(analysis/고도화/결과12_고도화.md 7절, analysis/결과11_행사일정_매시간.md): 핼러윈은 가을 확인 밤 안, 불꽃축제·이태원은 방법 고른 밤
+const EVT = { 밤: "10월 31일(토) 핼러윈", 붐빈: 33, 지금: 28, 처음: 24, 고른밤: "9월 5일 불꽃축제 합정, 10월 4일 이태원 행사", 고른붐빈: 15, 고른맞힘: 15 };
 function acc() {
   const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ...(A.기획안방식 ? [["처음 만든 AI 1시간 앞", A.기획안방식, "old"]] : []), ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
@@ -323,6 +327,9 @@ function acc() {
     <div class="bars">${rows.map(([t, v, c]) => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${v.맞은비율}%"></i></div><p class="bv">${v.맞은비율}%</p></div>`).join("")}</div>
     ${A.기획안방식 ? `<p class="plan"><b>처음 만든 AI에서 고친 점</b> AI가 사람 수 대신 늘고 주는 비율을 배우고, 1시간 앞은 지금 인구와 섞음 · 같은 가을 ${A.밤}밤에서 ${A.기획안방식.맞힘}% → ${A.한시간앞.맞힘}%</p>
     <p class="plan2">기획안에 적은 77%는 처음 만든 AI로 112밤(8월 10일~11월 29일)을 잰 값 · 가을 ${A.밤}밤은 방법을 고를 때 쓰지 않고 남겨 둔 밤 · 다시 보는 밤(9월 11일 등) 예보도 그 주 앞 밤 자료로만 배운 값, 미래 자료 안 씀</p>` : ""}
+    <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · 실제 붐빈 ${EVT.붐빈}시간 중 1시간 앞 맞힌 시간</p></div>
+    <div class="bars">${[["AI 1시간 앞 다시 예보", EVT.지금, "ink"], ["처음 만든 AI 1시간 앞", EVT.처음, "old"]].map(([t, v, c]) => `<div class="br"><p class="bn">${t} · ${v}시간</p><div class="bk"><i class="${c}" style="width:${Math.round((v / EVT.붐빈) * 100)}%"></i></div><p class="bv">${Math.round((v / EVT.붐빈) * 100)}%</p></div>`).join("")}</div>
+    <p class="plan2 evn">기획안에 적은 행사 밤 100%는 방법을 고를 때 쓴 두 밤(${EVT.고른밤}) 붐빈 ${EVT.고른붐빈}시간, 지금 AI도 ${EVT.고른맞힘}시간 모두 맞힘</p>
     <p class="src">${esc(S.D.night.src)}</p>
   </section>`;
 }

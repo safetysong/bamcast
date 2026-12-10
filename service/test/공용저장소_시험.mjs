@@ -24,7 +24,8 @@ const ok = (name, c, got) => { if (c) { pass++; } else { fail++; console.log("�
 let s = L.call("snapshot", "a", {});
 ok("처음: 골목 가게 8곳, 시각 22시", s.shops.length === 8 && s.clock === 22, s.clock);
 ok("처음: 솥밥 골목집 여유 6자리", s.shops.find((x) => x.id === "na").seats === 6, s.shops[0]);
-ok("귀가 방향 4곳(종로·을지로 새벽 1시대 가장 많이 간 광진구 먼저), 거리 있음", DIRS.length === 4 && DIRS[0].gu === "광진구" && DIRS[0].km > 5, DIRS);
+const G = DIRS[0].gu; // 첫 방향: 새벽 1시대 AI 예보가 가장 큰 구
+ok("귀가 방향 4곳(새벽 1시대 AI 예보 큰 순), 거리 있음", DIRS.length === 4 && DIRS.every((d, i) => i === 0 || DIRS[i - 1].fc >= d.fc) && DIRS[0].km > 5, DIRS);
 ok("같은 판 번호면 짧게", L.call("snapshot", "a", { v: String(s.v) }).same === true);
 
 // 2 사장님: 값 올리기(고르기만)
@@ -62,20 +63,20 @@ ok("판에는 쿠폰 글자가 안 보임", !JSON.stringify(s.coupons).includes(
 ok("기록 흐름에 쿠폰 사용이 위에", s.events[0].k === "scan", s.events[0]);
 
 // 5 귀가 묶기
-ok("동의 없으면 막음", L.call("ride", "r1", { dir: "광진구", slot: "1:00", gender: "여" }).status === 400);
-const a1 = L.call("ride", "r1", { dir: "광진구", slot: "1:00", gender: "여", consent: true }).ride;
+ok("동의 없으면 막음", L.call("ride", "r1", { dir: G, slot: "1:00", gender: "여" }).status === 400);
+const a1 = L.call("ride", "r1", { dir: G, slot: "1:00", gender: "여", consent: true }).ride;
 ok("혼자: 기다림, 혼자 요금만", a1.n === 1 && a1.each === null && a1.alone === fare(DIRS[0].km), a1);
-const b1 = L.call("ride", "r2", { dir: "광진구", slot: "1:00", gender: "남", consent: true }).ride;
+const b1 = L.call("ride", "r2", { dir: G, slot: "1:00", gender: "남", consent: true }).ride;
 ok("성별 다르면 다른 묶음", b1.n === 1, b1);
-const a2 = L.call("ride", "r3", { dir: "광진구", slot: "1:00", gender: "여", consent: true }).ride;
+const a2 = L.call("ride", "r3", { dir: G, slot: "1:00", gender: "여", consent: true }).ride;
 ok("같은 방향·출발편·성별이면 2명 묶임, 1인 = 미터/2 + 3,000원", a2.n === 2 && a2.each === each(a2.alone, 2), a2);
 ok("앞 사람 화면도 2명으로", L.rideView(a1.id).n === 2);
 const a3 = L.call("fake", "r1", { id: a1.id }).ride;
 ok("가상 신청자로 3명, 다 참", a3.n === 3 && a3.full && a3.fake === 1, a3);
 ok("다 찬 묶음에 가상 더 못 넣음", L.call("fake", "r1", { id: a1.id }).status === 409);
-const a4 = L.call("ride", "r4", { dir: "광진구", slot: "1:00", gender: "여", consent: true }).ride;
+const a4 = L.call("ride", "r4", { dir: G, slot: "1:00", gender: "여", consent: true }).ride;
 ok("4번째 사람은 새 묶음", a4.n === 1, a4);
-ok("다른 출발편은 다른 묶음", L.call("ride", "r5", { dir: "광진구", slot: "1:30", gender: "여", consent: true }).ride.n === 1);
+ok("다른 출발편은 다른 묶음", L.call("ride", "r5", { dir: G, slot: "1:30", gender: "여", consent: true }).ride.n === 1);
 ok("없는 방향 막음", L.call("ride", "r5", { dir: "부산", slot: "1:00", gender: "여", consent: true }).status === 400);
 s = L.call("snapshot", "a", {});
 ok("서울시 판: 묶음 수·사람 수, 성별은 안 보임", s.rides.matched === 1 && s.rides.people === 6 && !JSON.stringify(s.rides).match(/"(여|남)"/), s.rides);

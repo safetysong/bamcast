@@ -1,5 +1,5 @@
 # 시연판 「밤 예보 엔진」에 고도화 시험 결과를 넣음(화면 public/data.json, 서버 AI 도구 src/ai.json)
-# 실행: python3 -I tools/고도화예보_넣기.py <분석/고도화/실험.py NOON=1 결과 pred_*.pkl> <캐시 cache.pkl> public/data.json src/ai.json ../analysis/14_학습예측_0905밤.csv
+# 실행: python3 -I tools/고도화예보_넣기.py <분석/고도화/실험.py NOON=1 결과 pred_*.pkl> <캐시 cache.pkl> public/data.json src/ai.json ../analysis/14_학습예측_0911밤.csv
 # 귀가 예보(마지막 칸 파일): 2026-10-30(금) 밤 번화가에서 1~3시대에 떠난 사람이 어느 구로 가는지 AI 예보와 실제(생활이동, 명)
 # 넣는 밤: 2026-08-14~11-28 금·토 밤(학습에 안 쓴 16주), 동·시각마다
 #   a 실제 인구, b 평소(같은 요일 지난 4주 평균), n 낮 12시 미리 예보, r 1시간 앞 예보(밤 동안 실시간 보정), l 지난주 같은 요일 그대로
@@ -66,9 +66,10 @@ NIGHT = {'h': H, 'codes': codes, 'demo': demo, 'nights': nights, 'all': ALL,
 FOR = {'종로·을지로': 14.4, '홍대·합정': 10.1, '신촌': 8.6, '이태원': 7.7, '건대입구': 4.3, '강남역': 4.1, '성수': 3.2, '잠실': 1.4, '신림': 1.3, '사당': 0.7}
 HM = pd.read_csv(HOME, encoding='utf-8-sig')
 HM = HM[~HM['도착구'].str.startswith('기타')]
-HOMED = {'night': '2026-09-05', 'src': '서울 생활이동(OA-22300)으로 배운 AI가 처음 보는 밤에 번화가를 떠난 사람의 도착 구를 시각대마다 예보한 시험', 'g': {}}
+import re as _re  # 귀가 예보 밤은 파일 이름(14_학습예측_MMDD밤.csv)에서, 방향은 예보 큰 순(tools/귀가예보_넣기.py와 같은 규칙)
+HOMED = {'night': '2026-' + '-'.join(_re.search(r'_(\d\d)(\d\d)밤', HOME).groups()), 'src': '서울 생활이동(OA-22300)으로 배운 AI가 처음 보는 밤에 번화가를 떠난 사람의 도착 구를 시각대마다 예보한 시험', 'g': {}}
 for (g, h), X in HM.groupby(['권역', 'h']):
-    X = X.sort_values('y', ascending=False).head(8)
+    X = X.sort_values('예보', ascending=False).head(8)
     HOMED['g'].setdefault(g, {})[str(int(h))] = [[r['도착구'], round(float(r['y'])), round(float(r['예보']))] for _, r in X.iterrows()]
 D['night'] = NIGHT; D['foreign'] = FOR; D['home'] = HOMED
 D['last'] = json.load(open(AJ, encoding='utf-8'))['last']  # 상권별 막차(화면 귀가 단계)

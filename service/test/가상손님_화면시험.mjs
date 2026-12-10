@@ -132,7 +132,7 @@ ok("서울시 판: 9명 · 가상 3팀 포함", /티켓\s*3팀\s*9명 · 가상 
 // 구청 주무관 대역(12/10): 다시 보는 밤인지 분명히, 열쇠 없는 화면에도 구청 할 일, 동마다(중구·종로구) 따로
 ok("서울시 판: 탭 「다시 보는 밤」", (await text(city, '[data-act="tab"][data-t="today"]')) === "다시 보는 밤", await text(city, '[data-act="tab"][data-t="today"]'));
 ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "9월 11일(금) 밤 22시로 다시 봄 · 할 일 · 시범 운영 동네", await text(city, ".band .k"));
-ok("열쇠 없는 서울시 판: 구청 할 일은 보이고 단추는 없음", (await text(city, ".band .sent")) === "골목 가게 1곳 23시 할인 안 엶 할인 제안은 이 방을 연 진행 PC에서 보냄" && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
+ok("열쇠 없는 서울시 판: 구청 할 일은 보이고 단추는 없음", (await text(city, ".band .sent")) === "골목 가게 1곳 23시 할인 안 엶 운영 땐 낮에 정한 규칙대로 자동 · 시연은 이 방을 연 진행 PC에서 보냄" && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
 ok("동마다 22시 실제(중구·종로구 따로)", (await text(city, ".dong")) === "동마다 22시 실제 종로1·2·3·4가동(종로구) +20% 을지로동(중구) +14% 광희동(중구) +14%", await text(city, ".dong"));
 // 자리만큼 나눠 보냄(외부 전문가 12/10 「공고 예시와 같은 앱으로 읽힘」): 가게마다 빈자리 칸에 오는 손님이 차고, 다 차면 다음 가게로
 const seatRows = await city.$$eval(".seats li", (xs) => xs.map((x) => ({ c: x.className, t: x.innerText.replace(/\s+/g, " ").trim(), on: x.querySelectorAll(".sq i.on").length, all: x.querySelectorAll(".sq i").length })));

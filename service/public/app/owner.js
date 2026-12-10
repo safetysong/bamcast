@@ -238,7 +238,7 @@ function propBlock(m) {
   if (p.ans) return `<p class="propdone">구청 제안 ${p.ans === "y" ? `받음 · ${p.h}시 할인 열림` : "안 받음"}</p>`;
   const H = S.hold && S.hold.kind === "prop" ? S.hold : null;
   return `<section class="prop" aria-label="구청 제안">
-    <p class="pk">구청 제안 · <span id="ptt">${agoOf(p.at)}</span></p>
+    <p class="pk">구청 제안 · 낮에 정한 규칙대로 · <span id="ptt">${agoOf(p.at)}</span></p>
     <p class="ph">${p.h}시도 골목 할인 열기</p>
     <p class="pw">${p.offer ? `1인 ${won(p.offer)} · 결제의 ${m.rate}%까지 · ` : ""}이 동네 ${p.h}시 ${pctT(p.pct)}</p>
     ${H ? holdUi(H) : `<div class="pb"><button class="main" data-act="ans" data-y="1" ${S.busy || S.hold ? "disabled" : ""}>받기</button><button data-act="ans" data-y="0" ${S.busy || S.hold ? "disabled" : ""}>안 받기</button></div>`}

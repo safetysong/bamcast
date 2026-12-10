@@ -5,6 +5,7 @@
 # 실행: python3 -I 학습예측.py 미리모아태우기_묶음분석.py <n_YYYYMMDD.csv 폴더> <weather.json> <출력폴더>
 # 환경 변수 마지막밤=YYYY-MM-DD를 주면 그 밤의 칸별 예보를 14_학습예측_마지막밤.csv로 남김(없으면 시험 마지막 밤)
 #   시연판 9/5 서울세계불꽃축제 밤: 마지막밤=2026-09-05 → 14_학습예측_0905밤.csv로 옮겨 둠(12/07)
+#   시연판 시연 밤 9/11(금): 마지막밤=2026-09-11 → 14_학습예측_0911밤.csv로 옮겨 둠(12/10, 손님 같이 타기 귀가 방향)
 import sys, os, glob, json, datetime as dt
 import numpy as np, pandas as pd
 from sklearn.ensemble import HistGradientBoostingRegressor

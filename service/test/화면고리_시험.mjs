@@ -278,6 +278,7 @@ ok(await r1.locator('[data-act="rgo"]').isDisabled(), "성별 고르기 전에�
 await tap(r1, '[data-act="rgen"][data-v="여"]');
 await shot(r1, "18_손님_같이타기_고르기");
 ok(/자료: 서울 열린데이터광장 생활이동/.test(await r1.innerText(".pane .src").catch(() => "")), "귀가 화면 출처 한 줄");
+ok(/갈 사람 AI 예보 [\d,]+명\s*휴대폰 신호로 센 모든 귀가자 수\(같이 타기 신청자 수가 아님\) · 서울 생활이동 1,398밤으로 배운 AI, 처음 보는 56밤 적중 81%/.test(await r1.innerText(".pane").catch(() => "")), "같이 타기: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
 await look(r1, "같이 타기 고르기");
 await tap(r1, '[data-act="rgo"]');
 ok(await waitText(r1, /같은 방향 찾는 중/), "첫 신청: 찾는 중");
@@ -367,6 +368,7 @@ await city.waitForSelector(".dlg");
 const dlg = (await city.innerText(".dlg")).replace(/\s+/g, " ");
 ok(/까닭/.test(dlg) && /23시 AI 예보 평소/.test(dlg) && await city.locator(".dlg tbody tr").count() === want, `확인 창: 까닭·가게 ${want}곳 표 ${dlg.slice(0, 120)}`);
 ok(/수수료 쿠폰 1장\(손님 한 팀\)이 쓰일 때마다 1,000원, 가게가 냄/.test(dlg) && /구청이 낼 돈 0원/.test(dlg), "확인 창: 수수료는 가게가·구청이 낼 돈 0원");
+ok(/보내는 때 운영 땐 구청·상인회가 낮에 정한 규칙/.test(dlg) && /구청 담당자는 밤에 일하지 않음/.test(dlg) && /안 받아도 불이익 없음/.test(dlg) && /구청이 가게를 골라 넣거나 빼지 않음/.test(dlg), "확인 창: 낮에 정한 규칙대로 자동·밤 근무 없음·불이익 없음·가게 안 고름");
 await look(city, "서울시 판 제안 확인 창");
 await shot(city, "23b_서울시판_제안확인");
 await tap(city, '.dlg [data-act="nocfm"]');
@@ -395,7 +397,7 @@ await ow.waitForSelector(".prop");
 ok(/23시도 골목 할인 열기/.test(await ow.innerText(".prop")), "사장님 폰: 23시도 골목 할인 열기");
 ok(/평소보다 \+17%/.test(await ow.innerText(".prop")), "사장님 폰: 이 동네 23시 평소보다 +17%");
 ok(/1시간 뒤 23시 동네 사람 평소보다 \+17%/.test(await ow.innerText(".fcnow").catch(() => "")) && /AI 예보 올림 · 낮 12시엔 \+\d+%였음/.test(await ow.innerText(".fcnow").catch(() => "")), "사장님 폰: 1시간 뒤 예보 줄·다시 예보");
-ok(/구청 제안 · 방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 제안 · 방금(실제 시각 안 씀)");
+ok(/구청 제안 · 낮에 정한 규칙대로 · 방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 제안 · 낮에 정한 규칙대로 · 방금(실제 시각 안 씀)");
 await shot(ow, "24_사장님_구청제안");
 await look(ow, "사장님 구청 제안");
 // 받기 → 3초 「되돌리기」(그사이 누르면 아무것도 안 보냄) → 다시 받기
@@ -421,6 +423,7 @@ ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 
 await tap(city, '[data-act="tab"][data-t="acc"]');
 await city.waitForSelector(".accp");
 ok(/87%/.test(await city.innerText(".accp")) && /20%/.test(await city.innerText(".accp")) && /71% → 87%/.test(await city.innerText(".accp .plan")) && /77%는 처음 만든 AI로 112밤/.test(await city.innerText(".accp .plan2")), "정확도: 1시간 앞 87% · 지난주 그대로 20% · 기획안 77%와 다른 까닭 한 줄");
+ok(/행사 밤 · 10월 31일\(토\) 핼러윈/.test(await city.innerText(".accp")) && /AI 1시간 앞 다시 예보 · 28시간\s*85%/.test(await city.innerText(".accp")) && /처음 만든 AI 1시간 앞 · 24시간\s*73%/.test(await city.innerText(".accp")) && /행사 밤 100%는 방법을 고를 때 쓴 두 밤/.test(await city.innerText(".accp .evn")), "정확도: 행사 밤 핼러윈 28/33(처음 24), 기획안 100%는 고른 두 밤");
 await look(city, "서울시 판 정확도");
 await shot(city, "26_서울시판_정확도");
 await tap(city, '[data-act="tab"][data-t="report"]');

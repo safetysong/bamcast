@@ -186,7 +186,6 @@ const openSlots = () => S.snap.slots.filter((x) => nightMin(x) >= nowMin());
 const dirOf = (gu) => S.snap.dirs.find((d) => d.gu === gu);
 const curDir = () => dirOf(S.rideDir); // 손님이 고르기 전엔 없음(첫 방향을 미리 고르지 않음)
 const fromThree = () => curDir()?.three ?? Math.min(...S.snap.dirs.map((x) => x.three)); // 「1인 N원부터」: 고르기 전엔 가장 싼 방향
-const nightName = (d) => { const [, m, dd] = String(d || "").split("-").map(Number); return m ? md(m, dd) : ""; };
 const chev = `<span class="chev" aria-hidden="true">›</span>`;
 const lastHead = (u, tr0) => (u > 45 ? t("lastAt", esc(v(tr0.st)), tr0.t) : u > 0 ? t("lastIn", u) : t("lastGone"));
 function rideBand() {
@@ -329,7 +328,7 @@ function rideView() {
       <div><span class="k">${t("alone")}</span><span class="v">${won(dir.alone)}</span></div>
     </div>
     <p class="note">${t("fareNote", dir.km, won(3000))}</p>
-    ${dir.fc ? `<p class="note">${t("odNote", esc(v(d.area)), esc(v(dir.gu)), num(dir.fc))}${d.homeNight ? t("odNight", nightName(d.homeNight)) : ""}</p>` : ""}` : ""}
+    ${dir.fc ? `<p class="note">${t("odNote", esc(v(d.area)), esc(v(dir.gu)), num(dir.fc))}<br>${t("odBasis")}</p>` : ""}` : ""}
     <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
     <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
     <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>
