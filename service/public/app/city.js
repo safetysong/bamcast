@@ -224,6 +224,7 @@ function today() {
     ${act}
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+  ${d.prep ? "" : seatBoard(d, h, L)}
   <div class="grid">
     <section class="col">
       <div class="sh"><h3>1시간 뒤 ${h}시 붐빔 예보</h3><p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "한산 −10% 아래", "평소 수준 ±10%", "붐빔 +10% 넘음", "매우 붐빔 +30% 넘음"][k])).join("")}</p></div>
@@ -251,6 +252,25 @@ function today() {
       ${evs.length ? `<ul class="evs">${evs.map((e) => `<li><span>${esc(ago(e.at))}</span>${esc(e.text)}</li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
     </section>
   </div>`;
+}
+// 자리만큼 나눠 보냄(이 팀만의 것): 공고 예시처럼 모두에게 같은 알림을 보내면 한 가게로 다시 몰림, 우리는 가게마다 빈자리만큼만 코스에 넣고 차면 다음 가게로
+//   외부 전문가 심사(12/10) 「숫자 띠 + 할인 쿠폰이라 공고 예시와 같은 앱으로 읽힘, 자리만큼 나눠 보냄은 작은 글자뿐」 → 빈자리 칸에 오는 손님을 채워 그림으로
+//   빈자리 = 사장님이 알린 자리(seats), 오는 손님 = 티켓 받고 아직 계산 전인 인원(코스 고르기 freeSeats와 같은 셈)
+function seatBoard(d, h, L) {
+  const per = d.cp.per || {};
+  const rows = d.shops.map((s) => {
+    const c = per[s.id]?.coming || { teams: 0, people: 0 }, seats = s.seats || 0, n = Math.min(c.people, seats);
+    const shut = s.status === "만석" || !seats, full = !shut && n >= seats;
+    const sq = shut ? "" : Array.from({ length: seats }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
+    const txt = shut ? "만석 · 안 보냄" : full ? `${seats}석 다 참 · 다음 팀은 다른 가게로` : n ? `${seats}석 중 ${n}석 · ${c.teams}팀 오는 중` : `빈자리 ${seats}석`;
+    return `<li class="${shut ? "x" : full ? "f" : ""}"><b>${esc(s.name)}</b><span class="sq" role="img" aria-label="빈자리 ${seats}석 중 오는 손님 ${n}명">${sq}</span><span class="t">${txt}</span></li>`;
+  }).join("");
+  const mains = (d.main || []).length;
+  return `<section class="seats" aria-label="골목 가게 빈자리">
+    <div class="sh"><h3>골목 가게 빈자리 · 자리만큼 나눠 보냄</h3><p class="leg"><span class="lk"><i class="on"></i>코스로 오는 손님</span><span class="lk"><i></i>빈자리</span></p></div>
+    <ul>${rows}</ul>
+    ${mains ? `<p class="unit">역 앞 큰길 ${mains}곳은 코스에 안 넣음 · 빈자리 모름 · ${h}시 ${esc(L.name)} 예상</p>` : ""}
+  </section>`;
 }
 // 동마다 시연 시각 실제(생활인구 밤만, 동네가 여러 동일 때): 중구청 주무관 대역 「을지로와 명동을 따로 봐야 중구 일이 됩니다」(12/10)
 //   실시간 밤은 서울 실시간 자료가 장소 하나라 동마다 못 나눔을 밝힘
