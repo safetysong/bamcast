@@ -123,7 +123,7 @@ ok("빈자리 칸: 골목 가게 8곳", seatRows.length === 8, seatRows.length);
 ok("빈자리 칸: 솥밥 6석이 4+2명으로 다 참 · 다음 팀은 다른 가게로", seatRows[0]?.c === "f" && seatRows[0].t === "솥밥 골목집 6석 다 참 · 다음 팀은 다른 가게로" && seatRows[0].on === 6 && seatRows[0].all === 6, seatRows[0]);
 ok("빈자리 칸: 인쇄골목 8석 중 3석 · 1팀 오는 중", seatRows[1]?.t === "인쇄골목 국밥 8석 중 3석 · 1팀 오는 중" && seatRows[1].on === 3 && seatRows[1].all === 8, seatRows[1]);
 ok("빈자리 칸: 만석 칼국수는 칸 없이 안 보냄", seatRows.some((r) => r.c === "x" && r.t === "골목 칼국수 만석 · 안 보냄" && r.all === 0), seatRows.find((r) => r.t.startsWith("골목 칼국수")));
-ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 코스에 안 넣음 · 빈자리 모름 · 23시 \S+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
+ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 빈자리를 몰라 코스에 안 넣음 · 23시 \S+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
 ok("빈자리 칸은 띠 바로 아래(지도보다 위)", await city.evaluate(() => document.querySelector(".band").nextElementSibling?.classList.contains("seats") || document.querySelector(".band ~ .seats")?.getBoundingClientRect().top < document.querySelector(".grid").getBoundingClientRect().top));
 await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep .sum", { timeout: 8000 }).catch(() => {});
