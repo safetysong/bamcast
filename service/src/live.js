@@ -707,6 +707,12 @@ export class LiveCore {
     // 이 표로 이미 계산됨: 답이 끊겨 다시 누른 것이라 처음 결과 그대로(된 결제가 「QR 다시」로 보이던 것, #62), 표는 쓴 뒤에도 남겨 둠
     if (c.used) {
       const s0 = this.shopRow(c.shop), st0 = this.cpStats()[c.shop];
+      // 금액이 다르면 다시 누른 것이 아니라 같은 티켓을 연 다른 폰이 뒤늦게 낸 것: 「이미 쓴 쿠폰」(뒤 폰에 앞 폰 금액의 성공 화면이 뜨던 것, #64)
+      if (amount !== c.amount) {
+        this.scanned(c.shop, { kind: "used", shop: s0.name, usedAt: this.dt(c.used), people: c.people });
+        this.log("check", `${s0.name}에서 이미 쓴 쿠폰으로 다른 폰이 계산하려 함(할인 안 함)`);
+        return { ok: false, kind: "used", shop: s0.name, usedAt: this.dt(c.used), off: c.off };
+      }
       return { ok: true, kind: "ok", again: true, shop: s0.name, people: c.people, per: c.per, rate: c.rate, amount: c.amount, off: c.off, at: this.dt(c.used), ms: c.used, step: null, used: st0.used, fee: st0.fee, ticket: this.ticketView(c.ticket) };
     }
     if (this.now() - c.holdT > HOLD) return { error: "시간이 지났어요, QR을 다시 찍어 주세요", status: 409 };

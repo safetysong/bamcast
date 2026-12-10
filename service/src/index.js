@@ -437,7 +437,7 @@ function askCond(x, menus, dflt) {
   const budget = Number.isInteger(x.budget) && x.budget >= 1000 ? Math.min(1000000, x.budget) : 0;
   const quiet = x.quiet === true, soup = x.soup === true, mild = x.mild === true;
   const heard = [said && "people", menu && "menu", budget && "budget", quiet && "quiet", soup && "soup", mild && "mild"].filter(Boolean);
-  return { people, menu, budget, quiet, soup, mild, heard };
+  return { people, menu, budget, quiet, soup, mild, heard, over: said && x.people > 10 }; // over: 10명 넘게 말함(10명으로 찾고 손님 폰에 「10명까지」, #64)
 }
 // AI 없이 규칙으로 뽑기(꺼짐·한도·오류 때): 다섯 언어의 흔한 말만
 const ASK_PPL = [[1, /혼자|혼밥|\balone\b|\bsolo\b|一人で|一个人|คนเดียว/i], [2, /둘이|두\s*명|\btwo\b|\bcouple\b|二人|两个?人|兩個?人|สองคน/i],
@@ -445,6 +445,8 @@ const ASK_PPL = [[1, /혼자|혼밥|\balone\b|\bsolo\b|一人で|一个人|ค�
 // 붐비지 않는 곳·국물·안 매운(다섯 언어), 「ไม่เผ็ด」 안의 「เผ็ด」처럼 반대말이 들어 있어도 안 매운 쪽만 봄
 const ASK_QUIET = /안\s*붐비|붐비지\s*않|덜\s*붐비|북적이지\s*않|조용|한적|한산|여유\s*있|not\s+(?:too\s+)?crowded|less\s+crowded|uncrowded|\bquiet\b|\bcalm\b|no\s+(?:crowds?|wait|queue|line)|ไม่แออัด|ไม่พลุกพล่าน|เงียบ|คนไม่เยอะ|คนน้อย|空いて|静か|混んでいない|混雑していない|人少|不挤|不拥挤|安静|清静/i;
 const ASK_SOUP = /국물|국밥|갈비탕|곰탕|설렁탕|해장국|찌개|칼국수|국수|전골|\bsoups?\b|\bstew\b|\bbroth\b|ซุป|น้ำซุป|ต้ม|スープ|鍋|汤|湯/i;
+// 채식·할랄: 가게 정보에 없어 못 맞춰 줌, 말없이 버리지 않고 「가게에 물어봐 주세요」(#64, 「vegetarian 2 people」이 전복 솥밥을 추천하던 것)
+const ASK_DIET = /채식|비건|베지|할랄|vegetarian|vegan|veggie|halal|kosher|มังสวิรัติ|ฮาลาล|อาหารเจ|ベジタリアン|ヴィーガン|ビーガン|ハラール|素食|吃素|清真/i;
 const ASK_MILD = /안\s*매운|안\s*맵|맵지\s*않|순한|매운\s*(?:거|건|것)\s*(?:못|싫|빼)|not\s+(?:too\s+)?spicy|non[-\s]?spicy|no\s+spice|\bmild\b|ไม่เผ็ด|辛くない|辛いのは(?:苦手|ダメ|無理)|不辣|不要辣|不吃辣|不能吃辣|微辣都不/i;
 function askGuess(q, menus, dflt = 2) {
   // 「korean bbq」「韓国焼肉」은 고기·구이: 한식(korean·韓)은 다른 메뉴가 안 맞을 때만
@@ -454,8 +456,11 @@ function askGuess(q, menus, dflt = 2) {
   // 「table for 4」「party of 5」도 인원(「for 20,000 won」같은 돈은 아님)
   const pm = q2.match(/(\d{1,2})\s*(?:个|個)?\s*(명|人|people|persons|pax|of us|คน|名)/i) || q2.match(/\b(?:for|party of)\s+(\d{1,2})(?!\d|[,.]\d|\s*(?:won|krw|k\b|원|만|천))/i);
   let people = pm ? +pm[1] : (ASK_PPL.find(([, re]) => re.test(q2)) || [0])[0];
-  const bm = q.match(/(\d+(?:\.\d+)?)\s*(만|万|萬)/), bw = q.match(/(\d{1,3}(?:,\d{3})+|\d{4,7})\s*(원|won|krw|ウォン|韩元|韓元|วอน)/i) || q.match(/(?:₩|krw)\s*(\d{1,3}(?:,\d{3})+|\d{4,7})/i);
-  let budget = bm ? Math.round(+bm[1] * 10000) : bw ? +bw[1].replace(/,/g, "") : 0;
+  // 「1만5천원」「1만 5천 원」「8천원」「만원」도 읽음(1만5천원 → 1만, 8천원·만원 → 못 알아듣던 것, #64 직접 눌러 본 시험)
+  const qm = q.replace(/(^|[\s당인])(만|万|萬)(?=\s*(?:원(?!래)|won\b|ウォン|韩元|韓元))/gi, "$11$2");
+  const bm = qm.match(/(\d+(?:\.\d+)?)\s*(?:만|万|萬)(?:\s*(\d)\s*(?:천|千))?/), bk = qm.match(/(\d{1,3})\s*(?:천|千)(?=\s*(?:원|won\b|ウォン|韩元|韓元|$|\s|[,.]))/i);
+  const bw = q.match(/(\d{1,3}(?:,\d{3})+|\d{4,7})\s*(원|won|krw|ウォン|韩元|韓元|วอน)/i) || q.match(/(?:₩|krw)\s*(\d{1,3}(?:,\d{3})+|\d{4,7})/i);
+  let budget = bm ? Math.round(+bm[1] * 10000 + (bm[2] ? +bm[2] * 1000 : 0)) : bk ? +bk[1] * 1000 : bw ? +bw[1].replace(/,/g, "") : 0;
   const n = people || dflt;
   if (budget && n > 1 && /총|모두|합쳐|in total|\btotal\b|总共|一共|合計|全部で|ทั้งหมด|รวม/i.test(q)) budget = Math.floor(budget / n / 1000) * 1000;
   return askCond({ people, menu, budget, quiet: ASK_QUIET.test(q), soup: ASK_SOUP.test(q), mild: ASK_MILD.test(q) }, menus, dflt);
@@ -526,7 +531,7 @@ async function askRoute(req, env, u) {
   const ip = ipOf(req), room = roomOf(u);
   const d = await liveStub(env, room).call("snapshot", ip, { rm: !!room });
   if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
-  const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, ...extra });
+  const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, diet: ASK_DIET.test(q), ...extra });
   // 같은 말·같은 언어·같은 가게 상태면 같은 답(시연 길은 미리 한 번 돌려 두면 바로 나옴)
   const state = d.shops.map((s) => `${s.id}${s.status}${freeSeats(d, s)}.${laterSeats(d, s)}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(","); // 남은 빈자리(오는 중 인원을 뺀 값)·2차 빈자리가 바뀌면 새로 고름
   return cached(["ask", d.fc.night, d.clock, state, lang, dflt, q].join("|"), () => run(env, ip,
@@ -617,7 +622,7 @@ const AREA = { 홍대: "홍대·합정", 합정: "홍대·합정", 연남: "홍�
 const DEST_X = { myeongdong: "명동", 明洞: "명동", เมียงดง: "명동", hongdae: "홍대", 弘大: "홍대", ฮงแด: "홍대", hapjeong: "합정동", gangnam: "강남", 江南: "강남", คังนัม: "강남",
   itaewon: "이태원", 梨泰院: "이태원", อิแทวอน: "이태원", jamsil: "잠실", seongsu: "성수", sinchon: "신촌", euljiro: "을지로", jongno: "종로", dongdaemun: "동대문", 東大門: "동대문", 东大门: "동대문", insadong: "인사동", 仁寺洞: "인사동" };
 const MENU_X = [["한식", /한식|korean|韩|韓|เกาหลี/i], ["고기·구이", /고기|구이|bbq|烤肉|焼肉|ปิ้งย่าง/i], ["치킨·호프", /치킨|호프|chicken|炸鸡|チキン/i],
-  ["이자카야", /이자카야|izakaya|居酒屋/i], ["분식", /분식|떡볶이|tteok/i], ["카페", /카페|cafe|coffee|咖啡|カフェ/i]];
+  ["이자카야", /이자카야|izakaya|居酒屋|술집|술\s*(?:한\s*잔|마실|마시)|\bbars?\b|\bpubs?\b|酒吧|飲み屋|บาร์/i], ["분식", /분식|떡볶이|tteok/i], ["카페", /카페|cafe|coffee|咖啡|カフェ/i]];
 const PEOPLE_X = [[1, /혼자|혼밥/], [2, /둘이|두\s*명/], [3, /셋이|세\s*명/], [4, /넷이|네\s*명/], [5, /다섯/]];
 function guessPlanInput(q, now = 22) {
   const low = q.toLowerCase();

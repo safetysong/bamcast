@@ -46,6 +46,7 @@
 .crow + .crow { margin-top: 8px; }
 .step { display: inline-flex; align-items: center; height: 44px; border-radius: 22px; background: var(--r2); flex: none; }
 .step button { width: 44px; height: 44px; font-size: 22px; font-weight: 700; color: var(--moon); }
+.step button:disabled { opacity: .35; } /* #64 1명·10명 끝에서 더 못 누름이 보이게 */
 .step span { min-width: 44px; text-align: center; font-size: 17px; font-weight: 800; }
 .chip { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r2); font-size: 16px; font-weight: 600; flex: none; color: var(--t2); }
 .chip[aria-pressed="true"] { background: var(--moon); color: #0B1020; font-weight: 800; }
@@ -77,6 +78,8 @@
 .ask input::-webkit-search-cancel-button { display: none; }
 .ask button { width: 48px; height: 48px; border-radius: 50%; background: var(--moon); color: #0B1020; display: grid; place-items: center; flex: none; }
 .ask :disabled { opacity: .6; }
+/* #64(화면 전문가): 꺼진 큰 단추 안에 「집 방향을 골라 주세요」 같은 안내가 드는데 흐리게(.45) 하면 대비 2.8:1 → 흐리게 대신 어두운 바탕·밝은 글(8.1:1) */
+.cta:disabled { opacity: 1; background: var(--r3); color: var(--t2); }
 .askst { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--t2); }
 .askst.bad { color: var(--c3); }
 .askst.heard { color: var(--t1); font-size: 16px; font-weight: 600; }
@@ -110,7 +113,7 @@
 .gap { display: flex; align-items: center; gap: 10px; padding: 4px 0 4px 42px; color: var(--t3); font-size: 15px; font-weight: 600; }
 .gap:before { content: ""; width: 2px; height: 22px; background: repeating-linear-gradient(to bottom, var(--t3) 0 4px, transparent 4px 8px); }
 .src { font-size: 15px; color: var(--t2); margin-top: 10px; line-height: 1.45; }
-.mainout .nw { white-space: nowrap; }
+.nw { white-space: nowrap; } /* 짧은 끝 덩어리(「· 23시 붐빔 예상」「결제의 20% 넘지 않게」)가 한 낱말만 떨어지지 않게 */
 .mainout.full b { color: var(--t1); font-weight: 700; }
 .mainout { margin-top: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--ln); font-size: 15px; color: var(--t2); line-height: 1.5; }
 /* 골목 지도(구성안 B): 실제 을지로3가 길·건물(오픈스트리트맵) 위에 붐빔 띠·가게 상태·코스 */
@@ -226,6 +229,7 @@
 .pane .sub.em { color: var(--moon); font-weight: 700; }
 .scanshop { text-align: center; margin-bottom: 6px; }
 .scanshop .nm { font-size: 20px; color: var(--moon2); }
+.scanshop.l { text-align: left; } /* #64 번호 넣기 화면: 제목과 같은 왼쪽 */
 .cmp .v small { display: block; font-size: 15px; font-weight: 600; color: var(--t3); margin-top: 2px; }
 .sos { display: inline-flex; align-items: center; height: 44px; margin-top: 12px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--c3); color: #FFC9DE; font-size: 16px; font-weight: 700; text-decoration: none; }
 /* 시연 단추: 점선 상자 + 「시연」 표(진짜 기능으로 읽히지 않게, #63 22) */

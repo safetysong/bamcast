@@ -178,7 +178,7 @@ await v.waitForSelector(".tk", { timeout: 8000 });
 await pc.waitForFunction(() => /티켓\s*4팀 · 가상 3팀 포함/.test(document.querySelector(".nums")?.innerText.replace(/\s+/g, " ") || ""), null, { timeout: 8000 }).catch(() => {});
 // #43 티켓: 받을 때 찍어 둔 상태(여유 등)는 빼고 지금 갈 가게에만 「빈자리에서 2시간 동안 우리 팀 N명 몫을 빼 둠」
 const tkN = ((await text(v, ".tkd")).match(/(\d+)명/) || [])[1];
-ok("티켓: 지금 갈 가게에 「가게에 N명이 간다고 알렸어요 · 2시간」 하나(N은 티켓 인원, 서버는 받고 2시간 안 쓴 쿠폰만 오는 중으로 셈, #63 쉬운 말로)", !!tkN && (await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText))).join("|") === `가게에 ${tkN}명이 간다고 알렸어요 · 2시간` && !!(await v.$(".st.now .mine")), await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText)));
+ok("티켓: 지금 갈 가게에 「가게에 N명이 간다고 알렸어요 · 2시간 동안」 하나(N은 티켓 인원, 서버는 받고 2시간 안 쓴 쿠폰만 오는 중으로 셈, #63 쉬운 말로, #64 「동안」)", !!tkN && (await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText.replace(/\u00a0/g, " ")))).join("|") === `가게에 ${tkN}명이 간다고 알렸어요 · 2시간 동안` && !!(await v.$(".st.now .mine")), await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText)));
 ok("티켓: 지난 상태 이름표 없음", (await v.$$(".st .cw")).length === 0);
 ok("손님 티켓 뒤 진행판 4팀 · 가상 3팀", /티켓\s*4팀 · 가상 3팀 포함/.test(await text(pc, ".nums")), await text(pc, ".nums"));
 

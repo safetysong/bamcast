@@ -151,9 +151,11 @@ await shot(o, "3_사장님_오늘계산");
 // ④ 목록의 「금액이 달라요」 → 계산 취소
 await o.locator('.paid [data-act="void"]').click();
 await o.waitForSelector(".cx");
-ok((await txt(o, ".cx")).includes("쿠폰은 안 쓴 것으로, 수수료 1,000원 빠짐"), "묻는 판: 쿠폰·수수료가 어떻게 되는지", await txt(o, ".cx"));
+ok((await txt(o, ".cx")).includes("취소하면 손님이 폰에서 금액을 다시 넣어요, 쿠폰은 안 쓴 것으로·수수료 1,000원 빠짐"), "묻는 판: 손님이 다시 넣음·쿠폰·수수료가 어떻게 되는지(#64)", await txt(o, ".cx"));
 await look(o, "계산 취소 묻기");
 await shot(o, "4_사장님_취소묻기");
+ok(await o.evaluate(() => { const b = document.querySelector('.cx [data-act="cxok"]'), cs = b && getComputedStyle(b); return !!b && b.classList.contains("del") && cs.color === "rgb(179, 18, 63)" && cs.backgroundColor === "rgb(255, 255, 255)" && b.textContent === "계산 취소"; }), "#64 계산 취소 단추: 흰 바탕 빨간 테두리(주 단추 파랑 아님)");
+ok(await o.evaluate(() => { const c = document.querySelector(".cx"), ps = [...c.querySelectorAll(".cxw")]; return ps.length === 2 && ps.every((p) => p.scrollWidth <= p.clientWidth + 1 && p.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1 && getComputedStyle(p).whiteSpace !== "nowrap"); }), "묻는 판: 설명 두 줄이 판 밖으로 안 나감(공용 .cw 한 줄 고정과 이름 겹침, #64)");
 await o.locator('.cx [data-act="cxok"]').click();
 ok(await o.waitForSelector(".res.void", { timeout: 8000 }).then(() => true).catch(() => false) && /계산 취소함/.test(await txt(o, ".res.void")), "계산 취소함 화면", await txt(o, ".res.void"));
 const m1 = (await own()).myShop;
@@ -190,6 +192,7 @@ await post("clock", ROOM, { admin: R.admin, h: 23 });
 ok(await o.waitForSelector("#dock .ask", { timeout: 10000 }).then(() => true).catch(() => false), "23시 → 아래 판 「아직 만석인가요?」");
 ok(/^아직 만석인가요\? \d\d:\d\d에 만석으로 바꿈, 그동안 추천에서 빠짐/.test(await txt(o, ".ask")), "판 글", await txt(o, ".ask"));
 ok(segTop === await o.evaluate(() => Math.round(document.querySelector(".seg").getBoundingClientRect().top + scrollY)), "판이 떠도 세 단추 자리 그대로");
+await o.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"), null, { timeout: 3000 }).catch(() => {}); // #64: 판이 올라오는 중에 재면 단추 높이가 55.x로 잡힘
 await look(o, "아직 만석 묻기");
 await shot(o, "6_사장님_아직만석");
 const at0 = (await own()).myShop.full;
@@ -216,6 +219,21 @@ await o.locator('[data-act="pause"][data-on="1"]').click();
 ok(await until(o, () => /할인 멈춤/.test(document.querySelector(".offnow")?.innerText || ""), null, 8000) && (await own()).myShop.paused, "3초 뒤 멈춤");
 await o.locator('[data-act="pause"][data-on="0"]').click();
 ok(await until(o, () => /할인 1인/.test(document.querySelector(".offnow")?.innerText || "")), "다시 열기는 바로");
+
+// ⑦ #64 처음 보는 사람 시험: 「할인 멈추기」를 누르고 3초 안에 화면을 닫거나 다른 앱으로 가도 누른 대로 감(조용히 취소되지 않음)
+await o.locator('[data-act="pause"][data-on="1"]').click();
+await sleep(500);
+await o.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+await sleep(800);
+ok((await own()).myShop.paused, "멈추기 누르고 바로 다른 앱 → 서버 멈춤");
+await post("pause", ROOM, { shop: SHOP, key: R.keys[SHOP], on: false });
+const o2 = await ctx.newPage();
+await o2.goto(`${BASE}/shop?r=${ROOM}&s=${SHOP}&k=${R.keys[SHOP]}`);
+await o2.locator('[data-act="pause"][data-on="1"]').click();
+await sleep(500);
+await o2.close({ runBeforeUnload: true });
+await sleep(800);
+ok((await own()).myShop.paused, "멈추기 누르고 바로 탭 닫기 → 서버 멈춤");
 
 ok(!errors.length, "브라우저 오류 없음", errors);
 await browser.close();

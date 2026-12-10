@@ -172,6 +172,7 @@ async function askGo() {
   if (my !== askSeq) return;
   S.asking = 0;
   const heard = Array.isArray(r.heard) ? r.heard : [];
+  S.askNote = [r.over && "askOver", r.diet && "askDiet"].filter(Boolean); // 못 맞춰 주는 말을 말없이 버리지 않음(#64)
   S.heard = heard; S.heardAI = r.ai === true && heard.length > 0; // AI가 알아들었을 때만 AI 표시(꺼져 있으면 정해진 규칙이 읽은 것이라 표시 없음)
   if (!heard.length) { render(); return; } // 못 알아들으면 조건·코스는 그대로, 「알아들은 조건이 없어요」만
   S.people = r.people; store.set("people", S.people);
@@ -190,7 +191,7 @@ function ago(at) {
 const stTag = (status) => lvTag(STATUS_LV[status] || 2, v(status));
 // 오는 손님으로 빈자리가 다 찬 가게는 사장님이 누른 「여유」 대신 「오는 손님으로 빈자리 참」(#43)
 const seatTag = (s) => (fullBy(S.snap, s) ? lvTag(4, t("fullBy")) : stTag(s.status));
-const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) ? `<span>${ago(s.t)}</span>` : "");
+const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) ? `<span>${t("setAgo", ago(s.t))}</span>` : "");
 // 사장님이 18시에 올린 혜택이면 그 가게가 고른 %, 그 아래 AI가 쓴 혜택 한 줄(이 언어 줄이 숫자 지킴이를 통과했을 때만)
 const rateOf = (s) => s.rate ?? S.snap.rate;
 const pitchTag = (s) => (couponNow(s) && s.pitch?.[L] ? `<span class="pitch"><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}</span>` : "");
@@ -269,11 +270,11 @@ function homeView() {
     <button type="submit" aria-label="${esc(t("askGo"))}" ${S.asking ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></form>
     ${S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
     ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}
-    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}" role="status">${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</p>` : ""}`;
+    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}" role="status">${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</p>${(S.askNote || []).map((k) => `<p class="askst note" role="status">${esc(t(k))}</p>`).join("")}` : ""}`;
   // 조건은 한 줄: 인원 · 메뉴 ▾ · 1인 예산 ▾(누르면 아래 판에서 고름, 칩이 세 줄로 늘어 코스를 밀어내던 것, #63 1·12)
   const dd = `<span class="dd" aria-hidden="true">▾</span>`;
   const conds = `<div class="conds" role="group" aria-label="${esc(t("condAria"))}">
-    <div class="crow c1"><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}">−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}">+</button></span>
+    <div class="crow c1"><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}" ${S.people <= 1 ? "disabled" : ""}>−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}" ${S.people >= 10 ? "disabled" : ""}>+</button></span>
     <button class="chip" data-act="menus" data-m="${esc(S.menu)}" aria-haspopup="dialog" aria-pressed="${!!S.menu}">${S.menu ? esc(v(S.menu)) : t("menuDd")}${dd}</button>
     <button class="chip" data-act="buds" data-b="${S.budget}" aria-haspopup="dialog" aria-pressed="${!!S.budget}">${S.budget ? t("budgetChip", won(S.budget)) : t("budDd")}${dd}</button>
     ${Object.keys(FLAGS).filter((k) => S[k]).map((k) => `<button class="chip bud" data-act="nocond" data-k="${k}" aria-pressed="true" aria-label="${esc(t(FLAGS[k]) + ", " + t("condOff"))}">${t(FLAGS[k])}<span aria-hidden="true">✕</span></button>`).join("")}</div>
@@ -334,6 +335,7 @@ function ticketView() {
   if (!tk) return homeView();
   const next = tk.stops.find((s) => s.coupon && !s.coupon.used);
   // 티켓을 받을 때 찍어 둔 자리 상태(여유 등)는 지난 값이라 보이지 않음(#43), 지금 갈 가게는 「가게에 N명이 간다고 알렸어요」(예약이 아님도 함께, #63 3)
+  // 사장님이 계산을 취소한 가게(voided)는 이미 그 팀이 계산대에 있어 서버도 「오는 중」으로 안 셈, 「간다고 알렸어요」도 안 보임(#64)
   const counted = next && tk.ms && S.snap.now - tk.ms < 2 * 3600e3;
   const urgent = rideUrgent();
   const row = (s, i) => {
@@ -341,10 +343,10 @@ function ticketView() {
     // 사장님이 「금액이 달라요」로 계산을 취소함(#63 사장님 5): 쿠폰은 안 쓴 것으로 돌아와 QR을 다시 찍어 맞는 금액을 넣음
     const line = !c ? `<p class="s">${t("noCoupon")}</p>`
       : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount - c.off))}</p>`
-      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))} · ${t("cap", c.rate)}</p>`;
+      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))} · <span class="nw">${t("cap", c.rate)}</span></p>`;
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
-      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted ? `<span class="mine">${t("seatMe", tk.people)}</span><span class="nr">${t("notRes")}</span>` : ""}</p>${line}
+      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided ? `<span class="mine">${t("seatMe", tk.people)}</span><span class="nr">${t("notRes")}</span>` : ""}</p>${line}
       ${now ? `<span class="minis"><button class="mini" data-act="route" data-id="${esc(s.id)}">${I.pin}${t("route")}</button>${foreign() ? `<button class="mini" data-act="staff">${t("staffBtn")}</button>` : ""}</span>` : ""}</div>
       ${used ? `<span class="stamp" aria-label="${esc(t("usedAt", c.used))}"><b>${t("stamp")}</b><em>${c.used}</em></span>` : ""}</div>`;
   };
@@ -397,17 +399,18 @@ function rideView() {
     <p class="src">${t("srcRide")}</p>
   </section>
   <div class="dock"><button class="ghost" data-act="back">${t("close")}</button></div>`;
+  // 시각·성별은 방향 바로 아래(12/11 최종 검토: 방향을 고르면 요금 표가 사이에 끼어 성별 칸이 화면 밖으로 밀림), 요금 표는 그 아래
   return close + `
   <section class="pane">${head}${dirs}
+    <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
+    <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
+    <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>
     ${dir ? `<div class="rows cmp">${subway}
       <div class="hi"><span class="k">${t("sharedSlot", esc(slot))}</span><span class="v">${t("fare3", won(dir.three))}<small>${t("fare2", won(dir.two))}</small></span></div>
       <div><span class="k">${t("alone")}</span><span class="v">${won(dir.alone)}</span></div>
     </div>
     <p class="note">${t("fareNote", dir.km, won(3000))}</p>
     ${dir.fc ? `<p class="note">${t("odNote", esc(v(d.area)), esc(v(dir.gu)), num(dir.fc))}</p><p class="note">${t("odBasis").split("<br>")[0]}</p><details class="how"><summary>${t("basisH")}</summary><p class="note">${t("odBasis").split("<br>").slice(1).join("<br>")}</p></details>` : ""}` : ""}
-    <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
-    <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
-    <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>
     <p class="src">${t("srcRide")}</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   </section>
@@ -422,6 +425,7 @@ function myRideView() {
   const close = top(t("shared"), `<button class="pill" data-act="back">${t("close")}</button>`);
   const err = S.err ? `<p class="err">${esc(S.err)}</p>` : "";
   const sub = `<p class="sub">${t("rideSub", esc(r.slot), esc(v(r.dir)), t("genWho")[r.gender] || "")}</p>`;
+  // 위급하면 112: 차 번호 바로 아래(맨 끝에 두면 아래 고정 단추에 반쯤 가려짐, #64 처음 보는 사람 시험)
   const sos = `<a class="sos" href="tel:112">${t("sos")}</a>`;
   if (r.n >= 2) {
     const left = nightMin(r.slot) - nowMin();
@@ -429,6 +433,7 @@ function myRideView() {
   <section class="pane">
     <h2>${t("matchedH", r.n)}</h2>${sub}${left > 0 ? `<p class="sub em">${t("leaveIn", esc(r.slot), left)}</p>` : ""}
     <div class="plate" aria-label="${esc(t("plate"))} ${esc(r.car)}"><small>${t("plate")}</small><b lang="ko">${esc(r.car)}</b></div>
+    <p class="note">${t("checkPlate")}</p>${sos}
     <div class="rows cmp">
       <div><span class="k">${t("pickup")}</span><span class="v">${t("pickupV")}</span></div>
       <div class="hi"><span class="k">${t("fareEach")}</span><span class="v">${won(r.each)}</span></div>
@@ -436,8 +441,9 @@ function myRideView() {
       <div><span class="k">${t("taxiK")}</span><span class="v">${t("taxiV")}</span></div>
     </div>
     <p class="note">${t("withWho", r.n - 1)}</p>
+    <p class="note">${t("fareNote", dir.km, won(3000))}</p>
     ${r.full ? "" : `<p class="note">${t("oneMore", won(dir.three))}</p>`}
-    <p class="note">${t("checkPlate")}</p>${sos}${err}
+    ${err}
   </section>
   <div class="dock"><button class="cta" data-act="rshare">${t("sendFamily")}</button><button class="ghost" data-act="rcancel" ${S.busy ? "disabled" : ""}>${t("dropped")}</button></div>`;
   }
@@ -458,7 +464,7 @@ function myRideView() {
 }
 
 // 찍을 가게: 티켓에서 아직 안 쓴 첫 쿠폰 가게
-const scanShop = () => { const n = S.ticket?.stops.find((s) => s.coupon && !s.coupon.used); return n ? `<p class="scanshop">${shopNm(n.name)}</p>` : ""; };
+const scanShop = (cls = "") => { const n = S.ticket?.stops.find((s) => s.coupon && !s.coupon.used); return n ? `<p class="scanshop ${cls}">${shopNm(n.name)}</p>` : ""; };
 function scanView() {
   return top(t("scanTitle"), `<button class="pill" data-act="back">${t("close")}</button>`) + `
   <section class="pane">
@@ -478,7 +484,7 @@ const pad = (act, no00) => `<div class="pad">${PAD.map((k) => k === "del"
 function codeView() {
   const ds = S.digits.padEnd(6, " ").split("");
   return top(t("codeTitle"), `<button class="pill" data-act="scan">${t("scanShort")}</button>`) + `
-  <section class="pane"><h2>${t("codeH")}</h2><p class="sub">${t("codeSub")}</p>
+  <section class="pane">${scanShop("l")}<h2>${t("codeH")}</h2><p class="sub">${t("codeSub")}</p>
     <div class="six" aria-label="${esc(t("codeAria", S.digits))}">${ds.map((c, i) => `<i class="${i === S.digits.length ? "on" : ""}">${c.trim()}</i>`).join("")}</div>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:14px 0 0">${esc(S.err)}</p></section>
   ${pad("dig", true)}<div style="height:24px"></div>`;
@@ -490,7 +496,7 @@ function amountView() {
   return top(esc(v(h.shop.name)), `<button class="pill" data-act="back">${t("cancel")}</button>`) + `
   <section class="pane"><p class="sub" style="margin:0">${t("amtAsk")}</p>
     <p class="amt ${a ? "" : "zero"}" id="amt">${won(a)}</p>
-    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : `${t("how1", h.people, won(h.per))}, ${t("cap", h.rate)}`}</p>
+    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : a && a < 1000 ? t("amtMin", won(1000)) : `${t("how1", h.people, won(h.per))}, ${t("cap", h.rate)}`}</p>
     <p class="timer" id="timer"></p>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:10px 0 0">${esc(S.err)}</p></section>
   ${pad("amt")}
@@ -549,15 +555,24 @@ function render() {
 
 // ---------- 폰 「뒤로」(#63 9): 티켓·찍기·번호·금액·귀가 화면과 아래 판을 열 때 기록 하나, 뒤로는 그 화면의 닫기·취소와 같은 일 ----------
 const DEEP = ["ride", "scan", "code", "amount", "result", "checking"];
-let navPushed = false, navSkip = 0;
+//   #64 처음 보는 사람 시험: 코스(home)에서 티켓을 받거나 열면 기록 하나 더(tkPushed), 티켓에서 뒤로 → 코스(앱 밖 빈 화면으로 나가지 않게)
+let navPushed = false, navSkip = 0, tkPushed = false;
 function syncNav() {
   const want = DEEP.includes(S.view) || !!S.sheet;
+  let pop = 0; // 앱 안 단추로 나왔으면 남긴 기록을 걷어 냄(한 번에 go(-n), 그 뒤로는 조용히 넘김)
+  if (!want && navPushed) { navPushed = false; pop++; }
+  if (S.view === "home" && tkPushed) { tkPushed = false; pop++; }
+  if (pop) { S.tkBack = false; navSkip++; history.go(-pop); return; }
+  if (S.tkBack && S.view === "ticket" && !tkPushed) { history.pushState({ bam: 2 }, ""); tkPushed = true; }
+  S.tkBack = false;
   if (want && !navPushed) { history.pushState({ bam: 1 }, ""); navPushed = true; }
-  else if (!want && navPushed) { navPushed = false; navSkip++; history.back(); } // 앱 안 단추로 나왔으면 남긴 기록을 걷어 냄(그 뒤로는 조용히 넘김)
 }
 addEventListener("popstate", () => {
   if (navSkip) { navSkip--; return; }
-  if (!navPushed) return; // 앱이 남긴 기록이 아니면 폰 기본 뒤로
+  if (!navPushed) { // 앱이 남긴 기록이 아니면 폰 기본 뒤로, 티켓 기록이면 코스로
+    if (tkPushed) { tkPushed = false; if (S.view === "ticket") { S.view = "home"; S.err = ""; render(); scrollTo(0, 0); } }
+    return;
+  }
   navPushed = false;
   if (S.sheet) { closeSheet(); return; }
   if (S.view === "result") act("done", {});
@@ -661,8 +676,12 @@ async function routeSheet(id) {
   const s = d.shops.find((x) => x.id === id);
   if (!s) return;
   const i = stops.findIndex((x) => x.id === id), w2 = i > 0 ? walkFrom(stops, i) : null;
-  const map = alleyMap({ shops: d.shops, course: stops, mains: [], lv: nextFc().lvl.lv, head: esc(t("routeNote")), isFull: (x) => fullBy(d, x) });
+  // 맨 위 분홍 띠 줄은 코스 화면과 같은 「역 앞 큰길 · 23시 붐빔 예상」(띠 색이 큰길 붐빔이라, 12/11 최종 검토: 「길은 실제 골목」 줄 앞에 띠가 붙어 분홍 = 골목길로 읽힘), 실제 지도·예시 가게 자리 줄은 지도 아래
+  const { nx, lvl } = nextFc(), mtx = t("mapMain", t("heroHr", nx), v(lvl.name)), mk = mtx.lastIndexOf(" · ");
+  const head = mk < 0 ? esc(mtx) : `${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span>`;
+  const map = alleyMap({ shops: d.shops, course: stops, mains: [], lv: lvl.lv, head, isFull: (x) => fullBy(d, x) });
   const html = (ll) => sheetHtml(t("routeH"), `${t("routeH")} · ${esc(v(s.name))}`, `${map}
+    <p class="note">${esc(t("routeNote"))}</p>
     <p class="sub">${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</p>
     ${ll ? `<a class="cta lnk" target="_blank" rel="noopener" href="${esc(L === "ko" ? `https://map.kakao.com/link/to/${encodeURIComponent(s.name)},${ll[0]},${ll[1]}` : `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}&travelmode=walking`)}">${t("mapApp")}</a>` : ""}`);
   openSheet(html(null));
@@ -681,7 +700,7 @@ function copySheet(text, key) {
 function pick(id, slot) {
   if (S.snap.shops.find((s) => s.id === id)?.status === "만석") return;
   const cur = course().map((s) => s.id), arr = [cur[0], cur[1]];
-  const other = 1 - slot;
+  const other = 1 - slot, swap = arr[other] === id && !!arr[slot];
   if (arr[other] === id) arr[other] = arr[slot];
   arr[slot] = id;
   S.pick = arr.filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
@@ -691,7 +710,8 @@ function pick(id, slot) {
   const card = document.querySelector(`.stop[data-id="${id}"]`);
   if (card) { card.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); card.classList.add("flash"); }
   const s = S.snap.shops.find((x) => x.id === id);
-  toast(t("picked", S.pick.indexOf(id) + 1, v(s.name)));
+  const nm = (x) => v(S.snap.shops.find((y) => y.id === x)?.name || "");
+  toast(swap && S.pick.length === 2 ? t("swapped", nm(S.pick[0]), nm(S.pick[1])) : t("picked", S.pick.indexOf(id) + 1, v(s.name)));
 }
 
 // ---------- 티켓·찍기·금액 ----------
@@ -704,7 +724,7 @@ async function take() {
   const r = await api("ticket", { people: S.people, stops: ids, lang: L, prev, rq: reqId(KK, 8) });
   S.busy = false;
   if (!r.ok) { S.err = tErr(r.data.error) || t("tkFail"); return render(); }
-  S.tk = r.data.ticket.id; store.set(TK, S.tk); store.set(MK, S.tk); store.set(KK, null); S.ticket = r.data.ticket; S.pick = null; S.note = ""; S.view = "ticket";
+  S.tk = r.data.ticket.id; store.set(TK, S.tk); store.set(MK, S.tk); store.set(KK, null); S.ticket = r.data.ticket; S.pick = null; S.note = ""; S.view = "ticket"; S.tkBack = true;
   render(); conn.refresh(true); scrollTo(0, 0);
 }
 let camSeq = 0;
@@ -750,8 +770,9 @@ function tickTimer() {
 function typeAmount(k) {
   if (k === "del") S.amount = S.amount.slice(0, -1);
   else if ((S.amount + k).replace(/^0+/, "").length <= 7) S.amount = (S.amount + k).replace(/^0+/, "");
-  if (+S.amount > 3000000) S.amount = "3000000";
-  S.err = ""; render();
+  S.err = "";
+  if (+S.amount > 3000000) { S.amount = "3000000"; S.err = t("amtMax", won(3000000)); }
+  render();
 }
 async function pay() {
   const a = +S.amount;
@@ -843,7 +864,7 @@ function act(a, ds) {
   else if (a === "close") closeSheet();
   else if (a === "pick") pick(b.dataset.id, +b.dataset.slot);
   else if (a === "take") take();
-  else if (a === "ticket") { S.view = "ticket"; S.err = ""; render(); scrollTo(0, 0); }
+  else if (a === "ticket") { S.tkBack = S.view === "home"; S.view = "ticket"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "home") { S.view = "home"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "scan") { stopCam(); S.view = "scan"; S.err = ""; render(); }
   else if (a === "cam") startCam();

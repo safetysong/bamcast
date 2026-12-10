@@ -95,12 +95,16 @@ ok("사장님 오늘: 1장 사용, 수수료 1,000원", o.today.used === 1 && o.
 ok("여유는 더 가볍게 안 바뀜(되돌리기 없음)", o.status === "여유" && o.scan.step === null && o.undo === null, o);
 ok("오는 중이 2차(이자카야)로 넘어감", R.ownerView("na", K.na).coming.teams === 0 && R.ownerView("aa", K.aa).coming.teams === 1);
 // 같은 표로 다시 보냄(답이 끊겨 다시 누름): 처음 결과 그대로, 할인은 한 번만(#62)
-r = R.call("pay", "v", { rm: true, ticket: T.id, hold, amount: 99000 });
-ok("같은 표로 다시 내면 처음 결과 그대로(78,000원·8,000원, 다시 셈 안 함)", r.ok && r.again && r.off === 8000 && r.amount === 78000, r);
+r = R.call("pay", "v", { rm: true, ticket: T.id, hold, amount: 78000 });
+ok("같은 표·같은 금액으로 다시 내면 처음 결과 그대로(78,000원·8,000원, 다시 셈 안 함)", r.ok && r.again && r.off === 8000 && r.amount === 78000, r);
 ok("다시 내도 사용 1장·사장님 화면 n 1 그대로", R.ownerView("na", K.na).today.used === 1 && R.ownerView("na", K.na).scan.n === 1);
 r = R.call("check", "v", { rm: true, ticket: T.id, code: R.ownerView("na", K.na).code });
 ok("이미 쓴 쿠폰 다시 찍음: used, 22:00", r.ok === false && r.kind === "used" && r.usedAt === "22:00", r);
 ok("사장님 폰에 이미 씀 뜸(n 2)", R.ownerView("na", K.na).scan.kind === "used" && R.ownerView("na", K.na).scan.n === 2);
+// #64: 같은 표라도 금액이 다르면 다시 누름이 아니라 같은 티켓을 연 다른 폰: 「이미 쓴 쿠폰」, 앞 폰 금액의 성공 화면을 주지 않음
+r = R.call("pay", "w", { rm: true, ticket: T.id, hold, amount: 99000 });
+ok("같은 표·다른 금액(다른 폰): 이미 쓴 쿠폰, 성공 화면 아님", r.ok === false && r.kind === "used" && r.usedAt === "22:00" && r.amount === undefined, r);
+ok("다른 금액도 사용 1장·할인 8,000원 그대로, 사장님 폰 이미 씀(n 3)", R.ownerView("na", K.na).today.used === 1 && R.cpStats().na.off === 8000 && R.ownerView("na", K.na).scan.kind === "used" && R.ownerView("na", K.na).scan.n === 3);
 // 진행판이 시각을 넘겨도 지난 일의 시각은 그때 시계 그대로(22시에 쓴 쿠폰이 「사용 00:00」으로 바뀌어 보이지 않게)
 t += 1000;
 ok("진행판 0시로", R.call("clock", "a", { rm: true, h: 0, admin: c1.admin }).clock === 0);

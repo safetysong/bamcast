@@ -244,11 +244,12 @@ function tip(i) {
 
 // ---------- 화면 ----------
 // 머리줄 오른쪽(#63 점검 7): 어느 밤·몇 시 자료인지 + 이 화면이 판을 받은 시각 + 연결 상태(실시간 연결 / 10초마다 읽는 중 / 연결 끊김)
+//   시연 시각(22시)과 나란히 있어 헷갈리지 않게 「받은 실제 시각」(#64 처음 보는 사람 시험)
 function navR() {
   const d = S.snap;
   if (!d) return "불러오는 중";
   const st = S.down ? `<i class="dot"></i>연결 끊김` : S.link === "live" ? `<i class="dot live"></i>실시간 연결` : `<i class="dot poll"></i>10초마다 읽는 중`;
-  return `<span>${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b></span><span class="lk">받은 시각 ${hms(S.got)} · ${st}</span>`;
+  return `<span>${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b></span><span class="lk">${d.modes && d.modes.lock ? "받은 시각" : "받은 실제 시각"} ${hms(S.got)} · ${st}</span>`;
 }
 function nav() {
   const d = S.snap;
@@ -313,7 +314,14 @@ function today() {
   // 막차: 상권 역 가운데 가장 이른 방향 막차(역과 시각을 같은 줄에서 짝지음)
   const sat = d.fc.w === "토" || d.fc.w === "일", ls = d.fc.last, late = (tm) => (tm < "12" ? "3" : "") + tm; // 0~11시는 밤 24시 뒤로
   const l0 = (ls.각역 || [[ls.역.split(", ")[0], ls.평일[0], ls.토요일[0]]]).map(([s, a, b]) => [s, sat ? b : a]).sort((a, b) => late(a[1]).localeCompare(late(b[1])))[0];
-  const evs = d.events.filter((e) => ["ticket", "pay", "shop", "ride", "prop", "check"].includes(e.k)).slice(0, 3);
+  // #64(심사 둘): 같은 분에 같은 코스를 받은 두 팀이 똑같은 줄 두 개로 보여 「중복 집계」로 읽힘 → 잇달아 같은 줄은 한 줄에 「· 2팀」, 남는 자리에 다른 일(계산 등)
+  const evs = [];
+  for (const e of d.events.filter((x) => ["ticket", "pay", "shop", "ride", "prop", "check"].includes(x.k))) {
+    const p = evs[evs.length - 1];
+    if (p && p.k === e.k && p.t === e.t && p.text === e.text) p.n++;
+    else if (evs.length < 3) evs.push({ ...e, n: 1 });
+    else break;
+  }
   const A = S.area, pa = hi >= 0 ? pctOf(AREA, "a", hi) : null;
   const roomy = shops.filter((s) => s.status === "여유" && !fullBy(d, s)).length, filled = shops.filter((s) => fullBy(d, s)).length;
   // 띠 둘째 줄 「왜」(#63 점검 6·20): 흰 알약을 빼고 얇은 선으로 나눈 근거 한 줄(띠 안 단추처럼 보이는 것은 제안 단추 하나만)
@@ -346,7 +354,7 @@ function today() {
       </div>
     </div>
     <div class="evw"><div class="sh"><h3>방금 일어난 일</h3></div>
-      ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(e.text)}"><b>${esc(e.t)}</b><span class="tx">${esc(e.text)}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
+      ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(e.text)}"><b>${esc(e.t)}</b><span class="tx"><span class="tt">${esc(e.text)}</span>${e.n > 1 ? `<span class="n">${e.k === "ticket" ? `· ${e.n}팀` : `× ${e.n}`}</span>` : ""}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
     </div>
   </section>
   <div class="grid${d.prep ? " noseat" : ""}">
@@ -366,7 +374,7 @@ function today() {
       <div class="chart" id="chart">${chartSvg(hi, ni)}<div class="ctip" id="ctip" hidden></div></div>
       <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 앞 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보</span>`}<span><i class="ln u"></i>${esc(usual())}</span>${eb ? `<span><i class="bd"></i>옅은 띠: 1시간 앞 예보 평균 오차 ±${(eb.e * 100).toFixed(1)}%(${ebN})</span>` : ""}</p>
       ${dongLine(A, hi)}
-      ${rtOn() ? rtAcc(d, hi) : `<p class="acc">붐빈 때 맞힘, 학습에 안 쓴 가을 ${S.D.night.all.밤}밤 · 10곳의 붐빈 때 ${num(S.D.night.all.한시간앞.붐빈)}번 중: 1시간 앞 예보 <b>${S.D.night.all.한시간앞.맞힘}%</b> · 지난주 그대로 ${S.D.night.all.지난주.맞힘}%</p>`}
+      ${rtOn() ? rtAcc(d, hi) : `<p class="acc">붐빈 때 맞힘, 학습에 안 쓴 가을 ${S.D.night.all.밤}밤 · 10곳의 붐빈 때 ${num(S.D.night.all.한시간앞.붐빈)}번 중: 1시간 앞 예보 <b>${S.D.night.all.한시간앞.맞힘}%</b> · 지난주 그대로 ${S.D.night.all.지난주.맞힘}%<br>이 밤 예보도 주마다 그 앞 밤 자료로만 다시 배운 AI가 냄, 이 밤 자료는 배우지 않음</p>`}
     </section>
   </div>`;
 }
@@ -437,12 +445,13 @@ const EVT = { 밤: "핼러윈 이틀(10월 30·31일)", 곳: "이태원·서교�
 function acc() {
   const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
-  const ten = (v) => Math.round(v / 10);
+  const ten = (v) => `${v % 10 ? "약 " : ""}${Math.round(v / 10)}`; // #64: 87%를 「10번 중 9번」이라 하면 90%로 읽힘, 딱 안 떨어지면 「약」
   const bar = (t, v, c, w = v, u = "%") => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${Math.min(100, w)}%"></i></div><p class="bv">${v}${u}</p></div>`;
   const wide = rows.filter(([, v]) => v.크게빗나감 != null), wmax = Math.max(...wide.map(([, v]) => v.크게빗나감), 1);
   return `<section class="accp">
     <p class="k">예보 정확도 · 학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}), 서울 번화가 10곳</p>
     <h2 class="al">1시간 앞 예보는 실제 붐빈 시간 10번 중 ${ten(A.한시간앞.맞힘)}번(${A.한시간앞.맞힘}%) 맞힘, 지난주 그대로 보기는 ${ten(A.지난주.맞힘)}번(${A.지난주.맞힘}%)</h2>
+    <p class="wk">AI는 주마다 그 앞 밤 자료로만 다시 배움(미래 자료 안 씀), 다시 보는 밤(9월 11일 등)도 그 밤은 배우지 않은 예보</p>
     <div class="big2">
       <div><p class="v">${A.한시간앞.맞힘}<small>%</small></p><p class="l">붐빈 시간 맞힘</p><p class="c">시범 운영 목표 80% 이상</p></div>
       ${A.한시간앞.크게빗나감 != null ? `<div><p class="v">${A.한시간앞.크게빗나감}<small>%</small></p><p class="l">크게 빗나간 시간</p><p class="c">예보가 실제와 10% 넘게 틀린 시간 · 목표 1% 이하</p></div>` : ""}
@@ -507,7 +516,7 @@ function judge(d) {
     <div class="k3">
       <div><p class="l">골목 가게로 간 비율</p><p class="v">${w == null ? "–" : `${w}<small>%</small>`}</p><p class="c">${cp.tickets ? `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀 계산` : "코스 받은 팀 없음"}</p>${barP(w)}</div>
       <div><p class="l">골목 쿠폰 결제</p><p class="v">${num(cp.amount)}<small>원</small></p><p class="c">계산 ${cp.used}건 · 할인 ${won(cp.off)} · 수수료 ${won(cp.fee)}</p></div>
-      <div><p class="l">1시간 앞 예보와 실제 차이</p><p class="v">${gapOf(fc, "r")}<small>%p</small></p><p class="c">낮 12시 예보 ${gapOf(fc, "n")}%p · 평소 대비 % 차이 평균</p></div>
+      <div><p class="l">1시간 앞 예보와 실제 차이 · 19~${d.clock}시 평균</p><p class="v">${gapOf(fc, "r")}<small>%p</small></p><p class="c">낮 12시 예보는 ${gapOf(fc, "n")}%p · 평소 대비 %의 차이</p></div>
     </div>
     <div class="gw">${say("good", "잘된 곳")}${say("worry", "걱정되는 곳")}</div>
   </div>`;
@@ -595,7 +604,7 @@ function report() {
   return `<section class="rep" aria-label="아침 보고서">
     <div class="shh"><div><p class="k">아침 보고서 · 지난밤 정리</p><h2>${esc(AREA)} 골목 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 19시~${d.clock}시</h2></div>
       <div class="hb"><button class="pr" data-act="copy" aria-live="polite">${S.copied ? esc(S.copied) : "3줄 복사"}</button><button class="pr" data-act="print">인쇄</button></div></div>
-    <p class="meta">작성 ${dateOf(now)} ${hm(now)} · 자료 기준 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 밤예보 AI 자동 작성(AI 문장은 「AI」 표시)<span class="tag">시연용 예시 기록 포함</span></p>
+    <p class="meta">작성 ${dateOf(now)} ${hm(now)} · 자료 기준 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 밤예보 AI 자동 작성(${S.brief && S.brief.k === briefKey(d) && S.brief.ai?.length ? "AI 문장은 「AI」 표시" : "숫자는 AI 예보와 그 밤 실제로 셈, 문장은 정해진 틀"})<span class="tag">시연용 예시 기록 포함</span></p>
     ${judge(d)}
     <h3>할 일</h3>
     <ul class="tips">${tips.map(([w, t]) => `<li><i class="who">${w}</i>${esc(t)}</li>`).join("")}</ul>

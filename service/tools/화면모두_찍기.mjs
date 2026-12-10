@@ -28,8 +28,23 @@ async function page(o, name) {
   p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
   return p;
 }
+// #64: 그림마다 잘린 글 찾기, 「밖」= 화면 오른쪽·왼쪽 밖으로 나간 글(옆으로 미는 줄은 뺌), 「말줄임」= …으로 줄인 글(가린 말이 중요한지 사람이 봄)
+const CLIP = () => {
+  const out = [], W = innerWidth;
+  const scroller = (el) => { for (let a = el.parentElement; a; a = a.parentElement) { const ox = getComputedStyle(a).overflowX; if (ox === "auto" || ox === "scroll") return true; } return false; };
+  for (const el of document.querySelectorAll("body *")) {
+    if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;
+    const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+    if (r.width <= 1 || r.height <= 1 || cs.visibility === "hidden" || +cs.opacity === 0) continue;
+    const t = el.textContent.trim().replace(/\s+/g, " ").slice(0, 40);
+    if ((r.right > W + 1 || r.left < -1) && !scroller(el)) out.push(`밖 ${Math.round(r.left)}~${Math.round(r.right)}/${W}「${t}」`);
+    else if ((cs.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1) || (cs.webkitLineClamp && cs.webkitLineClamp !== "none" && el.scrollHeight > el.clientHeight + 1)) out.push(`말줄임「${t}」`);
+  }
+  return out;
+};
+const clips = [];
 async function shot(p, f, full = false) {
-  try { await p.evaluate("document.fonts.ready"); await sleep(250); await p.screenshot({ path: `${OUT}/${f}.png`, fullPage: full }); done.push(f); }
+  try { await p.evaluate("document.fonts.ready"); await sleep(250); await p.screenshot({ path: `${OUT}/${f}.png`, fullPage: full }); done.push(f); for (const c of await p.evaluate(CLIP).catch(() => [])) clips.push(`${f}: ${c}`); }
   catch (e) { missed.push(`${f}: ${e.message.split("\n")[0]}`); }
 }
 // 누르기 전에 화면 가운데로 옮김(아래 고정 단추에 가려 못 누르는 일 막음), 보이는 것만
@@ -174,9 +189,10 @@ await step("금액·결과", async () => {
   await v.waitForSelector('[data-act="amt"]');
   await sleep(400);
   await shot(v, "v11_금액_빈칸");
-  for (const k of "38000") await v.locator(`[data-act="amt"][data-k="${k}"]`).click();
+  // #64: 4명이 1인 19,000원 국밥집에서 38,000원(2인분)은 믿기 어려움(심사 셋) → 메뉴 값대로 4명 76,000원(사장님 준비 화면 예와 같음)
+  for (const k of "76000") await v.locator(`[data-act="amt"][data-k="${k}"]`).click();
   await sleep(300);
-  await shot(v, "v12_금액_38000");
+  await shot(v, "v12_금액_넣음");
   await v.locator('[data-act="pay"]').click();
   await sleep(1500);
   await shot(v, "v13_결과");
@@ -351,7 +367,9 @@ await step("사장님 아직만석", async () => {
 });
 
 await browser.close();
-fs.writeFileSync(`${OUT}/_목록.json`, JSON.stringify({ room: ROOM, done, missed, errors }, null, 1));
+fs.writeFileSync(`${OUT}/_목록.json`, JSON.stringify({ room: ROOM, done, missed, errors, clips }, null, 1));
 console.log(`찍음 ${done.length}장, 못 찍음 ${missed.length}`);
 for (const m of missed) console.log("  못 찍음:", m);
 for (const e of errors.slice(0, 8)) console.log("  오류:", e);
+console.log(`잘린 글 ${clips.length}곳(밖 ${clips.filter((c) => c.includes(": 밖 ")).length})`);
+for (const c of clips) console.log("  잘림:", c);

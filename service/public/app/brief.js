@@ -47,7 +47,7 @@ export function briefTpl(d) {
   const f = i < 0 ? null : fcAt(fc, i), w = wentOf(cp);
   const went = cp.tickets ? `코스를 받은 ${cp.tickets}팀 중 ${cp.went}팀(${w}%)이 골목 가게에서 계산` : "코스를 받은 팀은 아직 없음";
   const lead = i < 0 ? `${AREA} 이 밤 실제 인구는 19시부터 들어옴, 지금은 낮 12시 예보만 있음`
-    : `${AREA} ${fc.h[i]}시 실제 인구 ${usualOf(fc)}보다 ${sign(fc.a[i])}(${lv(fc.a[i])}, 이 밤 가장 높음), ${went}${f ? `, ${f[0]}는 실제와 ${Math.abs(f[1] - fc.a[i])}%p 차이(${fc.h[i]}시 예보 ${sign(f[1])}, 실제 ${sign(fc.a[i])})` : ""}`;
+    : `${AREA} ${fc.h[i]}시 실제 인구 ${usualOf(fc)}보다 ${sign(fc.a[i])}(${lv(fc.a[i])}, 이 밤 가장 높음), ${went}${f ? `, ${fc.h[i]}시 ${f[0]}는 실제와 ${Math.abs(f[1] - fc.a[i])}%p 차이(예보 ${sign(f[1])}, 실제 ${sign(fc.a[i])})` : ""}`;
   const best = list.filter(({ p }) => p.used > 0).sort((a, b) => b.p.used - a.p.used || b.p.amount - a.p.amount)[0];
   const good = best ? `${best.s.name}: 쿠폰 계산 ${best.p.used}건, 결제 ${won(best.p.amount)}`
     : d.prop?.yes ? `구청 제안을 가게 ${d.prop.yes}곳이 받음`

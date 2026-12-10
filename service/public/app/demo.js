@@ -33,7 +33,8 @@ const SCENES = [
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·수수료(할인 규칙은 발표자 말로)
   { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 폰·서울시 판이 바로 바뀜",
     ai: (d) => rt(d) ? "외국어 손님 화면은 AI 번역(태국어로 바꾸기), 첫 화면 예보는 실시간 밤이라 지난 4주 같은 요일 변화로 셈" : "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 화면은 AI 번역(태국어로 바꾸기)",
-    good: (d) => ({ n: won(d.cp.amount), t: "앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로", s: `골목 가게 매출, 쿠폰 계산 ${d.cp.used}건, 수수료 ${won(d.cp.fee)}` }),
+    // #64: 큰 숫자 옆 제목이 숫자 이름이 아니라 방법 문장이라 따로 놂 → 장면 1·3처럼 제목은 숫자 이름, 방법은 아래 작은 줄
+    good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 계산 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 수수료 ${won(d.cp.fee)}` }),
     acts: (d) => [crowdBox(d), `<p class="act tx">오른쪽 QR을 내 폰으로 찍기 → 코스 받고 계산대 QR</p>`,
       `<button class="act" data-act="sclock" data-h="0" aria-pressed="${!d.prep && d.clock === 0}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>0시로 · 막차 전 같이 타기</button>`] },
   // 장면 3: AI가 꺼져 있으면 첫 줄은 정해진 틀이라 「AI가 한 일」을 사실대로(#63 「AI 켜면 채워짐」)
@@ -199,6 +200,12 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "f" || e.key === "F" || e.code === "KeyF") { e.preventDefault(); pres(!S.pres); } // 한글 입력 상태면 「ㄹ」로 와서 자리(code)도 봄
   else if (e.key === "Escape" && S.pres) pres(false);
   else if (S.pres && /^[123]$/.test(e.key)) scene(+e.key);
+  // #64 발표 리모컨(클리커)은 →·PageDown·Space로 다음, ←·PageUp으로 앞 장면
+  else if (S.pres && /^(ArrowRight|PageDown| |ArrowLeft|PageUp)$/.test(e.key)) {
+    e.preventDefault();
+    const cur = (S.snap.stage && S.snap.stage.scene) || 1, n = cur + (/^(ArrowLeft|PageUp)$/.test(e.key) ? -1 : 1);
+    if (n >= 1 && n <= SCENES.length && n !== cur) scene(n);
+  }
 });
 // 접힘 칸(설정·사장님 폰)은 판을 다시 그려도 열고 닫은 그대로
 document.addEventListener("toggle", (e) => { if (e.target.matches?.("details.set")) S.set = e.target.open; if (e.target.matches?.("details.own")) S.own = e.target.open; }, true);

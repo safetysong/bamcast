@@ -2,6 +2,7 @@
 //   ① 첫 화면에 1차 카드(390×844 전부, 360×640 가게 이름까지) ② 메뉴·1인 예산은 아래 판에서 고름 ③ 가게 판에서 코스 바꾸면 알림·빛남
 //   ④ 티켓 「길 보기」(골목 지도 + 카카오맵) ⑤ 폰 뒤로 단추가 앱 안 화면을 되돌림 ⑥ 외국 손님 「직원에게 보여 주기」 한국어 카드
 //   ⑦ 귀가 「숙소·다른 동네」: 지하철·심야버스 실제 노선·택시 앱 ⑧ 어느 화면에도 undefined·NaN 글자 없음
+//   ⑨ #64 코스에서 받은 티켓에서 폰 뒤로 → 코스
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/손님63_화면시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
 // 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
 import { createRequire } from "node:module";
@@ -102,6 +103,9 @@ await v.locator('.st.now [data-act="route"]').click();
 await v.waitForSelector(".sheet .amap");
 const href = await v.getAttribute(".sheet a.cta", "href").catch(() => "");
 ok(/^https:\/\/map\.kakao\.com\/link\/to\//.test(href || ""), "길 보기: 골목 지도 + 카카오맵 걷는 길", href);
+const rh = await v.evaluate(() => ({ mh: document.querySelector(".sheet .amap .mh")?.innerText.replace(/\s+/g, " ").trim(), nt: document.querySelector(".sheet .amap + .note")?.innerText }));
+ok(/^역 앞 큰길 · \d+시 .+ 예상$/.test(rh.mh || "") && /^길은 실제 을지로 골목, 가게 자리는 시연용 예시예요$/.test(rh.nt || ""), "#64 길 보기: 분홍 띠 줄은 큰길 붐빔, 실제 골목·예시 자리 줄은 지도 아래", rh);
+ok(await v.evaluate(() => { const e = document.querySelector(".st .s.on .nw"); return !!e && getComputedStyle(e).whiteSpace === "nowrap" && /넘지 않게$/.test(e.textContent); }), "#64 티켓 할인 줄: 「결제의 20% 넘지 않게」 한 덩어리");
 await shot(v, "4_길보기");
 await v.goBack();
 await sleep(400);
@@ -162,6 +166,7 @@ const payTo = async (won) => {
   await v.locator('[data-act="pay"]').click();
   return v.waitForSelector(".res.ok", { timeout: 8000 }).then(() => true).catch(() => false);
 };
+ok(await v.locator(".st.now .mine").count() === 1, "손님: 계산 전 지금 갈 가게에 「간다고 알렸어요」", await v.locator(".st.now .s").first().innerText().catch(() => ""));
 ok(await payTo(38000), "손님 계산(38,000원) → 결과 화면");
 const paid = (await snapQ(`&s=${SID}&k=${KEY}`)).myShop.paid[0];
 const un = await post("unpay", ROOM, { shop: SID, key: KEY, code: paid?.code });
@@ -171,6 +176,7 @@ const vt = backT ? await v.innerText(".st .s.vd") : "";
 const toastV = await v.locator(".toast").innerText().catch(() => "");
 ok(backT && (await v.locator(".res.ok").count()) === 0 && /38,000원 계산을 취소했어요/.test(vt) && /다시 찍어/.test(vt), "손님: 결과 화면 → 티켓, 취소 줄", vt);
 ok(/계산을 취소했어요/.test(toastV), "손님: 취소 알림", toastV);
+ok(await v.locator(".st.now .mine").count() === 0, "손님: 취소한 가게에는 「간다고 알렸어요」 안 보임(#64)", await v.locator(".st.now .s").first().innerText().catch(() => ""));
 await v.waitForTimeout(300); // 알림이 다 나타난 뒤 찍음
 await shot(v, "8_계산취소_티켓");
 await clean(v, "계산 취소 뒤 티켓");
@@ -198,6 +204,29 @@ ok((await e.$eval('[data-act="rdir"]', (x) => x.dataset.v)) === "@other", "외�
 await clean(e, "영어 귀가");
 
 console.log(errors.length ? "브라우저 오류:\n  " + errors.join("\n  ") : "브라우저 오류 없음");
+// ⑨ #64 처음 보는 사람 시험: 코스에서 받은 티켓에서 폰 뒤로 → 코스(앱 밖 빈 화면으로 나가지 않음), 쌓인 기록은 걷어 냄
+{
+  const b = await page(PHONE, "뒤로64");
+  await b.goto("about:blank");
+  await b.goto(`${BASE}/?r=${ROOM}`);
+  await b.waitForSelector('[data-act="take"]');
+  const at = () => b.evaluate(() => (document.querySelector(".st") ? "티켓" : document.querySelector('[data-act="take"]') ? "코스" : "다른"));
+  await b.locator('[data-act="take"]').click();
+  await b.waitForSelector(".st");
+  await b.goBack(); await sleep(400);
+  ok(await at() === "코스" && b.url().startsWith(`${BASE}/?r=${ROOM}`), "#64 티켓에서 뒤로 → 코스", [await at(), b.url()]);
+  await b.locator('[data-act="ticket"]').first().click(); await sleep(300);
+  await b.locator('[data-act="scan"]').first().click(); await sleep(300);
+  await b.goBack(); await sleep(400);
+  ok(await at() === "티켓", "#64 코스 → 티켓 → 찍기에서 뒤로 → 티켓", await at());
+  await b.goBack(); await sleep(400);
+  ok(await at() === "코스", "#64 또 뒤로 → 코스", await at());
+  await b.locator('[data-act="ticket"]').first().click(); await sleep(300);
+  await b.locator('[data-act="home"]').first().click(); await sleep(400);
+  await b.goBack(); await sleep(500);
+  ok(b.url() === "about:blank", "#64 「코스·지도」 단추로 나온 뒤 뒤로 한 번 → 앱 밖(남은 기록 없음)", b.url());
+}
+
 ok(!errors.length, "브라우저 오류 없음");
 console.log(`#63 손님 화면 시험: 통과 ${pass}, 실패 ${fail}`);
 await browser.close();
