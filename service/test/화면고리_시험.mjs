@@ -465,7 +465,7 @@ ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).po
 const gw0 = await city.evaluate(() => ({ li: [...document.querySelectorAll("#b3 [data-t]")].map((x) => x.innerText.replace(/\s+/g, " ")), aim: document.querySelectorAll(".rep .aim").length, wait: !!document.querySelector(".aist") }));
 ok(gw0.li.length === 3 && /^종로·을지로 \d+시 실제 인구 평소 금요일보다 [+-]\d+%\(.+, 이 밤 가장 높음\), 코스를 받은 \d+팀 중 \d+팀\(\d+%\)이 골목 가게에서 계산, \d+시 (1시간 앞|낮 12시) 예보는 실제와 \d+%p 차이/.test(gw0.li[0]) && /^잘된 곳 ?\S/.test(gw0.li[1]) && /^걱정되는 곳 ?\S/.test(gw0.li[2]) && gw0.aim === 0 && !gw0.wait, `AI 꺼짐: 보고용 3줄 정해진 문장, AI 표시·기다림 없음 ${JSON.stringify(gw0)}`);
 const k3 = (await city.innerText("#b3 .k3")).replace(/\s+/g, " ");
-ok(/골목 가게로 간 비율 \d+ ?% 코스 받은 \d+팀 중 \d+팀 계산/.test(k3) && /골목 쿠폰 결제 [\d,]+ ?원 계산 \d+건 · 할인 [\d,]+원 · 수수료 [\d,]+원/.test(k3) && /1시간 앞 예보와 실제 차이 [\d.]+ ?%p 낮 12시 예보 [\d.]+%p/.test(k3), `보고서 숫자 3칸 ${k3}`);
+ok(/골목 가게로 간 비율 \d+ ?% 코스 받은 \d+팀 중 \d+팀 계산/.test(k3) && /골목 쿠폰 결제 [\d,]+ ?원 계산 \d+건 · 할인 [\d,]+원 · 수수료 [\d,]+원/.test(k3) && /1시간 앞 예보와 실제 차이 · 19~\d+시 평균 [\d.]+ ?%p 낮 12시 예보는 [\d.]+%p · 평소 대비 %의 차이/.test(k3), `보고서 숫자 3칸 ${k3}`);
 // 서울시 건의 세 줄(#63 점검 5): 줄마다 출처, 시연용 값은 「시연용」
 await city.waitForSelector(".rep .adv li");
 const adv = await city.evaluate(() => [...document.querySelectorAll(".rep .adv li")].map((x) => ({ tg: x.querySelector(".tg")?.textContent, src: x.querySelector("small")?.textContent || "", t: x.innerText.replace(/\s+/g, " ") })));

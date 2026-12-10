@@ -137,7 +137,7 @@ const G = [
 // 손님 화면 말로 찾기 칸의 예시 글(i18n.js askPh) 다섯 언어도 AI 없이 4명·한식으로 알아들음
 const ph = JSON.parse(fs.readFileSync(path.join(dir, "../public/app/i18n.js"), "utf8").match(/askPh: (\[.*\]),/)[1]);
 ok("예시 글 다섯 언어 읽음", ph.length === 5, ph);
-for (const q of ph) G.push([q, 4, "한식", /2만|₩20,000|2万/.test(q) ? 20000 : 0]);
+for (const q of ph) G.push([q, 4, "한식", /2만|20,000|2万/.test(q) ? 20000 : 0]); // th 예시도 「คนละ 20,000 วอน」(#64)
 for (const [q, p, m, b] of G) {
   r = await ask({ q, lang: "ko", people: 3 }, off);
   ok(`꺼짐 「${q}」 → ${p}명·${m || "아무거나"}·${b}`, r.fallback && r.reason === "AI 연결 전" && r.people === p && r.menu === m && r.budget === b && r.why === null, r);

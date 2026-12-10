@@ -151,7 +151,7 @@ await shot(o, "3_사장님_오늘계산");
 // ④ 목록의 「금액이 달라요」 → 계산 취소
 await o.locator('.paid [data-act="void"]').click();
 await o.waitForSelector(".cx");
-ok((await txt(o, ".cx")).includes("쿠폰은 안 쓴 것으로, 수수료 1,000원 빠짐"), "묻는 판: 쿠폰·수수료가 어떻게 되는지", await txt(o, ".cx"));
+ok((await txt(o, ".cx")).includes("취소하면 손님이 폰에서 금액을 다시 넣어요, 쿠폰은 안 쓴 것으로·수수료 1,000원 빠짐"), "묻는 판: 손님이 다시 넣음·쿠폰·수수료가 어떻게 되는지(#64)", await txt(o, ".cx"));
 await look(o, "계산 취소 묻기");
 await shot(o, "4_사장님_취소묻기");
 ok(await o.evaluate(() => { const b = document.querySelector('.cx [data-act="cxok"]'), cs = b && getComputedStyle(b); return !!b && b.classList.contains("del") && cs.color === "rgb(179, 18, 63)" && cs.backgroundColor === "rgb(255, 255, 255)" && b.textContent === "계산 취소"; }), "#64 계산 취소 단추: 흰 바탕 빨간 테두리(주 단추 파랑 아님)");
