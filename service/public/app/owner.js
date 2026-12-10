@@ -416,8 +416,8 @@ function paintCx() {
   if (!x) { $modal.innerHTML = ""; return; }
   $modal.innerHTML = `<div class="cxbg" data-act="cxno"></div><section class="cx" role="alertdialog" aria-label="계산 취소">
     <p class="ch">${won(x.amount)} 계산을 취소할까요?</p>
-    <p class="cw">${esc(x.at)} 계산, ${x.people}명, 할인 ${won(x.off)}</p>
-    <p class="cw">취소하면 손님이 폰에서 금액을 다시 넣어요, 쿠폰은 안 쓴 것으로·수수료 ${won(S.me?.fee || 1000)} 빠짐</p>
+    <p class="cxw">${esc(x.at)} 계산, ${x.people}명, 할인 ${won(x.off)}</p>
+    <p class="cxw">취소하면 손님이 폰에서 금액을 다시 넣어요, 쿠폰은 안 쓴 것으로·수수료 ${won(S.me?.fee || 1000)} 빠짐</p>
     ${x.err ? `<p class="cerr" role="alert">${esc(x.err)}</p>` : ""}
     <div class="cb"><button data-act="cxno">닫기</button><button class="del" data-act="cxok" ${S.busy ? "disabled" : ""}>계산 취소</button></div></section>`;
 }

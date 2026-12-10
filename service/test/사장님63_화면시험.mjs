@@ -155,6 +155,7 @@ ok((await txt(o, ".cx")).includes("취소하면 손님이 폰에서 금액을 �
 await look(o, "계산 취소 묻기");
 await shot(o, "4_사장님_취소묻기");
 ok(await o.evaluate(() => { const b = document.querySelector('.cx [data-act="cxok"]'), cs = b && getComputedStyle(b); return !!b && b.classList.contains("del") && cs.color === "rgb(179, 18, 63)" && cs.backgroundColor === "rgb(255, 255, 255)" && b.textContent === "계산 취소"; }), "#64 계산 취소 단추: 흰 바탕 빨간 테두리(주 단추 파랑 아님)");
+ok(await o.evaluate(() => { const c = document.querySelector(".cx"), ps = [...c.querySelectorAll(".cxw")]; return ps.length === 2 && ps.every((p) => p.scrollWidth <= p.clientWidth + 1 && p.getBoundingClientRect().right <= c.getBoundingClientRect().right + 1 && getComputedStyle(p).whiteSpace !== "nowrap"); }), "묻는 판: 설명 두 줄이 판 밖으로 안 나감(공용 .cw 한 줄 고정과 이름 겹침, #64)");
 await o.locator('.cx [data-act="cxok"]').click();
 ok(await o.waitForSelector(".res.void", { timeout: 8000 }).then(() => true).catch(() => false) && /계산 취소함/.test(await txt(o, ".res.void")), "계산 취소함 화면", await txt(o, ".res.void"));
 const m1 = (await own()).myShop;
@@ -191,6 +192,7 @@ await post("clock", ROOM, { admin: R.admin, h: 23 });
 ok(await o.waitForSelector("#dock .ask", { timeout: 10000 }).then(() => true).catch(() => false), "23시 → 아래 판 「아직 만석인가요?」");
 ok(/^아직 만석인가요\? \d\d:\d\d에 만석으로 바꿈, 그동안 추천에서 빠짐/.test(await txt(o, ".ask")), "판 글", await txt(o, ".ask"));
 ok(segTop === await o.evaluate(() => Math.round(document.querySelector(".seg").getBoundingClientRect().top + scrollY)), "판이 떠도 세 단추 자리 그대로");
+await o.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"), null, { timeout: 3000 }).catch(() => {}); // #64: 판이 올라오는 중에 재면 단추 높이가 55.x로 잡힘
 await look(o, "아직 만석 묻기");
 await shot(o, "6_사장님_아직만석");
 const at0 = (await own()).myShop.full;

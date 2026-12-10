@@ -214,6 +214,9 @@ await shot(pc, "d_진행판_1920");
   await c2.waitForSelector(".evs li");
   const li = await c2.$$eval(".evs li", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()));
   ok(!!a.ticket && !!b.ticket && li.length === 1 && /· 2팀/.test(li[0]), `같은 티켓 두 팀 → 한 줄 「· 2팀」 ${JSON.stringify(li)}`);
+  const vis = await c2.$eval(".evs li", (x) => { const n = x.querySelector(".n"), tx = x.querySelector(".tx"); if (!n) return "없음"; const r = n.getBoundingClientRect(), t = tx.getBoundingClientRect(); return r.width > 10 && r.right <= t.right + 1 && n.innerText.trim() === "· 2팀" ? "보임" : `가림 ${r.right}/${t.right}`; });
+  ok(vis === "보임", `「· 2팀」이 말줄임에 가리지 않고 보임 ${vis}`);
+  for (const w of [1024, 768]) { await c2.setViewportSize({ width: w, height: 900 }); await c2.waitForTimeout(150); const v = await c2.$eval(".evs li .n", (n) => { const r = n.getBoundingClientRect(), t = n.closest(".tx").getBoundingClientRect(); return r.width > 10 && r.right <= t.right + 1; }); ok(v, `${w}px 폭에서도 「· 2팀」 보임`); }
 }
 ok(errors.length === 0, `브라우저 오류 ${errors.join(" | ")}`);
 console.log(errors.length ? errors.join("\n") : "브라우저 오류 없음");

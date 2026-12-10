@@ -353,7 +353,7 @@ function today() {
       </div>
     </div>
     <div class="evw"><div class="sh"><h3>방금 일어난 일</h3></div>
-      ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(e.text)}"><b>${esc(e.t)}</b><span class="tx">${esc(e.text)}${e.n > 1 ? (e.k === "ticket" ? ` · ${e.n}팀` : ` × ${e.n}`) : ""}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
+      ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(e.text)}"><b>${esc(e.t)}</b><span class="tx"><span class="tt">${esc(e.text)}</span>${e.n > 1 ? `<span class="n">${e.k === "ticket" ? `· ${e.n}팀` : `× ${e.n}`}</span>` : ""}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
     </div>
   </section>
   <div class="grid${d.prep ? " noseat" : ""}">
