@@ -79,7 +79,7 @@ await v.waitForSelector('[data-act="take"]');
 for (let i = 0; i < 2; i++) await tap(v, '[data-act="ppl"][data-d="1"]');
 await shot(v, "1_손님_첫화면");
 await look(v, "손님 첫 화면");
-ok(/자료: 서울 열린데이터광장 생활인구/.test(await v.innerText(".hero .src").catch(() => "")), "손님 첫 화면 출처 한 줄");
+ok(/자료: 서울 열린데이터광장 생활인구/.test(await v.innerText(".fcinfo .src").catch(() => "")), "손님 첫 화면 출처 한 줄");
 await tap(v, '[data-act="take"]');
 await v.waitForSelector('[data-act="scan"]');
 const tk = await v.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.t." + r)), ROOM);
@@ -279,7 +279,8 @@ ok(await r1.locator('[data-act="rgo"]').isDisabled(), "성별 고르기 전에�
 await tap(r1, '[data-act="rgen"][data-v="여"]');
 await shot(r1, "18_손님_같이타기_고르기");
 ok(/자료: 서울 열린데이터광장 생활이동/.test(await r1.innerText(".pane .src").catch(() => "")), "귀가 화면 출처 한 줄");
-ok(/갈 사람 AI 예보 [\d,]+명\s*휴대폰 신호로 센 모든 귀가자 수\(같이 타기 신청자 수가 아님\)\s*AI가 연 출발편 10번 중 8번\(81%\)은 실제로 3명 이상 모임\(서울 생활이동 1,398밤으로 배우고 처음 보는 56밤으로 확인, 귀가자 10명 중 1명이 신청한다고 셈\)/.test(await r1.innerText(".pane").catch(() => "")), "같이 타기: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
+await r1.evaluate(() => document.querySelectorAll(".pane details.how").forEach((x) => { x.open = true; })); // #63: 정확도 근거는 「예보 근거」 접힘 안
+ok(/갈 사람 AI 예보 [\d,]+명\s*휴대폰 신호로 센 모든 귀가자 수\(같이 타기 신청자 수가 아님\)\s*(예보 근거\s*)?AI가 연 출발편 10번 중 8번\(81%\)은 실제로 3명 이상 모임\(서울 생활이동 1,398밤으로 배우고 처음 보는 56밤으로 확인, 귀가자 10명 중 1명이 신청한다고 셈\)/.test(await r1.innerText(".pane").catch(() => "")), "같이 타기: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
 await look(r1, "같이 타기 고르기");
 await tap(r1, '[data-act="rgo"]');
 ok(await waitText(r1, /같은 방향 찾는 중/), "첫 신청: 찾는 중");
@@ -349,9 +350,9 @@ ok(/AI 예보 올림 · 낮 12시엔 \+\d+%, 밤에 다시 보니 \+17%/.test(aw
   const vv = await page(PHONE, "22시 손님");
   await vv.goto(`${BASE}/?r=${ROOM}`);
   await vv.waitForSelector(".fcrow");
-  ok(/낮 12시 예보 \+\d+%에서 올림/.test(await vv.innerText(".fcrow .chg").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 칩·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
-  // 22시: 22·23시는 1시간 앞 예보, 0~3시는 낮 12시 예보라 흐린 칸 넷 + 띠 아래 한 줄(3회차 심사 「23시 +17% → 0시 +6% 뚝」)
-  ok(await vv.locator(".strip .old").count() === 4 && (await vv.innerText(".stripcap").catch(() => "")) === "22시 칸은 지금 실제, 흐린 칸(0시부터)은 낮 12시 예보 · 1시간 전에 다시 예보해요", `손님 폰: 낮 12시 예보 칸 흐림 ${await vv.locator(".strip .old").count()} · ${await vv.innerText(".stripcap").catch(() => "")}`);
+  ok(/낮 12시 예보\(\+\d+%\)보다 더 붐빌 듯/.test(await vv.innerText(".fcrow .chg").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 칩·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
+  // 22시: 22·23시는 1시간 앞 예보, 0~3시는 낮 12시 예보라 점선 막대 넷 + 띠 머리줄 오른쪽 범례(3회차 심사 「23시 +17% → 0시 +6% 뚝」, #63: 흐린 칸 → 점선 막대, 띠 아래 줄 → 범례)
+  ok(await vv.locator(".strip .old").count() === 4 && (await vv.innerText(".stripw .sleg").catch(() => "")).trim() === "점선은 낮 12시 예보", `손님 폰: 낮 12시 예보 칸 점선 ${await vv.locator(".strip .old").count()} · ${await vv.innerText(".stripw .sleg").catch(() => "")}`);
   await vv.context().close();
 }
 ok(await city.locator(".rank li").count() === 10, "번화가 10곳 순위");
@@ -552,7 +553,7 @@ await en.reload();
 await en.waitForSelector('[data-act="take"]');
 ok(await en.evaluate(() => document.documentElement.lang) === "th", "고른 언어는 다시 열어도 그대로");
 // 일·중은 주소 ?lang=
-for (const [l, re, f] of [["ja", /1人2,000ウォン引き/, "33_일본어_첫화면"], ["zh", /每人减2,000韩元/, "34_중국어_첫화면"]]) {
+for (const [l, re, f] of [["ja", /1人2,000ウォン引き/, "33_일본어_첫화면"], ["zh", /每人减2,000\u2060?韩\u2060?元/, "34_중국어_첫화면"]]) {
   const p = await page(PHONE, "손님 " + l);
   await p.goto(`${BASE}/?r=${ROOM}&lang=${l}`);
   await p.waitForSelector('[data-act="take"]');
@@ -616,7 +617,7 @@ await th.waitForSelector(".band");
 await hangul(th, "태국어 막차 띠");
 await tap(th, ".band");
 await th.waitForSelector('[data-act="rgo"]');
-await tap(th, '[data-act="rdir"]');
+await tap(th, '[data-act="rdir"]:not([data-v="@other"])'); // #63: 외국어는 「숙소·다른 동네」가 맨 앞
 await tap(th, '[data-act="rgen"][data-v="남"]');
 await hangul(th, "태국어 같이 타기 고르기");
 await look(th, "태국어 같이 타기 고르기");
@@ -729,8 +730,9 @@ const ask = async (p, q) => {
 };
 const condsOf = (p) => p.evaluate(() => ({
   ppl: document.querySelector(".conds .step span")?.textContent.trim(),
-  menu: document.querySelector('.conds [data-act="menu"][aria-pressed="true"]')?.dataset.m,
-  bud: document.querySelector('.conds [data-act="nobudget"]')?.textContent.replace(/\s+/g, " ").trim() || "",
+  // #63: 메뉴·예산은 조건 줄의 「메뉴 ▾」「1인 예산 ▾」 칩(누르면 아래 판에서 고름)
+  menu: document.querySelector('.conds [data-act="menus"]')?.dataset.m,
+  bud: (() => { const b = document.querySelector('.conds [data-act="buds"]'); return b?.getAttribute("aria-pressed") === "true" ? b.textContent.replace(/[▾\s]+/g, " ").trim() : ""; })(),
   stops: document.querySelectorAll(".course .stop").length,
   empty: document.querySelector(".empty")?.innerText.replace(/\s+/g, " ") || "",
 }));
@@ -746,12 +748,16 @@ await hangul(tha, "말로 찾기 태국어");
 // 메뉴 칩 줄은 여러 줄로 감쌈: 맨 끝 메뉴(카페)를 말로 골라도, 판이 바뀌어 다시 그려도 모든 칩이 화면 안(옆으로 밀면 끝 칩이 숨었음)
 ok(await ask(tha, "coffee for two"), "카페 찾기 끝남");
 const seen = () => tha.evaluate(() => { const vw = document.documentElement.clientWidth, r = document.querySelector('[data-row="menu"]'), c = r?.querySelector('[aria-pressed="true"]'); if (!c) return "칩 없음"; const all = [...r.querySelectorAll(".chip")], inV = (x) => { const b = x.getBoundingClientRect(); return b.left >= 0 && b.right <= vw + 0.5; }; return { m: c.dataset.m, in: inV(c), n: all.length, out: all.filter((x) => !inV(x)).length, sl: Math.round(r.scrollLeft) }; });
+await tap(tha, '[data-act="menus"]'); // #63: 메뉴 칩은 아래 판 안
 let sn = await seen();
+await tap(tha, '.sheet [data-act="close"]');
 ok(sn.m === "카페" && sn.in && sn.n === 6 && sn.out === 0 && sn.sl === 0, `말로 고른 맨 끝 메뉴 칩과 칩 6개 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="1"]');
 await waitText(pc, /시연 시각 1시/);
 await tha.waitForTimeout(2500);
+await tap(tha, '[data-act="menus"]');
 sn = await seen();
+await tap(tha, '.sheet [data-act="close"]');
 ok(sn.m === "카페" && sn.in && sn.out === 0, `판이 바뀌어 다시 그려도 메뉴 칩 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="22"]');
 await waitText(pc, /시연 시각 22시/);
@@ -766,6 +772,7 @@ await look(tha, "말로 찾기 빈 코스");
 await tap(tha, '[data-act="braise"]');
 cs = await condsOf(tha);
 ok(cs.stops >= 1 && /20,000/.test(cs.bud), `예산 올리기 단추 → 1인 2만 원 칩·코스 ${JSON.stringify(cs)}`);
+await tap(tha, '[data-act="buds"]'); // #63: 「상관없음」은 예산 아래 판 안
 await tap(tha, '[data-act="nobudget"]');
 cs = await condsOf(tha);
 ok(!cs.bud && cs.menu === "한식", `예산 칩 ✕ → 예산 빠짐 ${JSON.stringify(cs)}`);
@@ -817,8 +824,8 @@ ok(aiw.aim === "AI" && aiw.why.includes(AIWHY) && /광고비/.test(aiw.note || "
 // 「알아들은 것」도 AI가 알아들었을 때만 AI 표시(꺼져 있을 때 규칙이 읽은 줄에는 없음, 위 「AI 꺼짐」 확인)
 const aih = await kask.evaluate(() => ({ aim: document.querySelector(".askst.heard .aim")?.textContent, txt: document.querySelector(".askst.heard")?.textContent.replace(/\s+/g, " ").trim() }));
 ok(aih.aim === "AI" && /^AI 알아들은 것: 4명 · 한식$/.test(aih.txt || ""), `AI가 알아들은 줄에 AI 표시 ${JSON.stringify(aih)}`);
-const dockH = await kask.evaluate(() => { const d = document.querySelector(".dock"); return { h: Math.round(d.getBoundingClientRect().height), band: !!d.querySelector(".band"), heroBand: !!document.querySelector(".hero .band") }; });
-ok(dockH.h <= 140 && !dockH.band && dockH.heroBand, `아래 고정 칸 낮게(막차 띠는 위로) ${JSON.stringify(dockH)}`);
+const dockH = await kask.evaluate(() => { const d = document.querySelector(".dock"); return { h: Math.round(d.getBoundingClientRect().height), band: !!d.querySelector(".band"), infoBand: !!document.querySelector(".fcinfo .band, .urg .band") }; });
+ok(dockH.h <= 140 && !dockH.band && dockH.infoBand, `아래 고정 칸 낮게(막차 띠는 코스 아래 예보 칸에, 급하면 맨 위) ${JSON.stringify(dockH)}`);
 await kask.evaluate(() => document.querySelector(".secth").scrollIntoView({ block: "start" }));
 await shot(kask, "48_손님_AI까닭");
 await look(kask, "AI 까닭");

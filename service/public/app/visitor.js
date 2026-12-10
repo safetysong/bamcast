@@ -223,6 +223,15 @@ function rideBand() {
   // 외국어(관광객)는 집 방향 같이 타기보다 숙소 가는 길이 먼저(#63 5)
   return `<button class="band ${u > 0 && u <= 45 ? "warn" : ""}" data-act="ride"><span class="bt"><b>${lastHead(u, first)}</b><span>${foreign() ? t("rideFromF") : t("rideFrom", u > 0, ...fareSpan())}</span></span>${chev}</button>`;
 }
+// ---------- 그리기 ----------
+// 머리줄: 제목 + 오른쪽 단추들 + 언어 단추(모든 화면 같은 자리)
+// 외국어는 모든 화면 언어 단추에 작은 「AI」 표(번역이 AI라고 밝힘, 5회차 대역 12: 태국어 화면에 AI 번역 표시가 언어 판 안에만 있었음)
+const langPill = () => `<button class="pill lang" data-act="lang" aria-label="${esc(t("langAria") + (L !== "ko" ? " · " + t("aiTag") : ""))}">${I.globe}<span>${L.toUpperCase()}</span>${L !== "ko" ? `<small class="ait" aria-hidden="true">AI</small>` : ""}</button>`;
+function top(title, right) {
+  return `<header class="top"><h1>${title}</h1><span class="tr">${right || ""}${langPill()}</span></header>`;
+}
+const linkPill = () => `<span class="pill"><i class="dot ${S.link}" id="dot"></i>${S.snap ? S.snap.clock + ":00" : ""}</span>`;
+
 // 막차가 45분 안에 오거나 같이 타기를 신청했으면 띠를 화면 맨 위로(그 밖에는 코스 아래)
 const rideUrgent = () => !!S.ride || (openSlots().length > 0 && untilLast() > 0 && untilLast() <= 45);
 // 다음 시각 동네 예보 단계(첫 화면 제목·골목 지도 붐빔 띠)
@@ -247,7 +256,7 @@ function homeView() {
   const nowA = from >= 0 ? fc.a?.[from] ?? null : null;
   const strip = fc.h.slice(from).map((x, i) => {
     const val = (i === 0 ? nowA : null) ?? (from + i <= upto ? fc.r[from + i] : null) ?? fc.n[from + i], l = val == null ? { lv: 0 } : level(val);
-    return `<div class="${i === 0 ? "now" : ""}${from + i === hi && i ? " nx" : ""}${mixed && i >= oldAt ? " old" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(3 + Math.min(21, Math.max(0, val || 0) * 0.55))}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${i === 0 ? t("nowLab") : hrS(x)}</span></div>`;
+    return `<div class="${i === 0 ? "now" : ""}${from + i === hi && i ? " nx" : ""}${mixed && i >= oldAt ? " old" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(5 + Math.min(17, Math.max(0, val || 0) * 0.9))}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${i === 0 ? t("nowLab") : hrS(x)}</span></div>`;
   }).join("");
   const cs = course();
   const askBox = `<form class="ask" data-form="ask" role="search">
@@ -297,7 +306,7 @@ function homeView() {
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}${L !== "ko" ? ` · ${t("aiTag")}` : ""}</p>
     <h2>${t("heroH1", t("heroHr", nx), p == null ? "–" : pctText(p))}</h2>
     <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t("fcAhead", t(fc.src === "rt" ? "fcRt" : "fc1h"))}</span>${chg ? `<span class="chg">${t(chg.up ? "fcUp" : "fcDown", sgn(chg.n))}</span>` : ""}</p>
-    <div class="strip" aria-label="${esc(t("stripAria"))}"><p class="sh">${t("stripH")}</p>${strip}</div>${mixed ? `<p class="stripcap">${t("stripOld", hrS(fc.h[from + oldAt]))}</p>` : ""}
+    <div class="stripw"><p class="sh"><span>${t("stripH")}</span>${mixed ? `<span class="sleg"><i aria-hidden="true"></i>${t("stripOld")}</span>` : ""}</p><div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div></div>
     ${urgent ? band : ""}
   </section>
   <section class="sect">
@@ -338,7 +347,7 @@ function ticketView() {
   <div class="tk">
     <div class="tktop"><span class="moon"></span><p class="tkd">${t("tkd", tk.ms ? ago(tk.ms) : esc(tk.t), tk.people)}</p><p class="tkt">${t("tkt", esc(v(AREA)))}</p></div>
     <div class="perf"><i></i></div>
-    ${tk.stops.map(row).join("")}${urgent ? "" : rideRow()}
+    ${tk.stops.map(row).join("")}${rideRow()}
     ${next ? "" : `<p class="tkfoot">${tk.stops.some((s) => s.coupon) ? t("footDone") : t("footNone")}</p>`}
   </div>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
@@ -367,7 +376,9 @@ function rideView() {
   // 지하철 줄: 방향마다 노선 자료가 없어 가장 이른 막차(작은 글로 밝힘, #63 23)
   const subway = `<div><span class="k">${t("subway")}</span><span class="v">${u > 0 ? t("subwayV", tr[0].t, won(1550)) : t("cut")}<small>${t("lastEarly")}</small></span></div>`;
   const nb = NBUS[NEAR_STN];
-  const dirs = `<p class="lab">${t("homeDir")}</p><div class="opts"><button class="chip dirc" data-act="rdir" data-v="@other" aria-pressed="${other}">${t("otherDir")}</button>${d.dirs.map((x) => `<button class="chip dirc" data-act="rdir" data-v="${esc(x.gu)}" aria-pressed="${x.gu === dir?.gu}">${esc(v(x.gu))}<small>${won(x.three)}~</small></button>`).join("")}</div>`;
+  // 「숙소·다른 동네」: 외국 손님은 숙소 가는 길이 먼저라 맨 앞, 한국어는 집 방향 넷 다음 맨 끝(「그 밖」은 끝이 익숙함)
+  const otherChip = `<button class="chip dirc" data-act="rdir" data-v="@other" aria-pressed="${other}">${t("otherDir")}</button>`;
+  const dirs = `<p class="lab">${t("homeDir")}</p><div class="opts">${foreign() ? otherChip : ""}${d.dirs.map((x) => `<button class="chip dirc" data-act="rdir" data-v="${esc(x.gu)}" aria-pressed="${x.gu === dir?.gu}">${esc(v(x.gu))}<small>${won(x.three)}~</small></button>`).join("")}${foreign() ? "" : otherChip}</div>`;
   const head = `<h2>${lastHead(u, tr[0])}</h2><p class="sub">${tr.map((x) => `${esc(v(x.st))} ${x.t}`).join(" · ")}${u > 0 ? "" : t("passed")}</p>`;
   // 숙소·다른 동네: 같이 타기 방향이 아니라 지하철 막차 · 실제 심야버스 노선 · 혼자 택시만(#63 5)
   if (other) return close + `
@@ -387,7 +398,7 @@ function rideView() {
       <div><span class="k">${t("alone")}</span><span class="v">${won(dir.alone)}</span></div>
     </div>
     <p class="note">${t("fareNote", dir.km, won(3000))}</p>
-    ${dir.fc ? `<p class="note">${t("odNote", esc(v(d.area)), esc(v(dir.gu)), num(dir.fc))}</p><details class="how"><summary>${t("basisH")}</summary><p class="note">${t("odBasis")}</p></details>` : ""}` : ""}
+    ${dir.fc ? `<p class="note">${t("odNote", esc(v(d.area)), esc(v(dir.gu)), num(dir.fc))}</p><p class="note">${t("odBasis").split("<br>")[0]}</p><details class="how"><summary>${t("basisH")}</summary><p class="note">${t("odBasis").split("<br>").slice(1).join("<br>")}</p></details>` : ""}` : ""}
     <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
     <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
     <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>

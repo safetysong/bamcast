@@ -130,7 +130,7 @@ const hero = await vis.$eval(".hero h2", (e) => e.innerText);
 ok("손님: 23시 예보 % = 서울시 판과 같음", hero.includes(`${Math.abs(f1.r[4])}%`) || hero.includes("평소"), hero);
 const fr = await vis.$eval(".hero .fcrow", (e) => e.innerText);
 ok("손님: 실시간 밤 예보 이름에 AI 없음", /예보/.test(fr) && !/AI/.test(fr), fr);
-ok("손님: 출처 실시간", (await vis.$eval(".hero .src", (e) => e.innerText)).includes("실시간 도시데이터"));
+ok("손님: 출처 실시간", (await vis.$eval(".fcinfo .src", (e) => e.innerText)).includes("실시간 도시데이터"));
 await vis.click(".how summary");
 ok("손님: 예보 설명에 평소 몇 밤", (await vis.$eval(".how", (e) => e.innerText)).includes(`지난 ${f1.days}밤`), await vis.$eval(".how", (e) => e.innerText));
 await shot(vis, "4_손님_어젯밤_390");
