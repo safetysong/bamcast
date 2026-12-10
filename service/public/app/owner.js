@@ -361,6 +361,8 @@ function ding(n) {
 let resT = 0;
 function showScan(r, sound = true) {
   S.res = r; S.resLeft = CLOSE_S;
+  // 취소를 묻는 판이 떠 있을 때 새 손님이 찍으면 그 판은 닫음(계산대 앞 손님 화면이 먼저, 판이 파랑을 가리지 않게)
+  if (sound && S.cx && !S.busy) { S.cx = null; paintCx(); }
   paintRes();
   clearInterval(resT);
   resT = setInterval(() => { S.resLeft--; if (S.resLeft <= 0) closeRes(); else { const b = document.getElementById("rclose"); if (b) b.textContent = `다음 손님 · ${S.resLeft}초`; } }, 1000);

@@ -121,11 +121,14 @@ ok(await o.waitForSelector(".cx", { timeout: 3000 }).then(() => true).catch(() =
 await o.locator('.cx [data-act="cxno"]').click();
 ok(await o.locator(".cx").count() === 0 && (await own()).myShop.today.used === 1, "닫기 → 그대로 계산 1");
 
-// ① 이미 쓴 쿠폰을 또 찍음 → 띵띵
+// ① 이미 쓴 쿠폰을 또 찍음 → 띵띵(취소 묻는 판이 떠 있어도 새로 찍히면 그 판은 닫고 ✕를 보임)
+await o.locator(".res.ok .resfix").click();
+await o.waitForSelector(".cx");
 const ding1 = +(await o.evaluate(() => document.body.dataset.ding || 0));
 const ck2 = await post("check", ROOM, { ticket: T, code: await code() });
 ok(ck2.kind === "used", "같은 쿠폰 다시 → 이미 씀", ck2);
 ok(await o.waitForSelector(".res.used", { timeout: 15000 }).then(() => true).catch(() => false), "사장님 ✕");
+ok(await o.locator(".cx").count() === 0 && (await own()).myShop.today.used === 1, "새로 찍히면 취소 묻는 판은 닫힘(계산은 그대로)");
 ok(await until(o, (d) => +(document.body.dataset.ding || 0) > d, ding1, 3000) && (await o.evaluate(() => document.body.dataset.dingN)) === "2", "이미 쓴 쿠폰 → 띵띵 두 번", await o.evaluate(() => [document.body.dataset.ding, document.body.dataset.dingN]));
 ok(/^\d\d:\d\d 찍음$/.test(await txt(o, ".res.used .resline")), "✕ 아랫줄 「HH:MM 찍음」", await txt(o, ".res.used .resline"));
 await o.locator("#rclose").click();
