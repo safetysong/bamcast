@@ -734,16 +734,16 @@ ok(await ask(tha, "2 คน อาหารเกาหลี"), "태국어로 �
 let cs = await condsOf(tha);
 ok(cs.ppl === "2 คน" && cs.menu === "한식" && !cs.bud && cs.stops >= 1, `「2 คน อาหารเกาหลี」 → 2명·한식·코스 ${JSON.stringify(cs)}`);
 await hangul(tha, "말로 찾기 태국어");
-// 맨 끝 메뉴(카페)를 말로 고르면 메뉴 칩 줄이 밀려 고른 칩이 보임, 판이 바뀌어 다시 그려도 그 자리
+// 메뉴 칩 줄은 여러 줄로 감쌈: 맨 끝 메뉴(카페)를 말로 골라도, 판이 바뀌어 다시 그려도 모든 칩이 화면 안(옆으로 밀면 끝 칩이 숨었음)
 ok(await ask(tha, "coffee for two"), "카페 찾기 끝남");
-const seen = () => tha.evaluate(() => { const r = document.querySelector('[data-row="menu"]'), c = r?.querySelector('[aria-pressed="true"]'); if (!c) return "칩 없음"; const a = r.getBoundingClientRect(), b = c.getBoundingClientRect(); return { m: c.dataset.m, in: b.left >= a.left - 1 && b.right <= a.right + 1, sl: Math.round(r.scrollLeft) }; });
+const seen = () => tha.evaluate(() => { const vw = document.documentElement.clientWidth, r = document.querySelector('[data-row="menu"]'), c = r?.querySelector('[aria-pressed="true"]'); if (!c) return "칩 없음"; const all = [...r.querySelectorAll(".chip")], inV = (x) => { const b = x.getBoundingClientRect(); return b.left >= 0 && b.right <= vw + 0.5; }; return { m: c.dataset.m, in: inV(c), n: all.length, out: all.filter((x) => !inV(x)).length, sl: Math.round(r.scrollLeft) }; });
 let sn = await seen();
-ok(sn.m === "카페" && sn.in && sn.sl > 0, `말로 고른 맨 끝 메뉴 칩이 보임 ${JSON.stringify(sn)}`);
+ok(sn.m === "카페" && sn.in && sn.n === 6 && sn.out === 0 && sn.sl === 0, `말로 고른 맨 끝 메뉴 칩과 칩 6개 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="1"]');
 await waitText(pc, /시연 시각 1시/);
 await tha.waitForTimeout(2500);
 sn = await seen();
-ok(sn.m === "카페" && sn.in, `판이 바뀌어 다시 그려도 메뉴 칩 줄 자리 그대로 ${JSON.stringify(sn)}`);
+ok(sn.m === "카페" && sn.in && sn.out === 0, `판이 바뀌어 다시 그려도 메뉴 칩 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="22"]');
 await waitText(pc, /시연 시각 22시/);
 ok(await ask(tha, "4 คน คนละ 10000 วอน"), "태국어 예산 찾기 끝남");
