@@ -195,7 +195,7 @@ if (c2) {
   await tap(vv, '[data-act="pay"]');
   await vv.waitForSelector(".res.ok");
   await o3.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
-  ok(/결제의 20%까지|명 ×/.test(await o3.innerText("body")), "둘째 사장님 셈 줄");
+  ok(/결제의 20%\(넘지 않게 줄임\)|명 ×/.test(await o3.innerText("body")), "둘째 사장님 셈 줄");
   await shot(o3, "14_사장님_결제20퍼");
   // 사장님 상태 바꾸기·되돌리기
   await tap(o3, '[data-act="rclose"]');
@@ -860,7 +860,7 @@ ok(await pw.waitForSelector(".spin", { timeout: 1500 }).then(() => true).catch((
 await shot(pw, "52_사장님_18시_문구기다림");
 ok(await pw.waitForSelector(".pt .aim", { timeout: 6000 }).then(() => true).catch(() => false), "문구 옴 → AI 표시");
 const ph = (await pw.innerText(".prop.offer")).replace(/\s+/g, " ");
-ok(/18:00 제안 · 낮 12시 AI 예보로 셈/.test(ph) && /4명 68,000원 팀이면 ?할인 8,000원 · 수수료 1,000원 · 가게가 받는 돈 59,000원/.test(ph) && /빈 시각 21시~0시에 1인 2,000원 할인, 손님 10팀 받을까요\?/.test(ph) && /결제의 20%까지/.test(ph), `18시 제안 ${ph}`);
+ok(/18:00 제안 · 낮 12시 AI 예보로 셈/.test(ph) && /4명 68,000원 팀이면 ?할인 8,000원 · 수수료 1,000원 · 가게가 받는 돈 59,000원/.test(ph) && /빈 시각 21시~0시에 1인 2,000원 할인, 손님 10팀 받을까요\?/.test(ph) && /결제의 20% 넘지 않게/.test(ph), `18시 제안 ${ph}`);
 ok((await pw.innerText(".vc")).includes(PITCH.ko) && /1인 2,000원 할인/.test(await pw.innerText(".vc")), "미리 보기: 손님 카드 할인 줄 + AI 문구");
 ok(await pw.locator(".prop.offer").count() === 1 && await pw.locator(".prop").count() === 1, "색 칸은 18시 제안 하나");
 const tapH = await pw.evaluate(() => [...document.querySelectorAll(".prop.offer button, .pv button")].map((b) => Math.round(b.getBoundingClientRect().height)));
@@ -883,7 +883,7 @@ ok(await pw.locator('[data-act="pick"]').count() === 6 && await pw.locator('[dat
 await tap(pw, '[data-act="pick"][data-k="per"][data-x="3000"]');
 await tap(pw, '[data-act="pick"][data-k="rate"][data-x="30"]');
 const ph2 = (await pw.innerText(".prop.offer")).replace(/\s+/g, " ");
-ok(/1인 3,000원 할인, 손님 10팀 받을까요/.test(ph2) && /결제의 30%까지/.test(ph2) && /1인 3,000원 할인/.test(await pw.innerText(".vc")), `고친 값이 제안·미리 보기에 ${ph2}`);
+ok(/1인 3,000원 할인, 손님 10팀 받을까요/.test(ph2) && /결제의 30% 넘지 않게/.test(ph2) && /1인 3,000원 할인/.test(await pw.innerText(".vc")), `고친 값이 제안·미리 보기에 ${ph2}`);
 await look(pw, "사장님 고치기");
 await pw.evaluate(() => document.querySelector(".prop.offer").scrollIntoView({ block: "start" }));
 await shot(pw, "55_사장님_고치기");
@@ -898,7 +898,7 @@ ok((await myNa()).prep.plan === null && await pw.locator('[data-act="pick"][data
 await tap(pw, '[data-act="up"]');
 ok(await pw.waitForSelector(".plandone", { timeout: 6000 }).then(() => true).catch(() => false), "3초 뒤 올림");
 const done = (await pw.innerText(".plandone")).replace(/\s+/g, " ");
-ok(/오늘 할인 올림/.test(done) && /빈 시각 21시~0시 · 1인 3,000원 · 결제의 30%까지 · 10팀/.test(done), `올린 뒤 한 줄 ${done}`);
+ok(/오늘 할인 올림/.test(done) && /빈 시각 21시~0시 · 1인 3,000원 · 결제의 30% 넘지 않게 · 10팀/.test(done), `올린 뒤 한 줄 ${done}`);
 const mn = await myNa();
 ok(mn.prep.plan === "y" && mn.prep.now.per === 3000 && mn.prep.now.rate === 30 && mn.offer === 3000 && mn.rate === 30, "서버: 올림 1인 3,000원·결제 30%");
 ok(mn.prep.pitch === null && await pw.locator(".pt").count() === 0, "서버가 만든 문구가 없으면(브라우저 가짜 답) 손님에게 문구 없이 올림, 미리 보기도 문구 없음");
@@ -951,7 +951,7 @@ await pk2.context().close();
 // 22시: 준비 끝 → 사장님 폰은 계산대 QR, 손님 화면은 고른 값(안 고른 가게는 기본값, 안 함은 할인 없음)
 await tap(pc, '[data-act="clock"][data-h="22"]');
 ok(await waitText(pc, /시연 시각 22시/), "진행판 22시");
-ok(await pw.waitForSelector(".qr", { timeout: 8000 }).then(() => true).catch(() => false) && /1인 3,000원 · 결제의 30%까지/.test(await pw.innerText(".offnow")), "22시: 사장님 폰 계산대 QR·고른 할인");
+ok(await pw.waitForSelector(".qr", { timeout: 8000 }).then(() => true).catch(() => false) && /1인 3,000원 · 결제의 30% 넘지 않게/.test(await pw.innerText(".offnow")), "22시: 사장님 폰 계산대 QR·고른 할인");
 ok(!/할인 올림|아직 안 고름/.test(await shopSt("솥밥 골목집")), "진행판 가게 줄: 준비 표시 사라짐");
 await pw.context().close();
 // 손님: 서버에 AI 문구가 있을 때 모양은 판 답에 문구만 끼움(로컬 서버는 AI 꺼짐)
@@ -972,7 +972,7 @@ const sheetOf = async (id) => {
   return r;
 };
 const sNa = await sheetOf("na");
-ok(/1인 3,000원/.test(sNa) && /결제의 30%까지/.test(sNa) && sNa.includes(PITCH.ko) && await vp.locator(".sheet .rows .aim").count() === 1, `손님 솥밥: 1인 3,000원·결제의 30%까지·AI 문구 ${sNa}`);
+ok(/1인 3,000원/.test(sNa) && /결제의 30% 넘지 않게/.test(sNa) && sNa.includes(PITCH.ko) && await vp.locator(".sheet .rows .aim").count() === 1, `손님 솥밥: 1인 3,000원·결제의 30%까지·AI 문구 ${sNa}`);
 await look(vp, "손님 고른 할인");
 await vp.waitForTimeout(400); // 서랍이 올라오는 움직임(0.22초)이 끝난 뒤 찍음
 await shot(vp, "58_손님_고른할인");
@@ -981,7 +981,7 @@ const sCha = await sheetOf("cha");
 ok(!/결제의/.test(sCha), `손님 떡볶이(오늘 안 함): 할인 없음 ${sCha}`);
 await vp.locator(".sheet-bg").click({ position: { x: 20, y: 20 } }); await vp.waitForSelector(".sheet", { state: "detached" });
 const sDa = await sheetOf("da");
-ok(/1인 2,000원/.test(sDa) && /결제의 20%까지/.test(sDa), `손님 국밥(안 고름): 기본값 2,000원·20% ${sDa}`);
+ok(/1인 2,000원/.test(sDa) && /결제의 20% 넘지 않게/.test(sDa), `손님 국밥(안 고름): 기본값 2,000원·20% ${sDa}`);
 await vp.locator(".sheet-bg").click({ position: { x: 20, y: 20 } }); await vp.waitForSelector(".sheet", { state: "detached" });
 const fullId = await vp.evaluate(async (r) => (await (await fetch(`/api/live?r=${r}`)).json()).shops.find((x) => x.status === "만석")?.id, ROOM);
 ok(!!fullId, "만석 가게 있음");

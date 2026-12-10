@@ -805,7 +805,7 @@ export class LiveCore {
     this.set("rate:" + shop, rate); this.set("plan:" + shop, "y");
     const pd = this.get("pd:" + shop);
     if (pd) this.set("pitch:" + shop, pd); else this.sql.exec("DELETE FROM meta WHERE k=?", "pitch:" + shop);
-    this.log("plan", `${s.name} 오늘 할인 올림: 1인 ${won(per)}, 결제의 ${rate}%까지, ${hh(o.hours[0])}부터 ${o.hours.length}시간, ${QUOTA}장`);
+    this.log("plan", `${s.name} 오늘 할인 올림: 1인 ${won(per)}, 결제의 ${rate}% 넘지 않게, ${hh(o.hours[0])}부터 ${o.hours.length}시간, ${QUOTA}장`);
     return { myShop: this.ownerView(shop, key) };
   }
   // 입구(/api/offer)만: AI가 혜택 문구를 쓸 사실 칸(할인 숫자는 넣지 않음, 고치기로 바뀌어도 문구가 맞게)
