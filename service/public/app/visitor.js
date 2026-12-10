@@ -535,6 +535,8 @@ function render() {
   if (!S.snap && S.view !== "noroom") { $app.innerHTML = `<div class="gone"><p>${t("loading")}</p></div>`; return; }
   if (S.view === "noroom") { $app.innerHTML = `<div class="gone"><h2>${t("noroomH")}</h2><p>${t("noroomP", esc(ROOM))}</p></div>`; setLayer(""); return; }
   keep();
+  // 다른 화면으로 넘어가면 앞 화면 알림(「2차를 바꿨어요」 등)은 지움
+  if (S.view !== S.toastView) { document.querySelector(".toast")?.remove(); S.toastView = S.view; }
   if (S.view === "result") { setLayer(resultView()); syncNav(); return; }
   setLayer(S.sheet || "");
   const view = { home: homeView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>${t("checking")}</p></div>` }[S.view] || homeView;
@@ -593,6 +595,10 @@ function toast(msg) {
   let el = document.querySelector(".toast");
   if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); }
   el.textContent = msg;
+  S.toastView = S.view;
+  // 아래 고정 칸(티켓 안내 글·큰 단추)을 가리지 않게 그 칸 바로 위에 띄움
+  const dock = document.querySelector(".dock");
+  el.style.bottom = dock && dock.offsetHeight ? `${Math.round(innerHeight - dock.getBoundingClientRect().top + 10)}px` : "";
   clearTimeout(toastT);
   toastT = setTimeout(() => el.remove(), 2200);
 }

@@ -97,7 +97,8 @@
 .stop.flash { animation: flash 1s ease; }
 @keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--moon); background: var(--r2); } 100% { box-shadow: 0 0 0 0 transparent; } }
 @media (prefers-reduced-motion: reduce) { .stop.flash { animation: none; box-shadow: 0 0 0 3px var(--moon); } }
-.toast { position: fixed; left: 50%; bottom: calc(96px + var(--safe-b)); transform: translateX(-50%); z-index: 40; max-width: min(440px, calc(100vw - 32px)); padding: 12px 18px; border-radius: 14px; background: #3A4BD6; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.4; box-shadow: 0 6px 24px rgba(0,0,0,.35); animation: fade .18s ease; }
+/* 알림: 가운데 정렬이 좁아 세 줄로 접히던 것(left 50%) 고침, 높이는 아래 고정 칸 바로 위(toast()가 칸 높이로 잼, #63) */
+.toast { position: fixed; left: 16px; right: 16px; margin: 0 auto; width: fit-content; bottom: calc(96px + var(--safe-b)); z-index: 40; max-width: 440px; padding: 12px 18px; border-radius: 14px; background: #3A4BD6; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.4; box-shadow: 0 6px 24px rgba(0,0,0,.35); animation: fade .18s ease; }
 .stop .b { flex: 1; min-width: 0; }
 .ord { font-size: 15px; font-weight: 700; color: var(--t3); }
 .nm { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
