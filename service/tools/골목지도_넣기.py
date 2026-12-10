@@ -71,7 +71,7 @@ def dline(ps, close=False):
 def exit_of(ps):
     # 지도 밖 가게로 가는 길이 마지막으로 지도 가장자리를 넘는 점과 그 방향(가장자리 화살표 자리)
     ins = [0 <= x <= W and 0 <= y <= H for x, y in ps]
-    if ins[-1]: return None
+    if ins[-1] or not any(ins): return None   # 끝이 지도 안이거나 지도 밖끼리만 이은 길은 화살표 없음
     k = max(i for i, v in enumerate(ins) if v)
     (x0, y0), (x1, y1) = ps[k], ps[k + 1]
     t = 1.0
