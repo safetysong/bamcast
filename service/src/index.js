@@ -2,7 +2,7 @@
 //   POST /api/shop   사장님(18:00): 오늘 상태(여유·보통·만석)·빈자리 수·혜택 시간·혜택(고르기만) → 그 동 낮 12시 예보를 근거로 안내와 5개 언어 빈자리 글
 //   POST /api/plan   방문객(21:00 관광객, 22:00 청년 넷): 「한식, 넷이서 1인 2만 원」 → 밤 예보 도구로 덜 붐비는 동·시각, 맞춤 추천 순서(public/rank.js), 1회용 QR 쿠폰 혜택, 귀가 길
 //   POST /api/report 서울시(다음 날 9:00): 고른 밤의 상권별 실제 붐빔·예보 적중·손님을 나눌 곳·0~2시 소음·귀가 흐름 → 담당자 보고서
-//   GET  /api/live, POST /api/live/{shop|coupon|scan|ride|fake|cancel|clock|reset} 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
+//   GET  /api/live, POST /api/live/{ride|fake|cancel|clock|reset}(옛 shop·coupon·scan은 12/10 #62에서 뺌) 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
 //   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|status|undo|propose|answer}, 모두 ?r=4자리 방 번호를 붙이면 그 방
 //   POST /api/ask?r=방   손님 말로 찾기(아무 나라 말 → 인원·메뉴·예산, 코스는 규칙, AI는 고른 까닭 한 줄)
 //   POST /api/brief?r=방 서울시 아침 보고서 판단 세 문장(첫 줄·잘된 곳·걱정되는 곳, 숫자는 방 기록·같은 밤 예보에 있는 것만)

@@ -76,7 +76,7 @@ html { scroll-padding-bottom: 140px; }
 
 /* ---------- 아래에서 올라오는 판(가게 자세히) ---------- */
 .sheet-bg { position: fixed; inset: 0; background: rgba(5,8,18,.6); z-index: 20; animation: fade .18s ease; }
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; background: var(--r1); border-radius: 22px 22px 0 0; padding: 10px 20px calc(18px + var(--safe-b)); z-index: 21; animation: up .22s cubic-bezier(.2,.8,.2,1); max-height: 88vh; overflow: auto; }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; max-width: 480px; margin: 0 auto; background: var(--r1); border-radius: 22px 22px 0 0; padding: 10px 20px calc(18px + var(--safe-b)); z-index: 21; animation: up .22s cubic-bezier(.2,.8,.2,1); max-height: 88vh; max-height: 88dvh; overflow: auto; }
 .sheet .grab { width: 40px; height: 5px; border-radius: 3px; background: var(--ln); margin: 0 auto 12px; }
 @keyframes up { from { transform: translateY(40px); opacity: 0; } }
 @keyframes fade { from { opacity: 0; } }
