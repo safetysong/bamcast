@@ -422,7 +422,7 @@ await shot(city, "26_서울시판_정확도");
 await tap(city, '[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep");
 const rep = (await city.innerText(".rep")).replace(/\s+/g, " ");
-ok(await city.locator(".rep tbody tr").count() === 8, "보고서 가게 8줄");
+ok(await city.locator(".rep table:not(.kpi) tbody tr").count() === 8 && await city.locator(".rep .kpi tbody tr").count() === 5, "보고서 가게 8줄 · 성과 지표 5줄");
 ok(new RegExp(`구청 제안\\(23시 할인\\) ${want}곳 중 1곳 받음`).test(rep), "보고서에 구청 제안 받음 수");
 ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).position) === "static", "보고서는 페이지 안(폰 서랍처럼 뜨지 않음)");
 const gw0 = await city.evaluate(() => ({ li: [...document.querySelectorAll("#b3 li")].map((x) => x.innerText.replace(/\s+/g, " ")), aim: document.querySelectorAll(".rep .aim").length, wait: !!document.querySelector(".aist") }));
@@ -836,6 +836,9 @@ ok(/자료: 서울 열린데이터광장 서울 생활인구/.test(fcT), "사장
 ok(await pw.locator(".band .c").count() === 9 && await pw.locator(".band .c.on").count() === 3 && (await pw.innerText(".band .vac")).trim() === "빈 시각", "시간 띠 9칸·빈 시각 3칸");
 ok((await pw.innerText(".band .c >> nth=0")).includes("+8") && /띠 숫자 = 이 동네 사람 수가 평소 금요일보다 몇 % 많은지/.test(fcT) && /한산.*평소.*붐빔.*매우 붐빔/.test((await pw.innerText(".lgd")).replace(/\s+/g, " ")), "띠 숫자 뜻(%)·색 뜻 넷");
 ok(await pw.evaluate(() => [...document.querySelectorAll(".band .pp")].every((e) => e.getBoundingClientRect().width <= e.parentElement.getBoundingClientRect().width + 0.5)), "띠 % 숫자가 칸 안에");
+// 띠 색이 모두 「평소」라 왜 비는지 안 보임(사장님 대역 12/10): 빈 시각 까닭을 숫자로 한 줄
+const vacT = (await pw.innerText(".vacl").catch(() => "")).replace(/\s+/g, " ").trim();
+ok(vacT === "빈 시각 동네 사람 평소 금요일보다 +7%~+9% · 우리 가게는 보통 빔", `빈 시각 까닭 한 줄: ${vacT}`);
 await pw.setViewportSize({ width: 360, height: 780 });
 await pw.waitForTimeout(200);
 ok(await pw.evaluate(() => { const c = [...document.querySelectorAll(".band .pp")].map((e) => e.getBoundingClientRect()); return c.every((r, i) => !i || r.left >= c[i - 1].right + 4); }), "360px에서도 띠 숫자끼리 안 붙음");
@@ -931,7 +934,7 @@ await pt2.context().close();
 const pk2 = await page(PHONE, "사장님 준비 칼국수");
 await pk2.goto(`${BASE}/shop?r=${ROOM}&s=ka&k=${keys.ka}`);
 await pk2.waitForSelector(".fc");
-ok(/오늘 할인 제안 없음/.test(await pk2.innerText("main, body")) && await pk2.locator(".band .c.on").count() === 0, "칼국수: 오늘 할인 제안 없음·빈 시각 없음");
+ok(/오늘 할인 제안 없음/.test(await pk2.innerText("main, body")) && await pk2.locator(".band .c.on").count() === 0 && await pk2.locator(".vacl").count() === 0, "칼국수: 오늘 할인 제안 없음·빈 시각 없음");
 await pk2.context().close();
 // 22시: 준비 끝 → 사장님 폰은 계산대 QR, 손님 화면은 고른 값(안 고른 가게는 기본값, 안 함은 할인 없음)
 await tap(pc, '[data-act="clock"][data-h="22"]');
