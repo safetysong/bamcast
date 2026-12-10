@@ -117,6 +117,23 @@ ok((await v.locator('.sheet [data-act="pick"]').count()) === 0 && (await v.locat
 await v.goBack();
 await sleep(300);
 await clean(v, "티켓");
+// 검토(#63): 티켓이 있어도 「새 코스」 집 화면에서 다른 가게 길 보기는 옛 티켓 코스를 그리지 않음
+const tkIds = await v.evaluate(() => [...document.querySelectorAll(".st[data-id], .st .tsn[data-id]")].map((x) => x.dataset.id));
+await v.locator('[data-act="home"]').first().click();
+await v.waitForSelector('[data-act="list"]');
+await v.locator('[data-act="list"]').click();
+await v.waitForSelector(".sheet .list");
+const homeIds = await v.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id));
+const lone = await v.evaluate((ex) => [...document.querySelectorAll('.sheet [data-act="shop"]')].map((x) => x.dataset.id).find((id) => !ex.includes(id)), [...tkIds, ...homeIds]);
+await v.locator(`.sheet [data-act="shop"][data-id="${lone}"]`).click();
+await v.waitForSelector('.sheet [data-act="route"]');
+await v.locator('.sheet [data-act="route"]').click();
+await v.waitForSelector(".sheet .amap");
+ok((await v.locator(".sheet .amap .num").count()) === 1, `새 코스 화면 길 보기: 누른 가게 하나만(옛 티켓 번호 없음) ${lone} · 티켓 ${tkIds} · 집 ${homeIds} · 번호 ${await v.locator(".sheet .amap .num").count()}`);
+await v.goBack();
+await sleep(300);
+await v.locator('[data-act="ticket"]').first().click();
+await v.waitForSelector('[data-act="scan"]');
 
 // ⑦ 귀가 다른 동네(22시: 출발편이 열려 있음)
 await v.locator('[data-act="ride"]').first().click();

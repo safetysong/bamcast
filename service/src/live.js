@@ -577,9 +577,10 @@ export class LiveCore {
   cpStats() {
     const rows = this.sql.exec("SELECT shop, count(*) AS n, sum(CASE WHEN used IS NOT NULL THEN 1 ELSE 0 END) AS u, sum(coalesce(amount, 0)) AS a, sum(coalesce(off, 0)) AS o FROM cp GROUP BY shop");
     // 오는 중: 아직 안 쓴 쿠폰 중 그 티켓에서 가장 앞 가게(2시간 안에 받은 것)
-    const com = this.sql.exec("SELECT c.shop, count(*) AS teams, sum(c.people) AS people, max(c.t) AS t, sum(CASE WHEN c.ticket IN (SELECT id FROM tkfake) THEN 1 ELSE 0 END) AS fake FROM cp c WHERE c.used IS NULL AND c.t > ? AND NOT EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NULL AND d.ord < c.ord) GROUP BY c.shop", this.now() - 2 * 3600e3);
+    //   사장님이 취소한 쿠폰(vd)은 그 팀이 이미 가게 계산대에 있으니 오는 중도 아니고, 그 티켓의 다음 가게를 막지도 않음(#63 검토)
+    const com = this.sql.exec("SELECT c.shop, count(*) AS teams, sum(c.people) AS people, max(c.t) AS t, sum(CASE WHEN c.ticket IN (SELECT id FROM tkfake) THEN 1 ELSE 0 END) AS fake FROM cp c WHERE c.used IS NULL AND c.vd IS NULL AND c.t > ? AND NOT EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NULL AND d.vd IS NULL AND d.ord < c.ord) GROUP BY c.shop", this.now() - 2 * 3600e3);
     // 2차로 올 예정: 아직 안 쓴 쿠폰 중 그 티켓에 더 앞 가게(안 쓴 쿠폰)가 있는 것(2시간 안), 2차 코스 고르기가 이만큼 빈자리에서 뺌(#41)
-    const lat = this.sql.exec("SELECT c.shop, count(*) AS teams, sum(c.people) AS people FROM cp c WHERE c.used IS NULL AND c.t > ? AND EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NULL AND d.ord < c.ord) GROUP BY c.shop", this.now() - 2 * 3600e3);
+    const lat = this.sql.exec("SELECT c.shop, count(*) AS teams, sum(c.people) AS people FROM cp c WHERE c.used IS NULL AND c.vd IS NULL AND c.t > ? AND EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NULL AND d.vd IS NULL AND d.ord < c.ord) GROUP BY c.shop", this.now() - 2 * 3600e3);
     const out = {};
     for (const s of ALLEY) out[s.id] = { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: QUOTA, coming: { teams: 0, people: 0, fake: 0, t: null }, later: { teams: 0, people: 0 } };
     for (const r of rows) Object.assign(out[r.shop], { issued: r.n, used: r.u || 0, fee: (r.u || 0) * FEE, amount: r.a || 0, off: r.o || 0, left: Math.max(0, QUOTA - r.n) });
@@ -706,7 +707,7 @@ export class LiveCore {
     // 이 표로 이미 계산됨: 답이 끊겨 다시 누른 것이라 처음 결과 그대로(된 결제가 「QR 다시」로 보이던 것, #62), 표는 쓴 뒤에도 남겨 둠
     if (c.used) {
       const s0 = this.shopRow(c.shop), st0 = this.cpStats()[c.shop];
-      return { ok: true, kind: "ok", again: true, shop: s0.name, people: c.people, per: c.per, rate: c.rate, amount: c.amount, off: c.off, at: this.dt(c.used), step: null, used: st0.used, fee: st0.fee, ticket: this.ticketView(c.ticket) };
+      return { ok: true, kind: "ok", again: true, shop: s0.name, people: c.people, per: c.per, rate: c.rate, amount: c.amount, off: c.off, at: this.dt(c.used), ms: c.used, step: null, used: st0.used, fee: st0.fee, ticket: this.ticketView(c.ticket) };
     }
     if (this.now() - c.holdT > HOLD) return { error: "시간이 지났어요, QR을 다시 찍어 주세요", status: 409 };
     const now = this.now(), off = discount(c.people, c.per, amount, c.rate);
@@ -718,7 +719,7 @@ export class LiveCore {
       this.statusMark(s.id, lighter);
     }
     const st = this.cpStats()[s.id];
-    const r = { kind: "ok", shop: s.name, people: c.people, per: c.per, rate: c.rate, amount, off, at: this.dt(now), step: lighter ? [s.status, lighter] : null, used: st.used, fee: st.fee };
+    const r = { kind: "ok", shop: s.name, people: c.people, per: c.per, rate: c.rate, amount, off, at: this.dt(now), ms: now, step: lighter ? [s.status, lighter] : null, used: st.used, fee: st.fee };
     this.scanned(s.id, { ...r, cp: c.code }); // cp: 사장님 「금액이 달라요」가 어느 계산인지(사장님 열쇠로만 보임, 손님 답에는 안 넣음)
     this.log("pay", `${s.name} 쿠폰 사용 ${c.people}명, 결제 ${won(amount)}, ${won(off)} 할인, 수수료 ${won(FEE)}`);
     return { ok: true, ...r, ticket: this.ticketView(c.ticket) };

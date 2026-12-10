@@ -267,6 +267,27 @@ ok("20시: 다음 시각 21시 혜택이라 붙음", Q.call("ticket", "q", { rm:
   ok("#63 처음 상태로: 다시 묻기·바꾼 시각·계산 목록 지움", F.ownerView("na", fk.keys.na).full === null && F.ownerView("na", fk.keys.na).statusT === null && F.ownerView("na", fk.keys.na).paid.length === 0);
 }
 
+// 10c #63 검토: 취소한 팀은 이미 가게 계산대에 있으니 「오는 중」이 아니고, 그 티켓의 2차 가게는 계속 「오는 중」
+{
+  const G = new LiveCore(mk(), () => t), gk = G.call("claim", "a", { rm: true });
+  G.call("clock", "a", { rm: true, h: 22, admin: gk.admin });
+  const gt = G.call("ticket", "v", { rm: true, people: 3, stops: ["na", "da"] }).ticket;
+  ok("#63 검토: 두 가게 모두 쿠폰", gt.stops.length === 2 && gt.stops.every((x) => x.coupon), gt.stops);
+  let per = G.call("snapshot", "c", { rm: true }).cp.per;
+  ok("#63 검토: 계산 전 1차 오는 중 1팀·2차는 2차 예정", per.na.coming.teams === 1 && per.da.coming.teams === 0 && per.da.later.teams === 1, { na: per.na.coming, da: [per.da.coming, per.da.later] });
+  const gh = G.call("check", "v", { rm: true, ticket: gt.id, code: "na." + G.ownerView("na", gk.keys.na).code }).hold;
+  const gp = G.call("pay", "v", { rm: true, ticket: gt.id, hold: gh, amount: 50000 });
+  ok("#63 검토: 계산 답에 서버 시각 ms(늦게 온 판이 성공 화면을 닫지 않게)", gp.ms === t, gp.ms);
+  per = G.call("snapshot", "c", { rm: true }).cp.per;
+  ok("#63 검토: 1차 계산 뒤 1차 오는 중 0, 2차 오는 중 1팀", per.na.coming.teams === 0 && per.da.coming.teams === 1 && per.da.later.teams === 0, { na: per.na.coming, da: [per.da.coming, per.da.later] });
+  t += 60e3;
+  G.call("unpay", "o", { rm: true, shop: "na", key: gk.keys.na, code: G.ownerView("na", gk.keys.na).paid[0].code });
+  per = G.call("snapshot", "c", { rm: true }).cp.per;
+  ok("#63 검토: 1차 계산 취소 뒤에도 1차 오는 중 0, 2차는 계속 오는 중(2차 예정으로 안 바뀜)", per.na.coming.teams === 0 && per.na.coming.people === 0 && per.da.coming.teams === 1 && per.da.later.teams === 0, { na: per.na.coming, da: [per.da.coming, per.da.later] });
+  const vm = G.call("snapshot", "v", { rm: true, ticket: gt.id }).myTicket.stops[0].coupon.voided;
+  ok("#63 검토: 취소 시각 ms가 계산 ms보다 뒤(진짜 취소면 손님 폰이 알림)", vm && vm.ms > gp.ms, { vm, pay: gp.ms });
+}
+
 // 11 처음으로 되돌리기: 방은 진행판 열쇠만, 열쇠·방은 남고 티켓·쿠폰은 지움
 ok("방: 열쇠 없이 되돌리기 403", R.call("reset", "x", { rm: true }).status === 403);
 ok("방: 틀린 열쇠 403", R.call("reset", "x", { rm: true, admin: "AAAAAAAAAA" }).status === 403);

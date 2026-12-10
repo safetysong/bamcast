@@ -111,7 +111,8 @@ function onSnap(d) {
     else {
       S.ticket = d.myTicket;
       // 할인 확인 화면을 보는 중에 사장님이 그 계산을 취소하면 티켓으로 돌아가 알림(파랑 화면이 남아 「할인 받음」으로 읽히지 않게)
-      if (S.view === "result" && S.result?.kind === "ok" && S.ticket.stops.some((x) => x.name === S.result.shop && x.coupon?.voided)) { S.view = "ticket"; S.result = null; setTimeout(() => toast(t("voidedT")), 0); }
+      //   취소가 이 계산보다 뒤일 때만(다시 계산하기 전에 만든 늦은 판이 와도 성공 화면을 닫지 않음, #63 검토)
+      if (S.view === "result" && S.result?.kind === "ok" && S.ticket.stops.some((x) => x.name === S.result.shop && x.coupon?.voided && x.coupon.voided.ms > (S.result.ms || 0))) { S.view = "ticket"; S.result = null; setTimeout(() => toast(t("voidedT")), 0); }
     }
   }
   if (S.rideId && d.myRide) {
@@ -654,7 +655,8 @@ function langSheet() {
 }
 // 길 보기(#63 2): 골목 지도에 코스(1·2 번호와 걷는 길) + 지도 앱 걷기 길찾기(한국어 카카오맵, 외국어 구글 지도, 가게 자리는 시연용 예시)
 async function routeSheet(id) {
-  const d = S.snap, ids = S.ticket ? S.ticket.stops.map((s) => s.id) : course().map((s) => s.id);
+  // 티켓 화면에서 누르면 받은 티켓 코스, 집 화면(새 코스 고르기)에서 누르면 지금 고른 코스, 누른 가게가 그 코스에 없으면 그 가게만(#63 검토)
+  const d = S.snap, base = (S.view === "ticket" && S.ticket ? S.ticket.stops : course()).map((s) => s.id), ids = base.includes(id) ? base : [id];
   const stops = ids.map((x) => d.shops.find((s) => s.id === x)).filter(Boolean);
   const s = d.shops.find((x) => x.id === id);
   if (!s) return;
