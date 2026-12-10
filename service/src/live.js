@@ -546,8 +546,10 @@ export class LiveCore {
   cpView() {
     const per = this.cpStats(), all = Object.values(per);
     const sum = (k) => all.reduce((t, x) => t + x[k], 0);
-    const tk = this.sql.exec("SELECT count(*) AS n, sum(people) AS p, sum(CASE WHEN id IN (SELECT id FROM tkfake) THEN 1 ELSE 0 END) AS f FROM tk")[0];
-    return { per, tickets: tk.n, people: tk.p || 0, fake: tk.f || 0, issued: sum("issued"), used: sum("used"), fee: sum("fee"), amount: sum("amount"), off: sum("off") };
+    const tk = this.sql.exec("SELECT count(*) AS n, sum(people) AS p, sum(CASE WHEN id IN (SELECT id FROM tkfake) THEN 1 ELSE 0 END) AS f, sum(CASE WHEN lang <> 'ko' THEN 1 ELSE 0 END) AS fl FROM tk")[0];
+    // 성과 지표(기획안 8장): 티켓 받고 골목 가게에서 한 번 이상 계산한 팀(손님 나눔), 외국어 티켓(외국인 이용)
+    const went = this.sql.exec("SELECT count(DISTINCT ticket) AS w FROM cp WHERE used IS NOT NULL AND ticket IN (SELECT id FROM tk)")[0];
+    return { per, tickets: tk.n, people: tk.p || 0, fake: tk.f || 0, foreign: tk.fl || 0, went: went.w || 0, issued: sum("issued"), used: sum("used"), fee: sum("fee"), amount: sum("amount"), off: sum("off") };
   }
 
   // 방문객: 코스(골목 가게 1~2곳)로 티켓 받기, 지금이나 다음 시각에 혜택이 있고 쿠폰이 남은 가게만 쿠폰이 붙음

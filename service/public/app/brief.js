@@ -44,7 +44,9 @@ export function briefTpl(d) {
   const worry = out ? `${out.s.name}: 쿠폰 ${d.quota}장 다 씀, 뒤에 온 팀은 할인 없음`
     : miss ? `${miss.s.name}: 쿠폰 받고 아직 안 쓴 팀 ${miss.p.issued - miss.p.used}팀`
     : rd.waiting ? `같이 타기 혼자 기다림 ${rd.waiting}건`
-    : i >= 0 && fc.a[i] > 30 ? `${fc.h[i]}시 평소보다 ${sign(fc.a[i])}로 매우 붐빔, 손님을 더 보내지 않고 안전 관리` : "걱정할 것 없음";
+    : i >= 0 && fc.a[i] > 30 ? `${fc.h[i]}시 평소보다 ${sign(fc.a[i])}로 매우 붐빔, 손님을 더 보내지 않고 안전 관리`
+    // 붐빔(+10~30%)인데 「걱정할 것 없음」은 거꾸로 읽힘(구청 주무관 대역 12/10): 골목으로 나눌 시각이라고 밝힘
+    : i >= 0 && fc.a[i] > 10 ? `${fc.h[i]}시 평소보다 ${sign(fc.a[i])}로 붐빔, 골목 가게로 나눠 보낼 시각(+30% 넘으면 안전 관리)` : "걱정할 것 없음";
   return { lead, good, worry };
 }
 // 같은 사실이면 같은 열쇠(서버 캐시·화면이 다시 부를지 정할 때)
