@@ -1,4 +1,4 @@
-// 시험용 방 열기(진행하는 사람이 PC로 봄): 방을 열면 손님 주소 1개 + 골목 가게 8곳 사장님 주소(QR)를 줌
+// 시연 진행판(발표자 화면, 진행하는 사람이 PC로 봄, 「시험용 방」은 개발 도구처럼 읽힌다는 2회차 심사로 이름 바꿈 #39): 방을 열면 손님 주소 1개 + 골목 가게 8곳 사장님 주소(QR)를 줌
 // 방마다 따로 판이라 여러 사람이 동시에 시험해도 안 섞임, 24시간 뒤 저절로 지워짐, 사장님 열쇠는 방을 연 이 기기에만 둠
 // 방을 연 기기만: 시연 시각(22시·0시·1시) 바꾸기, 같이 타기 묶음에 가상 손님 한 명 넣기(혼자 시험할 때 묶임 화면을 보려고)
 // 진행판(발표자만 봄, 설계서 13장): 장면 셋마다 「볼 것 · AI가 한 일 · 좋은 점」 한 줄씩, 장면을 누르면 서울시 판이 그 탭으로,
@@ -28,7 +28,7 @@ const SCENES = [
 const mine = ROOM ? store.get("demo." + ROOM) : null;
 const recent = (store.get("demo.list") || []).filter((r) => Date.now() - r.at < 24 * 3600e3);
 
-const head = `<header class="dh"><h1>밤예보 AI · 시험용 방</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p></header>`;
+const head = `<header class="dh"><h1>밤예보 AI · 시연 진행판</h1><p>발표자 화면 · 방마다 따로 판, 24시간 뒤 저절로 지워짐</p></header>`;
 const visitorUrl = () => `${location.origin}/?r=${ROOM}`;
 const ownerUrl = (id, k) => `${location.origin}/shop?r=${ROOM}&s=${id}&k=${k}`;
 
@@ -37,7 +37,7 @@ async function copy(t) { try { await navigator.clipboard.writeText(t); toast("�
 
 function openPage() {
   $app.innerHTML = `${head}
-  <section class="open"><h2>새 시험용 방</h2><p>손님 1곳 · 골목 가게 8곳 · 처음 상태 22시</p>
+  <section class="open"><h2>새 시연 방</h2><p>종로·을지로 · 손님 주소 1개 · 골목 가게 8곳 · 처음 22시</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     <button class="cta" data-act="open" ${S.busy ? "disabled" : ""}>${S.busy ? "여는 중" : "방 열기"}</button>
     ${recent.length ? `<p class="recent">이 기기에서 연 방 ${recent.map((r) => `<a href="/demo?r=${esc(r.room)}">${esc(r.room)}</a>`).join("")}</p>` : ""}
@@ -71,7 +71,7 @@ function roomPage() {
     ${mine && d ? `<div class="clk" role="group" aria-label="시연 시각">${CLOCKS.map(([h, t]) => `<button data-act="clock" data-h="${h}" aria-pressed="${h === 18 ? d.prep : !d.prep && d.clock === h}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>${t}</button>`).join("")}</div>` : ""}
     ${mine && d ? crowdBox(d) : ""}
     <div class="who">
-      <div class="vis"><h3>손님 폰</h3><div class="qrb">${qrSvg(visitorUrl(), 220, "손님 주소 QR")}</div>
+      <div class="vis"><h3>손님 폰 · 심사위원이 찍는 QR</h3><div class="qrb">${qrSvg(visitorUrl(), 220, "손님 주소 QR")}</div>
         <a class="link" href="${esc(visitorUrl())}" target="_blank" rel="noopener">${esc(visitorUrl())}</a>
         <button class="copy" data-act="copy" data-u="${esc(visitorUrl())}">주소 복사</button></div>
       <div class="own"><h3>사장님 폰</h3>

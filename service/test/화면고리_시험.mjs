@@ -56,11 +56,13 @@ const waitText = (p, re, ms = 15000) => p.waitForFunction((src) => new RegExp(sr
 async function typeDigits(p, act, digits) { for (const d of digits) await tap(p, `[data-act="${act}"][data-k="${d}"]`); }
 const ownerCode = async (o) => (await o.locator(".code").textContent()).replace(/\D/g, "");
 
-// 1) 시험용 방 열기(PC)
+// 1) 시연 진행판에서 방 열기(PC)
 const pc = await page({ viewport: { width: 1280, height: 860 }, locale: "ko-KR" }, "방");
 await pc.goto(BASE + "/demo");
 await pc.waitForSelector('[data-act="open"]');
 await look(pc, "방 열기 전");
+// 진행판은 발표자 화면이라 「시험용 방」 대신 「시연 진행판」(2회차 심사 「개발 도구 같음」, #39)
+ok((await pc.innerText(".dh h1")) === "밤예보 AI · 시연 진행판" && (await pc.innerText(".open h2")) === "새 시연 방", "진행판 제목·첫 화면 「시연 진행판」「새 시연 방」");
 await tap(pc, '[data-act="open"]');
 await pc.waitForURL(/\/demo\?r=\d{4}$/);
 const ROOM = new URL(pc.url()).searchParams.get("r");

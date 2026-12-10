@@ -1,6 +1,6 @@
 // 사장님 계산대 화면(밝은 판): 손님이 찍는 QR(30초마다 새 번호), 지금 자리 여유·보통·만석, 오는 중, 오늘 쿠폰·수수료
 // 손님이 찍고 금액을 넣으면 이 폰에 「8,000원 빼 주세요」 파랑 화면, 이미 쓴 쿠폰은 검정 ✕, 다른 가게 쿠폰은 흰 !
-// 주소: /shop?r=방&s=가게&k=가게 열쇠(시험용 방 열기 쪽에서 받음), 로그인 없음
+// 주소: /shop?r=방&s=가게&k=가게 열쇠(시연 진행판에서 받음), 로그인 없음
 // 18시 준비 때(진행판 「18시 · 사장님 준비」)는 맨 위가 낮 12시 예보 줄 + 19~3시 띠 + 18시 할인 제안(설계서 8-2):
 //   할인 금액·장수·빈 시각은 서버가 예보로 셈, AI는 손님 카드에 붙는 문구 한 줄과 번역만(/api/offer), 올리기·오늘은 안 함·구청 제안 답은 누른 뒤 3초 되돌리기
 import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, hoursLabel, level, discount } from "./ui.js";
@@ -22,15 +22,15 @@ const S = { me: null, link: "", baseN: null, off: 0, err: "", busy: false, lock:
 const PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30], HOLD_MS = 3000;
 
 function gone(h, p) { S.gone = [h, p]; $app.innerHTML = `<div class="gone"><h2>${esc(h)}</h2><p>${esc(p)}</p></div>`; }
-if (!SHOP || KEY.length < 8) gone("가게 주소가 필요해요", "시험용 방 쪽에서 받은 사장님 주소로 열어 주세요");
+if (!SHOP || KEY.length < 8) gone("가게 주소가 필요해요", "시연 진행판에서 받은 사장님 주소로 열어 주세요");
 
 const conn = S.gone ? null : connect({ params: () => ({ s: SHOP, k: KEY }), onSnap, onLink: (s) => { S.link = s; if (S.me) render(); } });
 
 let nextT = 0;
 function onSnap(d) {
-  if (d.noroom) return gone("없는 방이에요", "시험용 방은 연 지 24시간 뒤 지워져요. 방을 새로 열어 주세요.");
+  if (d.noroom) return gone("없는 방이에요", "시연 방은 연 지 24시간 뒤 지워져요. 방을 새로 열어 주세요.");
   const m = d.myShop;
-  if (!m || m.bad) return gone("가게 주소가 맞지 않아요", "시험용 방 쪽에서 받은 사장님 주소로 다시 열어 주세요");
+  if (!m || m.bad) return gone("가게 주소가 맞지 않아요", "시연 진행판에서 받은 사장님 주소로 다시 열어 주세요");
   S.gone = null; S.off = m.now - Date.now(); S.me = m;
   if (d.fc) S.fc = d.fc;
   const n = m.scan?.n || 0;
