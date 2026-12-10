@@ -1,0 +1,159 @@
+// #63 손님 폰 쓰기 좋게 고친 것 화면 시험(12/10~11): 실제 브라우저로 눌러 봄
+//   ① 첫 화면에 1차 카드(390×844 전부, 360×640 가게 이름까지) ② 메뉴·1인 예산은 아래 판에서 고름 ③ 가게 판에서 코스 바꾸면 알림·빛남
+//   ④ 티켓 「길 보기」(골목 지도 + 카카오맵) ⑤ 폰 뒤로 단추가 앱 안 화면을 되돌림 ⑥ 외국 손님 「직원에게 보여 주기」 한국어 카드
+//   ⑦ 귀가 「숙소·다른 동네」: 지하철·심야버스 실제 노선·택시 앱 ⑧ 어느 화면에도 undefined·NaN 글자 없음
+// 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/손님63_화면시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
+// 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
+import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+const { chromium } = createRequire(import.meta.url)("playwright");
+
+const BASE = process.argv[2] || "http://127.0.0.1:8787";
+const OUT = process.argv[3] || "";
+if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(BASE)) { console.error("내 컴퓨터 주소에만 돌려요"); process.exit(2); }
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+let pass = 0, fail = 0;
+const ok = (c, m, got) => { if (c) pass++; else { fail++; console.log("  실패:", m, got === undefined ? "" : JSON.stringify(got)); } };
+const errors = [];
+const args = ["--no-sandbox"];
+const CA = (process.env.EXTRA_CA_FILE || "");
+if (fs.existsSync(CA)) args.push("--ignore-certificate-errors-spki-list=" + execSync(`openssl x509 -in ${CA} -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`).toString().trim());
+const browser = await chromium.launch({ args });
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: "ko-KR" };
+async function page(o, name) {
+  const ctx = await browser.newContext(o);
+  const p = await ctx.newPage();
+  p.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource/.test(m.text())) errors.push(`${name}: ${m.text()}`); });
+  p.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+  return p;
+}
+const shot = async (p, f) => { if (OUT) { await p.evaluate("document.fonts.ready"); await p.screenshot({ path: `${OUT}/${f}.png` }); } };
+const post = async (name, room, body) => (await fetch(`${BASE}/api/live/${name}?r=${room}`, { method: "POST", body: JSON.stringify(body) })).json();
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const box = (p, sel) => p.evaluate((s) => { const e = document.querySelector(s); if (!e) return null; const b = e.getBoundingClientRect(); return { top: Math.round(b.top), bottom: Math.round(b.bottom) }; }, sel);
+const clean = async (p, where) => { const tx = await p.evaluate(() => document.body.innerText); ok(!/undefined|NaN|\[object /.test(tx), `${where}: undefined·NaN 글자 없음`, (tx.match(/.{0,30}(undefined|NaN|\[object ).{0,20}/) || [])[0]); };
+
+const R = await post("room", "", {});
+const ROOM = R.room;
+console.log("방", ROOM);
+
+// ① 첫 화면에 1차 카드
+const v = await page(PHONE, "손님");
+await v.goto(`${BASE}/?r=${ROOM}`);
+await v.waitForSelector('[data-act="take"]');
+await sleep(300);
+const c1 = await box(v, ".course .stop"), d1 = await box(v, ".dock");
+ok(c1 && d1 && c1.bottom <= d1.top, "390×844: 1차 카드가 첫 화면에 다 보임", { c1, d1 });
+await clean(v, "첫 화면");
+await shot(v, "1_첫화면_390");
+for (const [w, h] of [[360, 640], [375, 667]]) {
+  const s = await page({ ...PHONE, viewport: { width: w, height: h } }, `${w}`);
+  await s.goto(`${BASE}/?r=${ROOM}`);
+  await s.waitForSelector('[data-act="take"]');
+  await sleep(300);
+  const nm = await box(s, ".course .stop .nm"), dk = await box(s, ".dock");
+  ok(nm && dk && nm.bottom <= dk.top + 2, `${w}×${h}: 1차 가게 이름이 첫 화면에 보임`, { nm, dk });
+  ok(await s.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${w}: 가로 넘침 없음`);
+  await shot(s, `1_첫화면_${w}`);
+  await s.context().close();
+}
+ok((await v.locator(".strip .old").count()) >= 1 && /낮 12시 예보/.test(await v.innerText(".stripw .sleg").catch(() => "")), "시간 띠: 낮 예보 칸 점선 + 머리줄 범례");
+
+// ② 메뉴·예산 아래 판
+await v.locator('[data-act="menus"]').click();
+await v.waitForSelector('.sheet [data-act="menu"]');
+ok((await v.locator('.sheet [data-act="menu"]').count()) === 6, "메뉴 판: 아무거나 + 메뉴 5개");
+await shot(v, "2_메뉴판");
+await v.locator('.sheet [data-act="menu"][data-m="한식"]').click();
+await sleep(300);
+ok(!(await v.$(".sheet")) && (await v.getAttribute('.conds [data-act="menus"]', "data-m")) === "한식", "한식 고르면 판 닫히고 칩에 「한식」");
+await v.locator('[data-act="buds"]').click();
+await v.waitForSelector('.sheet [data-act="bud"]');
+await v.locator('.sheet [data-act="bud"][data-b="20000"]').click();
+await sleep(300);
+ok(/20,000/.test(await v.innerText('.conds [data-act="buds"]')) && !(await v.$(".sheet")), "1인 예산 판: 2만 원 고르면 칩에 20,000");
+await v.locator('[data-act="buds"]').click();
+await v.locator('.sheet [data-act="nobudget"]').click();
+await sleep(300);
+ok((await v.getAttribute('.conds [data-act="buds"]', "aria-pressed")) === "false", "「상관없음」이면 예산 빠짐");
+await v.locator('[data-act="menus"]').click();
+await v.locator('.sheet [data-act="menu"][data-m=""]').click();
+await sleep(300);
+
+// ③ 가게 판에서 2차 바꾸기 → 알림·빛남
+await v.locator('[data-act="list"]').click();
+await v.waitForSelector(".sheet .list");
+const cur = await v.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id));
+const other = await v.evaluate((cur) => [...document.querySelectorAll('.sheet [data-act="shop"]')].map((x) => x.dataset.id).find((id) => !cur.includes(id)), cur);
+await v.locator(`.sheet [data-act="shop"][data-id="${other}"]`).click();
+await v.waitForSelector('.sheet [data-act="pick"]');
+ok((await v.locator('.sheet [data-act="route"]').count()) === 1, "가게 판에 「길 보기」");
+await shot(v, "3_가게판");
+await v.locator('.sheet [data-act="pick"][data-slot="1"]').click();
+const toast = await v.waitForSelector(".toast", { timeout: 3000 }).then((e) => e.innerText()).catch(() => "");
+ok(/2차/.test(toast) && (await v.locator(`.course .stop.flash[data-id="${other}"]`).count()) === 1, "코스 바꾸면 알림 + 바뀐 카드 빛남", toast);
+await clean(v, "코스 바꾼 뒤");
+
+// ④ 티켓 길 보기 ⑤ 뒤로 단추
+await v.locator('[data-act="take"]').click();
+await v.waitForSelector('[data-act="scan"]');
+await v.locator('.st.now [data-act="route"]').click();
+await v.waitForSelector(".sheet .amap");
+const href = await v.getAttribute(".sheet a.cta", "href").catch(() => "");
+ok(/^https:\/\/map\.kakao\.com\/link\/to\//.test(href || ""), "길 보기: 골목 지도 + 카카오맵 걷는 길", href);
+await shot(v, "4_길보기");
+await v.goBack();
+await sleep(400);
+ok(!(await v.$(".sheet")) && (await v.locator('[data-act="scan"]').count()) === 1, "뒤로 단추: 아래 판만 닫힘(티켓 그대로)");
+await v.locator('[data-act="scan"]').click();
+await v.waitForSelector('[data-act="cam"]');
+await v.goBack();
+await v.waitForSelector('[data-act="scan"]', { timeout: 4000 }).catch(() => {});
+ok((await v.locator('[data-act="scan"]').count()) === 1 && v.url().startsWith(`${BASE}/?r=${ROOM}`), "뒤로 단추: 찍기 화면 → 티켓(앱 밖으로 안 나감)", v.url());
+await v.locator('.st .tsn').first().click();
+await v.waitForSelector(".sheet");
+ok((await v.locator('.sheet [data-act="pick"]').count()) === 0 && (await v.locator('.sheet [data-act="route"]').count()) === 1, "티켓 가게 이름 → 가게 판(코스 바꾸기 없이 길 보기만)");
+await v.goBack();
+await sleep(300);
+await clean(v, "티켓");
+
+// ⑦ 귀가 다른 동네(22시: 출발편이 열려 있음)
+await v.locator('[data-act="ride"]').first().click();
+await v.waitForSelector('[data-act="rdir"]');
+const dirs = await v.$$eval('[data-act="rdir"]', (a) => a.map((x) => x.dataset.v));
+ok(dirs[dirs.length - 1] === "@other" && dirs.length === 5, "한국어: 집 방향 넷 다음 맨 끝에 「숙소·다른 동네」", dirs);
+await v.locator('[data-act="rdir"][data-v="@other"]').click();
+await sleep(300);
+const ot = await v.innerText(".pane");
+ok(/심야버스\s*N15 N26 N30 N31 N37 N62 N73 · 을지로3가역 앞 정류장 73m/.test(ot) && /택시 앱으로 불러요/.test(ot) && !(await v.$('[data-act="rgo"]')), "다른 동네: 실제 심야버스 노선·택시 앱, 같이 타기 단추 없음", ot.slice(0, 300));
+await shot(v, "5_다른동네");
+await clean(v, "다른 동네");
+await v.goBack();
+await v.waitForSelector('[data-act="scan"]', { timeout: 4000 }).catch(() => {});
+ok((await v.locator('[data-act="scan"]').count()) === 1, "뒤로 단추: 귀가 화면 → 티켓");
+
+// ⑥ 외국 손님 직원 카드
+const e = await page({ ...PHONE, locale: "en-US" }, "영어");
+await e.goto(`${BASE}/?r=${ROOM}`);
+await e.waitForSelector('[data-act="take"]');
+await e.locator('[data-act="take"]').click();
+await e.waitForSelector('[data-act="scan"]');
+ok((await e.locator('.dock [data-act="staff"]').count()) === 0 && (await e.locator('.st.now [data-act="staff"]').count()) === 1, "영어: 「Show to staff」는 지금 갈 가게 줄에(아래 칸 낮게)");
+await e.locator('.st.now [data-act="staff"]').click();
+await e.waitForSelector(".sheet .staff");
+const sc = await e.innerText(".sheet .staff");
+ok(/밤예보 할인 쿠폰을 쓸게요/.test(sc) && /계산대 QR을 보여 주세요/.test(sc) && /2명/.test(sc), "직원 카드: 큰 한국어 문장 + 인원", sc);
+await shot(e, "6_직원카드_en");
+await e.locator('.sheet [data-act="close"]').click();
+await sleep(300);
+await e.locator('[data-act="ride"]').first().click();
+await e.waitForSelector('[data-act="rdir"]');
+ok((await e.$eval('[data-act="rdir"]', (x) => x.dataset.v)) === "@other", "외국어: 「Hotel / other area」가 맨 앞");
+await clean(e, "영어 귀가");
+
+console.log(errors.length ? "브라우저 오류:\n  " + errors.join("\n  ") : "브라우저 오류 없음");
+ok(!errors.length, "브라우저 오류 없음");
+console.log(`#63 손님 화면 시험: 통과 ${pass}, 실패 ${fail}`);
+await browser.close();
+process.exit(fail ? 1 : 0);

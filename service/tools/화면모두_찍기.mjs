@@ -76,9 +76,19 @@ await shot(v, "v01b_첫화면_전체", true);
 await step("고르기", async () => {
   await tap(v.locator('[data-act="ppl"][data-d="1"]')); await sleep(200); await tap(v.locator('[data-act="ppl"][data-d="1"]'));
   await sleep(300);
-  await tap(v.locator('[data-act="menu"]'), 1);
+  await tap(v.locator('[data-act="menus"]')); // 메뉴는 「메뉴 ▾」 아래 판(#63)
+  await v.waitForSelector('.sheet [data-act="menu"]');
   await sleep(400);
+  await shot(v, "v02a_메뉴판");
+  await tap(v.locator('.sheet [data-act="menu"]'), 1);
+  await sleep(500);
   await shot(v, "v02_인원메뉴_고름");
+  await tap(v.locator('[data-act="buds"]'));
+  await v.waitForSelector('.sheet [data-act="bud"]');
+  await sleep(400);
+  await shot(v, "v02c_예산판");
+  await v.locator('.sheet [data-act="close"]').first().click({ force: true });
+  await sleep(300);
 });
 await step("말로찾기", async () => {
   await v.locator('form.ask input').fill("4명이서 국물 있는 안 매운 곳, 1인 2만원");
@@ -124,6 +134,8 @@ await step("티켓", async () => {
   await shot(v, "v07_티켓");
   await shot(v, "v07b_티켓_전체", true);
   TK = await v.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.t." + r)), ROOM);
+  const rt = v.locator('[data-act="route"]'); // 지금 갈 가게 「길 보기」(#63)
+  if (await rt.count()) { await tap(rt); await v.waitForSelector(".sheet"); await sleep(600); await shot(v, "v07c_길보기"); await v.locator('.sheet [data-act="close"]').first().click({ force: true }); await sleep(300); }
   myShop = (await snap(ROOM, "&t=" + TK)).myTicket.stops[0].id;
 });
 await step("친구에게", async () => {
@@ -187,7 +199,10 @@ await step("같이타기", async () => {
   await sleep(400);
   await shot(v, "v16_같이타기_고르기");
   await shot(v, "v16b_같이타기_고르기_전체", true);
-  await tap(v.locator('[data-act="rdir"]'));
+  await tap(v.locator('[data-act="rdir"][data-v="@other"]')); // 숙소·다른 동네(#63)
+  await sleep(300);
+  await shot(v, "v16d_같이타기_다른동네");
+  await tap(v.locator('[data-act="rdir"]:not([data-v="@other"])'));
   await sleep(300);
   await shot(v, "v16c_같이타기_방향고름");
   await tap(v.locator('[data-act="rgen"]'));
@@ -228,6 +243,8 @@ for (const [lang, loc] of [["en", "en-US"], ["th", "th-TH"], ["ja", "ja-JP"], ["
       await p.waitForSelector('[data-act="scan"]');
       await sleep(500);
       await shot(p, `v21_티켓_${lang}`);
+      const st = p.locator('[data-act="staff"]'); // 외국 손님 「직원에게 보여 주기」(#63)
+      if (await st.count()) { await tap(st); await p.waitForSelector(".sheet"); await sleep(400); await shot(p, `v21b_직원카드_${lang}`); await p.locator('.sheet [data-act="close"]').first().click({ force: true }); }
     }
   });
 }

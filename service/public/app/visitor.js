@@ -339,7 +339,7 @@ function ticketView() {
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
       <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted ? `<span class="mine">${t("seatMe", tk.people)}</span><span class="nr">${t("notRes")}</span>` : ""}</p>${line}
-      ${now ? `<button class="mini" data-act="route" data-id="${esc(s.id)}">${I.pin}${t("route")}</button>` : ""}</div>
+      ${now ? `<span class="minis"><button class="mini" data-act="route" data-id="${esc(s.id)}">${I.pin}${t("route")}</button>${foreign() ? `<button class="mini" data-act="staff">${t("staffBtn")}</button>` : ""}</span>` : ""}</div>
       ${used ? `<span class="stamp" aria-label="${esc(t("usedAt", c.used))}"><b>${t("stamp")}</b><em>${c.used}</em></span>` : ""}</div>`;
   };
   return top(t("tkTitle"), `<button class="pill" data-act="home">${t("newCourse")}</button>`) + `
@@ -351,7 +351,7 @@ function ticketView() {
     ${next ? "" : `<p class="tkfoot">${tk.stops.some((s) => s.coupon) ? t("footDone") : t("footNone")}</p>`}
   </div>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-  <div class="dock">${next ? `<p class="fine guide">${t("footNext", esc(v(next.name)))}</p>${foreign() ? `<button class="ghost staff" data-act="staff">${t("staffBtn")}</button>` : ""}<button class="cta" data-act="scan">${t("scanPay")}</button>` : ""}
+  <div class="dock">${next ? `<p class="fine guide">${t("footNext", esc(v(next.name)))}</p><button class="cta" data-act="scan">${t("scanPay")}</button>` : ""}
     <button class="ghost" data-act="share">${t("shareTk")}</button></div>`;
 }
 
@@ -384,10 +384,10 @@ function rideView() {
   if (other) return close + `
   <section class="pane">${head}${dirs}
     <div class="rows cmp">${subway}
-      <div class="hi"><span class="k">${t("nightBus")}</span><span class="v">${t("nightBusV", nb[0], nb[1])}</span></div>
+      <div class="hi"><span class="k">${t("nightBus")}</span><span class="v">${t("nightBusV", nb[0], nb[1], esc(v(NEAR_STN)))}</span></div>
       <div><span class="k">${t("alone")}</span><span class="v">${t("taxiApp")}</span></div>
     </div>
-    <p class="note">${t("otherNote")}</p>
+    <p class="note">${t("otherRideNote")}</p>
     <p class="src">${t("srcRide")}</p>
   </section>
   <div class="dock"><button class="ghost" data-act="back">${t("close")}</button></div>`;
