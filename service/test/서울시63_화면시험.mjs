@@ -138,7 +138,7 @@ await other.context().close();
 // 5) 아침 보고서: 판단 한 줄·숫자 3칸·잘된 곳|걱정되는 곳, 할 일 누가, 건의 셋(출처), 번화가 10곳, A4 한 장
 await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep .adv li");
-ok(/^종로·을지로 22시 실제 인구 평소 금요일보다 \+\d+%\(붐빔, 이 밤 가장 높음\), 코스를 받은 5팀 중 2팀\(40%\)이 골목 가게에서 계산, 1시간 앞 예보는 실제와 \d+%p 차이\(22시 예보 \+\d+%, 실제 \+\d+%\)$/.test(await txt(city, "#b3 .lead")), `보고서 첫 줄 ${await txt(city, "#b3 .lead")}`);
+ok(/^종로·을지로 22시 실제 인구 평소 금요일보다 \+\d+%\(붐빔, 이 밤 가장 높음\), 코스를 받은 5팀 중 2팀\(40%\)이 골목 가게에서 계산, 22시 1시간 앞 예보는 실제와 \d+%p 차이\(예보 \+\d+%, 실제 \+\d+%\)$/.test(await txt(city, "#b3 .lead")), `보고서 첫 줄 ${await txt(city, "#b3 .lead")}`);
 const adv = await city.$$eval(".adv li", (xs) => xs.map((x) => ({ tg: x.querySelector(".tg")?.textContent, src: x.querySelector("small")?.textContent || "", t: x.querySelector("p")?.firstChild?.textContent || "" })));
 ok(adv.length === 3 && adv.map((x) => x.tg).join() === "심야버스,행사 분산,소음", `건의 세 줄 ${JSON.stringify(adv.map((x) => x.tg))}`);
 ok(/^새벽 1시대 종로·을지로에서 은평구 약 130명, 동대문구 약 120명 귀가 예보 → /.test(adv[0]?.t) && /^같이 타기 신청 \d+명\(시연용\) · 서울 생활이동\(OA-22300\)/.test(adv[0]?.src), `건의 ① 심야버스 ${JSON.stringify(adv[0])}`);
@@ -189,7 +189,7 @@ await look(pc, "발표 화면 1920");
 await shot(pc, "d_발표화면_1920");
 await pc.keyboard.press("2");
 ok(await until(pc, () => /직접 써 보기/.test(document.querySelector(".sct")?.textContent || "")), "발표 화면 2 키 → 장면 2");
-ok(/^76,000원$/.test(await txt(pc, ".say .big")) && /쿠폰 계산 2건/.test(await txt(pc, ".say .gt small")), `장면 2 좋은 점 숫자 = 방 기록 매출(38,000원 두 번) ${await txt(pc, ".say .good")}`);
+ok(/^76,000원$/.test(await txt(pc, ".say .big")) && /쿠폰 계산 2건/.test(await txt(pc, ".say .gt")), `장면 2 좋은 점 숫자 = 방 기록 매출(38,000원 두 번) ${await txt(pc, ".say .good")}`);
 // 입력 칸·단축키 조합에서는 안 바뀜
 await pc.keyboard.press("Control+f").catch(() => {});
 ok(await pc.evaluate(() => document.body.classList.contains("pres")), "Ctrl+F는 발표 화면을 끄지 않음");

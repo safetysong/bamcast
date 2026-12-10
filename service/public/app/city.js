@@ -366,7 +366,7 @@ function today() {
       <div class="chart" id="chart">${chartSvg(hi, ni)}<div class="ctip" id="ctip" hidden></div></div>
       <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 앞 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보</span>`}<span><i class="ln u"></i>${esc(usual())}</span>${eb ? `<span><i class="bd"></i>옅은 띠: 1시간 앞 예보 평균 오차 ±${(eb.e * 100).toFixed(1)}%(${ebN})</span>` : ""}</p>
       ${dongLine(A, hi)}
-      ${rtOn() ? rtAcc(d, hi) : `<p class="acc">붐빈 때 맞힘, 학습에 안 쓴 가을 ${S.D.night.all.밤}밤 · 10곳의 붐빈 때 ${num(S.D.night.all.한시간앞.붐빈)}번 중: 1시간 앞 예보 <b>${S.D.night.all.한시간앞.맞힘}%</b> · 지난주 그대로 ${S.D.night.all.지난주.맞힘}%</p>`}
+      ${rtOn() ? rtAcc(d, hi) : `<p class="acc">붐빈 때 맞힘, 학습에 안 쓴 가을 ${S.D.night.all.밤}밤 · 10곳의 붐빈 때 ${num(S.D.night.all.한시간앞.붐빈)}번 중: 1시간 앞 예보 <b>${S.D.night.all.한시간앞.맞힘}%</b> · 지난주 그대로 ${S.D.night.all.지난주.맞힘}%<br>이 밤 예보도 주마다 그 앞 밤 자료로만 다시 배운 AI가 냄, 이 밤 자료는 배우지 않음</p>`}
     </section>
   </div>`;
 }
@@ -437,12 +437,13 @@ const EVT = { 밤: "핼러윈 이틀(10월 30·31일)", 곳: "이태원·서교�
 function acc() {
   const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
-  const ten = (v) => Math.round(v / 10);
+  const ten = (v) => `${v % 10 ? "약 " : ""}${Math.round(v / 10)}`; // #64: 87%를 「10번 중 9번」이라 하면 90%로 읽힘, 딱 안 떨어지면 「약」
   const bar = (t, v, c, w = v, u = "%") => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${Math.min(100, w)}%"></i></div><p class="bv">${v}${u}</p></div>`;
   const wide = rows.filter(([, v]) => v.크게빗나감 != null), wmax = Math.max(...wide.map(([, v]) => v.크게빗나감), 1);
   return `<section class="accp">
     <p class="k">예보 정확도 · 학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}), 서울 번화가 10곳</p>
     <h2 class="al">1시간 앞 예보는 실제 붐빈 시간 10번 중 ${ten(A.한시간앞.맞힘)}번(${A.한시간앞.맞힘}%) 맞힘, 지난주 그대로 보기는 ${ten(A.지난주.맞힘)}번(${A.지난주.맞힘}%)</h2>
+    <p class="wk">AI는 주마다 그 앞 밤 자료로만 다시 배움(미래 자료 안 씀), 다시 보는 밤(9월 11일 등)도 그 밤은 배우지 않은 예보</p>
     <div class="big2">
       <div><p class="v">${A.한시간앞.맞힘}<small>%</small></p><p class="l">붐빈 시간 맞힘</p><p class="c">시범 운영 목표 80% 이상</p></div>
       ${A.한시간앞.크게빗나감 != null ? `<div><p class="v">${A.한시간앞.크게빗나감}<small>%</small></p><p class="l">크게 빗나간 시간</p><p class="c">예보가 실제와 10% 넘게 틀린 시간 · 목표 1% 이하</p></div>` : ""}
@@ -507,7 +508,7 @@ function judge(d) {
     <div class="k3">
       <div><p class="l">골목 가게로 간 비율</p><p class="v">${w == null ? "–" : `${w}<small>%</small>`}</p><p class="c">${cp.tickets ? `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀 계산` : "코스 받은 팀 없음"}</p>${barP(w)}</div>
       <div><p class="l">골목 쿠폰 결제</p><p class="v">${num(cp.amount)}<small>원</small></p><p class="c">계산 ${cp.used}건 · 할인 ${won(cp.off)} · 수수료 ${won(cp.fee)}</p></div>
-      <div><p class="l">1시간 앞 예보와 실제 차이</p><p class="v">${gapOf(fc, "r")}<small>%p</small></p><p class="c">낮 12시 예보 ${gapOf(fc, "n")}%p · 평소 대비 % 차이 평균</p></div>
+      <div><p class="l">1시간 앞 예보와 실제 차이 · 19~${d.clock}시 평균</p><p class="v">${gapOf(fc, "r")}<small>%p</small></p><p class="c">낮 12시 예보는 ${gapOf(fc, "n")}%p · 평소 대비 %의 차이</p></div>
     </div>
     <div class="gw">${say("good", "잘된 곳")}${say("worry", "걱정되는 곳")}</div>
   </div>`;
@@ -595,7 +596,7 @@ function report() {
   return `<section class="rep" aria-label="아침 보고서">
     <div class="shh"><div><p class="k">아침 보고서 · 지난밤 정리</p><h2>${esc(AREA)} 골목 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 19시~${d.clock}시</h2></div>
       <div class="hb"><button class="pr" data-act="copy" aria-live="polite">${S.copied ? esc(S.copied) : "3줄 복사"}</button><button class="pr" data-act="print">인쇄</button></div></div>
-    <p class="meta">작성 ${dateOf(now)} ${hm(now)} · 자료 기준 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 밤예보 AI 자동 작성(AI 문장은 「AI」 표시)<span class="tag">시연용 예시 기록 포함</span></p>
+    <p class="meta">작성 ${dateOf(now)} ${hm(now)} · 자료 기준 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 밤예보 AI 자동 작성(${S.brief && S.brief.k === briefKey(d) && S.brief.ai?.length ? "AI 문장은 「AI」 표시" : "숫자는 AI 예보와 그 밤 실제로 셈, 문장은 정해진 틀"})<span class="tag">시연용 예시 기록 포함</span></p>
     ${judge(d)}
     <h3>할 일</h3>
     <ul class="tips">${tips.map(([w, t]) => `<li><i class="who">${w}</i>${esc(t)}</li>`).join("")}</ul>

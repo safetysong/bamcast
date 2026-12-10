@@ -362,7 +362,7 @@ ok(await city.evaluate(() => [...document.querySelectorAll(".band .why span")].e
   const vv = await page(PHONE, "22시 손님");
   await vv.goto(`${BASE}/?r=${ROOM}`);
   await vv.waitForSelector(".fcrow");
-  ok(/낮 12시 예보\(\+\d+%\)보다 더 붐빌 듯/.test(await vv.innerText(".fcrow .chg").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 칩·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
+  ok(/낮 12시 예보 \+\d+%에서 밤에 올려 잡음/.test(await vv.innerText(".fcrow .chg").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 칩·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
   // 22시: 22·23시는 1시간 앞 예보, 0~3시는 낮 12시 예보라 점선 막대 넷 + 띠 머리줄 오른쪽 범례(3회차 심사 「23시 +17% → 0시 +6% 뚝」, #63: 흐린 칸 → 점선 막대, 띠 아래 줄 → 범례)
   ok(await vv.locator(".strip .old").count() === 4 && (await vv.innerText(".stripw .sleg").catch(() => "")).trim() === "점선은 낮 12시 예보", `손님 폰: 낮 12시 예보 칸 점선 ${await vv.locator(".strip .old").count()} · ${await vv.innerText(".stripw .sleg").catch(() => "")}`);
   await vv.context().close();
@@ -442,7 +442,7 @@ ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 
 await tap(city, '[data-act="tab"][data-t="acc"]');
 await city.waitForSelector(".accp");
 // 맨 위 결론 한 줄 + 큰 숫자 둘(시범 운영 목표와 나란히), 서울시 12시간 예측 먼저 인정(#63 점검 9)
-ok((await city.innerText(".accp .al")) === "1시간 앞 예보는 실제 붐빈 시간 10번 중 9번(87%) 맞힘, 지난주 그대로 보기는 2번(20%)", `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
+ok((await city.innerText(".accp .al")) === "1시간 앞 예보는 실제 붐빈 시간 10번 중 약 9번(87%) 맞힘, 지난주 그대로 보기는 2번(20%)", `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
 ok(/87\s*%\s*붐빈 시간 맞힘\s*시범 운영 목표 80% 이상/.test(await city.innerText(".accp .big2")) && /0\.2\s*%\s*크게 빗나간 시간\s*예보가 실제와 10% 넘게 틀린 시간 · 목표 1% 이하/.test(await city.innerText(".accp .big2")), `정확도 큰 숫자 둘 87%·0.2% ${(await city.innerText(".accp .big2")).replace(/\s+/g, " ")}`);
 ok(/서울 실시간 도시데이터도 12시간 인구 예측을 냄/.test(await city.innerText(".accp .seoul")), "서울시 12시간 예측을 먼저 인정하는 한 줄");
 ok(!/기획안|심사|이 시연|배점/.test(await city.innerText(".accp")), "정확도 화면에 대회 말 없음");
@@ -461,7 +461,7 @@ ok(new RegExp(`구청 제안\\(23시 할인\\) ${want}곳 중 1곳 받음`).test
 ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).position) === "static", "보고서는 페이지 안(폰 서랍처럼 뜨지 않음)");
 // 보고서 맨 위(#63 점검 4): 판단 한 줄(붐빔 → 골목으로 간 팀 → 예보가 맞았는지) → 숫자 3칸 → 잘된 곳 | 걱정되는 곳
 const gw0 = await city.evaluate(() => ({ li: [...document.querySelectorAll("#b3 [data-t]")].map((x) => x.innerText.replace(/\s+/g, " ")), aim: document.querySelectorAll(".rep .aim").length, wait: !!document.querySelector(".aist") }));
-ok(gw0.li.length === 3 && /^종로·을지로 \d+시 실제 인구 평소 금요일보다 [+-]\d+%\(.+, 이 밤 가장 높음\), 코스를 받은 \d+팀 중 \d+팀\(\d+%\)이 골목 가게에서 계산, (1시간 앞|낮 12시) 예보는 실제와 \d+%p 차이/.test(gw0.li[0]) && /^잘된 곳 ?\S/.test(gw0.li[1]) && /^걱정되는 곳 ?\S/.test(gw0.li[2]) && gw0.aim === 0 && !gw0.wait, `AI 꺼짐: 보고용 3줄 정해진 문장, AI 표시·기다림 없음 ${JSON.stringify(gw0)}`);
+ok(gw0.li.length === 3 && /^종로·을지로 \d+시 실제 인구 평소 금요일보다 [+-]\d+%\(.+, 이 밤 가장 높음\), 코스를 받은 \d+팀 중 \d+팀\(\d+%\)이 골목 가게에서 계산, \d+시 (1시간 앞|낮 12시) 예보는 실제와 \d+%p 차이/.test(gw0.li[0]) && /^잘된 곳 ?\S/.test(gw0.li[1]) && /^걱정되는 곳 ?\S/.test(gw0.li[2]) && gw0.aim === 0 && !gw0.wait, `AI 꺼짐: 보고용 3줄 정해진 문장, AI 표시·기다림 없음 ${JSON.stringify(gw0)}`);
 const k3 = (await city.innerText("#b3 .k3")).replace(/\s+/g, " ");
 ok(/골목 가게로 간 비율 \d+ ?% 코스 받은 \d+팀 중 \d+팀 계산/.test(k3) && /골목 쿠폰 결제 [\d,]+ ?원 계산 \d+건 · 할인 [\d,]+원 · 수수료 [\d,]+원/.test(k3) && /1시간 앞 예보와 실제 차이 [\d.]+ ?%p 낮 12시 예보 [\d.]+%p/.test(k3), `보고서 숫자 3칸 ${k3}`);
 // 서울시 건의 세 줄(#63 점검 5): 줄마다 출처, 시연용 값은 「시연용」
@@ -711,7 +711,7 @@ await tap(pc, '[data-act="scene"][data-n="2"]');
 ok(await pc.waitForFunction(() => document.querySelector('[data-act="scene"][data-n="2"]')?.getAttribute("aria-pressed") === "true", null, { timeout: 8000 }).then(() => true).catch(() => false), "장면 2 눌림");
 // 장면 2(#63 점검 13·14): 볼 것 한 줄, 좋은 점 = 자리만큼 나눔 + 방 기록 매출, 누를 것 ①②③
 const say2 = (await pc.innerText(".say")).replace(/\s+/g, " ");
-ok(/내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 폰·서울시 판이 바로 바뀜/.test(say2) && /앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로/.test(say2) && /골목 가게 매출, 쿠폰 계산 \d+건, 수수료 [\d,]+원/.test(say2), `장면 2: 계산대 QR · 자리만큼 나눔 · 골목 가게 매출 ${say2}`);
+ok(/내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 폰·서울시 판이 바로 바뀜/.test(say2) && /앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로/.test(say2) && /골목 가게 매출 · 쿠폰 계산 \d+건/.test(say2) && /빈 골목 가게로, 수수료 [\d,]+원/.test(say2), `장면 2: 계산대 QR · 자리만큼 나눔 · 골목 가게 매출 ${say2}`);
 const acts2 = await pc.evaluate(() => [...document.querySelectorAll(".acts > li")].map((x) => x.innerText.replace(/\s+/g, " ")));
 ok(acts2.length === 3 && /가상 손님 3팀/.test(acts2[0]) && /QR을 내 폰으로 찍기/.test(acts2[1]) && /0시로/.test(acts2[2]), `장면 2 누를 것 ①②③ ${JSON.stringify(acts2)}`);
 await look(pc, "진행판 장면 2");
@@ -719,7 +719,7 @@ await shot(pc, "42_진행판_장면2");
 await tap(pc, '[data-act="scene"][data-n="3"]');
 ok(await city.waitForSelector(".rep .b3", { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 → 서울시 판이 아침 보고서로");
 const lead = await city.innerText("#b3 .lead").catch(() => "");
-ok(/^종로·을지로 \d+시 실제 인구 평소 금요일보다 \+\d+%\(.+, 이 밤 가장 높음\)/.test(lead) && /코스를 받은 \d+팀 중 \d+팀\(\d+%\)이 골목 가게에서 계산/.test(lead) && /예보는 실제와 \d+%p 차이\(\d+시 예보 [+-]\d+%, 실제 [+-]\d+%\)/.test(lead), `보고서 첫 줄 = 붐빔 → 골목으로 간 팀 → 예보 차이(${lead})`);
+ok(/^종로·을지로 \d+시 실제 인구 평소 금요일보다 \+\d+%\(.+, 이 밤 가장 높음\)/.test(lead) && /코스를 받은 \d+팀 중 \d+팀\(\d+%\)이 골목 가게에서 계산/.test(lead) && /\d+시 (1시간 앞|낮 12시) 예보는 실제와 \d+%p 차이\(예보 [+-]\d+%, 실제 [+-]\d+%\)/.test(lead), `보고서 첫 줄 = 붐빔 → 골목으로 간 팀 → 예보 차이(${lead})`);
 ok(await pc.waitForFunction(() => /아침 보고서/.test(document.querySelector(".say")?.textContent || ""), null, { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 설명");
 await look(city, "서울시 판 보고서 첫 줄");
 await shot(city, "43_서울시판_보고서_첫줄");

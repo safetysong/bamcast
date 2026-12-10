@@ -436,6 +436,7 @@ function myRideView() {
       <div><span class="k">${t("taxiK")}</span><span class="v">${t("taxiV")}</span></div>
     </div>
     <p class="note">${t("withWho", r.n - 1)}</p>
+    <p class="note">${t("fareNote", dir.km, won(3000))}</p>
     ${r.full ? "" : `<p class="note">${t("oneMore", won(dir.three))}</p>`}
     <p class="note">${t("checkPlate")}</p>${sos}${err}
   </section>

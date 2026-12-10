@@ -174,9 +174,10 @@ await step("금액·결과", async () => {
   await v.waitForSelector('[data-act="amt"]');
   await sleep(400);
   await shot(v, "v11_금액_빈칸");
-  for (const k of "38000") await v.locator(`[data-act="amt"][data-k="${k}"]`).click();
+  // #64: 4명이 1인 19,000원 국밥집에서 38,000원(2인분)은 믿기 어려움(심사 셋) → 메뉴 값대로 4명 76,000원(사장님 준비 화면 예와 같음)
+  for (const k of "76000") await v.locator(`[data-act="amt"][data-k="${k}"]`).click();
   await sleep(300);
-  await shot(v, "v12_금액_38000");
+  await shot(v, "v12_금액_넣음");
   await v.locator('[data-act="pay"]').click();
   await sleep(1500);
   await shot(v, "v13_결과");

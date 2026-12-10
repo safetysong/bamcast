@@ -77,6 +77,8 @@
 .ask input::-webkit-search-cancel-button { display: none; }
 .ask button { width: 48px; height: 48px; border-radius: 50%; background: var(--moon); color: #0B1020; display: grid; place-items: center; flex: none; }
 .ask :disabled { opacity: .6; }
+/* #64(화면 전문가): 꺼진 큰 단추 안에 「집 방향을 골라 주세요」 같은 안내가 드는데 흐리게(.45) 하면 대비 2.8:1 → 흐리게 대신 어두운 바탕·밝은 글(8.1:1) */
+.cta:disabled { opacity: 1; background: var(--r3); color: var(--t2); }
 .askst { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 15px; color: var(--t2); }
 .askst.bad { color: var(--c3); }
 .askst.heard { color: var(--t1); font-size: 16px; font-weight: 600; }
