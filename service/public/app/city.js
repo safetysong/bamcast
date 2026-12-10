@@ -260,7 +260,7 @@ function today() {
 //   외부 전문가 심사(12/10) 「숫자 띠 + 할인 쿠폰이라 공고 예시와 같은 앱으로 읽힘, 자리만큼 나눠 보냄은 작은 글자뿐」 → 빈자리 칸에 오는 손님을 채워 그림으로
 //   빈자리 = 사장님이 알린 자리(seats), 오는 손님 = 티켓 받고 아직 계산 전인 인원(코스 고르기 freeSeats와 같은 셈)
 // 표의 자리 칸: 오는 손님으로 빈자리가 다 찬 가게는 그것을 먼저, 사장님이 누른 상태는 작게(#43)
-const stCell = (d, s) => (fullBy(d, s) ? `오는 손님으로 빈자리 참<small>사장님 ${esc(s.status)}</small>` : esc(s.status));
+const stCell = (d, s) => (fullBy(d, s) ? `오는 손님으로 빈자리 참<small>사장님이 누른 것 ${esc(s.status)}</small>` : esc(s.status));
 function seatBoard(d, h, L) {
   const per = d.cp.per || {};
   const rows = d.shops.map((s) => {
@@ -404,6 +404,7 @@ function report() {
     <h3>같이 타기 · 구청 제안</h3>
     <p class="sum">같이 타기 신청 <b>${rd.people}명</b> · 묶음 <b>${rd.matched}</b> · 짝 못 찾음 <b>${rd.waiting}</b>${pr ? ` · 구청 제안(${pr.h}시 할인) <b>${pr.n}곳 중 ${pr.yes}곳 받음</b>` : " · 구청 제안 없음"}</p>
     <p class="src">이 시연 방에서 생긴 기록(티켓·쿠폰 계산·같이 타기·구청 제안)으로만 셈, 예보·실제는 ${esc(dayOf(d.fc.night, d.fc.w))} 밤 ${rtOn() ? "서울 실시간 도시데이터 인구" : "서울 생활인구"}</p>
+    <p class="src">이 시연판이 쓰는 서울 열린데이터 4종: 생활인구(OA-23016) 붐빔 예보, 생활이동(OA-22300) 같이 타기 방향 예보, 지하철 첫차·막차(OA-15492) 막차, 실시간 도시데이터(OA-21285) 지금 실제</p>
   </section>`;
 }
 

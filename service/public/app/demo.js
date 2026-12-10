@@ -132,7 +132,7 @@ function shopRow(s, cp) {
   if (!k) return "";
   const u = ownerUrl(s.id, k), p = cp && cp.per[s.id], fb = !("plan" in s) && cp && fullBy({ cp }, s); // 오는 손님으로 빈자리 다 참(#43)
   return `<div class="shop"><div class="qrb">${qrSvg(u, 96, s.name + " 사장님 주소 QR")}</div>
-    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `오는 손님으로 빈자리 참 · 사장님 ${esc(s.status)}` : esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 쿠폰 ${p.used}/${p.issued} 씀 · 남은 ${p.left}장` : ""}</p>
+    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `오는 손님으로 빈자리 참 · 사장님이 누른 것 ${esc(s.status)}` : esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 받은 쿠폰 ${p.issued}장 중 ${p.used}장 씀 · 남은 ${p.left}장` : ""}</p>
     ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">오는 중 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 참` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}${p && p.later && p.later.people && !("plan" in s) ? `<p class="cm">2차로 올 예정 ${p.later.people}명</p>` : ""}
     <a href="${esc(u)}" target="_blank" rel="noopener">사장님 화면 열기</a></div></div>`;
 }

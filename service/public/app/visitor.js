@@ -215,8 +215,11 @@ function homeView() {
   const from = fc.h.indexOf(h), upto = Math.max(hi, from);
   // 1시간 앞 예보 뒤 칸(낮 12시 예보)은 흐리게 + 띠 아래 한 줄: 23시 +17%(1시간 앞) → 0시 +6%(낮 12시)로 뚝 떨어진 것처럼 보였음(3회차 심사 12/10, 실제 0시는 +11%)
   const oldAt = fc.h.slice(from).findIndex((x, i) => from + i > upto), mixed = oldAt > 0;
+  // 지금 칸은 실제 값(있으면): 22시 칸이 21시에 낸 1시간 앞 예보(+19%)라 서울시 판 보고서의 22시 실제(+18%)와 이름표 없이 달랐음(5회차 심사 12/10)
+  const nowA = from >= 0 ? fc.a?.[from] ?? null : null;
+  const cap = [nowA != null ? t("stripNow", hrS(fc.h[from])) : "", mixed ? t("stripOld", hrS(fc.h[from + oldAt])) : ""].filter(Boolean).join(", ");
   const strip = fc.h.slice(from).map((x, i) => {
-    const val = (from + i <= upto ? fc.r[from + i] : null) ?? fc.n[from + i], l = val == null ? { lv: 0 } : level(val);
+    const val = (i === 0 ? nowA : null) ?? (from + i <= upto ? fc.r[from + i] : null) ?? fc.n[from + i], l = val == null ? { lv: 0 } : level(val);
     return `<div class="${i === 0 ? "now" : ""}${from + i === hi && i ? " nx" : ""}${mixed && i >= oldAt ? " old" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(4 + Math.min(40, Math.max(0, val || 0)) * 1)}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${hrS(x)}</span></div>`;
   }).join("");
   const cs = course();
@@ -258,7 +261,7 @@ function homeView() {
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}${L !== "ko" ? ` · ${t("aiTag")}` : ""}</p>
     <h2><span class="pre">${t("heroPre")}</span>${t("heroH", t("heroHr", nx), esc(v(AREA)), p == null ? "–" : pctText(p))}</h2>
     <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t(fc.src === "rt" ? "fcRt" : "fc1h")}</span>${chg ? `<span class="chg">${t(chg.up ? "fcUp" : "fcDown", sgn(chg.n))}</span>` : ""}</p>
-    <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>${mixed ? `<p class="stripcap">${t("stripOld", hrS(fc.h[from + oldAt]))}</p>` : ""}
+    <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>${cap ? `<p class="stripcap">${cap}</p>` : ""}
     ${rideBand() || `<p class="note">${t("noteLast", stations)}</p>`}
     <details class="how"><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p>`}</details>
     <p class="src">${t(fc.src === "rt" ? "srcRt" : "srcFc")}</p>
