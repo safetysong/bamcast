@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const BASE = "http://127.0.0.1:8787", OUT = process.argv[2] || "";
+const BASE = process.env.BASE || "http://127.0.0.1:8787", OUT = process.argv[2] || ""; // BASE=주소로 다른 내 서버(예: worktree 8788)
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const SHAPE = JSON.parse(fs.readFileSync(new URL("../src/shape.json", import.meta.url), "utf8"));
 let fail = 0, pass = 0;
@@ -110,7 +110,7 @@ await city.click('.rank [data-act="area"][data-a="이태원"]');
 await city.waitForTimeout(200);
 const ticks = await city.$$eval("svg[aria-label*='사람 수'] text[text-anchor='end']", (ts) => ts.map((t) => t.textContent));
 ok("이태원: 눈금이 1만 아래로 잘게", ticks.some((t) => /^0\.\d$/.test(t)), ticks);
-await (await city.$("#chart")).screenshot({ path: OUT ? `${OUT}/3_그림_이태원.png` : "/dev/null" });
+if (OUT) await (await city.$("#chart")).screenshot({ path: `${OUT}/3_그림_이태원.png` }); // 그림 폴더 없이 돌리면 안 찍음("/dev/null"은 그림 종류를 몰라 멈췄음)
 await city.click('.rank [data-act="area"][data-a="종로·을지로"]');
 // 보고서
 await city.click('[data-act="tab"][data-t="report"]');

@@ -125,14 +125,17 @@ await shot(v, "6_손님_할인확인");
 await look(v, "손님 할인 확인");
 await o.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
 const oText = await o.innerText("body");
-ok(/빼 주세요\s*8,000원/.test(oText) && /받을 돈\s*60,000원/.test(oText), "사장님 파랑: 빼 주세요 8,000원·받을 돈 60,000원");
-ok(/원래 금액 68,000원\s+할인 셈 4명 × 2,000원/.test(oText), "사장님 셈 원래 금액 68,000원, 다음 줄 할인 셈 4명 × 2,000원");
+// #63 점검 1·2: 큰 숫자는 받을 돈 하나(손님 「낼 돈」과 같은 숫자), 그 아래 할인 줄·인원·셈
+ok(/60,000원\s*받으세요/.test(oText) && /68,000원에서 8,000원 할인/.test(oText), "사장님 파랑: 60,000원 받으세요, 68,000원에서 8,000원 할인");
+ok(/4명 팀\s+4명 × 2,000원/.test(oText), "사장님 파랑: 4명 팀, 다음 줄 셈 4명 × 2,000원");
 const clk2 = [await v.innerText("#clk").catch(() => ""), await o.innerText("#clk").catch(() => "")];
-ok(clk2.every((x) => /^22:\d\d:\d\d$/.test(x.trim())) && clk2[0].slice(0, 5) === clk2[1].slice(0, 5), `두 폰 확인 시각: 시는 시연 시계 22시·분까지 같음 ${JSON.stringify(clk2)}`);
+// 손님 폰은 초까지 가는 시계(캡처 막기), 사장님 폰은 계산한 시각(#63 점검 12, 시는 시연 시계)
+ok(/^22:\d\d:\d\d$/.test(clk2[0].trim()) && /^22:\d\d$/.test(clk2[1].trim()) && clk2[0].slice(0, 5) === clk2[1].trim(), `두 폰 확인 시각: 시는 시연 시계 22시·분까지 같음 ${JSON.stringify(clk2)}`);
 await shot(o, "7_사장님_할인확인");
 await look(o, "사장님 할인 확인");
 await tap(o, '[data-act="rclose"]');
-ok(/쓴 쿠폰\s*1장/.test(await o.innerText(".stats")), "사장님 쓴 쿠폰 1장");
+ok(/쿠폰 손님\s*1\s*팀/.test(await o.innerText(".stats")), "사장님 쿠폰 손님 1팀");
+ok(/쿠폰 10장: 계산 1, 받고 안 씀 0, 남음 \d/.test(await o.innerText(".cpl")), "사장님 쿠폰 10장 줄");
 
 // 5) 같은 가게 다시 → ✕
 await tap(v, '[data-act="done"]');
@@ -202,10 +205,13 @@ if (c2) {
   await tap(o3, '[data-act="status"][data-s="만석"]');
   await o3.waitForSelector('.seg .sel:has-text("만석")');
   ok(await o3.locator('[data-act="undo"]').count() === 1, "되돌리기 단추");
-  ok((await o3.innerText("#stt")) === "손님 화면에도 만석 · 방금 바꿈", "지금 자리 「손님 화면에도 만석 · 방금 바꿈」(시연 시계와 안 엇갈리게 실제 시각 안 씀)");
+  // #63 점검 3·13: 되돌리기는 제목 줄 오른쪽(세 단추 자리 그대로), 만석 뜻은 오는 중 칸 아래 줄
+  ok(/되돌리기 → (여유|보통)/.test(await o3.innerText('[data-act="undo"]')), "되돌리기 단추에 돌아갈 상태");
+  ok(/만석이라 추천에서 빠짐, \d\d:\d\d에 다시 물음/.test(await o3.innerText(".seatl")), "만석 줄 「만석이라 추천에서 빠짐, HH:MM에 다시 물음」");
   await tap(o3, '[data-act="undo"]');
   await o3.waitForFunction(() => !document.querySelector('.seg .sel')?.textContent.includes("만석"));
   ok(true, "되돌리기 됨");
+  ok(/^(방금|\d+분 전) 바꿈$|^$/.test((await o3.innerText("#stt").catch(() => "x")).trim()), "되돌린 뒤 제목 줄 「방금 바꿈」(시연 시계와 안 엇갈리게 실제 시각 안 씀)");
   // 할인 멈추기 → 손님 쪽 그 가게 할인 없음(티켓에 담긴 쿠폰은 그대로) → 다시 열기 → 전과 같은 할인
   const pubOf = () => o3.evaluate(async ([r, id]) => (await (await fetch(`/api/live?r=${r}`)).json()).shops.find((x) => x.id === id), [ROOM, c2.id]);
   const before = await pubOf();
@@ -396,10 +402,12 @@ ok(!!target, "제안 받은 가게 있음");
 const ow = await page(PHONE, "제안 사장님");
 await ow.goto(`${BASE}/shop?r=${ROOM}&s=${target.id}&k=${target.k}`);
 await ow.waitForSelector(".prop");
-ok(/23시도 골목 할인 열기/.test(await ow.innerText(".prop")), "사장님 폰: 23시도 골목 할인 열기");
+ok(/23시도 골목 할인 열까요\?/.test(await ow.innerText(".prop")), "사장님 폰: 23시도 골목 할인 열까요?");
+ok(await ow.locator("#dock .prop").count() === 1, "구청 제안은 아래에서 올라오는 판(세 단추 자리를 안 밀음, #63 점검 3)");
 ok(/평소보다 \+17%/.test(await ow.innerText(".prop")), "사장님 폰: 이 동네 23시 평소보다 +17%");
-ok(/1시간 뒤 23시 동네 사람 평소보다 \+17%/.test(await ow.innerText(".fcnow").catch(() => "")) && /AI 예보 올림 · 낮 12시엔 \+\d+%였음/.test(await ow.innerText(".fcnow").catch(() => "")), "사장님 폰: 1시간 뒤 예보 줄·다시 예보");
-ok(/구청 제안 · 낮에 정한 규칙대로 · 방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 제안 · 낮에 정한 규칙대로 · 방금(실제 시각 안 씀)");
+ok(/1시간 뒤 23시 동네 사람 평소보다 \+17%/.test(await ow.innerText(".fcnow").catch(() => "")) && /낮 12시 AI 예보\(\+\d+%\)보다 늘어남/.test(await ow.innerText(".fcnow").catch(() => "")), "사장님 폰: 1시간 뒤 예보 줄·낮 12시 예보보다 늘어남");
+ok(await ow.evaluate(() => { const f = document.querySelector(".fcnow"), t = document.querySelector(".today"); return !!(f && t && (t.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "예보 줄은 오늘 합계 아래(#63 점검 10)");
+ok(/구청 제안 · 낮에 정한 규칙대로\s+방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 제안 · 낮에 정한 규칙대로 방금(실제 시각 안 씀)");
 await shot(ow, "24_사장님_구청제안");
 await look(ow, "사장님 구청 제안");
 // 받기 → 3초 「되돌리기」(그사이 누르면 아무것도 안 보냄) → 다시 받기
@@ -599,7 +607,7 @@ if (cEn) {
   await look(en, "영어 할인 확인");
   await shot(en, "37_영어_할인확인");
   await oe.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
-  ok(/빼 주세요\s*4,000원/.test(await oe.innerText("body")), "사장님 화면은 한국어 그대로 빼 주세요 4,000원");
+  ok(/26,000원\s*받으세요/.test(await oe.innerText("body")) && /30,000원에서 4,000원 할인/.test(await oe.innerText("body")), "사장님 화면은 한국어 그대로 26,000원 받으세요, 30,000원에서 4,000원 할인");
   await tap(en, '[data-act="done"]');
   await en.waitForSelector(".tk");
   await hangul(en, "영어 티켓 도장");
@@ -843,14 +851,22 @@ await pw.waitForSelector(".fc");
 ok(/18:00 준비/.test(await pw.innerText("header")) && await pw.locator('[data-act="wake"]').count() === 0, "머리: 18:00 준비");
 ok(await pw.locator(".qr").count() === 0 && await pw.locator(".stats").count() === 0, "준비 때는 계산대 QR·쿠폰 숫자 없음");
 const fcT = (await pw.innerText(".fc")).replace(/\s+/g, " ");
-ok(/낮 12시 AI 예보/.test(fcT) && /오늘 밤 종로·을지로 평소 금요일보다 최대 \+9%/.test(fcT) && /20·22시 가장 많음 · 평소만큼 준비/.test(fcT), `예보 칸 ${fcT}`);
+// #63 점검 15: 판단 먼저(재료·일손), 그 아래 최대 숫자 하나와 시각
+ok(/낮 12시 AI 예보/.test(fcT) && /오늘 밤 평소 금요일만큼, 재료·일손 평소대로/.test(fcT) && /종로·을지로 최대 \+9%, 20·22시/.test(fcT), `예보 칸 ${fcT}`);
 ok(/자료: 서울 열린데이터광장 서울 생활인구/.test(fcT), "사장님 예보 칸 출처 한 줄");
 ok(await pw.locator(".band .c").count() === 9 && await pw.locator(".band .c.on").count() === 3 && (await pw.innerText(".band .vac")).trim() === "우리 가게 빈 시각", "시간 띠 9칸·우리 가게 빈 시각 3칸");
-ok((await pw.innerText(".band .c >> nth=0")).includes("+8") && /띠 숫자 = 이 동네 사람 수가 평소 금요일보다 몇 % 많은지/.test(fcT) && /한산.*평소.*붐빔.*매우 붐빔/.test((await pw.innerText(".lgd")).replace(/\s+/g, " ")), "띠 숫자 뜻(%)·색 뜻 넷");
+ok((await pw.innerText(".band .c >> nth=0")).includes("+8") && /띠 숫자 = 이 동네 사람 수가 평소 금요일보다 몇 % 많은지/.test(fcT) && /평소\(위아래 10% 안\)/.test(await pw.innerText(".lgd")), "띠 숫자 뜻(%)·쓰인 색 뜻");
+ok(await pw.evaluate(() => new Set([...document.querySelectorAll(".band .b")].map((b) => b.className)).size === document.querySelectorAll(".lgd span").length), "범례는 띠에 쓰인 색만(#63 점검 15)");
+{
+  // 막대 높이는 %에 맞춤: 가장 큰 % 칸 막대가 가장 높음
+  const bars = await pw.evaluate(() => [...document.querySelectorAll(".band .c")].map((c) => [parseInt(c.querySelector(".pp").textContent.replace("+", "")), c.querySelector(".b")?.getBoundingClientRect().height || 0]).filter(([p]) => !isNaN(p)));
+  const top = Math.max(...bars.map(([p]) => p)), low = Math.min(...bars.map(([p]) => p));
+  ok(top > low ? Math.min(...bars.filter(([p]) => p === top).map(([, h]) => h)) > Math.max(...bars.filter(([p]) => p === low).map(([, h]) => h)) : true, `띠 막대 높이가 %에 맞음 ${JSON.stringify(bars)}`);
+}
 ok(await pw.evaluate(() => [...document.querySelectorAll(".band .pp")].every((e) => e.getBoundingClientRect().width <= e.parentElement.getBoundingClientRect().width + 0.5)), "띠 % 숫자가 칸 안에");
-// 띠 색이 모두 「평소」라 왜 비는지 안 보임(사장님 대역 12/10): 빈 시각 까닭을 숫자로 한 줄
-const vacT = (await pw.innerText(".vacl").catch(() => "")).replace(/\s+/g, " ").trim();
-ok(vacT === "우리 가게 빈 시각 동네 사람은 평소 금요일보다 +7%~+9% 많은데 우리 가게는 대개 빔", `빈 시각 까닭 한 줄: ${vacT}`);
+// 띠 색이 모두 「평소」라 왜 비는지 안 보임(사장님 대역 12/10): 빈 시각 까닭은 18시 카드 첫 줄로, 범위 대신 숫자 하나(#63 점검 8)
+const vacT = (await pw.innerText(".prop.offer .pk").catch(() => "")).replace(/\s+/g, " ").trim();
+ok(/^낮 12시 AI 예보 동네 사람 평소 금요일보다 최대 \+\d+%, 우리 가게는 이 시각 대개 빔$/.test(vacT), `빈 시각 까닭 한 줄: ${vacT}`);
 await pw.setViewportSize({ width: 360, height: 780 });
 await pw.waitForTimeout(200);
 ok(await pw.evaluate(() => { const c = [...document.querySelectorAll(".band .pp")].map((e) => e.getBoundingClientRect()); return c.every((r, i) => !i || r.left >= c[i - 1].right + 4); }), "360px에서도 띠 숫자끼리 안 붙음");
@@ -860,7 +876,8 @@ ok(await pw.waitForSelector(".spin", { timeout: 1500 }).then(() => true).catch((
 await shot(pw, "52_사장님_18시_문구기다림");
 ok(await pw.waitForSelector(".pt .aim", { timeout: 6000 }).then(() => true).catch(() => false), "문구 옴 → AI 표시");
 const ph = (await pw.innerText(".prop.offer")).replace(/\s+/g, " ");
-ok(/18:00 제안 · 낮 12시 AI 예보로 셈/.test(ph) && /4명 68,000원 팀이면 ?할인 8,000원 · 수수료 1,000원 · 가게가 받는 돈 59,000원/.test(ph) && /우리 가게 빈 시각 21시~0시에 1인 2,000원 할인, 쿠폰 10장 나눌까요\?/.test(ph) && /결제의 20% 넘지 않게/.test(ph), `18시 제안 ${ph}`);
+// #63 점검 8·9: 카드는 까닭 · 질문(단추와 같은 말 「올리기」) · 돈 · 단추 네 줄, 규칙은 「고치기」 안으로, 「가게가 받는 돈」 뺌
+ok(/4명 68,000원 팀이면 할인 8,000원, 수수료 1,000원/.test(ph) && /21시~밤 12시, 1인 2,000원 할인 올릴까요\? 외국어 4개 함께/.test(ph) && !/결제의|가게가 받는 돈/.test(ph), `18시 제안 ${ph}`);
 ok((await pw.innerText(".vc")).includes(PITCH.ko) && /1인 2,000원 할인/.test(await pw.innerText(".vc")), "미리 보기: 손님 카드 할인 줄 + AI 문구");
 ok(await pw.locator(".prop.offer").count() === 1 && await pw.locator(".prop").count() === 1, "색 칸은 18시 제안 하나");
 const tapH = await pw.evaluate(() => [...document.querySelectorAll(".prop.offer button, .pv button")].map((b) => Math.round(b.getBoundingClientRect().height)));
@@ -868,22 +885,25 @@ ok(tapH.every((h) => h >= 56 || h >= 44), `누르는 곳 높이 ${tapH.join(",")
 ok(await pw.evaluate(() => [...document.querySelectorAll(".prop.offer [data-act]")].every((b) => b.getBoundingClientRect().height >= 56)), "제안 칸 단추 56px 이상");
 await look(pw, "사장님 18시 준비");
 await shot(pw, "53_사장님_18시_제안");
-// 번역 보기(영어·태국어)
-await tap(pw, '[data-act="tr"]');
-const vc = (await pw.innerText(".vc")).replace(/\s+/g, " ");
-ok(await pw.locator(".vr").count() === 3 && /₩2,000 off per person/.test(vc) && /ลดคนละ 2,000 วอน/.test(vc) && vc.includes(PITCH.en) && vc.includes(PITCH.th), `번역 보기: 한·영·태 ${vc}`);
-ok(/번역 닫기/.test(await pw.innerText('[data-act="tr"]')), "단추가 번역 닫기로");
-await look(pw, "사장님 번역 보기");
+// 손님 말 칩 다섯이 늘 보임(#63 점검 9): 영어 → 태국어 → 한국어
+ok(await pw.locator('.lc[data-act="pl"]').count() === 5 && await pw.locator('.lc[data-l="ko"][aria-pressed="true"]').count() === 1, "미리 보기 말 칩 다섯, 한국어 눌림");
+await tap(pw, '[data-act="pl"][data-l="en"]');
+const vcEn = (await pw.innerText(".vc")).replace(/\s+/g, " ");
+ok(await pw.locator(".vr").count() === 1 && /₩2,000 off per person/.test(vcEn) && vcEn.includes(PITCH.en) && vcEn.includes("솥밥 골목집"), `영어 칩: ${vcEn}`);
+await look(pw, "사장님 영어 미리 보기");
 await pw.evaluate(() => document.querySelector(".pv").scrollIntoView({ block: "start" }));
 await shot(pw, "54_사장님_번역보기");
-await tap(pw, '[data-act="tr"]');
+await tap(pw, '[data-act="pl"][data-l="th"]');
+const vcTh = (await pw.innerText(".vc")).replace(/\s+/g, " ");
+ok(/ลดคนละ 2,000 วอน/.test(vcTh) && vcTh.includes(PITCH.th), `태국어 칩: ${vcTh}`);
+await tap(pw, '[data-act="pl"][data-l="ko"]');
 // 고치기: 1인 금액·결제 % 칩
 await tap(pw, '[data-act="edit"]');
 ok(await pw.locator('[data-act="pick"]').count() === 6 && await pw.locator('[data-act="pick"][data-k="per"][data-x="2000"][aria-pressed="true"]').count() === 1 && await pw.locator('[data-act="pick"][data-k="rate"][data-x="20"][aria-pressed="true"]').count() === 1, "고치기: 칩 6개, 2,000원·20% 눌림");
 await tap(pw, '[data-act="pick"][data-k="per"][data-x="3000"]');
 await tap(pw, '[data-act="pick"][data-k="rate"][data-x="30"]');
 const ph2 = (await pw.innerText(".prop.offer")).replace(/\s+/g, " ");
-ok(/1인 3,000원 할인, 쿠폰 10장 나눌까요/.test(ph2) && /결제의 30% 넘지 않게/.test(ph2) && /1인 3,000원 할인/.test(await pw.innerText(".vc")), `고친 값이 제안·미리 보기에 ${ph2}`);
+ok(/1인 3,000원 할인 올릴까요/.test(ph2) && /결제의 30% 넘지 않게, 쿠폰 10장/.test(ph2) && /1인 3,000원 할인/.test(await pw.innerText(".vc")), `고친 값이 제안·미리 보기에 ${ph2}`);
 await look(pw, "사장님 고치기");
 await pw.evaluate(() => document.querySelector(".prop.offer").scrollIntoView({ block: "start" }));
 await shot(pw, "55_사장님_고치기");
@@ -898,7 +918,7 @@ ok((await myNa()).prep.plan === null && await pw.locator('[data-act="pick"][data
 await tap(pw, '[data-act="up"]');
 ok(await pw.waitForSelector(".plandone", { timeout: 6000 }).then(() => true).catch(() => false), "3초 뒤 올림");
 const done = (await pw.innerText(".plandone")).replace(/\s+/g, " ");
-ok(/오늘 할인 올림/.test(done) && /우리 가게 빈 시각 21시~0시 · 1인 3,000원 · 결제의 30% 넘지 않게 · 쿠폰 10장/.test(done), `올린 뒤 한 줄 ${done}`);
+ok(/오늘 할인 올림/.test(done) && /21시~밤 12시, 1인 3,000원, 결제의 30% 넘지 않게, 쿠폰 10장/.test(done), `올린 뒤 한 줄 ${done}`);
 const mn = await myNa();
 ok(mn.prep.plan === "y" && mn.prep.now.per === 3000 && mn.prep.now.rate === 30 && mn.offer === 3000 && mn.rate === 30, "서버: 올림 1인 3,000원·결제 30%");
 ok(mn.prep.pitch === null && await pw.locator(".pt").count() === 0, "서버가 만든 문구가 없으면(브라우저 가짜 답) 손님에게 문구 없이 올림, 미리 보기도 문구 없음");
@@ -911,7 +931,7 @@ await shot(pw, "57_사장님_올림");
 const pt2 = await page(PHONE, "사장님 준비 떡볶이");
 await pt2.goto(`${BASE}/shop?r=${ROOM}&s=cha&k=${keys.cha}`);
 await pt2.waitForSelector(".prop.offer");
-ok(/1인 1,000원 할인, 쿠폰 10장/.test(await pt2.innerText(".prop.offer")), "떡볶이(1인 9,000원): 1인 1,000원 제안");
+ok(/1인 1,000원 할인 올릴까요/.test(await pt2.innerText(".prop.offer")), "떡볶이(1인 9,000원): 1인 1,000원 제안");
 ok(await pt2.waitForFunction(() => !document.querySelector(".spin"), null, { timeout: 6000 }).then(() => true).catch(() => false) && await pt2.locator(".pt").count() === 0, "AI 꺼짐: 문구 줄 없이 할인 줄만");
 await tap(pt2, '[data-act="skip"]');
 ok(/오늘은 안 함 · [1-3]초/.test(await pt2.innerText(".prop.offer")), "오늘은 안 함 → 3초 되돌리기");
@@ -946,12 +966,12 @@ await pt2.context().close();
 const pk2 = await page(PHONE, "사장님 준비 칼국수");
 await pk2.goto(`${BASE}/shop?r=${ROOM}&s=ka&k=${keys.ka}`);
 await pk2.waitForSelector(".fc");
-ok(/오늘 할인 제안 없음/.test(await pk2.innerText("main, body")) && await pk2.locator(".band .c.on").count() === 0 && await pk2.locator(".vacl").count() === 0, "칼국수: 오늘 할인 제안 없음·빈 시각 없음");
+ok(/오늘 할인 제안 없음/.test(await pk2.innerText("main, body")) && await pk2.locator(".band .c.on").count() === 0 && await pk2.locator(".band .vac").count() === 0, "칼국수: 오늘 할인 제안 없음·빈 시각 없음");
 await pk2.context().close();
 // 22시: 준비 끝 → 사장님 폰은 계산대 QR, 손님 화면은 고른 값(안 고른 가게는 기본값, 안 함은 할인 없음)
 await tap(pc, '[data-act="clock"][data-h="22"]');
 ok(await waitText(pc, /시연 시각 22시/), "진행판 22시");
-ok(await pw.waitForSelector(".qr", { timeout: 8000 }).then(() => true).catch(() => false) && /1인 3,000원 · 결제의 30% 넘지 않게/.test(await pw.innerText(".offnow")), "22시: 사장님 폰 계산대 QR·고른 할인");
+ok(await pw.waitForSelector(".qr", { timeout: 8000 }).then(() => true).catch(() => false) && /1인 3,000원, 결제의 30% 넘지 않게, 21시~밤 12시/.test((await pw.innerText(".offnow")).replace(/\s+/g, " ")), "22시: 사장님 폰 계산대 QR·고른 할인");
 ok(!/할인 올림|아직 안 고름/.test(await shopSt("솥밥 골목집")), "진행판 가게 줄: 준비 표시 사라짐");
 await pw.context().close();
 // 손님: 서버에 AI 문구가 있을 때 모양은 판 답에 문구만 끼움(로컬 서버는 AI 꺼짐)
