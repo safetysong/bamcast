@@ -113,7 +113,7 @@ await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep h2");
 ok("보고서 머리: 어젯밤 날짜", (await city.$eval(".rep h2", (e) => e.innerText)).includes(`${ym}월 ${yd}일(${yw}) 밤 19시~22시`));
 ok("보고서 첫 줄: 평소 묶음 말", (await city.$eval(".b3 li", (e) => e.innerText)).includes(`${us}보다 최대`), await city.$eval(".b3 li", (e) => e.innerText));
-ok("보고서 출처: 실시간 도시데이터", (await city.$eval(".rep .src", (e) => e.innerText)).includes("서울 실시간 도시데이터 인구"));
+ok("보고서 출처: 실시간 도시데이터", (await city.$$eval(".rep .src", (es) => es.map((e) => e.innerText).join(" "))).includes("서울 실시간 도시데이터 인구")); // 성과 지표 표 아래 출처 줄이 먼저 나오므로 모두 봄
 await city.click('[data-act="tab"][data-t="today"]');
 
 // 손님 폰
