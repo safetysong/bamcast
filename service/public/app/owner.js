@@ -93,7 +93,7 @@ function fcNow(m) {
   const r = F.r[i], n = F.n[i], p = r ?? n;
   if (p == null) return "";
   const chg = r != null && n != null && Math.abs(r - n) >= 3, ai = F.src === "rt" ? "" : "AI "; // 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈(#38)
-  return `<p class="fcnow"><b>1시간 뒤 ${F.h[i]}시 동네 손님 평소보다 ${sign(p)}</b><span>${chg ? `${ai}예보 ${r > n ? "올림" : "내림"} · 낮 12시엔 ${sign(n)}였음` : r != null ? `${ai}1시간 앞 예보` : `${ai}낮 12시 예보`}</span></p>`;
+  return `<p class="fcnow"><b>1시간 뒤 ${F.h[i]}시 동네 사람 평소보다 ${sign(p)}</b><span>${chg ? `${ai}예보 ${r > n ? "올림" : "내림"} · 낮 12시엔 ${sign(n)}였음` : r != null ? `${ai}1시간 앞 예보` : `${ai}낮 12시 예보`}</span></p>`;
 }
 // 낮 12시 예보: 이 동네 오늘 밤 시각마다 평소 같은 요일 대비, 가장 많은 시각으로 장보기·일손 한마디, 빈 시각(18시 제안 시각)은 띠에 표시
 function fcBlock(P) {
@@ -101,8 +101,8 @@ function fcBlock(P) {
   const say = mx.p > 10 ? "재료·일손 넉넉히" : mx.p >= -10 ? "평소만큼 준비" : "재료·일손 줄여도 됨";
   const cells = P.h.map((h, j) => `<span class="c${o && o.hours.includes(h) ? " on" : ""}"><span class="hh">${h}</span><i class="b lv${P.n[j] == null ? 0 : level(P.n[j]).lv}"></i><span class="pp">${P.n[j] == null ? "–" : (P.n[j] > 0 ? "+" : "") + P.n[j]}</span></span>`).join("");
   const us = esc(usualOf(P)); // 평소 금요일(9월 11일) · 평소 금·토 밤(실시간 밤)
-  const lab = o ? `<span class="vac" style="grid-column:${P.h.indexOf(o.hours[0]) + 1} / span ${o.hours.length}">빈 시각</span>` : "";
-  const aria = "평소 대비 " + P.h.map((h, j) => `${h}시 ${P.n[j] == null ? "자료 없음" : sign(P.n[j])}`).join(", ") + (o ? `, 빈 시각 ${hoursLabel(o.hours)}` : "");
+  const lab = o ? `<span class="vac" style="grid-column:${P.h.indexOf(o.hours[0]) + 1} / span ${o.hours.length}">${o.hours.length >= 3 ? "우리 가게 빈 시각" : "빈 시각"}</span>` : "";
+  const aria = "평소 대비 " + P.h.map((h, j) => `${h}시 ${P.n[j] == null ? "자료 없음" : sign(P.n[j])}`).join(", ") + (o ? `, 우리 가게 빈 시각 ${hoursLabel(o.hours)}` : "");
   const fk = `낮 12시 ${P.src === "rt" ? "" : "AI "}예보`; // 실시간 밤은 낮 12시 실제 × 지난 4주 같은 요일 변화라 AI 모델 아님(#38)
   return `<section class="fc" aria-label="${fk}">
     <p class="fck">${fk} · ${esc(dayOf(P.night, P.w))}</p>
@@ -122,7 +122,7 @@ function vacLine(P) {
   const ns = o.hours.map((h) => P.n[P.h.indexOf(h)]).filter((x) => x != null);
   if (!ns.length) return "";
   const lo = Math.min(...ns), hi = Math.max(...ns), rng = lo === hi ? sign(lo) : `${sign(lo)}~${sign(hi)}`;
-  return `<p class="vacl"><b>빈 시각</b> 동네 사람 ${esc(usualOf(P))}보다 ${rng} · 우리 가게는 보통 빔</p>`;
+  return `<p class="vacl"><b>우리 가게 빈 시각</b> 동네 사람은 ${esc(usualOf(P))}${hi > 0 ? `보다 ${rng} 많은데` : "만큼인데"} 우리 가게는 보통 빔</p>`; // 빈 시각은 예보가 평소 이상인 시각만(서버 규칙)
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)
 function vals(m) {
@@ -146,7 +146,7 @@ function moneyLine(m, per, rate) {
 function offerBlock(m) {
   const P = m.prep, o = P.offer, H = S.hold && S.hold.kind === "plan" ? S.hold : null;
   if (P.plan && !S.redo && !H) {
-    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 올림</b>${[`빈 ${hoursLabel(n.hours)}`, `1인 ${won(n.per)}`, `결제의 ${n.rate}%까지`, `${n.n}팀`].map((x) => `<span class="nw">${x}</span>`).join(" · ")}` : `<b>오늘은 할인 안 함</b>`;
+    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 올림</b>${[`빈 시각 ${hoursLabel(n.hours)}`, `1인 ${won(n.per)}`, `결제의 ${n.rate}%까지`, `${n.n}팀`].map((x) => `<span class="nw">${x}</span>`).join(" · ")}` : `<b>오늘은 할인 안 함</b>`;
     return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy || S.hold ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
   }
   if (!o) return `<p class="nooffer">오늘 할인 제안 없음</p>`;
@@ -159,7 +159,7 @@ function offerBlock(m) {
       <div class="pb two"><button data-act="edit" ${dis}>고치기</button><button data-act="skip" ${dis}>오늘은 안 함</button></div>`;
   return `<section class="prop offer" aria-label="18시 할인 제안">
     <p class="pk">18:00 제안 · 낮 12시 ${P.src === "rt" ? "" : "AI "}예보로 셈</p>
-    <p class="ph">빈 ${hoursLabel(o.hours)}에 1인 ${won(per)} 할인, 손님 ${o.n}팀 받을까요?</p>
+    <p class="ph">빈 시각 ${hoursLabel(o.hours)}에 1인 ${won(per)} 할인, 손님 ${o.n}팀 받을까요?</p>
     <p class="pw">결제의 ${rate}%까지 · 쿠폰 1장 = 한 팀 · 쓰인 장마다 수수료 ${won(m.fee || 1000)}(가게가 냄, 달마다 모아 청구)</p>
     ${moneyLine(m, per, rate)}
     ${act}
