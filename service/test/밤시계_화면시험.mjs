@@ -99,6 +99,10 @@ ok("서울시 판 띠: 23시 1시간 앞 %와 평소 묶음", band.includes(`23�
 ok("순위 10곳 모두 %", (await city.$$eval(".rank .p", (xs) => xs.map((x) => x.innerText))).filter((t) => /%$/.test(t)).length === 10);
 ok("출처: 실시간 도시데이터", (await city.$eval(".col .src", (e) => e.innerText)).includes("실시간 도시데이터"));
 ok("그림 아래: 이 밤 예보가 빗나간 폭", (await city.$eval(".acc", (e) => e.innerText)).startsWith("이 밤 예보가 빗나간 폭"), await city.$eval(".acc", (e) => e.innerText));
+// #38 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈: 범례·확인 창·진행판에 「AI」를 붙이지 않음
+const leg = await city.$eval(".chleg", (e) => e.innerText);
+ok("실시간 밤: 그림 범례에 AI 없음(AI 모델 예보 아님)", !/AI/.test(leg) && /1시간 앞 예보/.test(leg) && /낮 12시 예보/.test(leg), leg);
+ok("실시간 밤: 진행판 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("AI 모델이 아니라 지난 4주 같은 요일 변화로 셈"), await pc.$eval(".say", (e) => e.innerText));
 ok("그림: 실제·예보·평소 이름표", (await city.$$eval("svg[aria-label*='사람 수'] text", (ts) => ts.map((t) => t.textContent))).filter((t) => /^(실제|예보|평소)/.test(t)).length === 3);
 await shot(city, "2_서울시판_어젯밤_1440");
 // 작은 번화가(이태원 8천 명대) 눈금
@@ -124,6 +128,8 @@ const eb = await vis.$eval(".eyebrow", (e) => e.innerText);
 ok("손님: 어젯밤 다시 보기 한 줄", eb === `어젯밤 ${ym}월 ${yd}일(${yw}) 실제 자료로 다시 보기`, eb);
 const hero = await vis.$eval(".hero h2", (e) => e.innerText);
 ok("손님: 23시 예보 % = 서울시 판과 같음", hero.includes(`${Math.abs(f1.r[4])}%`) || hero.includes("평소"), hero);
+const fr = await vis.$eval(".hero .fcrow", (e) => e.innerText);
+ok("손님: 실시간 밤 예보 이름에 AI 없음", /예보/.test(fr) && !/AI/.test(fr), fr);
 ok("손님: 출처 실시간", (await vis.$eval(".hero .src", (e) => e.innerText)).includes("실시간 도시데이터"));
 await vis.click(".how summary");
 ok("손님: 예보 설명에 평소 몇 밤", (await vis.$eval(".how", (e) => e.innerText)).includes(`지난 ${f1.days}밤`), await vis.$eval(".how", (e) => e.innerText));
@@ -138,7 +144,7 @@ await own.goto(ownUrl);
 await own.waitForSelector(".fc .fck", { timeout: 10000 }).catch(() => {});
 const fck = await own.$eval(".fc .fck", (e) => e.innerText).catch(() => "");
 const fch = await own.$eval(".fc .fch", (e) => e.innerText).catch(() => "");
-ok("사장님: 어젯밤 낮 12시 예보", fck === `낮 12시 AI 예보 · ${ym}월 ${yd}일(${yw})`, fck);
+ok("사장님: 어젯밤 낮 12시 예보", fck === `낮 12시 예보 · ${ym}월 ${yd}일(${yw})`, fck);
 ok("사장님: 평소 묶음 말", fch.includes(us), fch);
 ok("사장님: 출처 실시간", (await own.$$eval(".fc .fcl", (xs) => xs.map((x) => x.innerText).join(" "))).includes("실시간 도시데이터"));
 await shot(own, "5_사장님_준비_어젯밤_390");
@@ -214,7 +220,7 @@ if (hNow >= 6 && hNow < 19) {
   ok("서울시 판: 지금 실제면 탭 「오늘 밤」·띠 「지금 할 일」", (await city.$eval('[data-act="tab"][data-t="today"]', (e) => e.innerText)) === "오늘 밤" && (await city.$eval(".band .k", (e) => e.innerText)).startsWith("지금 할 일"), await city.$eval(".band .k", (e) => e.innerText));
   ok("서울시 판: 실시간 밤은 동마다 못 나눔을 밝힘", (await city.$eval(".dong", (e) => e.innerText).catch(() => "")).includes("장소 하나"), await city.$eval(".dong", (e) => e.innerText).catch(() => "없음"));
   const lb = await city.$$eval("svg[aria-label*='사람 수'] text", (ts) => ts.map((t) => t.textContent));
-  ok("서울시 판: 낮에는 그림에 낮 12시 예보 선·이름표", lb.some((t) => /^낮 12시 예보 ([\d.]+만|[\d,]+명)$/.test(t)) && (await city.$eval(".chleg", (e) => e.innerText)).startsWith("AI 낮 12시 예보"), lb.filter((t) => /예보|실제/.test(t)));
+  ok("서울시 판: 낮에는 그림에 낮 12시 예보 선·이름표", lb.some((t) => /^낮 12시 예보 ([\d.]+만|[\d,]+명)$/.test(t)) && (await city.$eval(".chleg", (e) => e.innerText)).startsWith("낮 12시 예보"), lb.filter((t) => /예보|실제/.test(t)));
   await shot(city, "7_서울시판_지금실제_낮");
   await shot(vis, "8_손님_지금실제_낮_390");
 } else console.log("  (낮 6~19시가 아니라 지금 실제 낮 시험은 건너뜀)");
@@ -225,6 +231,9 @@ await city.waitForFunction(() => document.querySelector(".navr")?.innerText.incl
 ok("되돌림: 서울시 판 지난 9월 11일(금)", (await city.$eval(".navr", (e) => e.innerText)).includes("지난 9월 11일(금) 밤 자료"));
 ok("되돌림: 서울시 판 탭 「다시 보는 밤」", (await city.$eval('[data-act="tab"][data-t="today"]', (e) => e.innerText)) === "다시 보는 밤");
 ok("되돌림: 손님 시연 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)).startsWith("시연 · 지난 9월 11일"));
+ok("되돌림: 9월 11일은 저장된 AI 모델 예보라 손님 「AI 예보」", (await vis.$eval(".hero .fcrow", (e) => e.innerText)).includes("AI 예보"), await vis.$eval(".hero .fcrow", (e) => e.innerText));
+ok("되돌림: 서울시 판 범례 「AI 1시간 앞 예보」", (await city.$eval(".chleg", (e) => e.innerText).catch(() => "")).includes("AI 1시간 앞 예보"), await city.$eval(".chleg", (e) => e.innerText).catch(() => "없음"));
+ok("되돌림: 진행판 장면 1 「AI가 한 일」 예보", (await pc.$eval(".say", (e) => e.innerText)).includes("낮 12시에 그 밤 19~03시 붐빔을 예보하고"), await pc.$eval(".say", (e) => e.innerText));
 
 await browser.close();
 console.log(fail ? `밤 시계 화면 시험: ${pass}개 통과, ${fail}개 실패` : `밤 시계 화면 시험: ${pass}개 모두 통과`);
