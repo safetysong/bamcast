@@ -1,4 +1,4 @@
-// 가상 손님 브라우저 시험: 진행판 「가상 손님 3팀 보내기」를 누르면 진행판에 세 팀이 간 곳과 「자리 참」이 뜨고,
+// 가상 손님 브라우저 시험: 진행판 「가상 손님 3팀 보내기」를 누르면 진행판에 세 팀이 간 곳과 「빈자리 모자람」(1·2차)이 뜨고,
 //   손님 폰 코스에서 자리 찬 가게가 빠지며 「오는 손님으로 자리 찬 곳은 뺐어요」 한 줄(영어도), 사장님 폰 「오는 중 · 가상 N팀 · 빈자리 다 참」,
 //   서울시 판 숫자·보고서에 「가상 N팀 포함」, 18시 준비 때는 단추가 잠기는지, 폰·진행판 폭에서 가로로 넘치지 않는지
 // 쓰는 법: 내 컴퓨터 서버를 띄운 뒤(wrangler dev) node test/가상손님_화면시험.mjs [그림 폴더]
@@ -56,14 +56,15 @@ await pc.waitForSelector(".crowd ol li", { timeout: 8000 });
 const li = await pc.$$eval(".crowd ol li", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()));
 ok("진행판: 세 팀", li.length === 3, li);
 ok("1팀 4명 → 솥밥 골목집", /^4명 솥밥 골목집 → /.test(li[0] || ""), li[0]);
-ok("2팀 3명 → 인쇄골목 국밥, 솥밥 골목집 자리 참", /^3명 인쇄골목 국밥 → .* 솥밥 골목집 자리 참$/.test(li[1] || ""), li[1]);
-ok("3팀 2명 → 솥밥 골목집", /^2명 솥밥 골목집 → /.test(li[2] || ""), li[2]);
+ok("2팀 3명 → 인쇄골목 국밥 → 골목 카페, 솥밥·2차 떡볶이 빈자리 모자람(#41 2차도 나눔)", /^3명 인쇄골목 국밥 → 골목 카페 ?솥밥 골목집 빈자리 모자람 ?2차 골목 떡볶이 빈자리 모자람$/.test(li[1] || ""), li[1]);
+ok("3팀 2명 → 솥밥 골목집 → 골목 떡볶이", /^2명 솥밥 골목집 → 골목 떡볶이$/.test(li[2] || ""), li[2]);
 await pc.waitForFunction(() => /가상 3팀 포함/.test(document.querySelector(".nums")?.innerText || ""), null, { timeout: 8000 }).catch(() => {});
 ok("진행판 숫자: 티켓 3팀 · 가상 3팀 포함", /티켓\s*3팀 · 가상 3팀 포함/.test(await text(pc, ".nums")), await text(pc, ".nums"));
 const cmOf = (name) => pc.$$eval(".shop", (xs, n) => (xs.find((x) => x.querySelector("b")?.innerText === n)?.querySelector(".cm")?.innerText || ""), name);
 ok("진행판 가게 줄: 솥밥 오는 중 6명 · 빈자리 6석 참", (await cmOf("솥밥 골목집")) === "오는 중 6명 · 빈자리 6석 참", await cmOf("솥밥 골목집"));
 ok("진행판 가게 줄: 인쇄골목 8석 중 5석 남음", (await cmOf("인쇄골목 국밥")) === "오는 중 3명 · 빈자리 8석 중 5석 남음", await cmOf("인쇄골목 국밥"));
-ok("진행판 가게 줄: 둘째 가게(떡볶이)는 오는 중 아님", (await cmOf("골목 떡볶이")) === "", await cmOf("골목 떡볶이"));
+ok("진행판 가게 줄: 둘째 가게(떡볶이)는 오는 중 아님, 2차로 올 예정 6명", (await cmOf("골목 떡볶이")) === "2차로 올 예정 6명", await cmOf("골목 떡볶이"));
+ok("진행판 가게 줄: 카페 2차로 올 예정 3명", (await cmOf("골목 카페")) === "2차로 올 예정 3명", await cmOf("골목 카페"));
 ok("진행판 가로 넘침 없음(1280)", (await wide(pc)) <= 0);
 await shot(pc, "1_진행판_가상손님");
 await pc.setViewportSize({ width: 820, height: 900 });

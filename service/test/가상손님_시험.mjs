@@ -61,7 +61,10 @@ ok("손님 폰 한식 2명은 인쇄골목 국밥", pickCourse(d1, { people: 2, 
 ok("자리 찬 곳 = 솥밥 골목집", filledBy(d1, { people: 2 }).map((s) => s.name).join() === "솥밥 골목집", filledBy(d1, { people: 2 }).map((s) => s.name));
 ok("1명이면 솥밥도 아직 못 앉음(0석)", filledBy(d1, { people: 1 }).map((s) => s.id).includes("na"));
 const ev = d1.events[0];
-ok("일어난 일 한 줄: 가상 손님 3팀, 자리 참", ev.k === "ticket" && /^가상 손님 3팀: 4명 솥밥 골목집 · 3명 인쇄골목 국밥\(솥밥 골목집 자리 참\) · 2명 솥밥 골목집$/.test(ev.text), ev);
+ok("일어난 일 한 줄: 가상 손님 3팀, 1·2차 빈자리 모자람", ev.k === "ticket" && ev.text === "가상 손님 3팀: 4명 솥밥 골목집 → 골목 떡볶이 · 3명 인쇄골목 국밥 → 골목 카페(솥밥 골목집 빈자리 모자람, 2차 골목 떡볶이 빈자리 모자람) · 2명 솥밥 골목집 → 골목 떡볶이", ev);
+// 2차도 자리만큼 나눔(#41): 떡볶이 6석에 2차로 4명 예정 → 3명 팀은 2차 카페로, 2명 팀은 떡볶이(남은 2석)
+ok("2차 나눔: 4명 떡볶이 · 3명 카페 · 2명 떡볶이", T.map((x) => x.stops[1]).join() === "골목 떡볶이,골목 카페,골목 떡볶이" && T[1].full2.join() === "골목 떡볶이" && !T[0].full2.length && !T[2].full2.length, T);
+ok("2차로 올 예정: 떡볶이 2팀 6명, 카페 1팀 3명", d1.cp.per.cha.later.people === 6 && d1.cp.per.cha.later.teams === 2 && d1.cp.per.ta.later.people === 3, { cha: d1.cp.per.cha.later, ta: d1.cp.per.ta.later });
 ok("가상 티켓마다 따로 적지 않음(한 줄만)", d1.events.filter((e) => /^티켓/.test(e.text)).length === 0, d1.events.map((e) => e.text));
 const key = R.keys().na;
 const ow = R.ownerView("na", key);
