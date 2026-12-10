@@ -17,7 +17,7 @@ import SHOPDATA from "../public/shops_before.json";
 import RANK from "../public/rank.js";
 import { collect } from "./seoul.js";
 import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint, freeSeats, laterSeats } from "../public/app/course.js";
-import { briefFacts, briefTpl } from "../public/app/brief.js";
+import { briefFacts, briefTpl, AREA as BRIEF_AREA } from "../public/app/brief.js";
 
 const ORGS = Object.keys(AI.org);
 const N = AI.night, H = N.h;
@@ -228,26 +228,31 @@ function shopInput(body) {
 }
 
 // 서울시 보고서(다음 날 9:00): 고른 밤 하루의 상권별 결과를 서버가 직접 셈(화면에서 숫자를 받지 않음)
+// 상권 하나의 그 밤(reportInput 보고서 입력과 서울시 판 /api/advice가 같이 씀): 칸은 동 하나 × 1시간
+//   a 실제 붐빈 칸, r·m·l 그중 1시간 앞·낮 12시·지난주 그대로가 맞힌 칸, fa 1시간 앞 헛경보 칸, peak 실제로 가장 붐빈 동·시각
+//   alt 실제로 가장 붐빈 곳 → 같은 시각 같은 상권이나 근처(길 거리 3km 안) 상권에서 실제로 가장 덜 붐빈 동(다음에 손님을 나눌 곳)
+const busy = (v, b) => v > b * 1.1;
+function areaNight(n, k) {
+  let a = 0, r = 0, m = 0, l = 0, fa = 0, peak = { p: -999 };
+  for (const c of AI.orgCodes[k]) H.forEach((h, i) => {
+    const x = n[c];
+    if (busy(x.a[i], x.b[i])) { a++; if (busy(x.r[i], x.b[i])) r++; if (busy(x.n[i], x.b[i])) m++; if (busy(x.l[i], x.b[i])) l++; } else if (busy(x.r[i], x.b[i])) fa++;
+    const p = pct(x.a[i], x.b[i]);
+    if (p > peak.p) peak = { p, c, i, h, 동: AI.names[c], 시각: hh(h) };
+  });
+  const alt = ORGS.filter((o) => o === k || kmOf(AI.org[k], AI.org[o]) * 1.3 <= WALK_KM).flatMap((o) => AI.orgCodes[o].map((c) => [o, c])).filter(([, c]) => c !== peak.c)
+    .map(([o, c]) => ({ o, c, p: pct(n[c].a[peak.i], n[c].b[peak.i]) })).sort((x, y) => x.p - y.p)[0];
+  return { a, r, m, l, fa, peak, alt: alt && alt.p < peak.p ? alt : null };
+}
 function reportInput(key) {
   const n = N.nights[key];
   if (!n) return null;
-  const busy = (v, b) => v > b * 1.1;
   let act = 0, r1 = 0, nn = 0, lw = 0, fa = 0;
   const rows = ORGS.map((k) => {
-    const cs = AI.orgCodes[k];
-    let a = 0, r = 0, m = 0, l = 0, peak = { p: -999 };
-    for (const c of cs) H.forEach((h, i) => {
-      const x = n[c];
-      if (busy(x.a[i], x.b[i])) { a++; if (busy(x.r[i], x.b[i])) r++; if (busy(x.n[i], x.b[i])) m++; if (busy(x.l[i], x.b[i])) l++; } else if (busy(x.r[i], x.b[i])) fa++;
-      const p = pct(x.a[i], x.b[i]);
-      if (p > peak.p) peak = { p, c, i, 동: AI.names[c], 시각: hh(h) };
-    });
-    act += a; r1 += r; nn += m; lw += l;
-    // 실제로 가장 붐빈 곳 → 같은 시각 같은 상권이나 근처(길 거리 3km 안) 상권에서 실제로 가장 덜 붐빈 동(다음에 손님을 나눌 곳)
-    const alt = ORGS.filter((o) => o === k || kmOf(AI.org[k], AI.org[o]) * 1.3 <= WALK_KM).flatMap((o) => AI.orgCodes[o].map((c) => [o, c])).filter(([, c]) => c !== peak.c)
-      .map(([o, c]) => ({ o, c, p: pct(n[c].a[peak.i], n[c].b[peak.i]) })).sort((x, y) => x.p - y.p)[0];
+    const { a, r, m, l, fa: f, peak, alt } = areaNight(n, k);
+    act += a; r1 += r; nn += m; lw += l; fa += f;
     return { 상권: k, 실제_붐빈_칸: a, 한시간앞_맞힌_칸: r, 낮12시_맞힌_칸: m, 지난주_그대로_맞힌_칸: l, 실제로_가장_붐빈_곳: `${peak.동} ${peak.시각} 평소 대비 ${sgn(peak.p)}`,
-      손님을_나눌_곳: alt && alt.p < peak.p ? `같은 시각 ${AI.names[alt.c]}(${alt.o}) ${sgn(alt.p)}` : `근처(길 거리 ${WALK_KM}km 안)에 더 한산한 동 없음`, 밤_외국인_비율: AI.foreign[k] + "%" };
+      손님을_나눌_곳: alt ? `같은 시각 ${AI.names[alt.c]}(${alt.o}) ${sgn(alt.p)}` : `근처(길 거리 ${WALK_KM}km 안)에 더 한산한 동 없음`, 밤_외국인_비율: AI.foreign[k] + "%" };
   }).sort((x, y) => y.실제_붐빈_칸 - x.실제_붐빈_칸);
   const late = [];
   for (const c of N.codes) H.forEach((h, i) => { if (h <= 2 && busy(n[c].a[i], n[c].b[i])) late.push({ 동: AI.names[c], 시각: hh(h), 실제_평소_대비: sgn(pct(n[c].a[i], n[c].b[i])), 한시간앞_예보: sgn(pct(n[c].r[i], n[c].b[i])) }); });
@@ -264,6 +269,22 @@ function reportInput(key) {
     "0~2시_실제_붐빈_칸_수": late.length,
     "심야버스_근거(새벽_1시대_귀가_흐름)": { 밤: nightName(AI.home.night) + (AI.home.night === key ? "(같은 밤)" : "(귀가 예보는 시연 밤 기준)"), 많은_곳: home, 자료: AI.home.src },
   };
+}
+
+// 서울시 판 아침 보고서의 번화가 10곳 표와 서울시 건의(GET /api/advice?night=, #63 점검 5·16): AI 없이 reportInput과 같은 셈, 화면이 쓰기 좋게 숫자로 돌려줌
+//   areas 상권마다 실제 붐빈 칸·1시간 앞 맞힌 칸·가장 붐빈 동과 시각·같은 시각 손님을 나눌 동(서울 생활인구 OA-23016, 그 밤 자료가 있는 밤만)
+//   late 시범 상권(종로·을지로) 동마다 0~2시 실제 붐빈 칸(주민 소음 주의), lateAll 번화가 10곳 합
+//   bus 반딧불이 버스(심야버스) 근거: 시범 상권에서 새벽 1시대 떠나는 사람의 도착 구 귀가 예보(서울 생활이동 OA-22300으로 배운 AI), 귀가 예보는 9월 11일 밤만 있어 그 밤 기준이라고 밝힘
+function adviceOf(key) {
+  const n = N.nights[key] || null;
+  const areas = n ? ORGS.map((k) => {
+    const x = areaNight(n, k);
+    return { 상권: k, 붐빈: x.a, 맞힘: x.r, 가장: { 동: x.peak.동, 시각: x.peak.h, p: x.peak.p }, 나눌곳: x.alt ? { 동: AI.names[x.alt.c], 상권: x.alt.o, p: x.alt.p } : null };
+  }).sort((x, y) => y.붐빈 - x.붐빈 || y.가장.p - x.가장.p) : null;
+  const lateOf = (cs) => cs.flatMap((c) => H.map((h, i) => [h, i]).filter(([h, i]) => h <= 2 && busy(n[c].a[i], n[c].b[i])).map(([h, i]) => ({ 동: AI.names[c], 시각: h, p: pct(n[c].a[i], n[c].b[i]) })));
+  const bus = (AI.home.g[BRIEF_AREA]?.["1"] || []).map(([d, y, f]) => ({ 도착: d, 예보: f, 실제: y })).sort((x, y) => y.예보 - x.예보).slice(0, 3);
+  return { night: key, have: !!n, area: BRIEF_AREA, cells: N.codes.length * H.length, areas, late: n ? lateOf(AI.orgCodes[BRIEF_AREA]) : null, lateAll: n ? lateOf(N.codes).length : null,
+    bus: { night: AI.home.night, list: bus } };
 }
 
 // ---------- Claude ----------
@@ -849,6 +870,12 @@ export default {
     if (req.method === "POST" && u.pathname === "/api/ask") return askRoute(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/brief") return briefRoute(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/offer") return offerRoute(req, env, u);
+    // 서울시 판 보고서 건의·번화가 10곳 표: 저장된 자료로만 셈(AI·방 안 씀), 밤 이름 모양만 받음
+    if (req.method === "GET" && u.pathname === "/api/advice") {
+      const k = u.searchParams.get("night") || DEMO;
+      if (!/^\d{4}-\d\d-\d\d$/.test(k)) return json({ error: "밤을 골라 주세요" }, 400);
+      return json(adviceOf(k));
+    }
     if (u.pathname === "/api/status") {
       // rec: 진행판 「녹화본 틀기」용, 파일이 없을 때 화면이 404를 직접 받지 않게 서버가 대신 봄
       let rec = false;
@@ -859,4 +886,4 @@ export default {
   },
 };
 
-export { lookup, findDest, guessPlanInput, planFallback, shopInput, reportInput, ownerOf, MENUS, askGuess, askFacts, whyOk, OFFER_MAX, ipKey };
+export { lookup, findDest, guessPlanInput, planFallback, shopInput, reportInput, adviceOf, ownerOf, MENUS, askGuess, askFacts, whyOk, OFFER_MAX, ipKey };
