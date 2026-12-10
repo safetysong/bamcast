@@ -3,7 +3,7 @@
 //   POST /api/plan   방문객(21:00 관광객, 22:00 청년 넷): 「한식, 넷이서 1인 2만 원」 → 밤 예보 도구로 덜 붐비는 동·시각, 맞춤 추천 순서(public/rank.js), 1회용 QR 쿠폰 혜택, 귀가 길
 //   POST /api/report 서울시(다음 날 9:00): 고른 밤의 상권별 실제 붐빔·예보 적중·손님을 나눌 곳·0~2시 소음·귀가 흐름 → 담당자 보고서
 //   GET  /api/live, POST /api/live/{ride|fake|cancel|clock|reset}(옛 shop·coupon·scan은 12/10 #62에서 뺌) 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
-//   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|status|undo|propose|answer}, 모두 ?r=4자리 방 번호를 붙이면 그 방
+//   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|unpay|status|undo|propose|answer}, 모두 ?r=4자리 방 번호를 붙이면 그 방
 //   POST /api/ask?r=방   손님 말로 찾기(아무 나라 말 → 인원·메뉴·예산, 코스는 규칙, AI는 고른 까닭 한 줄)
 //   POST /api/brief?r=방 서울시 아침 보고서 판단 세 문장(첫 줄·잘된 곳·걱정되는 곳, 숫자는 방 기록·같은 밤 예보에 있는 것만)
 //   POST /api/offer?r=방 사장님 18시 혜택 문구(손님 카드 한 줄 + 영·태·일·중 번역, 할인 숫자는 서버가 셈하고 문구에는 안 넣음)
@@ -782,7 +782,7 @@ async function handle(req, env, kind) {
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
 // 옛 MVP 쓰기(shop·coupon·scan)는 뺌: 사장님 열쇠 없이 가게 상태를 바꾸고 쿠폰을 쓸 수 있었음, 지금 화면은 부르지 않음(#62)
-const LIVE_POST = ["ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
+const LIVE_POST = ["ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "check", "pay", "unpay", "status", "undo", "propose", "answer", "stage", "plan", "pause"]; // unpay: 사장님 「금액이 달라요」 계산 취소(가게 열쇠, 10분 안, #63)
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = ipOf(req);

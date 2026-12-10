@@ -31,6 +31,7 @@ export const PREP_H = 18, PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30
 export const discount = (people, per, amount, rate = RATE) => Math.min(people * per, Math.floor((amount * rate) / 1000) * 10);
 const WIN = 30e3; // 계산대 번호가 바뀌는 간격
 const HOLD = 5 * 60e3; // 번호를 찍은 뒤 금액을 넣는 데 줄 시간
+const FULL_ASK = 30; // 만석을 누르고 몇 분(방 시계) 뒤에 「아직 만석인가요?」를 물을지(설계 8-3)
 const UNDO_KEEP = 10 * 60e3, TICKET_KEEP = 12 * 3600e3, MAX_TICKET = 3000, MAX_BAD = 12, BAD_WAIT = 10 * 60e3; // 12번 틀리면 마지막으로 틀린 때부터 10분 막음
 const ALLEY = SHOPDATA.shops.filter((s) => s.street === "골목");
 // 역 앞 큰길 가게(참여 안 함, 빈자리를 올리지 않음): 손님 코스 위 「큰길 N곳은 뺐어요」 한 줄에만 씀
@@ -123,6 +124,8 @@ export class LiveCore {
     q("CREATE INDEX IF NOT EXISTS cp_tk ON cp (ticket)");
     try { q("ALTER TABLE tk ADD COLUMN badT INTEGER"); } catch { /* 이미 있음 */ } // 마지막으로 틀린 때(옛 방 표에 칸 더함)
     try { q("ALTER TABLE tk ADD COLUMN prev TEXT"); } catch { /* 이미 있음 */ } // 이 티켓이 바꾼 옛 티켓(같이 가는 사람 폰이 새 티켓으로 따라옴)
+    // 사장님 「금액이 달라요」(#63): step = 이 계산으로 자리 상태가 한 칸 가벼워졌으면 [전, 뒤](취소 때 되돌림), vd = 마지막으로 취소한 때, vamt = 그때 잘못 넣은 금액
+    for (const c of ["step TEXT", "vd INTEGER", "vamt INTEGER"]) { try { q("ALTER TABLE cp ADD COLUMN " + c); } catch { /* 이미 있음 */ } }
     // 진행판이 보낸 가상 손님 티켓 번호(숫자 칸마다 「가상 N팀 포함」으로 밝힘, 옛 방의 tk 표를 고치지 않으려고 따로 둠)
     q("CREATE TABLE IF NOT EXISTS tkfake (id TEXT PRIMARY KEY)");
     if (!this.get("v")) this.reset(true);
@@ -379,7 +382,7 @@ export class LiveCore {
     if (name === "offerFacts") return this.offerFacts(body);
     if (name === "planDraft") return this.planDraft(body);
     const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, mode: this.setMode, stage: this.setStage, reset: (b) => this.reset(false, b),
-      claim: this.claim, ticket: (b) => this.ticket(b), crowd: this.crowd, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause }[name];
+      claim: this.claim, ticket: (b) => this.ticket(b), crowd: this.crowd, check: this.check, pay: this.pay, unpay: this.unpay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
     const r = fn.call(this, body);
@@ -529,7 +532,7 @@ export class LiveCore {
     if (!first && this.get("room") && (!body || body.admin !== this.get("admin"))) return { error: "진행판에서만 처음으로 되돌려요", status: 403 };
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
     this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp"); this.sql.exec("DELETE FROM tkfake");
-    this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%'");
+    this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%' OR k LIKE 'full:%' OR k LIKE 'stt:%'");
     this.set("clkh", "[]"); this.putClock(22); this.set("scene", 1);
     if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 폰도 원래 언어로
     this.set("v", (first ? 0 : this.v) + 1);
@@ -657,7 +660,8 @@ export class LiveCore {
     const stops = JSON.parse(k.stops).map((sid) => {
       const s = this.shopRow(sid), c = cps.find((x) => x.shop === sid);
       return { id: sid, name: s.name, menu: s.menu, price: s.price, walk: s.walk, dong: s.dong, status: s.status, statusT: s.t,
-        coupon: c ? { per: c.per, rate: c.rate, used: c.used ? this.dt(c.used) : null, amount: c.amount, off: c.off } : null };
+        // voided: 사장님이 「금액이 달라요」로 취소한 뒤 아직 다시 계산 안 함(at 취소 시각, ms, amount 잘못 넣은 금액), 같은 표(hold)로 5분 안 다시 넣을 수 있음(#63)
+        coupon: c ? { per: c.per, rate: c.rate, used: c.used ? this.dt(c.used) : null, amount: c.amount, off: c.off, voided: !c.used && c.vd ? { at: this.dt(c.vd), ms: c.vd, amount: c.vamt } : null } : null };
     });
     return { id: k.id, people: k.people, lang: k.lang, t: this.dt(k.t), ms: k.t, stops };
   }
@@ -706,15 +710,16 @@ export class LiveCore {
     }
     if (this.now() - c.holdT > HOLD) return { error: "시간이 지났어요, QR을 다시 찍어 주세요", status: 409 };
     const now = this.now(), off = discount(c.people, c.per, amount, c.rate);
-    this.sql.exec("UPDATE cp SET used=?, amount=?, off=? WHERE code=?", now, amount, off, c.code);
     const s = this.shopRow(c.shop), lighter = { 만석: "보통", 보통: "여유" }[s.status] || null;
+    this.sql.exec("UPDATE cp SET used=?, amount=?, off=?, step=? WHERE code=?", now, amount, off, lighter ? JSON.stringify([s.status, lighter]) : null, c.code);
     if (lighter) {
       this.set("undo:" + s.id, JSON.stringify({ status: s.status, at: now }));
       this.putShop(s.id, { status: lighter, seats: s.seats || BASE[s.id].seats });
+      this.statusMark(s.id, lighter);
     }
     const st = this.cpStats()[s.id];
     const r = { kind: "ok", shop: s.name, people: c.people, per: c.per, rate: c.rate, amount, off, at: this.dt(now), step: lighter ? [s.status, lighter] : null, used: st.used, fee: st.fee };
-    this.scanned(s.id, r);
+    this.scanned(s.id, { ...r, cp: c.code }); // cp: 사장님 「금액이 달라요」가 어느 계산인지(사장님 열쇠로만 보임, 손님 답에는 안 넣음)
     this.log("pay", `${s.name} 쿠폰 사용 ${c.people}명, 결제 ${won(amount)}, ${won(off)} 할인, 수수료 ${won(FEE)}`);
     return { ok: true, ...r, ticket: this.ticketView(c.ticket) };
   }
@@ -728,10 +733,58 @@ export class LiveCore {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
     if (!STATUS.includes(status)) return { error: "여유·보통·만석 중에 골라 주세요", status: 400 };
     const s = this.shopRow(shop);
+    // 「아직 만석」(만석 30분 뒤 다시 물음에 답함, #63): 상태·되돌리기 기록은 그대로, 다시 물을 때만 새로 셈
+    if (status === "만석" && s.status === "만석") {
+      this.set("full:" + shop, JSON.stringify({ at: this.now(), h: this.clock }));
+      this.log("shop", `${s.name} 아직 만석`);
+      return { myShop: this.ownerView(shop, key) };
+    }
     this.set("undo:" + shop, JSON.stringify({ status: s.status, at: this.now() }));
     this.putShop(shop, { status, seats: status === "만석" ? 0 : s.seats || BASE[shop].seats });
+    this.statusMark(shop, status);
     this.log("shop", `${s.name} ${s.status} → ${status}`);
     return { myShop: this.ownerView(shop, key) };
+  }
+  // 자리 상태를 바꾼 때(사장님 단추·되돌리기·계산 뒤 한 칸·계산 취소): 「N분 전 바꿈」 시각, 만석이면 다시 물을 때를 세기 시작(#63)
+  //   가게 줄 t는 할인 멈추기·구청 제안 답에도 바뀌어 「방금 바꿈」이 자리와 상관없이 뜨던 것을 나눔
+  statusMark(shop, status) {
+    this.set("stt:" + shop, this.now());
+    if (status === "만석") this.set("full:" + shop, JSON.stringify({ at: this.now(), h: this.clock }));
+    else this.sql.exec("DELETE FROM meta WHERE k=?", "full:" + shop);
+  }
+  // 만석 다시 묻기(설계 8-3 「30분 뒤 「아직 만석인가요?」 한 번 물음」, #63): 30분은 방 시계로 셈(시는 시연 시계, 분은 실제, dt와 같은 규칙)
+  //   실제 시간으로만 세면 10분 남짓한 시연에서 다시 묻는 모습이 안 보임, 진행판이 22시 → 23시로 넘기면 그만큼 지난 것으로 봄
+  //   지금 실제 밤(밤 시계 live)은 시계가 실제 시각이라 실제 30분과 같음, ask = 다시 물을 방 시각(「23:17에 다시 물음」)
+  fullView(shop, status) {
+    if (status !== "만석") return null;
+    const f = JSON.parse(this.get("full:" + shop) || "null");
+    if (!f) return null;
+    const now = this.now(), mi = (t) => +kst(t).slice(3, 5), dh = H.indexOf(this.clock) - H.indexOf(f.h);
+    const real = (now - f.at) / 60e3, room = dh >= 1 ? dh * 60 + mi(now) - mi(f.at) : real;
+    const m = mi(f.at) + FULL_ASK, ah = H[H.indexOf(f.h) + Math.floor(m / 60)] ?? (f.h + Math.floor(m / 60)) % 24;
+    return { at: this.dt(f.at), ask: String(ah).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"), due: Math.max(real, room) >= FULL_ASK };
+  }
+  // 사장님 「금액이 달라요」(#63): 손님이 금액을 잘못 넣은 계산을 10분 안에 취소, 쿠폰은 다시 안 쓴 것으로(손님은 같은 표로 5분 안에 금액을 다시 넣음)
+  //   할인·수수료·매출 합계는 cp 표에서 세므로 저절로 빠짐(사장님 폰·서울시 판·진행판·보고서 모두), 이 계산으로 한 칸 가벼워진 자리는 그대로면 되돌림
+  unpay({ shop, key, code }) {
+    if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
+    const c = /^[A-Z0-9]{8}$/.test(String(code || "")) && this.sql.exec("SELECT * FROM cp WHERE code=? AND shop=?", code, shop)[0];
+    if (!c || !c.used) return { error: "취소할 계산이 없어요", status: 404 };
+    const now = this.now();
+    if (now - c.used > UNDO_KEEP) return { error: "10분이 지난 계산은 취소할 수 없어요", status: 409 };
+    this.sql.exec("UPDATE cp SET used=NULL, amount=NULL, off=NULL, step=NULL, vd=?, vamt=?, holdT=? WHERE code=?", now, c.amount, now, c.code);
+    const s = this.shopRow(shop), step = JSON.parse(c.step || "null");
+    if (step && s.status === step[1]) {
+      this.putShop(shop, { status: step[0], seats: step[0] === "만석" ? 0 : s.seats || BASE[shop].seats });
+      this.statusMark(shop, step[0]);
+      const u = JSON.parse(this.get("undo:" + shop) || "null");
+      if (u && u.at === c.used) this.sql.exec("DELETE FROM meta WHERE k=?", "undo:" + shop); // 이 계산이 남긴 「자리 되돌리기」는 방금 되돌렸으니 지움
+    }
+    // 찍힌 결과는 찍힌 때(ms)를 그대로 둬 파랑 화면이 다시 뜨지 않음, 취소한 것만 적어 둠
+    const sc = JSON.parse(this.get("scan:" + shop) || "null");
+    if (sc && sc.cp === c.code) this.set("scan:" + shop, JSON.stringify({ ...sc, voided: this.dt(now) }));
+    this.log("pay", `${s.name} 계산 취소(금액이 달라요): 결제 ${won(c.amount)}, 할인 ${won(c.off)}, 수수료 ${won(FEE)} 빠짐`);
+    return { myShop: this.ownerView(shop, key), voided: { at: this.dt(now), people: c.people, amount: c.amount, off: c.off } };
   }
   // 밤 화면: 오늘 할인 멈추기·다시 열기(멈춰도 손님 티켓에 이미 담긴 쿠폰은 그대로 쓰고, 새 티켓에만 안 담김)
   pause({ shop, key, on }) {
@@ -759,18 +812,25 @@ export class LiveCore {
     if (!u || this.now() - u.at > UNDO_KEEP) return { error: "되돌릴 것이 없어요", status: 409 };
     const s = this.shopRow(shop);
     this.putShop(shop, { status: u.status, seats: u.status === "만석" ? 0 : s.seats || BASE[shop].seats });
+    this.statusMark(shop, u.status);
     this.sql.exec("DELETE FROM meta WHERE k=?", "undo:" + shop);
     this.log("shop", `${s.name} 되돌림 → ${u.status}`);
     return { myShop: this.ownerView(shop, key) };
   }
   // 사장님 화면: 계산대 번호(이번 30초 칸, 끝나는 시각), 가게 상태, 오는 중, 오늘 쿠폰·수수료, 마지막으로 찍힌 결과
+  //   #63: paid = 오늘 계산 목록(새것 먼저, fix = 10분 안이라 「금액이 달라요」로 취소할 수 있음), voided = 취소하고 아직 다시 계산 안 한 것,
+  //   full = 만석 다시 묻기, statusT = 자리 상태를 바꾼 때(없으면 null), 가게 열쇠가 맞는 사장님에게만
   ownerView(shop, key) {
     if (!this.ownerOk(shop, key)) return { bad: true };
-    const s = this.shopRow(shop), c = this.codeOf(shop), st = this.cpStats()[shop];
+    const s = this.shopRow(shop), c = this.codeOf(shop), st = this.cpStats()[shop], now = this.now();
     const u = JSON.parse(this.get("undo:" + shop) || "null");
-    return { id: s.id, name: s.name, price: s.price, status: s.status, statusT: s.t, seats: s.seats || 0, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, fee: FEE, paused: !!this.get("pause:" + shop), prep: this.prepView(shop),
-      code: c.code, ends: (c.w + 1) * WIN, now: this.now(), clock: this.clock, today: st, coming: st.coming,
-      scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && this.now() - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop) };
+    const paid = this.sql.exec("SELECT code, people, per, rate, amount, off, used FROM cp WHERE shop=? AND used IS NOT NULL ORDER BY used DESC LIMIT 40", shop)
+      .map((x) => ({ code: x.code, at: this.dt(x.used), ms: x.used, people: x.people, per: x.per, rate: x.rate, amount: x.amount, off: x.off, fix: now - x.used <= UNDO_KEEP }));
+    const voided = this.sql.exec("SELECT people, vd, vamt FROM cp WHERE shop=? AND used IS NULL AND vd IS NOT NULL ORDER BY vd DESC LIMIT 10", shop)
+      .map((x) => ({ at: this.dt(x.vd), ms: x.vd, people: x.people, amount: x.vamt }));
+    return { id: s.id, name: s.name, price: s.price, status: s.status, statusT: +this.get("stt:" + shop) || null, seats: s.seats || 0, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, fee: FEE, paused: !!this.get("pause:" + shop), prep: this.prepView(shop),
+      code: c.code, ends: (c.w + 1) * WIN, now, clock: this.clock, today: st, coming: st.coming, paid, voided, fixMs: UNDO_KEEP, full: this.fullView(shop, s.status),
+      scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && now - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop) };
   }
 
   // ================= 구청 제안(서울시 판 → 사장님 폰) =================

@@ -172,6 +172,101 @@ ok("19시: 솥밥(21~23시) 쿠폰 없음", Q.call("ticket", "q", { rm: true, pe
 Q.set("clock", 20);
 ok("20시: 다음 시각 21시 혜택이라 붙음", Q.call("ticket", "q", { rm: true, people: 2, stops: ["na"] }).ticket.stops[0].coupon !== null);
 
+// 10b #63 사장님: 오늘 계산 목록, 「금액이 달라요」(10분 안 계산 취소), 만석 다시 묻기(방 시계 30분)
+{
+  const W = new LiveCore(mk(), () => t);
+  const wk = W.call("claim", "a", { rm: true }), WK = wk.keys;
+  W.call("clock", "a", { rm: true, h: 22, admin: wk.admin });
+  W.call("status", "o", { rm: true, shop: "na", key: WK.na, status: "보통" });
+  const tk = W.call("ticket", "v", { rm: true, people: 4, stops: ["na"] }).ticket;
+  let h = W.call("check", "v", { rm: true, ticket: tk.id, code: "na." + W.ownerView("na", WK.na).code }).hold;
+  let p = W.call("pay", "v", { rm: true, ticket: tk.id, hold: h, amount: 83000 });
+  let w = W.ownerView("na", WK.na);
+  const hm0 = (x) => new Date(x + 9 * 3600e3).toISOString().slice(14, 16);
+  ok("#63 계산 목록 한 줄: 22시, 4명, 83,000원, 8,000원, 취소 가능", w.paid.length === 1 && w.paid[0].at === "22:" + hm0(t) && w.paid[0].people === 4 && w.paid[0].amount === 83000 && w.paid[0].off === 8000 && w.paid[0].fix === true && /^[A-Z0-9]{8}$/.test(w.paid[0].code) && w.fixMs === 10 * 60e3, w.paid);
+  ok("#63 파랑 화면 기록에 계산 번호(cp), 손님 답에는 없음", w.scan.cp === w.paid[0].code && p.cp === undefined && !JSON.stringify(p).includes(w.paid[0].code), w.scan);
+  ok("#63 계산으로 보통 → 여유", w.status === "여유" && w.undo === "보통" && w.statusT === t, w);
+  ok("#63 열쇠 틀리면 취소 못 함", W.call("unpay", "o", { rm: true, shop: "na", key: WK.da, code: w.paid[0].code }).status === 403);
+  ok("#63 다른 가게 열쇠로는 남의 계산 못 찾음", W.call("unpay", "o", { rm: true, shop: "da", key: WK.da, code: w.paid[0].code }).status === 404);
+  ok("#63 번호 모양 틀림 404", W.call("unpay", "o", { rm: true, shop: "na", key: WK.na, code: "x' OR 1" }).status === 404);
+  const v1 = W.v;
+  t += 60e3;
+  let u = W.call("unpay", "o", { rm: true, shop: "na", key: WK.na, code: w.paid[0].code });
+  w = u.myShop;
+  ok("#63 취소: 쿠폰 다시 안 씀, 합계 0, 목록 비고 취소 한 줄", !u.error && w.today.used === 0 && w.today.fee === 0 && w.today.amount === 0 && w.today.off === 0 && w.paid.length === 0 && w.voided.length === 1 && w.voided[0].amount === 83000 && w.voided[0].at === "22:" + hm0(t), u);
+  ok("#63 취소 답: 취소 시각·금액·할인", u.voided.at === "22:" + hm0(t) && u.voided.amount === 83000 && u.voided.off === 8000 && u.voided.people === 4, u.voided);
+  ok("#63 취소하면 자리도 보통으로 되돌리고 자리 되돌리기는 지움", w.status === "보통" && w.undo === null, w);
+  ok("#63 판 번호 오름(모든 화면이 새로 읽음)", W.v > v1);
+  ok("#63 파랑 화면은 다시 안 뜸(찍힌 때 그대로), 취소 표시", w.scan.n === 1 && w.scan.voided === "22:" + hm0(t), w.scan);
+  let sv = W.call("snapshot", "c", { rm: true });
+  ok("#63 서울시 판 합계에서도 빠짐", sv.cp.used === 0 && sv.cp.fee === 0 && sv.cp.amount === 0 && sv.cp.off === 0 && sv.cp.went === 0 && sv.cp.issued === 1, sv.cp);
+  ok("#63 서울시 판 방금 일어난 일에 계산 취소", sv.events[0].k === "pay" && /계산 취소\(금액이 달라요\): 결제 83,000원, 할인 8,000원, 수수료 1,000원 빠짐/.test(sv.events[0].text), sv.events[0]);
+  let mt = W.call("snapshot", "v", { rm: true, ticket: tk.id }).myTicket.stops[0].coupon;
+  ok("#63 손님 티켓: used null, voided {at, ms, amount}", mt.used === null && mt.amount === null && mt.off === null && mt.voided.at === "22:" + hm0(t) && mt.voided.amount === 83000 && mt.voided.ms === t, mt);
+  ok("#63 취소한 계산은 다시 취소 못 함", W.call("unpay", "o", { rm: true, shop: "na", key: WK.na, code: tk.id }).status === 404);
+  // 손님이 같은 표로 금액을 다시 넣음(취소한 때부터 5분)
+  t += 4 * 60e3;
+  p = W.call("pay", "v", { rm: true, ticket: tk.id, hold: h, amount: 38000 });
+  w = W.ownerView("na", WK.na);
+  ok("#63 같은 표로 다시: 38,000원 → 7,600원, 목록 한 줄, 취소 줄 없어짐", p.ok && !p.again && p.off === 7600 && w.paid.length === 1 && w.paid[0].amount === 38000 && w.voided.length === 0 && w.today.used === 1 && w.today.fee === FEE, { p, w: w.paid });
+  ok("#63 다시 계산하면 파랑 화면 새로(n 2)", w.scan.n === 2 && w.scan.amount === 38000 && !w.scan.voided, w.scan);
+  mt = W.call("snapshot", "v", { rm: true, ticket: tk.id }).myTicket.stops[0].coupon;
+  ok("#63 손님 티켓: 다시 쓴 뒤 voided null", mt.used === "22:" + hm0(t) && mt.voided === null && mt.off === 7600, mt);
+  t += 10 * 60e3 + 1000;
+  w = W.ownerView("na", WK.na);
+  ok("#63 10분 지나면 fix false·취소 409", w.paid[0].fix === false && W.call("unpay", "o", { rm: true, shop: "na", key: WK.na, code: w.paid[0].code }).status === 409);
+  // 5분 지난 뒤 다시 넣으면 QR을 다시 찍어야 함
+  const tk2 = W.call("ticket", "v", { rm: true, people: 2, stops: ["aa"] }).ticket;
+  const h2 = W.call("check", "v", { rm: true, ticket: tk2.id, code: "aa." + W.ownerView("aa", WK.aa).code }).hold;
+  W.call("pay", "v", { rm: true, ticket: tk2.id, hold: h2, amount: 30000 });
+  W.call("unpay", "o", { rm: true, shop: "aa", key: WK.aa, code: W.ownerView("aa", WK.aa).paid[0].code });
+  t += 5 * 60e3 + 1000;
+  ok("#63 취소 뒤 5분 지나면 같은 표는 409(다시 찍기)", W.call("pay", "v", { rm: true, ticket: tk2.id, hold: h2, amount: 30000 }).status === 409);
+  const r2 = W.call("check", "v", { rm: true, ticket: tk2.id, code: "aa." + W.ownerView("aa", WK.aa).code });
+  ok("#63 다시 찍으면 ready(쿠폰은 안 쓴 것)", r2.kind === "ready", r2);
+  // 계산 뒤 사장님이 자리를 바꿨으면 취소해도 자리는 그대로
+  W.call("pay", "v", { rm: true, ticket: tk2.id, hold: r2.hold, amount: 30000 }); // 보통 → 여유
+  W.call("status", "o", { rm: true, shop: "aa", key: WK.aa, status: "만석" });
+  W.call("unpay", "o", { rm: true, shop: "aa", key: WK.aa, code: W.ownerView("aa", WK.aa).paid[0].code });
+  w = W.ownerView("aa", WK.aa);
+  ok("#63 계산 뒤 사장님이 바꾼 자리(만석)는 취소해도 그대로, 되돌리기도 그대로", w.status === "만석" && w.undo === "여유", w);
+
+  // 만석 다시 묻기: 시연 시각을 넘기면 방 시계로 30분이 지난 것으로 셈
+  const F = new LiveCore(mk(), () => t), fk = F.call("claim", "a", { rm: true });
+  F.call("clock", "a", { rm: true, h: 22, admin: fk.admin });
+  const mm = (x) => +hm0(x);
+  w = F.call("status", "o", { rm: true, shop: "na", key: fk.keys.na, status: "만석" }).myShop;
+  const at = "22:" + hm0(t), ask = mm(t) + 30 >= 60 ? `23:${String(mm(t) - 30).padStart(2, "0")}` : `22:${String(mm(t) + 30).padStart(2, "0")}`;
+  ok("#63 만석 누름: 다시 물을 때(방 시각) 30분 뒤, 아직 아님", w.full && w.full.at === at && w.full.ask === ask && w.full.due === false, { full: w.full, at, ask });
+  t += 29 * 60e3;
+  ok("#63 실제 29분: 아직", F.ownerView("na", fk.keys.na).full.due === false);
+  t += 61e3;
+  ok("#63 실제 30분: 물음", F.ownerView("na", fk.keys.na).full.due === true);
+  w = F.call("status", "o", { rm: true, shop: "na", key: fk.keys.na, status: "만석" }).myShop;
+  ok("#63 아직 만석: 상태 그대로, 되돌리기 그대로, 다시 셈", w.status === "만석" && w.undo === null && w.full.due === false, w);
+  ok("#63 아직 만석은 서울시 판 일어난 일에", /아직 만석/.test(F.call("snapshot", "c", { rm: true }).events[0].text));
+  t += 2 * 60e3;
+  F.call("clock", "a", { rm: true, h: 23, admin: fk.admin });
+  ok("#63 진행판이 23시로 넘기면 방 시계로 1시간 지나 물음", F.ownerView("na", fk.keys.na).full.due === true, F.ownerView("na", fk.keys.na).full);
+  w = F.call("status", "o", { rm: true, shop: "na", key: fk.keys.na, status: "보통" }).myShop;
+  ok("#63 자리 남 → 보통: 다시 묻기 없음", w.status === "보통" && w.full === null, w);
+  ok("#63 여유·보통에는 다시 묻기 없음", F.ownerView("da", fk.keys.da).full === null);
+  w = F.call("undo", "o", { rm: true, shop: "na", key: fk.keys.na }).myShop;
+  ok("#63 되돌리기로 만석이 되면 다시 묻기도 새로", w.status === "만석" && w.full && w.full.due === false, w.full);
+  // 계산으로 만석 → 보통이면 다시 묻기 지움, 취소로 만석에 돌아가면 새로, 처음 상태로 되돌리면 지움
+  F.call("status", "o", { rm: true, shop: "aa", key: fk.keys.aa, status: "보통" });
+  const ftk = F.call("ticket", "v", { rm: true, people: 2, stops: ["aa"] }).ticket;
+  F.call("status", "o", { rm: true, shop: "aa", key: fk.keys.aa, status: "만석" });
+  ok("#63 만석 누른 가게(쿠폰은 받기 전에 받음)", F.ownerView("aa", fk.keys.aa).full !== null && ftk.stops[0].coupon !== null, ftk.stops[0]);
+  const fh = F.call("check", "v", { rm: true, ticket: ftk.id, code: "aa." + F.ownerView("aa", fk.keys.aa).code }).hold;
+  F.call("pay", "v", { rm: true, ticket: ftk.id, hold: fh, amount: 30000 });
+  ok("#63 계산으로 만석 → 보통이면 다시 묻기 지움", F.ownerView("aa", fk.keys.aa).status === "보통" && F.ownerView("aa", fk.keys.aa).full === null);
+  F.call("unpay", "o", { rm: true, shop: "aa", key: fk.keys.aa, code: F.ownerView("aa", fk.keys.aa).paid[0].code });
+  ok("#63 취소로 만석에 돌아가면 다시 묻기 새로", F.ownerView("aa", fk.keys.aa).status === "만석" && F.ownerView("aa", fk.keys.aa).full?.due === false);
+  F.call("reset", "a", { rm: true, admin: fk.admin });
+  ok("#63 처음 상태로: 다시 묻기·바꾼 시각·계산 목록 지움", F.ownerView("na", fk.keys.na).full === null && F.ownerView("na", fk.keys.na).statusT === null && F.ownerView("na", fk.keys.na).paid.length === 0);
+}
+
 // 11 처음으로 되돌리기: 방은 진행판 열쇠만, 열쇠·방은 남고 티켓·쿠폰은 지움
 ok("방: 열쇠 없이 되돌리기 403", R.call("reset", "x", { rm: true }).status === 403);
 ok("방: 틀린 열쇠 403", R.call("reset", "x", { rm: true, admin: "AAAAAAAAAA" }).status === 403);
