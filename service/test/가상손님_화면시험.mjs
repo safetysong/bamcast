@@ -112,9 +112,20 @@ const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR
 await city.goto(`${BASE}/city?r=${ROOM}`);
 await city.waitForSelector(".nums");
 ok("서울시 판: 9명 · 가상 3팀 포함", /티켓\s*3팀\s*9명 · 가상 3팀 포함/.test(await text(city, ".nums")), await text(city, ".nums"));
+// 구청 주무관 대역(12/10): 다시 보는 밤인지 분명히, 열쇠 없는 화면에도 구청 할 일, 동마다(중구·종로구) 따로
+ok("서울시 판: 탭 「다시 보는 밤」", (await text(city, '[data-act="tab"][data-t="today"]')) === "다시 보는 밤", await text(city, '[data-act="tab"][data-t="today"]'));
+ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "9월 11일(금) 밤 22시로 다시 봄 · 할 일 · 시범 운영 동네", await text(city, ".band .k"));
+ok("열쇠 없는 서울시 판: 구청 할 일은 보이고 단추는 없음", (await text(city, ".band .sent")) === "골목 가게 1곳 23시 할인 안 엶 할인 제안은 이 방을 연 진행 PC에서 보냄" && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
+ok("동마다 22시 실제(중구·종로구 따로)", (await text(city, ".dong")) === "동마다 22시 실제 종로1·2·3·4가동(종로구) +20% 을지로동(중구) +14% 광희동(중구) +14%", await text(city, ".dong"));
 await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep .sum", { timeout: 8000 }).catch(() => {});
 ok("보고서: 진행판 가상 손님 3팀 포함", (await text(city, ".rep .sum")).startsWith("티켓 3팀 9명(진행판 가상 손님 3팀 포함)"), await text(city, ".rep .sum"));
+// 성과 지표(기획안 8장 실증 목표와 나란히): 구청이 받는 밤 지표 보고서
+const kp = await city.$$eval(".kpi tbody tr", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()));
+ok("성과 지표 다섯 줄", kp.length === 5, kp);
+ok("손님 나눔: 3팀 중 0팀 · 0%(가상 포함) · 목표 30%", /^손님 나눔 티켓 받고 골목 가게에서 계산한 팀 3팀 중 0팀 · 0% \(가상 3팀 포함\) 옮긴 비율 30%$/.test(kp[0] || ""), kp[0]);
+ok("예보 정확도 87% · 목표 85%", /^예보 정확도 .*가을 56밤\) 87% 85%$/.test(kp[4] || ""), kp[4]);
+ok("걱정 문장이 붐빔과 어긋나지 않음", !(await text(city, "#b3")).includes("걱정할 것 없음"), await text(city, "#b3"));
 
 // 손님이 직접 티켓 → 가상 수는 그대로
 await v.click('[data-act="take"]');

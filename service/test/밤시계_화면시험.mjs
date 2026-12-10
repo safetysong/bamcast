@@ -211,6 +211,8 @@ if (hNow >= 6 && hNow < 19) {
   await city.waitForFunction(() => document.querySelector(".navr")?.innerText.includes("지금 실제"), null, { timeout: 8000 }).catch(() => {});
   ok("서울시 판: 지금 실제 머리", (await city.$eval(".navr", (e) => e.innerText)).includes(`지금 실제 · ${tm}월 ${td}일(${tw}) 밤 실시간 인구 12:30 받음`), await city.$eval(".navr", (e) => e.innerText));
   ok("서울시 판: 실제 없으면 그림 아래 안내", (await city.$eval(".acc", (e) => e.innerText)).includes("19시부터"), await city.$eval(".acc", (e) => e.innerText));
+  ok("서울시 판: 지금 실제면 탭 「오늘 밤」·띠 「지금 할 일」", (await city.$eval('[data-act="tab"][data-t="today"]', (e) => e.innerText)) === "오늘 밤" && (await city.$eval(".band .k", (e) => e.innerText)).startsWith("지금 할 일"), await city.$eval(".band .k", (e) => e.innerText));
+  ok("서울시 판: 실시간 밤은 동마다 못 나눔을 밝힘", (await city.$eval(".dong", (e) => e.innerText).catch(() => "")).includes("장소 하나"), await city.$eval(".dong", (e) => e.innerText).catch(() => "없음"));
   const lb = await city.$$eval("svg[aria-label*='사람 수'] text", (ts) => ts.map((t) => t.textContent));
   ok("서울시 판: 낮에는 그림에 낮 12시 예보 선·이름표", lb.some((t) => /^낮 12시 예보 ([\d.]+만|[\d,]+명)$/.test(t)) && (await city.$eval(".chleg", (e) => e.innerText)).startsWith("AI 낮 12시 예보"), lb.filter((t) => /예보|실제/.test(t)));
   await shot(city, "7_서울시판_지금실제_낮");
@@ -221,6 +223,7 @@ if (hNow >= 6 && hNow < 19) {
 await pick("replay", "서울 생활인구");
 await city.waitForFunction(() => document.querySelector(".navr")?.innerText.includes("지난 9월 11일"), null, { timeout: 8000 }).catch(() => {});
 ok("되돌림: 서울시 판 지난 9월 11일(금)", (await city.$eval(".navr", (e) => e.innerText)).includes("지난 9월 11일(금) 밤 자료"));
+ok("되돌림: 서울시 판 탭 「다시 보는 밤」", (await city.$eval('[data-act="tab"][data-t="today"]', (e) => e.innerText)) === "다시 보는 밤");
 ok("되돌림: 손님 시연 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)).startsWith("시연 · 지난 9월 11일"));
 
 await browser.close();
