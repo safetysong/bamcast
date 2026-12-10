@@ -436,7 +436,7 @@ function askGuess(q, menus, dflt = 2) {
 }
 // 도구 결과(사실 칸): 코스·맞는 가게 수·다음 시각 예보, 가게 이름은 넣지 않음
 function askFacts(d, cond) {
-  const cs = pickCourse(d, cond), nx = nextHour(d.fc, d.clock), p = d.fc.r[d.fc.h.indexOf(nx)];
+  const cs = pickCourse(d, cond), nx = nextHour(d.fc, d.clock), i = d.fc.h.indexOf(nx), p = d.fc.r[i] ?? d.fc.n[i]; // 지금 실제 밤은 아직 안 온 시각의 1시간 앞 예보가 없어 낮 12시 예보
   const hint = budgetHint(d, cond);
   return {
     조건: { 인원: cond.people + "명", 메뉴: cond.menu || "아무거나", 예산: cond.budget ? "1인 " + cond.budget + "원 이하" : "상관없음",
@@ -445,7 +445,7 @@ function askFacts(d, cond) {
     코스: cs.map((s, k) => ({ 순서: k + 1 + "차", 메뉴: s.menu, 대표_메뉴: s.sig, 국물: s.soup ? "있음" : "없음", 매운_정도: ["안 매움", "조금 매움", "매움"][s.spicy || 0], 가격: "1인 " + s.price + "원", 걸어서: s.walk + "분", 자리: s.status, 빈자리: s.seats + "석",
       지금_할인: couponNow(d, s) ? `1인 ${s.offer}원, 결제의 ${s.rate ?? d.rate}%까지` : "없음" })),
     조건에_맞는_가게: d.shops.filter((s) => fits(s, cond) && mainOk(s, cond)).length + "곳",
-    다음_시각_동네_예보: `${hh(nx)} 평소보다 ${sgn(p)}(${level(p)})`,
+    다음_시각_동네_예보: p == null ? "자료 없음" : `${hh(nx)} 평소보다 ${sgn(p)}(${level(p)})`,
     ...(hint ? { 예산을_올리면: `1인 ${hint.budget}원이면 ${hint.n}곳` } : {}),
   };
 }
@@ -754,7 +754,7 @@ async function handle(req, env, kind) {
 // 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
-const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
+const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = req.headers.get("cf-connecting-ip") || "x";
@@ -785,6 +785,13 @@ async function live(req, env, u) {
     try { b = await req.json(); } catch { /* 빈 값 */ }
     if (!env.ADMIN_PIN || !b || b.pin !== env.ADMIN_PIN) return json({ error: "운영 비밀번호가 달라요" }, 403);
     return json(await liveStub(env).call("keys", ip, {}));
+  }
+  // 로컬 시험만: 서울 실시간 인구 가짜 자료 넣기(wrangler dev --var LOCAL_SEED:1이고 주소가 127.0.0.1일 때만, 배포에는 이 값이 없어 「없는 요청」)
+  if (req.method === "POST" && name === "dev-rt") {
+    if (env.LOCAL_SEED !== "1" || !["127.0.0.1", "localhost"].includes(u.hostname)) return json({ error: "없는 요청" }, 404);
+    let b = {};
+    try { b = await req.json(); } catch { /* 빈 값 */ }
+    return json({ n: await liveStub(env).saveRt(Array.isArray(b && b.rows) ? b.rows : [], []) });
   }
   if (req.method !== "POST" || !LIVE_POST.includes(name)) return json({ error: "없는 요청" }, 404);
   let body;

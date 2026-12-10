@@ -45,6 +45,14 @@ function areaFc(night) {
   return { night: id, w: v.w, tag: v.tag || "", h: AI.night.h, n: pctRow(v, "n"), r: pctRow(v, "r"), a: pctRow(v, "a"), last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율 };
 }
 const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seats: s.seats || 0, offer: s.offer || 0, hours: s.hours || [] }]));
+// 밤 시계 셋(#25, 설계서 「밤 시계 셋」, 진행판에서 고름): replay = 9월 11일 다시 보기(생활인구, 기본이자 자료·와이파이가 안 될 때 대본 몫),
+//   yday = 어젯밤 다시 보기, live = 지금 실제(둘 다 서울 실시간 인구 rt로 셈)
+export const MODES = ["replay", "yday", "live"];
+const SEQ = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3]; // 낮 12시 예보를 1시간씩 이어 셈
+const WD = ["일", "월", "화", "수", "목", "금", "토"];
+const PAST = 28; // 평소 = 그 밤 앞 4주 안의 밤들
+const kstT = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+const addDay = (night, d) => new Date(Date.parse(night + "T00:00:00Z") + d * 864e5).toISOString().slice(0, 10);
 
 // 귀가 방향: 시연 상권에서 새벽 1시대 떠난 사람이 많은 도착 구 4곳(서울 생활이동 예보 data.json home), 거리는 구 안 동들의 가운데까지 길 거리(직선 × 1.3)
 const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * AI.mpp / 1000 * 1.3;
@@ -101,7 +109,18 @@ export class LiveCore {
   get(k) { const r = this.sql.exec("SELECT v FROM meta WHERE k=?", k)[0]; return r ? r.v : null; }
   set(k, v) { this.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, String(v)); }
   get v() { return +this.get("v") || 0; }
-  get clock() { const c = +this.get("clock"); return H.includes(c) ? c : 22; }
+  // 지금 실제(밤 시계 live): 19~3시에는 시연 시각이 실제 시각을 따라감(진행판 시각 단추는 막힘), 낮에는 진행판이 고른 시각
+  get liveH() { if (this.mode !== "live") return null; const h = +kstT(this.now()).slice(11, 13); return H.includes(h) ? h : null; }
+  get clock() { const l = this.liveH; if (l != null) return l; const c = +this.get("clock"); return H.includes(c) ? c : 22; }
+  // 실제 시각이 다음 시로 넘어가면 판 번호를 올려 모든 화면이 새로 읽게 함(준비 때였으면 영업 중으로)
+  liveTick() {
+    const l = this.liveH;
+    if (l == null || String(l) === this.get("lclock")) return false;
+    this.set("lclock", l);
+    this.sql.exec("DELETE FROM meta WHERE k='prep'");
+    this.log("clock", `지금 실제 ${hh(l)}`);
+    return true;
+  }
   // 화면에 보이는 시각(쿠폰 쓴 때·확인 시각·일어난 일): 시는 시연 시계, 분은 실제(두 폰이 같은 방이면 같은 시각, 「22시인데 23:39에 씀」 어긋남 막음), 서울 실시간 자료 받은 시각만 실제 그대로
   dt(t) { return String(this.clock).padStart(2, "0") + kst(t).slice(2); }
   bump() { this.set("v", this.v + 1); }
@@ -197,6 +216,71 @@ export class LiveCore {
     });
   }
 
+  // ---------- 밤 시계 셋: 서울 실시간 인구로 센 한 밤(rtPack), 지금 쓰는 밤 예보(fc) ----------
+  get mode() { const m = this.get("mode"); return MODES.includes(m) ? m : "replay"; }
+  // 지금 실제 = 지금 한국 시각의 밤(새벽 0~5시는 전날 밤), 어젯밤 = 그 하루 전
+  rtNight(m = this.mode) { const k = nightOf(kstT(this.now())); return m === "live" ? k.night : addDay(k.night, -1); }
+  // 번화가마다 19~3시 사람 수(만 명 아닌 명): a 실제(그 시 받은 값들 평균), b 평소, n 낮 12시 예보, r 1시간 앞 예보
+  //   여러 장소인 번화가(홍대·합정 3곳)는 장소마다 셈해 더함, 한 곳이라도 없는 시각은 null
+  //   평소 = 그 밤 앞 4주 안의 밤들 같은 시각 평균, 같은 요일 묶음(금·토 밤 / 그 밖)이 2밤 넘으면 그것만(rtAreas와 같은 규칙)
+  //   1시간 앞 = 한 시각 앞 실제 × 지난 4주 같은 요일 그 시각 변화 비율(SHAPE), 낮 12시 예보 = 12시 실제 × 12시부터 비율을 차례로 곱함
+  rtPack(night) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(String(night))) return null;
+    const key = night + "|" + (+this.get("rtv") || 0);
+    if (this.packCache && this.packCache.key === key) return this.packCache.p;
+    const dow = new Date(night + "T00:00:00Z").getUTCDay(), wk = dow === 5 || dow === 6 ? 1 : 0;
+    const cur = {}, past = {};
+    for (const r of this.sql.exec("SELECT place, h, avg((mn + mx) / 2.0) AS m FROM rt WHERE night=? GROUP BY place, h", night)) cur[r.place + "|" + r.h] = r.m;
+    for (const r of this.sql.exec("SELECT place, h, night, wk, avg((mn + mx) / 2.0) AS m FROM rt WHERE night < ? AND night >= ? GROUP BY place, h, night", night, addDay(night, -PAST))) (past[r.place + "|" + r.h] ||= []).push(r);
+    const got = this.sql.exec("SELECT max(t) AS t FROM rt WHERE night=?", night)[0];
+    const rd = (v) => (v == null ? null : Math.round(v));
+    const areas = {};
+    for (const [area, ps] of Object.entries(PLACES)) {
+      const rows = ps.flatMap((p) => Object.entries(past).filter(([k]) => k.startsWith(p + "|")).flatMap(([, xs]) => xs));
+      const all = new Set(rows.map((x) => x.night)), same = new Set(rows.filter((x) => x.wk === wk).map((x) => x.night)), use = same.size >= 2 ? same : all;
+      const sum = (f) => { let t = 0; for (const p of ps) { const v = f(p); if (v == null) return null; t += v; } return t; };
+      const A = (h) => sum((p) => cur[p + "|" + h] ?? null);
+      const B = (h) => sum((p) => { const xs = (past[p + "|" + h] || []).filter((x) => use.has(x.night)); return xs.length ? xs.reduce((t, x) => t + x.m, 0) / xs.length : null; });
+      const q = (h) => SHAPE.r[area]?.[dow]?.[h] ?? null;
+      const a12 = A(12);
+      const N = (h) => { if (a12 == null) return null; let v = a12; for (const k of SEQ.slice(0, SEQ.indexOf(h))) { if (q(k) == null) return null; v *= q(k); } return v; };
+      const R = (h) => { const p = SEQ[SEQ.indexOf(h) - 1], v = A(p); return v == null || q(p) == null ? null : v * q(p); };
+      areas[area] = { a: H.map((h) => rd(A(h))), b: H.map((h) => rd(B(h))), n: H.map((h) => rd(N(h))), r: H.map((h) => rd(R(h))), days: use.size, same: same.size >= 2 };
+    }
+    const p = { night, w: WD[dow], got: got && got.t ? got.t.slice(11) : null, areas };
+    this.packCache = { key, p };
+    return p;
+  }
+  // 지금 쓰는 밤 예보(손님 예보 줄·사장님 12시 예보·구청 제안·서울시 판·보고서가 모두 이것):
+  //   n·r·a = 시연 상권(AREA) 시각마다 평소 대비 %, 실시간 밤은 abs에 번화가 10곳 사람 수도 같이(서울시 판 지도·그림)
+  //   실시간 자료가 모자라면(평소와 견줄 지난 밤이 없음 등) 9월 11일 다시 보기로 보이고 까닭(short)을 진행판에 보임
+  fc() {
+    const m = this.mode;
+    if (m === "replay") return { ...areaFc(this.get("night")), src: "replay", mode: m };
+    const want = this.rtNight(m), p = this.ext && this.ext.night === want ? this.ext : this.rtPack(want), z = p && p.areas[AREA];
+    const pct = (k) => z[k].map((v, i) => (v == null || !z.b[i] ? null : Math.round((v / z.b[i] - 1) * 100)));
+    const f = z ? { n: pct("n"), r: pct("r"), a: pct("a") } : null;
+    const have = f ? f.a.filter((x) => x != null).length : 0;
+    // 어젯밤은 실제가 4시각 넘게 있어야, 지금 실제는 낮 12시 예보가 있어야 보임
+    const ok = f && (m === "yday" ? have >= 4 : f.n.some((x) => x != null));
+    if (!ok) {
+      const short = !z || !z.a.concat(z.n).some((x) => x != null) ? `${want.slice(5).replace("-", "/")} 밤 실시간 인구를 아직 못 받음` : !z.days ? "평소와 견줄 지난 밤 실시간 자료가 아직 없음" : m === "live" ? "오늘 낮 12시 실시간 인구가 없음" : "실제 자료가 4시각이 안 됨";
+      return { ...areaFc(null), src: "replay", mode: m, want, short };
+    }
+    return { night: p.night, w: p.w, tag: "", h: H, ...f, last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, src: "rt", mode: m, days: z.days, same: z.same, got: p.got, have,
+      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r }])) };
+  }
+  // 진행판: 밤 시계 고르기(그 방을 연 진행판만, 기본 공용 판은 늘 9월 11일), 지금 실제는 19~3시에 시연 시각이 실제 시각을 따라감
+  setMode({ admin, mode }) {
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 바꿔요", status: 403 };
+    if (!MODES.includes(mode)) return { error: "밤 시계를 골라 주세요", status: 400 };
+    this.set("mode", mode); this.sql.exec("DELETE FROM meta WHERE k='lclock'");
+    if (this.liveH != null) this.sql.exec("DELETE FROM meta WHERE k='prep'");
+    const [, mo, d] = (mode === "replay" ? FC_NIGHT : this.rtNight(mode)).split("-").map(Number);
+    this.log("clock", `밤 시계: ${mode === "replay" ? "" : mode === "live" ? "지금 실제 " : "어젯밤 다시 보기 "}${mo}월 ${d}일 밤${mode === "replay" ? " 다시 보기" : ""}`);
+    return { mode };
+  }
+
   // ---------- 읽기(모든 앱이 2~3초마다): v가 같으면 짧게 ----------
   snapshot({ v, coupon, ride, ticket, shop, key } = {}) {
     const cur = this.v;
@@ -217,8 +301,9 @@ export class LiveCore {
       events: this.sql.exec("SELECT t, k, text FROM ev ORDER BY n DESC LIMIT 15").map((e) => ({ t: this.dt(e.t), at: e.t, k: e.k, text: e.text })),
       live: this.rtView(),
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
-      room: !!this.get("room"), prep: !!this.get("prep"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: areaFc(this.get("night")), main: MAIN,
+      room: !!this.get("room"), prep: !!this.get("prep"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: this.fc(), main: MAIN,
       cp: this.cpView(), prop: this.propView(), stage: this.stageView(),
+      modes: { replay: FC_NIGHT, yday: this.rtNight("yday"), live: this.rtNight("live"), lock: this.liveH != null }, // 진행판 밤 시계 단추
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
     if (ticket) out.myTicket = this.ticketView(ticket);
@@ -245,13 +330,14 @@ export class LiveCore {
     if (!body || typeof body !== "object") return { error: "잘못된 요청", status: 400 };
     // 방(4자리): 진행판이 연 방만 씀, 안 연 번호·끝난 방은 「없는 방」(rm은 입구 index.js가 주소의 r을 보고 넣음)
     if (body.rm && !this.get("room") && name !== "claim") return name === "snapshot" ? { noroom: true } : { error: "없는 방이에요(방 번호를 다시 확인해 주세요)", status: 404 };
+    if (this.liveTick()) this.bump();
     if (name === "snapshot") return this.snapshot(body);
     if (name === "shopMap") return this.shopMap();
     if (name === "keys") return { keys: this.keys() }; // 입구가 운영 비밀번호를 확인한 뒤에만 부름
     // 18시 혜택 문구: 입구(/api/offer)만 부름(LIVE_POST에 없어 손님 폰이 직접 못 부름), 문구는 서버가 AI로 만든 것만 저장
     if (name === "offerFacts") return this.offerFacts(body);
     if (name === "planDraft") return this.planDraft(body);
-    const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, stage: this.setStage, reset: (b) => this.reset(false, b),
+    const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, mode: this.setMode, stage: this.setStage, reset: (b) => this.reset(false, b),
       claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
@@ -355,6 +441,7 @@ export class LiveCore {
   setClock({ h, admin }) {
     // 시험용 방은 그 방을 연 진행판만 시각을 바꿈(손님 폰이 바꾸면 모두의 화면이 바뀜)
     if (this.get("room") && (!admin || admin !== this.get("admin"))) return { error: "진행판에서만 시각을 바꿔요", status: 403 };
+    if (this.liveH != null) return { error: "지금 실제는 19~3시에 시각이 저절로 가요", status: 409 };
     // 18시 = 사장님 준비 때: 영업 전이라 시계는 19시, 가게 할인은 기본값으로 돌리고 사장님이 오늘 할인을 새로 고름(자리 상태는 그대로)
     if (h === PREP_H) {
       this.sql.exec("DELETE FROM meta WHERE k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%'");
@@ -599,7 +686,7 @@ export class LiveCore {
     if (h === undefined) return { error: "03시 다음 시각이 없어요", status: 409 };
     const shops = this.shops().filter((s) => s.status !== "만석" && s.offer > 0 && !s.hours.includes(h)).map((s) => s.id);
     if (!shops.length) return { error: `${hh(h)} 할인은 골목 가게가 이미 모두 열었어요`, status: 409 };
-    const pct = areaFc(this.get("night")).r[H.indexOf(h)];
+    const fc = this.fc(), pct = fc.r[H.indexOf(h)] ?? fc.n[H.indexOf(h)];
     this.set("prop", JSON.stringify({ at: this.now(), h, pct, shops }));
     this.sql.exec("DELETE FROM meta WHERE k LIKE 'propr:%'");
     this.log("prop", `구청 제안 보냄: ${hh(h)} 골목 할인 열기, ${shops.length}곳`);
@@ -641,9 +728,9 @@ export class LiveCore {
   //   빈 시각 = 가게가 평소 비는 시각(가게 기본값) 중 이 동네 낮 12시 예보가 평소 이상인 시각(골목으로 나눌 손님이 있을 때), 이어진 첫 묶음만
   //   1인 금액 = 1인 가격의 20%가 2,000원 이상이면 2,000원, 아니면 1,000원(할인이 결제의 20%를 넘지 않게), 10장, 결제의 20%까지
   offerFor(id) {
-    const b = BASE[id], s = ALLEY.find((x) => x.id === id), fc = areaFc(this.get("night"));
+    const b = BASE[id], s = ALLEY.find((x) => x.id === id), fc = this.fc();
     if (!b || !b.offer) return null; // 평소 할인을 하지 않는 가게(늘 만석인 곳 등)
-    const ok = b.hours.filter((h) => fc.n[H.indexOf(h)] >= 0).sort((x, y) => H.indexOf(x) - H.indexOf(y)), hours = [];
+    const ok = b.hours.filter((h) => fc.n[H.indexOf(h)] != null && fc.n[H.indexOf(h)] >= 0).sort((x, y) => H.indexOf(x) - H.indexOf(y)), hours = [];
     for (const h of ok) { if (hours.length && H.indexOf(h) !== H.indexOf(hours.at(-1)) + 1) break; hours.push(h); }
     if (!hours.length) return null;
     return { hours, per: (s.price * RATE) / 100 >= 2000 ? 2000 : 1000, rate: RATE, n: QUOTA, fc: hours.map((h) => fc.n[H.indexOf(h)]) };
@@ -651,8 +738,8 @@ export class LiveCore {
   // 사장님 준비 칸: 낮 12시 예보 줄(시각마다 평소 대비 %, 가장 많은 시각), 18시 제안, 고른 것, 손님에게 보일 혜택 문구
   prepView(id) {
     if (!this.get("prep")) return null;
-    const fc = areaFc(this.get("night")), i = fc.n.reduce((k, x, j) => (x > fc.n[k] ? j : k), 0), plan = this.get("plan:" + id) || null, raw = this.rawShop(id);
-    return { at: +this.get("prep"), night: fc.night, w: fc.w, area: AREA, h: fc.h, n: fc.n, max: { h: fc.h[i], p: fc.n[i] }, offer: this.offerFor(id), plan,
+    const fc = this.fc(), i = fc.n.reduce((k, x, j) => (x != null && (fc.n[k] == null || x > fc.n[k]) ? j : k), 0), plan = this.get("plan:" + id) || null, raw = this.rawShop(id);
+    return { at: +this.get("prep"), night: fc.night, w: fc.w, src: fc.src, same: fc.same, days: fc.days, area: AREA, h: fc.h, n: fc.n, max: { h: fc.h[i], p: fc.n[i] }, offer: this.offerFor(id), plan,
       now: plan === "y" ? { per: raw.offer, rate: +this.get("rate:" + id) || RATE, hours: raw.hours, n: QUOTA } : null,
       pitch: JSON.parse(this.get((plan === "y" ? "pitch:" : "pd:") + id) || "null") };
   }

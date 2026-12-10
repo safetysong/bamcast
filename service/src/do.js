@@ -4,7 +4,7 @@ import { DurableObject } from "cloudflare:workers";
 import { LiveCore } from "./live.js";
 
 const MAX_SOCKET = 500;
-const ROOM_KEEP = 24 * 3600e3, JUNK_KEEP = 10 * 60e3, ROOM_LIMIT = 20;
+const ROOM_KEEP = 24 * 3600e3, JUNK_KEEP = 10 * 60e3, ROOM_LIMIT = 20, PACK_KEEP = 60e3;
 
 export class Live extends DurableObject {
   constructor(ctx, env) {
@@ -28,6 +28,7 @@ export class Live extends DurableObject {
   }
   async call(name, ip, body) {
     const before = this.core.v;
+    if (body && body.rm && this.core.get("room")) await this.pack();
     const r = this.core.call(name, ip, body);
     if (name === "claim" && !r.error) await this.ctx.storage.setAlarm(Date.now() + ROOM_KEEP);
     else if (body && body.rm && !this.core.get("room")) await this.junk();
@@ -44,6 +45,22 @@ export class Live extends DurableObject {
     await this.ctx.storage.deleteAll();
     this._core = null;
   }
+  // 밤 시계 셋: 방이 「어젯밤 다시 보기 · 지금 실제」면 실시간 인구가 쌓인 기본 "live"에서 그 밤 셈(rtPack)을 받아 둠(1분마다 새로)
+  //   새 자료가 왔으면 판 번호를 올려 이 방 화면들이 새로 읽게 함, 못 받으면 가지고 있던 것 그대로(없으면 9월 11일로 보임)
+  async pack() {
+    const m = this.core.mode;
+    if (m === "replay") return;
+    const night = this.core.rtNight(m), e = this.core.ext;
+    if (e && e.night === night && Date.now() - this._packAt < PACK_KEEP) return;
+    this._packP ||= this.env.LIVE.getByName("live").rtPack(night).then((p) => {
+      const old = this.core.ext;
+      this.core.ext = p; this._packAt = Date.now();
+      if (old && p && (old.night !== p.night || old.got !== p.got)) this.core.bump();
+    }).catch(() => {}).finally(() => { this._packP = null; });
+    await this._packP;
+  }
+  // 기본 "live"만 부름(방은 rt가 비어 있음)
+  async rtPack(night) { return this.core.rtPack(night); }
   // 예약 실행이 받은 서울 실시간 인구를 넣음(밖에서 부르는 길 없음, LIVE_POST에 없음)
   async saveRt(rows, bad) { const n = this.core.rtSave(rows, bad); if (n) { this.core.bump(); this.tell(); } return n; }
   tell() {

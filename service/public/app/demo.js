@@ -66,7 +66,8 @@ function roomPage() {
       <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>
       <div><p class="l">수수료</p><p class="v">${num(n("fee"))}<small>원</small></p></div>
     </div>
-    ${mine && d ? `<div class="clk" role="group" aria-label="시연 시각">${CLOCKS.map(([h, t]) => `<button data-act="clock" data-h="${h}" aria-pressed="${h === 18 ? d.prep : !d.prep && d.clock === h}" ${S.busy ? "disabled" : ""}>${t}</button>`).join("")}</div>` : ""}
+    ${mine && d ? modeBox(d) : ""}
+    ${mine && d ? `<div class="clk" role="group" aria-label="시연 시각">${CLOCKS.map(([h, t]) => `<button data-act="clock" data-h="${h}" aria-pressed="${h === 18 ? d.prep : !d.prep && d.clock === h}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>${t}</button>`).join("")}</div>` : ""}
     <div class="who">
       <div class="vis"><h3>손님 폰</h3><div class="qrb">${qrSvg(visitorUrl(), 220, "손님 주소 QR")}</div>
         <a class="link" href="${esc(visitorUrl())}" target="_blank" rel="noopener">${esc(visitorUrl())}</a>
@@ -76,6 +77,18 @@ function roomPage() {
     </div>
     ${d ? rideList(d) : ""}
   </section>`;
+}
+// 밤 시계 셋(설계서 13장): 9월 11일 다시 보기(생활인구, 기본이자 자료·와이파이가 안 될 때 대본 몫) · 어젯밤 다시 보기 · 지금 실제(서울 실시간 인구)
+const dayW = (id) => { const [, m, dd] = id.split("-").map(Number); return `${m}월 ${dd}일(${"일월화수목금토"[new Date(id + "T00:00:00Z").getUTCDay()]})`; };
+function modeBox(d) {
+  const M = d.modes, f = d.fc;
+  if (!M) return "";
+  const opts = [["replay", `${dayW(M.replay)} 다시 보기`], ["yday", `어젯밤 ${dayW(M.yday)}`], ["live", `지금 실제 ${dayW(M.live)}`]];
+  const say = f.short ? `실시간 자료 모자람(${f.short}), 손님·사장님·서울시 화면은 ${dayW(M.replay)} 밤으로 보임`
+    : f.src === "rt" ? `서울 실시간 인구 · 마지막으로 받은 시각 ${f.got || "없음"} · 평소 = 지난 ${f.days}밤 같은 시각 평균${f.mode !== "live" ? "" : M.lock ? " · 19~3시라 시연 시각이 실제 시각을 따라감" : " · 19시 전이라 시각 단추로 오늘 밤을 미리 봄"}`
+    : "서울 생활인구로 지난 밤을 다시 봄 · 시각 단추로 장면을 넘김";
+  return `<div class="mode"><p class="numh">보여 줄 밤</p><div class="clk" role="group" aria-label="보여 줄 밤">${opts.map(([k, t]) => `<button data-act="mode" data-m="${k}" aria-pressed="${f.mode === k}" ${S.busy ? "disabled" : ""}>${esc(t)}</button>`).join("")}</div>
+    <p class="msay${f.short ? " warn" : ""}" role="status">${esc(say)}</p></div>`;
 }
 function langBtn(d) {
   const on = d.stage && d.stage.lang === "th";
@@ -143,6 +156,14 @@ document.addEventListener("click", async (e) => {
     store.set("demo." + r.data.room, { keys: r.data.keys, admin: r.data.admin, at: Date.now() });
     store.set("demo.list", [{ room: r.data.room, at: Date.now() }, ...recent].slice(0, 5));
     location.href = "/demo?r=" + r.data.room;
+  }
+  if (a === "mode") {
+    S.busy = true; S.err = ""; render();
+    const r = await api("mode", { mode: b.dataset.m, admin: mine.admin });
+    S.busy = false;
+    if (!r.ok) S.err = r.data.error || "다시 눌러 주세요";
+    else toast("보여 줄 밤 바꿈");
+    return render();
   }
   if (a === "clock" || a === "fake") {
     S.busy = true; S.err = ""; render();
