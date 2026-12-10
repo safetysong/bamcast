@@ -9,7 +9,7 @@ import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint } from "./
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
 const HOLD_MS = 5 * 60e3;
-const AREA = "홍대·합정", NEAR_STN = "합정";
+const AREA = "종로·을지로", NEAR_STN = "을지로3가"; // 시연 상권(12/10 홍대·합정에서 바꿈), 가게 걸어가는 시간은 을지로3가역 앞에서
 const I = {
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6H7l1.5-2h7L17 6h1.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>',
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
@@ -173,9 +173,11 @@ const hoursText = (hs) => (hs && hs.length ? t("hours", hs[0], (hs[hs.length - 1
 const nightMin = (tm) => { const [h, m] = String(tm).split(":").map(Number); return (h < 12 ? h + 24 : h) * 60 + (m || 0); };
 const minText = (x) => `${Math.floor(x / 60) % 24}:${String(x % 60).padStart(2, "0")}`;
 const nowMin = () => nightMin(S.snap.clock + ":00"); // 시연 시각(방 시계, 시 단위)
+// 역마다 가장 이른 방향 막차(fc.last.각역 = [역, 평일, 토요일]), 이른 순서, 평일·토요일 두 값은 상권 전체 범위(가장 이른~가장 늦은)라 역과 짝짓지 않음
 function trains() {
-  const fc = S.snap.fc, last = fc.w === "토" || fc.w === "일" ? fc.last.토요일 : fc.last.평일;
-  return fc.last.역.split(", ").map((st, i) => ({ st, t: hhmm(last[i]), m: nightMin(last[i]) })).filter((x) => x.st && x.t).sort((a, b) => a.m - b.m);
+  const fc = S.snap.fc, sat = fc.w === "토" || fc.w === "일";
+  const rows = fc.last.각역 || [[fc.last.역.split(", ")[0], fc.last.평일[0], fc.last.토요일[0]]];
+  return rows.map(([st, wk, sa]) => ({ st, t: hhmm(sat ? sa : wk), m: nightMin(sat ? sa : wk) })).sort((a, b) => a.m - b.m);
 }
 const untilLast = () => trains()[0].m - nowMin(); // 가장 이른 막차까지 남은 분
 const openSlots = () => S.snap.slots.filter((x) => nightMin(x) >= nowMin());
@@ -204,8 +206,6 @@ function homeView() {
   const d = S.snap, fc = d.fc, h = d.clock, nx = nextHour(h), hi = fc.h.indexOf(nx);
   const p = fc.r[hi], lvl = level(p);
   const [, mo, da] = fc.night.split("-").map(Number);
-  const last = fc.w === "토" || fc.w === "일" ? fc.last.토요일 : fc.last.평일;
-  const st = fc.last.역.split(", ");
   // 막대: 다음 시각까지는 맨 위 큰 글과 같은 1시간 앞 예보, 그 뒤는 낮 12시 예보(같은 시각 숫자가 두 곳에서 다르지 않게)
   const from = fc.h.indexOf(h), upto = Math.max(hi, from);
   const strip = fc.h.slice(from).map((x, i) => {
@@ -240,7 +240,7 @@ function homeView() {
        <ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
        ${why ? `<p class="note">${t("noAds")}</p>` : ""}`
     : `<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.quiet || S.soup || S.mild ? t("emptyC") : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;
-  const stations = st.map((x, i) => `${esc(v(x))} ${hhmm(last[i] || "")}`).filter((x, i) => st[i]).join(", ");
+  const stations = trains().map((x) => `${esc(v(x.st))} ${x.t}`).join(", ");
   return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`) + `
   <section class="hero">
     <p class="eyebrow">${t("eyebrow", md(mo, da), esc(wd(fc.w)))}</p>

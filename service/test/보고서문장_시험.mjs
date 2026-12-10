@@ -9,12 +9,14 @@ const J = (p) => `import ${p[0]} from "${p[1]}" with { type: "json" };`;
 const liveSrc = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
+  .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
   .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]));
 const idxSrc = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import Anthropic from "@anthropic-ai/sdk";', "const Anthropic = globalThis.__FakeAnthropic;")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
+  .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";');
 const tl = path.join(dir, ".보고서_live.mjs"), ti = path.join(dir, ".보고서_index.mjs");
 fs.writeFileSync(tl, liveSrc); fs.writeFileSync(ti, idxSrc);
@@ -26,7 +28,7 @@ globalThis.__FakeAnthropic = class { constructor(o) { this.key = o.apiKey; this.
   log.push(JSON.parse(JSON.stringify(req)));
   if (mode === "error") throw new Error("가짜 오류");
   if (mode === "refusal") return { stop_reason: "refusal", content: [] };
-  if (mode === "cut") return { stop_reason: "max_tokens", content: [{ type: "text", text: '{"lead":"홍대' }] };
+  if (mode === "cut") return { stop_reason: "max_tokens", content: [{ type: "text", text: '{"lead":"종로' }] };
   if (mode === "badjson") return { stop_reason: "end_turn", content: [{ type: "text", text: "판단: 붐빔" }] };
   const facts = JSON.parse(req.messages[0].content);
   return { stop_reason: "end_turn", content: [{ type: "text", text: JSON.stringify(fakeOut(facts)) }] };
@@ -57,7 +59,7 @@ ok("안 연 방 → 404", (await brief("5555")).status === 404);
 const R = core("r1234"); const K = R.call("claim", "a", { rm: true }).keys;
 let r = await brief("1234", off);
 ok("꺼짐: 200·정해진 문장·AI 표시 없음", r.status === 200 && r.fallback === true && r.reason === "AI 연결 전" && Array.isArray(r.ai) && r.ai.length === 0, r);
-ok("꺼짐: 첫 줄 「홍대·합정은 평소 금요일보다 최대」", /^홍대·합정은 평소 금요일보다 최대 \+\d+%\(\d+시\)로 (매우 붐빔|붐빔|평소 수준|한산), 이 밤 예보와 실제 차이는 낮 12시 예보 평균 [\d.]+%p · 1시간 앞 예보 [\d.]+%p$/.test(r.lead), r.lead);
+ok("꺼짐: 첫 줄 「종로·을지로는 평소 금요일보다 최대」", /^종로·을지로는 평소 금요일보다 최대 \+\d+%\(\d+시\)로 (매우 붐빔|붐빔|평소 수준|한산), 이 밤 예보와 실제 차이는 낮 12시 예보 평균 [\d.]+%p · 1시간 앞 예보 [\d.]+%p$/.test(r.lead), r.lead);
 ok("꺼짐: 잘된 곳 「아직 이 방 기록 없음」", r.good === "아직 이 방 기록 없음", r.good);
 ok("꺼짐: 걱정되는 곳은 규칙 문장", r.worry === "걱정할 것 없음" || /매우 붐빔, 손님을 더 보내지 않고 안전 관리$/.test(r.worry), r.worry);
 ok("꺼짐: 모델 0번", log.length === 0, log.length);
@@ -75,13 +77,13 @@ ok("기록 뒤: 걱정되는 곳 = 이자카야 안 쓴 팀 1팀", r.worry === "
 // 3) AI 켬: 사실 칸 숫자만 쓴 세 문장 → 셋 다 AI 표시
 const snap = R.call("snapshot", "v", { rm: true }), F = briefFacts(snap);
 fakeOut = (f) => ({
-  lead: `${f.동네}은 ${f.가장_많았던_시각.시각}에 평소보다 ${f.가장_많았던_시각.실제}로 가장 많았고, 1시간 앞 예보는 평균 ${f.예보와_실제_평균_차이.한시간앞_예보} 차이로 맞음`,
+  lead: `${f.동네}는 ${f.가장_많았던_시각.시각}에 평소보다 ${f.가장_많았던_시각.실제}로 가장 많았고, 1시간 앞 예보는 평균 ${f.예보와_실제_평균_차이.한시간앞_예보} 차이로 맞음`,
   good: `${f.가게마다[0].가게}: 쿠폰 계산 ${f.이_방_기록.골목_가게_쿠폰_계산}, 결제 ${f.이_방_기록.결제}`,
   worry: "골목 이자카야: 쿠폰을 받은 1팀이 아직 오지 않음",
 });
 r = await brief("1234");
 ok("켬: 세 문장 모두 AI", r.status === 200 && !r.fallback && r.ai.join() === "lead,good,worry", r);
-ok("켬: 첫 줄은 AI 글 그대로", r.lead.startsWith("홍대·합정은 ") && r.lead.includes(F.가장_많았던_시각.실제) && r.lead !== briefTpl(snap).lead, r.lead);
+ok("켬: 첫 줄은 AI 글 그대로", r.lead.startsWith("종로·을지로는 ") && r.lead.includes(F.가장_많았던_시각.실제) && r.lead !== briefTpl(snap).lead, r.lead);
 ok("켬: 잘된 곳 숫자 1건·78,000원 그대로", r.good === `${F.가게마다[0].가게}: 쿠폰 계산 1건, 결제 78,000원`, r.good);
 const q = log[log.length - 1];
 ok("부름: json_schema 형식·세 칸 필수·추가 칸 없음", q.output_config.format.type === "json_schema" && q.output_config.format.schema.required.join() === "lead,good,worry" && q.output_config.format.schema.additionalProperties === false, q.output_config);
@@ -97,11 +99,11 @@ ok("같은 사실: 캐시에서 옴", r.cached === true && log.length === n0 && 
 
 // 5) 지어낸 숫자 → 그 문장만 정해진 문장, AI 표시 빠짐
 R.call("ticket", "v", { rm: true, people: 2, stops: ["da"] }); // 사실이 바뀌어 캐시를 지나감
-fakeOut = (f) => ({ lead: `${f.동네}은 지난밤 평소 수준`, good: "솥밥 골목집: 결제 99,000원으로 가장 많음", worry: "걱정할 것 없음" });
+fakeOut = (f) => ({ lead: `${f.동네}는 지난밤 평소 수준`, good: "솥밥 골목집: 결제 99,000원으로 가장 많음", worry: "걱정할 것 없음" });
 r = await brief("1234");
 const tpl2 = briefTpl(R.call("snapshot", "v", { rm: true }));
 ok("지어낸 숫자: 잘된 곳만 정해진 문장", r.good === tpl2.good && !r.ai.includes("good") && r.ai.includes("lead") && r.ai.includes("worry"), r);
-ok("지어낸 숫자: 다른 두 문장은 AI 글", r.lead === "홍대·합정은 지난밤 평소 수준" && r.worry === "걱정할 것 없음", r);
+ok("지어낸 숫자: 다른 두 문장은 AI 글", r.lead === "종로·을지로는 지난밤 평소 수준" && r.worry === "걱정할 것 없음", r);
 ok("지어낸 숫자: 섞인 답은 fallback 아님(캐시함)", !r.fallback, r);
 
 // 6) 너무 긴 문장·두 줄 → 첫 줄만, 200자 넘으면 버림
@@ -151,7 +153,7 @@ ok("열쇠: 티켓이 늘면 달라짐", briefKey(s2) !== briefKey(R.call("snaps
 
 // 10) 방 없이(공용 판) 불러도 됨
 r = await brief("", off);
-ok("공용 판: 200·정해진 문장", r.status === 200 && r.fallback === true && /^홍대·합정은/.test(r.lead), r);
+ok("공용 판: 200·정해진 문장", r.status === 200 && r.fallback === true && /^종로·을지로는/.test(r.lead), r);
 
 console.log(`보고서 문장 시험: 통과 ${pass}, 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

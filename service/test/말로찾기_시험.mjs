@@ -9,12 +9,14 @@ const J = (p) => `import ${p[0]} from "${p[1]}" with { type: "json" };`;
 const liveSrc = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
+  .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
   .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]));
 const idxSrc = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import Anthropic from "@anthropic-ai/sdk";', "const Anthropic = globalThis.__FakeAnthropic;")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
+  .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";');
 const tl = path.join(dir, ".말로찾기_live.mjs"), ti = path.join(dir, ".말로찾기_index.mjs");
 fs.writeFileSync(tl, liveSrc); fs.writeFileSync(ti, idxSrc);

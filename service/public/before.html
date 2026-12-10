@@ -845,7 +845,7 @@ async function report(scroll){hlOff();const b=$('rpRun'),k=$('rpNight').value;b.
  if(cur===6){side();setTimeout(hlStep,80)}}
 
 // ---------- 시작 ----------
-Promise.all([fetch('data.json').then(r=>r.json()),fetch('shops.json').then(r=>r.json())]).then(([d,s])=>{D=d;SH=s;NIGHT=D.night.demo;
+Promise.all([fetch('data.json').then(r=>r.json()),fetch('shops_before.json').then(r=>r.json())]).then(([d,s])=>{D=d;SH=s;NIGHT=D.night.demo;
  document.querySelectorAll('.nightS').forEach(e=>e.textContent=nightName(D.night.demo).split(' ')[0]+' 밤');
  nightOpts($('fcNight'));nightOpts($('rpNight'));
  $('fcDong').innerHTML=ORGS().flatMap(o=>D.org[o].codes.map(c=>`<option value="${c}"${c===DONG?' selected':''}>${o} · ${nm(c)}</option>`)).join('');

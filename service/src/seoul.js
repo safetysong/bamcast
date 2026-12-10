@@ -16,9 +16,9 @@ export const PLACES = {
   "신촌": ["신촌·이대역"],
   "건대입구": ["건대입구역"],
 };
-export const HOME = "홍대·합정";
+export const HOME = "종로·을지로"; // 새 앱 시연 상권(12/10 홍대·합정에서 바꿈)
 
-// 하루 받는 횟수: 시연 상권 3곳은 10분마다(432번), 나머지 9곳은 30분마다(432번), 합 864번(하루 1,000번 아래로 잡음, 한도 공지는 못 찾음)
+// 하루 받는 횟수: 시연 상권(종로·청계 관광특구 1곳)은 10분마다(144번), 나머지 11곳은 30분마다(528번), 합 672번(하루 1,000번 아래로 잡음, 한도 공지는 못 찾음)
 export function placesAt(minuteUtc) {
   const out = [...PLACES[HOME]];
   if (minuteUtc % 30 < 10) for (const [a, ps] of Object.entries(PLACES)) if (a !== HOME) out.push(...ps);
