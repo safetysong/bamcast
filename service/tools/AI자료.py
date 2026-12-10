@@ -20,7 +20,7 @@ def raw_last(ss):
             if r['요일']==day and r['막차시간'][:2].isdigit(): k2=(r['호선'],r['상/하행선']); g[k2]=max(g.get(k2,0),m(r['막차시간']))
         if not g: return None
         out[tag]=[show(min(g.values())),show(max(g.values()))]
-    return dict(역=', '.join(ss),**out)
+    return dict(역=', '.join(ss),**out,각역=[[s,out['평일'][0],out['토요일'][0]] for s in ss] if len(ss)==1 else None)
 last={}
 for k,ss in ST.items():
     rs=[rows[s] for s in ss if s in rows]
@@ -28,7 +28,9 @@ for k,ss in ST.items():
     if not rs: last[k]=None; continue
     last[k]=dict(역=', '.join(ss),
         평일=[min(r['평일_방향별막차중_가장이른것'] for r in rs), max(r['평일_가장늦은막차'] for r in rs)],
-        토요일=[min(r['토요일_방향별막차중_가장이른것'] for r in rs), max(r['토요일_가장늦은막차'] for r in rs)])
+        토요일=[min(r['토요일_방향별막차중_가장이른것'] for r in rs), max(r['토요일_가장늦은막차'] for r in rs)],
+        # 역마다 [역, 평일 가장 이른 방향 막차, 토요일 가장 이른 방향 막차](평일·토요일 두 값은 상권 전체 범위라 역과 짝지을 수 없음)
+        각역=[[r['역'],r['평일_방향별막차중_가장이른것'],r['토요일_방향별막차중_가장이른것']] for r in rs])
 fc={k:[[r['h'],r['g'],r['m']] for r in v] for k,v in D['fc'].items()}
 dongs={c:[v['n'],v['g'],v['c'],1 if v.get('n0') else 0] for c,v in D['dongs'].items()}
 outs={c:[v['n'],v['c']] for c,v in D['outs'].items()}

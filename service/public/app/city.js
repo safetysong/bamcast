@@ -132,14 +132,16 @@ function today() {
   else if (ni !== hi && !want) act = `<div class="sent"><b>${h}시 할인 모두 열림</b></div>`;
   if (!(want && mine && !few && !pr)) S.cfm = false;
   const cp = d.cp, rd = d.rides;
-  const last = d.fc.w === "토" || d.fc.w === "일" ? d.fc.last.토요일 : d.fc.last.평일, st = d.fc.last.역.split(", ");
+  // 막차: 상권 역 가운데 가장 이른 방향 막차(역과 시각을 같은 줄에서 짝지음)
+  const sat = d.fc.w === "토" || d.fc.w === "일", ls = d.fc.last, late = (tm) => (tm < "12" ? "3" : "") + tm; // 0~11시는 밤 24시 뒤로
+  const l0 = (ls.각역 || [[ls.역.split(", ")[0], ls.평일[0], ls.토요일[0]]]).map(([s, a, b]) => [s, sat ? b : a]).sort((a, b) => late(a[1]).localeCompare(late(b[1])))[0];
   const evs = d.events.filter((e) => ["ticket", "pay", "shop", "ride", "prop", "check"].includes(e.k)).slice(0, 5);
   const A = S.area;
   return `
   <section class="band" aria-label="지금 할 일">
     <div class="bt"><p class="k">지금 할 일 · 시범 운영 동네</p>
       <h2>${esc(AREA)}, ${h}시 ${esc(L.name)}<em>평소 ${esc(d.fc.w)}요일보다 ${sign(p)}</em></h2>
-      <p class="why"><span>골목 가게 ${shops.length}곳 중 여유 ${shops.filter((s) => s.status === "여유").length}</span><span>${h}시 할인 여는 가게 ${open}</span><span>막차 ${esc(st[0])} ${esc(last[0])}</span></p>
+      <p class="why"><span>골목 가게 ${shops.length}곳 중 여유 ${shops.filter((s) => s.status === "여유").length}</span><span>${h}시 할인 여는 가게 ${open}</span><span>막차 ${esc(l0[0])} ${esc(l0[1])}</span></p>
       ${old && old.h !== h ? `<p class="old">지난 ${old.h}시 할인 제안: ${old.n}곳 중 ${old.yes}곳 받음${old.no ? `, 안 받음 ${old.no}곳` : ""}${oldWait ? `, 답 없이 제안 끝 ${oldWait}곳` : ""}</p>` : ""}</div>
     ${act}
   </section>
