@@ -196,7 +196,7 @@ async function scene(n) {
 }
 document.addEventListener("keydown", (e) => {
   if (!ROOM || !S.snap || S.snap.noroom || e.ctrlKey || e.metaKey || e.altKey || /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
-  if (e.key === "f" || e.key === "F") { e.preventDefault(); pres(!S.pres); }
+  if (e.key === "f" || e.key === "F" || e.code === "KeyF") { e.preventDefault(); pres(!S.pres); } // 한글 입력 상태면 「ㄹ」로 와서 자리(code)도 봄
   else if (e.key === "Escape" && S.pres) pres(false);
   else if (S.pres && /^[123]$/.test(e.key)) scene(+e.key);
 });

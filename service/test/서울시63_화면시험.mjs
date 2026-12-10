@@ -170,6 +170,14 @@ for (const [at, want] of [["2026-12-11T09:00:00+09:00", "report"], ["2026-12-11T
   await p.context().close();
 }
 
+// 6b) 18시 사장님 준비: 제안할 가게가 0곳이어도 「할인 모두 열림」이 아니라 사장님이 고르는 중(#63 검토)
+await post("clock", { h: 18, admin: R.admin });
+await city.goto(`${BASE}/city?r=${ROOM}#today`);
+ok(await until(city, () => /사장님들이 오늘 할인을 고르는 중/.test(document.querySelector(".band")?.innerText || "")), `준비 때 할 일 칸 ${await txt(city, ".band .sent")}`);
+ok(!/모두 열림/.test(await txt(city, ".band")), `준비 때 「모두 열림」 없음 ${await txt(city, ".band")}`);
+await post("clock", { h: 22, admin: R.admin });
+ok(await until(city, () => !/고르는 중/.test(document.querySelector(".band")?.innerText || "")), "22시로 넘기면 고르는 중 사라짐");
+
 // 7) 발표 화면 1920×1080(프로젝터): 내리지 않고 한 화면, 장면 제목·세 줄·숫자·손님 QR만
 await pc.bringToFront();
 await pc.setViewportSize({ width: 1920, height: 1080 });
