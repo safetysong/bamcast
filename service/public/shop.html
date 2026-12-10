@@ -44,7 +44,7 @@
 .offer .ph { font-size: 23px; }
 .when { font-size: 15px; font-weight: 700; color: var(--l2); white-space: nowrap; }
 /* 18시 준비: 낮 12시 예보 줄 + 19~3시 띠(빈 시각 표시) */
-.fc { background: #fff; padding: 18px 20px 16px; border-top: 1px solid var(--lln); border-bottom: 1px solid var(--lln); }
+.fc { margin-top: 18px; background: #fff; padding: 18px 20px 16px; border-top: 1px solid var(--lln); border-bottom: 1px solid var(--lln); }
 .fcl { margin-top: 10px; font-size: 16px; color: var(--l2); line-height: 1.45; }
 .vacl { margin-top: 12px; font-size: 16px; font-weight: 600; color: var(--l1); line-height: 1.45; }
 .vacl b { font-weight: 800; color: var(--ink); }
@@ -104,9 +104,15 @@
 .coming b { font-size: 20px; font-weight: 800; color: var(--l1); }
 .coming span { font-size: 15px; color: var(--l2); }
 .coming b small { font-size: 15px; font-weight: 700; color: var(--l2); margin-left: 8px; }
-.seatl { margin: 8px 0 12px; font-size: 15px; font-weight: 600; color: var(--l2); line-height: 1.45; }
-.seatl.full { color: #9A3412; font-weight: 700; }
-.seatl.full b { display: block; font-size: 18px; font-weight: 800; }
+/* 자리 두 줄(#49): 위 「손님 화면」 결과, 아래 「가게 안 지금」 단추, 이름 칸 폭을 맞춰 두 층으로 읽히게 */
+.seatl { display: flex; align-items: baseline; gap: 12px; margin: 12px 0 0; padding-bottom: 12px; border-bottom: 1px solid var(--lln); }
+.seatl .k, .segl { flex: none; font-size: 15px; font-weight: 700; color: var(--l2); }
+.seatl .k { width: 64px; }
+.seatl p { font-size: 15px; font-weight: 600; color: var(--l2); line-height: 1.45; }
+.seatl p b { display: block; font-size: 18px; font-weight: 800; color: var(--l1); }
+.seatl.full p, .seatl.full p b { color: #9A3412; }
+.seatl p em { display: block; font-style: normal; font-weight: 800; }
+.segl { margin-top: 12px; }
 .coming.none { background: #fff; border: 1px solid var(--lln); }
 .coming.none b { font-size: 17px; color: var(--l2); font-weight: 700; }
 .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; margin: 14px 20px 0; background: #fff; border: 1px solid var(--lln); border-radius: 16px; }

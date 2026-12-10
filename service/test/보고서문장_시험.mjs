@@ -72,7 +72,13 @@ const paid = R.call("pay", "v", { rm: true, ticket: T.id, hold, amount: 78000 })
 ok("준비: 4명 78,000원 → 8,000원 할인", paid.ok && paid.off === 8000, paid);
 r = await brief("1234", off);
 ok("기록 뒤: 잘된 곳 = 솥밥 계산 1건·결제 78,000원", r.good === "솥밥 골목집: 쿠폰 계산 1건, 결제 78,000원", r.good);
-ok("기록 뒤: 걱정되는 곳 = 이자카야 안 쓴 팀 1팀", r.worry === "골목 이자카야: 쿠폰 받고 아직 안 쓴 팀 1팀", r.worry);
+// 이자카야 쿠폰은 지금 오는 중(막 받음)이라 걱정이 아님(5회차 대역 20), 2시간 넘게 안 쓰면 걱정
+ok("기록 뒤: 오는 중인 이자카야는 걱정되는 곳이 아님", !/이자카야/.test(r.worry) && (r.worry === "걱정할 것 없음" || /안전 관리\)?$/.test(r.worry)), r.worry);
+ok("기록 뒤: 사실 칸에 오는 중 1팀·2시간 넘게 안 씀 0팀", briefFacts(R.call("snapshot", "v", { rm: true })).가게마다.find((x) => x.가게 === "골목 이자카야")?.안_쓴_쿠폰 === "지금 오는 중 1팀, 받고 2시간 넘게 안 씀 0팀");
+{ const t0 = t; t += 2 * 3600e3 + 60e3;
+  const r2 = await brief("1234", off);
+  ok("2시간 1분 뒤: 걱정되는 곳 = 이자카야 2시간 넘게 안 쓴 팀 1팀", r2.worry === "골목 이자카야: 쿠폰 받고 2시간 넘게 안 쓴 팀 1팀", r2.worry);
+  t = t0; }
 
 // 3) AI 켬: 사실 칸 숫자만 쓴 세 문장 → 셋 다 AI 표시
 const snap = R.call("snapshot", "v", { rm: true }), F = briefFacts(snap);

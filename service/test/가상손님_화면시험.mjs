@@ -112,7 +112,9 @@ const own = async (id) => { const p = await page(PHONE, "사장님 " + id); awai
 const na = await own("na");
 await na.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
 ok("솥밥 사장님: 오는 중 2팀 · 6명 가상 2팀", /^오는 중 2팀 · 6명\s*가상 2팀/.test(await text(na, ".coming b")), await text(na, ".coming b"));
-ok("솥밥 사장님: 빈자리 다 참(#43 상태 단추보다 먼저)", (await text(na, ".seatl.full")) === "오는 손님으로 빈자리 참 6석에 6명 · 새 손님은 다른 골목 가게로", await text(na, ".seatl"));
+ok("솥밥 사장님: 빈자리 다 참(#43 상태 단추보다 먼저, #49 「손님 화면」 이름·누를 것 없음)", (await text(na, ".seatl.full")) === "손님 화면 오는 손님으로 빈자리 참 6석에 6명 오는 중 · 새 손님은 다른 골목 가게로 누를 것 없음", await text(na, ".seatl"));
+// #49 4회차 심사 「빈자리 참인데 여유가 눌려 있음」: 단추 묶음은 「가게 안 지금 · 사장님이 누름」 이름으로 손님 화면 줄과 나눔
+ok("솥밥 사장님: 단추 이름 「가게 안 지금 · 사장님이 누름」이 빈자리 줄과 단추 사이", (await text(na, ".segl")) === "가게 안 지금 · 사장님이 누름" && await na.evaluate(() => !!(document.querySelector(".seatl").compareDocumentPosition(document.querySelector(".segl")) & Node.DOCUMENT_POSITION_FOLLOWING) && !!(document.querySelector(".segl").compareDocumentPosition(document.querySelector(".seg")) & Node.DOCUMENT_POSITION_FOLLOWING)), await text(na, ".segl"));
 ok("솥밥 사장님: 빈자리 줄이 상태 단추 위", await na.evaluate(() => !!(document.querySelector(".seatl")?.compareDocumentPosition(document.querySelector(".seg")) & Node.DOCUMENT_POSITION_FOLLOWING)));
 ok("솥밥 사장님: 상태 단추 「여유」는 그대로 눌림", (await text(na, '.seg [aria-pressed="true"]')) === "여유", await text(na, '.seg [aria-pressed="true"]'));
 ok("사장님 폰 가로 넘침 없음", (await wide(na)) <= 0);
@@ -120,9 +122,10 @@ await na.evaluate(() => document.querySelector(".coming")?.scrollIntoView({ bloc
 if (OUT) await na.screenshot({ path: `${OUT}/3_사장님_자리참.png` });
 const da = await own("da");
 await da.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
-ok("인쇄골목 사장님: 8석 중 5석 남음", (await text(da, ".seatl")) === "빈자리 8석 중 5석 남음 · 오는 손님 3명" && !(await da.$(".seatl.full")), await text(da, ".seatl"));
+ok("인쇄골목 사장님: 손님 화면 여유 · 빈자리 5석 남음(8석 중 오는 3명 몫 뺌)", (await text(da, ".seatl")) === `손님 화면 ${await text(da, '.seg [aria-pressed="true"]')} · 빈자리 5석 남음 8석 중 오는 손님 3명 몫을 뺌` && !(await da.$(".seatl.full")), await text(da, ".seatl"));
+if (OUT) { await da.evaluate(() => document.querySelector(".seatl")?.scrollIntoView({ block: "center" })); await da.screenshot({ path: `${OUT}/3b_사장님_자리남음.png` }); }
 const ra = await own("ra");
-ok("아무도 안 오는 가게는 빈자리 줄 없음", (await ra.$$(".seatl")).length === 0 && (await text(ra, ".coming b")) === "오는 중 없음", await text(ra, ".coming b"));
+ok("아무도 안 오는 가게는 빈자리 줄·단추 이름 없음", (await ra.$$(".seatl")).length === 0 && (await ra.$$(".segl")).length === 0 && (await text(ra, ".coming b")) === "오는 중 없음", await text(ra, ".coming b"));
 
 // 서울시 판 숫자·보고서
 const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판");

@@ -3,7 +3,7 @@
 // 숫자는 모두 같은 밤 자료(data.json, 서버 예보 줄과 같은 밤)와 이 방 기록에서만 셈, 지어낸 비교 없음
 // 구청 제안 단추는 이 방을 연 기기(진행판 열쇠가 있는 PC)에서만 보임, 주소: /city?r=방
 import { ROOM, esc, won, num, store, connect, api, level, lvTag } from "./ui.js";
-import { briefTpl, briefKey, usualOf } from "./brief.js";
+import { briefTpl, briefKey, usualOf, staleOf } from "./brief.js";
 import { fullBy } from "./course.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
@@ -385,8 +385,8 @@ function report() {
   const list = d.shops.map((s) => ({ s, p: cp.per[s.id] }));
   const tips = [];
   for (const { s, p } of list) if (p.left === 0) tips.push(`${s.name}: 쿠폰 ${d.quota}장 다 씀 → 다음 밤 장 수 늘릴지 사장님께 여쭘`);
-  const miss = list.filter(({ p }) => p.issued > p.used);
-  if (miss.length) tips.push(`쿠폰 받고 안 쓴 팀이 있는 가게 ${miss.length}곳(${miss.map(({ s }) => s.name).join(", ")}) → 가는 길·자리 안내 확인`);
+  const miss = list.filter(({ p }) => staleOf(p) > 0);
+  if (miss.length) tips.push(`쿠폰 받고 2시간 넘게 안 쓴 팀이 있는 가게 ${miss.length}곳(${miss.map(({ s }) => s.name).join(", ")}) → 가는 길·자리 안내 확인`);
   if (pr && pr.no) tips.push(`구청 제안 안 받은 가게 ${pr.no}곳 → 까닭 여쭘`);
   if (rd.waiting) tips.push(`같이 타기에서 짝을 못 찾은 신청 ${rd.waiting}건 → 같은 방향 출발 시각 묶음 다시 봄`);
   const full = list.filter(({ s }) => s.status === "만석").map(({ s }) => s.name);

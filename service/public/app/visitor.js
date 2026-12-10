@@ -198,7 +198,8 @@ function rideBand() {
 
 // ---------- 그리기 ----------
 // 머리줄: 제목 + 오른쪽 단추들 + 언어 단추(모든 화면 같은 자리)
-const langPill = () => `<button class="pill lang" data-act="lang" aria-label="${esc(t("langAria"))}">${I.globe}<span>${L.toUpperCase()}</span></button>`;
+// 외국어는 모든 화면 언어 단추에 작은 「AI」 표(번역이 AI라고 밝힘, 5회차 대역 12: 태국어 화면에 AI 번역 표시가 언어 판 안에만 있었음)
+const langPill = () => `<button class="pill lang" data-act="lang" aria-label="${esc(t("langAria") + (L !== "ko" ? " · " + t("aiTag") : ""))}">${I.globe}<span>${L.toUpperCase()}</span>${L !== "ko" ? `<small class="ait" aria-hidden="true">AI</small>` : ""}</button>`;
 function top(title, right) {
   return `<header class="top"><h1>${title}</h1><span class="tr">${right || ""}${langPill()}</span></header>`;
 }
@@ -254,8 +255,8 @@ function homeView() {
   const stations = trains().map((x) => `${esc(v(x.st))} ${x.t}`).join(", ");
   return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`) + `
   <section class="hero">
-    <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}</p>
-    <h2>${t("heroH", t("heroHr", nx), esc(v(AREA)), p == null ? "–" : pctText(p))}</h2>
+    <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}${L !== "ko" ? ` · ${t("aiTag")}` : ""}</p>
+    <h2><span class="pre">${t("heroPre")}</span>${t("heroH", t("heroHr", nx), esc(v(AREA)), p == null ? "–" : pctText(p))}</h2>
     <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t(fc.src === "rt" ? "fcRt" : "fc1h")}</span>${chg ? `<span class="chg">${t(chg.up ? "fcUp" : "fcDown", sgn(chg.n))}</span>` : ""}</p>
     <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>${mixed ? `<p class="stripcap">${t("stripOld", hrS(fc.h[from + oldAt]))}</p>` : ""}
     ${rideBand() || `<p class="note">${t("noteLast", stations)}</p>`}
@@ -402,7 +403,7 @@ function codeView() {
 
 function amountView() {
   const h = S.hold, a = +S.amount || 0, off = a >= 1000 ? discount(h.people, h.per, a, h.rate) : 0;
-  const how = off && off === h.people * h.per ? t("how1", h.people, won(h.per)) : t("cap", h.rate);
+  const how = off && off === h.people * h.per ? t("how1", h.people, won(h.per)) : t("capHow", h.rate);
   return top(esc(v(h.shop.name)), `<button class="pill" data-act="back">${t("cancel")}</button>`) + `
   <section class="pane"><p class="sub" style="margin:0">${t("amtAsk")}</p>
     <p class="amt ${a ? "" : "zero"}" id="amt">${won(a)}</p>
@@ -416,7 +417,7 @@ function amountView() {
 function resultView() {
   const r = S.result;
   if (r.kind === "ok") {
-    const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("cap", r.rate);
+    const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("capHow", r.rate);
     return `<div class="res ok" role="dialog" aria-label="${esc(t("okL"))}"><div class="in"><div class="resbody">
       <span class="mark">${I.ok}</span><p class="resl">${t("okL")} · ${esc(v(r.shop))}</p><p class="respk">${t("payK")}</p><p class="resbig">${won(r.amount - r.off)}</p>
       <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock(S.snap?.clock)}</p>

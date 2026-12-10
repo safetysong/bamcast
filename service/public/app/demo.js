@@ -12,16 +12,16 @@ const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
 const CLOCKS = [[18, "18시 · 사장님 준비"], [22, "22시"], [0, "0시 · 막차 전"], [1, "1시 · 막차 뒤"]];
 const PLAN = { y: "할인 올림", n: "오늘 안 함" };
 const S = { snap: null, busy: false, err: "", D: null, rec: false, crowd: null };
-// 장면 셋: 숫자는 예보 시험 결과(data.json)와 이 방 기록, 할인 예는 서버와 같은 셈(1인 2,000원 × 2명, 결제의 20%까지)
+// 장면 셋: 숫자는 예보 시험 결과(data.json)와 이 방 기록, 할인 예는 서버와 같은 셈(1인 2,000원 × 2명, 결제의 20% 넘지 않게)
 const off2 = (amount) => Math.min(2 * 2000, Math.floor((amount * 20) / 1000) * 10);
 const SCENES = [
   { t: (d) => { const [, m, dd] = d.fc.night.split("-").map(Number); return `${m}월 ${dd}일 밤 예보와 실제`; }, see: "서울시 판 「예보 정확도」, 예보가 그 밤 실제와 맞았는지",
     // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈, 발표자가 「AI가 한 일」로 잘못 말하지 않게(#38)
     ai: (d) => d.fc.src === "rt" ? "실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈 · AI 모델 예보와 맞힘 성적은 9월 11일 다시 보기" : "낮 12시에 그 밤 19~03시 붐빔을 예보하고, 밤에는 1시간마다 다시 예보",
     good: () => { const a = S.D && S.D.night.all; return a ? `붐빈 시간 맞힘 1시간 앞 <b>${a.한시간앞.맞힘}%</b> · 낮 12시 ${a.낮12시.맞힘}% · 지난주 그대로 ${a.지난주.맞힘}%(학습에 안 쓴 가을 ${a.밤}밤)` : "불러오는 중"; } },
-  { t: "심사위원 폰 한 흐름", see: "가상 손님 3팀 → 손님 QR → 코스(자리 찬 가게는 빠짐) → 티켓 → 계산대 QR → 사장님 폰 파랑 · 서울시 판 ▲1 · 자리 상태 → 0시 같이 타기",
+  { t: "심사위원 폰 한 흐름", see: "가상 손님 3팀 → 손님 QR → 코스(자리 찬 가게는 빠짐) → 티켓 → 계산대 QR → 사장님 폰 파랑 「할인해 주세요」 · 서울시 판 쿠폰 계산 1건 늘어남 · 자리 상태 → 0시 같이 타기",
     ai: (d) => d.fc.src === "rt" ? "외국어 손님 화면은 AI 번역(태국어로 바꾸기), 첫 화면 예보는 실시간 밤이라 지난 4주 같은 요일 변화로 셈" : "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 화면은 AI 번역(태국어로 바꾸기)",
-    good: (d) => `2명이 3만 원 내면 <b>${num(off2(30000))}원</b> 할인(결제의 20%까지) · 가게는 계산한 팀만 수수료 ${num(d.fee)}원 · 이 방 계산 ${d.cp ? d.cp.used : 0}건` },
+    good: (d) => `2명이 3만 원 내면 <b>${num(off2(30000))}원</b> 할인(결제의 20% 넘지 않게) · 가게는 계산한 팀만 수수료 ${num(d.fee)}원 · 이 방 계산 ${d.cp ? d.cp.used : 0}건` },
   { t: "아침 보고서", see: "서울시 판 「아침 보고서」 첫 줄과 오늘 밤 할 일",
     ai: "그 밤 예보와 실제를 견줘 첫 줄에 씀, 할 일은 이 방 기록에서 뽑음",
     good: (d) => `아침에 한 장으로 확인 · 이 방 티켓 ${d.cp ? d.cp.tickets : 0}팀 · 할인 ${num(d.cp ? d.cp.off : 0)}원 · 같이 타기 ${d.rides.people}명` },
@@ -56,7 +56,7 @@ function roomPage() {
   $app.innerHTML = `${head}
   <section class="room">
     <div class="rhead"><p class="rno">방 번호<b>${esc(ROOM)}</b></p>
-      <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 기본 결제의 ${d.rate}%까지` : "불러오는 중"}</p>
+      <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 할인은 결제의 ${d.rate}% 넘지 않게` : "불러오는 중"}</p>
       <div class="rbtn"><a href="/city?r=${esc(ROOM)}" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}${S.rec ? `<button data-act="rec">녹화본 틀기</button>` : ""}${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<button data-act="newroom">새 방</button></div></div>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     ${d ? scenes(d) : ""}
