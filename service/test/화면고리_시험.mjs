@@ -126,7 +126,7 @@ await look(v, "손님 할인 확인");
 await o.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
 const oText = await o.innerText("body");
 ok(/빼 주세요\s*8,000원/.test(oText) && /받을 돈\s*32,000원/.test(oText), "사장님 파랑: 빼 주세요 8,000원·받을 돈 32,000원");
-ok(/원래 금액 40,000원 · 4명 × 2,000원/.test(oText), "사장님 셈 원래 금액 4만 원 · 4명 × 2,000원");
+ok(/원래 금액 40,000원\s+할인 셈 4명 × 2,000원/.test(oText), "사장님 셈 원래 금액 4만 원, 다음 줄 할인 셈 4명 × 2,000원");
 const clk2 = [await v.innerText("#clk").catch(() => ""), await o.innerText("#clk").catch(() => "")];
 ok(clk2.every((x) => /^22:\d\d:\d\d$/.test(x.trim())) && clk2[0].slice(0, 5) === clk2[1].slice(0, 5), `두 폰 확인 시각: 시는 시연 시계 22시·분까지 같음 ${JSON.stringify(clk2)}`);
 await shot(o, "7_사장님_할인확인");
@@ -348,6 +348,8 @@ ok(/AI 예보 올림 · 낮 12시엔 \+\d+%, 밤에 다시 보니 \+17%/.test(aw
   await vv.goto(`${BASE}/?r=${ROOM}`);
   await vv.waitForSelector(".fcrow");
   ok(/낮 12시 예보 \+\d+%에서 올림/.test(await vv.innerText(".fcrow .chg").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 칩·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
+  // 22시: 22·23시는 1시간 앞 예보, 0~3시는 낮 12시 예보라 흐린 칸 넷 + 띠 아래 한 줄(3회차 심사 「23시 +17% → 0시 +6% 뚝」)
+  ok(await vv.locator(".strip .old").count() === 4 && (await vv.innerText(".stripcap").catch(() => "")) === "흐린 칸(0시부터)은 낮 12시 예보 · 1시간 전에 다시 예보해요", `손님 폰: 낮 12시 예보 칸 흐림 ${await vv.locator(".strip .old").count()} · ${await vv.innerText(".stripcap").catch(() => "")}`);
   await vv.context().close();
 }
 ok(await city.locator(".rank li").count() === 10, "번화가 10곳 순위");
@@ -665,7 +667,7 @@ await shot(pc, "42_진행판_장면2");
 await tap(pc, '[data-act="scene"][data-n="3"]');
 ok(await city.waitForSelector(".rep .b3", { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 → 서울시 판이 아침 보고서로");
 const lead = await city.innerText("#b3 li").catch(() => "");
-ok(/종로·을지로는 평소 금요일보다 최대 \+\d+%\(\d+시\)/.test(lead) && /예보가 빗나간 폭은 낮 12시 예보 평균 [\d.]+%/.test(lead) && /1시간 앞 예보 [\d.]+%/.test(lead), `보고서 첫 줄 = 예보와 실제(${lead})`);
+ok(/종로·을지로는 실제 인구가 평소 금요일보다 최대 \+\d+%\(\d+시\)/.test(lead) && /예보가 빗나간 폭은 낮 12시 예보 평균 [\d.]+%/.test(lead) && /1시간 앞 예보 [\d.]+%/.test(lead), `보고서 첫 줄 = 예보와 실제(${lead})`);
 ok(await pc.waitForFunction(() => /아침 보고서/.test(document.querySelector(".say")?.textContent || ""), null, { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 설명");
 await look(city, "서울시 판 보고서 첫 줄");
 await shot(city, "43_서울시판_보고서_첫줄");

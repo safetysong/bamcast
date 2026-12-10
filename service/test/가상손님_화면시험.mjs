@@ -83,6 +83,7 @@ await v.click('[data-act="menu"][data-m="한식"]');
 await v.waitForFunction(() => document.querySelector(".course .stop .nm")?.innerText === "인쇄골목 국밥", null, { timeout: 5000 }).catch(() => {});
 ok("손님 한식: 인쇄골목 국밥", (await first()) === "인쇄골목 국밥", await first());
 ok("손님 한식: 자리 찬 줄 그대로", (await text(v, ".mainout.full")).endsWith("솥밥 골목집"), await text(v, ".mainout.full"));
+ok("손님 한식: 큰길 줄에 메뉴 이름(서울시 판 모두 4곳과 헷갈리지 않게)", /^역 앞 큰길 한식 \d곳은 빈자리를 몰라 뺐어요/.test(await text(v, ".mainout:not(.full)")), await text(v, ".mainout:not(.full)"));
 const v360 = await page({ ...PHONE, viewport: { width: 360, height: 780 } }, "손님 360");
 await v360.goto(`${BASE}/?r=${ROOM}`);
 await v360.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
@@ -132,9 +133,10 @@ ok("보고서: 진행판 가상 손님 3팀 포함", (await text(city, ".rep .su
 // 성과 지표(기획안 8장 실증 목표와 나란히): 구청이 받는 밤 지표 보고서
 const kp = await city.$$eval(".kpi tbody tr", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()));
 ok("성과 지표 다섯 줄", kp.length === 5, kp);
-ok("손님 나눔: 3팀 중 0팀 · 0%(가상 포함) · 목표 30%", /^손님 나눔 티켓 받고 골목 가게에서 계산한 팀 3팀 중 0팀 · 0% 가상 3팀 포함 옮긴 비율 30%$/.test(kp[0] || ""), kp[0]);
-ok("골목 가게 결제: 낸 돈 굵게 · 할인·수수료 둘째 줄", /^골목 가게 결제 쿠폰 손님이 골목 가게에서 낸 돈 0원 할인 0원 · 수수료 0원 0~2시 매출 대조 상권보다 15% 더$/.test(kp[1] || ""), kp[1]);
-ok("예보 정확도 87% · 목표 85%", /^예보 정확도 .*가을 56밤\) 87% 85%$/.test(kp[4] || ""), kp[4]);
+ok("참여 가게 · 쿠폰 사용: 0건, 티켓 3팀 중 0팀(가상 포함) · 기획안 목표 쿠폰 1,000건", /^참여 가게 · 쿠폰 사용 골목 가게 계산에 쓴 쿠폰 0건 티켓 3팀 중 0팀 계산 · 0% · 가상 3팀 포함 가게 100곳 · 쿠폰 사용 1,000건$/.test(kp[0] || ""), kp[0]);
+ok("참여 가게 야간 매출: 낸 돈 굵게 · 할인·수수료 둘째 줄 · 기획안 목표", /^참여 가게 야간 매출 쿠폰 손님이 골목 가게에서 낸 돈 0원 할인 0원 · 수수료 0원 대조 상권 같은 업종보다 15% 더$/.test(kp[1] || ""), kp[1]);
+ok("체류 시간 연장 · 외국인 이용: 기획안 목표 그대로", /귀가 안내 3,000건$/.test(kp[2] || "") && /QR 쿠폰 300건 · AI 대화 1만 건$/.test(kp[3] || ""), kp.slice(2, 4));
+ok("예보 정확도 87% · 기획안 목표 80% 이상", /^예보 정확도 .*가을 56밤\) 87% 붐빈 시간 적중률 80% 이상$/.test(kp[4] || ""), kp[4]);
 ok("걱정 문장이 붐빔과 어긋나지 않음", !(await text(city, "#b3")).includes("걱정할 것 없음"), await text(city, "#b3"));
 
 // 손님이 직접 티켓 → 가상 수는 그대로

@@ -35,7 +35,7 @@ export function briefFacts(d) {
 export function briefTpl(d) {
   const fc = d.fc, cp = d.cp, rd = d.rides, i = peak(fc), list = rows(d);
   const lead = i < 0 ? `${AREA} 이 밤 실제 인구는 19시부터 들어옴, 지금은 낮 12시 예보만 있음`
-    : `${AREA}는 ${usualOf(fc)}보다 최대 ${sign(fc.a[i])}(${fc.h[i]}시)로 ${lv(fc.a[i])}, 예보가 빗나간 폭은 낮 12시 예보 평균 ${gap(fc, "n")}% · 1시간 앞 예보 ${gap(fc, "r")}%`;
+    : `${AREA}는 실제 인구가 ${usualOf(fc)}보다 최대 ${sign(fc.a[i])}(${fc.h[i]}시)로 ${lv(fc.a[i])}, 예보가 빗나간 폭은 낮 12시 예보 평균 ${gap(fc, "n")}% · 1시간 앞 예보 ${gap(fc, "r")}%`;
   const best = list.filter(({ p }) => p.used > 0).sort((a, b) => b.p.used - a.p.used || b.p.amount - a.p.amount)[0];
   const good = best ? `${best.s.name}: 쿠폰 계산 ${best.p.used}건, 결제 ${won(best.p.amount)}`
     : d.prop?.yes ? `구청 제안을 가게 ${d.prop.yes}곳이 받음`
