@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const BASE = "http://127.0.0.1:8787", OUT = process.argv[2] || "";
+const BASE = process.env.BASE || "http://127.0.0.1:8787", OUT = process.argv[2] || "";
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const SHAPE = JSON.parse(fs.readFileSync(new URL("../src/shape.json", import.meta.url), "utf8"));
 let fail = 0, pass = 0;
