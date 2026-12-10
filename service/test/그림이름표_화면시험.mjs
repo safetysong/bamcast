@@ -1,5 +1,5 @@
 // 서울시 판 「밤 사람 수」 그림: 동네 10곳 × 진행판 시각(22·0·1시) × 화면 폭 2개(PC 1440·폰 390)에서
-// 「실제·예보·평소」 이름표에 선이 지나가거나 이름표끼리 닿거나 그림 밖으로 나가는지 셈
+// 「22시 실제·23시 예보·평소」 이름표와 그림 위 한 줄(22시 예보 · 실제)에 선이 지나가거나 이름표끼리 닿거나 그림 밖으로 나가는지 셈
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/그림이름표_화면시험.mjs [그림 폴더](겹친 그림 다섯 장까지 저장)
 // 배포된 주소에는 돌리지 않음(방을 여는 쓰기 요청을 보냄)
 import { createRequire } from "node:module";
@@ -17,14 +17,14 @@ await pc.goto(BASE + "/demo");
 await pc.waitForSelector('[data-act="open"]');
 await pc.click('[data-act="open"]');
 await pc.waitForURL(/\/demo\?r=\d{4}$/);
-await pc.waitForSelector(".shop .qrb svg");
+await pc.waitForSelector(".shop .qrb svg", { state: "attached" }); // #63 사장님 QR은 접힌 칸 안
 const ROOM = new URL(pc.url()).searchParams.get("r");
 let bad = 0, total = 0;
 const HOURS = (await pc.$$eval('[data-act="clock"]', (bs) => bs.map((b) => +b.dataset.h))).filter((h) => h !== 18);
 console.log("시각", HOURS.join(","));
 for (const W of [1440, 390]) {
   const city = await (await browser.newContext({ viewport: { width: W, height: 900 }, deviceScaleFactor: 1 })).newPage();
-  await city.goto(`${BASE}/city?r=${ROOM}`);
+  await city.goto(`${BASE}/city?r=${ROOM}#today`);
   await city.waitForSelector(".band h2");
   for (const h of HOURS) {
     await pc.click(`[data-act="clock"][data-h="${h}"]`);
@@ -37,7 +37,7 @@ for (const W of [1440, 390]) {
       const res = await city.evaluate(() => {
         const svgs = [...document.querySelectorAll("svg")].filter((s) => /사람 수/.test(s.getAttribute("aria-label") || ""));
         const svg = svgs[0]; if (!svg) return { err: "그림 없음" };
-        const texts = [...svg.querySelectorAll("text")].filter((t) => /^(실제|예보|평소)/.test(t.textContent));
+        const texts = [...svg.querySelectorAll("text")].filter((t) => /^(\d+시 실제|\d+시 예보|낮 12시 예보|평소)/.test(t.textContent)); // #63 시각 붙은 이름표 + 그림 위 한 줄(.ann)
         const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && p.getAttribute("stroke") !== "#E3E5EA");
         const out = [];
         for (const t of texts) {

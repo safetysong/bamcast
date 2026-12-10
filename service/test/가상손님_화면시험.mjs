@@ -33,14 +33,20 @@ const pc = await page({ viewport: { width: 1280, height: 900 }, locale: "ko-KR" 
 await pc.goto(BASE + "/demo");
 await pc.click('[data-act="open"]');
 await pc.waitForURL(/\/demo\?r=\d{4}$/);
-await pc.waitForSelector(".shop .qrb svg");
+// 사장님 QR은 「사장님 폰 연결(발표 전)」 접힌 칸 안(#63 점검 1), 발표 전 준비처럼 펼쳐 둠
+await pc.waitForSelector(".shop .qrb svg", { state: "attached" });
+await pc.evaluate(() => { document.querySelector("details.own").open = true; });
 const ROOM = new URL(pc.url()).searchParams.get("r");
 const keys = await pc.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.demo." + r)).keys, ROOM);
+// 가상 손님 단추는 장면 2의 「누를 것 ①」(#63 점검 14: 장면마다 그 장면에서 누를 단추만)
+ok("장면 1엔 가상 손님 단추 없음", (await pc.$$('[data-act="crowd"]')).length === 0);
+await pc.click('[data-act="scene"][data-n="2"]');
+const sc2 = await pc.waitForFunction(() => document.querySelector(".say dd")?.innerText.startsWith("내 폰으로 코스 받고"), null, { timeout: 8000 }).then(() => true).catch(() => false);
+ok("장면 2 볼 것이 한 줄(내 폰으로 코스 받고 계산대 QR)", sc2, await text(pc, ".say dd"));
+await pc.waitForSelector('[data-act="crowd"]');
 ok("단추 하나, 22시엔 눌림", (await pc.$$('[data-act="crowd"]')).length === 1 && !(await pc.$eval('[data-act="crowd"]', (b) => b.disabled)));
 ok("단추 옆 설명", (await text(pc, ".crowd .ch p")).includes("앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로"), await text(pc, ".crowd .ch p"));
-await pc.click('[data-act="scene"][data-n="2"]');
-const sc2 = await pc.waitForFunction(() => document.querySelector(".say dd")?.innerText.startsWith("가상 손님 3팀"), null, { timeout: 8000 }).then(() => true).catch(() => false);
-ok("장면 2 볼 것이 가상 손님 3팀부터", sc2, await text(pc, ".say dd"));
+ok("가상 손님은 장면 2 누를 것 ①", (await text(pc, ".acts > li:first-child")).startsWith("① 가상 손님 3팀 보내기"), await text(pc, ".acts > li:first-child"));
 
 // 손님 폰: 보내기 전 코스
 const v = await page(PHONE, "손님");
@@ -130,13 +136,14 @@ ok("아무도 안 오는 가게: 오는 중 없음 · 빈자리 전부", (await 
 
 // 서울시 판 숫자·보고서
 const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판");
-await city.goto(`${BASE}/city?r=${ROOM}`);
+await city.goto(`${BASE}/city?r=${ROOM}#today`);
 await city.waitForSelector(".nums");
-ok("서울시 판: 9명 · 가상 3팀 포함", /티켓\s*3팀\s*9명 · 가상 3팀 포함/.test(await text(city, ".nums")), await text(city, ".nums"));
+ok("서울시 판: 코스 받은 3팀(9명) · 가상 3팀 포함", /코스 받은 3팀\(9명\) 중 0팀 계산 · 가상 3팀 포함/.test(await text(city, ".nums")), await text(city, ".nums"));
 // 구청 주무관 대역(12/10): 다시 보는 밤인지 분명히, 열쇠 없는 화면에도 구청 할 일, 동마다(중구·종로구) 따로
 ok("서울시 판: 탭 「다시 보는 밤」", (await text(city, '[data-act="tab"][data-t="today"]')) === "다시 보는 밤", await text(city, '[data-act="tab"][data-t="today"]'));
-ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "9월 11일(금) 밤 22시로 다시 봄 · 할 일 · 시범 운영 동네", await text(city, ".band .k"));
-ok("열쇠 없는 서울시 판: 구청 할 일은 보이고 단추는 없음", (await text(city, ".band .sent")) === "골목 가게 1곳 23시 할인 안 엶 운영 땐 낮에 정한 규칙대로 자동 · 시연은 이 방을 연 진행 PC에서 보냄" && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
+ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "9월 11일(금) 밤 22시로 다시 봄 · 시범 운영 동네", await text(city, ".band .k"));
+// 띠 셋째 칸 「무엇을」(#63 점검 6): 다른 PC는 「지금 사람이 할 일 없음」과 규칙대로 자동인 일, 시연 말은 한 마디로
+ok("열쇠 없는 서울시 판: 지금 사람이 할 일 없음 · 규칙대로 자동, 단추는 없음", (await text(city, ".band .sent")) === "지금 사람이 할 일 없음 골목 가게 1곳 23시 할인 제안은 규칙대로 자동 시연: 발표 PC에서 보냄" && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
 ok("동마다 22시 실제(중구·종로구 따로)", (await text(city, ".dong")) === "동마다 22시 실제 종로1·2·3·4가동(종로구) +20% 을지로동(중구) +14% 광희동(중구) +14%", await text(city, ".dong"));
 // 자리만큼 나눠 보냄(외부 전문가 12/10 「공고 예시와 같은 앱으로 읽힘」): 가게마다 빈자리 칸에 오는 손님이 차고, 다 차면 다음 가게로
 const seatRows = await city.$$eval(".seats li", (xs) => xs.map((x) => ({ c: x.className, t: x.innerText.replace(/\s+/g, " ").trim(), on: x.querySelectorAll(".sq i.on").length, all: x.querySelectorAll(".sq i").length })));
@@ -145,11 +152,11 @@ ok("빈자리 칸: 솥밥 6석이 4+2명으로 다 참 · 다음 팀은 다른 �
 ok("빈자리 칸: 인쇄골목 8석 중 3석 · 1팀 오는 중", seatRows[1]?.t === "인쇄골목 국밥 8석 중 3석 · 1팀 오는 중" && seatRows[1].on === 3 && seatRows[1].all === 8, seatRows[1]);
 ok("빈자리 칸: 만석 칼국수는 칸 없이 안 보냄", seatRows.some((r) => r.c === "x" && r.t === "골목 칼국수 만석 · 안 보냄" && r.all === 0), seatRows.find((r) => r.t.startsWith("골목 칼국수")));
 ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 빈자리를 몰라 코스에 안 넣음 · 23시 \S+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
-// #45: 넓은 화면(1440×900)은 빈자리 칸(오른쪽 위)과 지도(왼쪽 위)가 첫 화면에 함께(3회차 심사 「지도가 첫 화면 아래로 잘림」)
-const lay = await city.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r(".band"), se = r(".grid > .seats"), mp = r(".grid > .mapc .map svg"); return { b: b && Math.round(b.bottom), st: se && Math.round(se.top), sl: se && Math.round(se.left), sb: se && Math.round(se.bottom), mt: mp && Math.round(mp.top), ml: mp && Math.round(mp.left), mb: mp && Math.round(mp.bottom), h: innerHeight }; });
-ok("빈자리 칸은 띠 아래 오른쪽 위, 지도는 왼쪽에, 둘 다 첫 화면 안", lay.st > lay.b && lay.st - lay.b < 60 && lay.sl > lay.ml && lay.sb <= lay.h && lay.mt < lay.h && lay.mb <= lay.h + 40, lay);
+// #45·#63 점검 2: 넓은 화면(1440×900)은 띠 → 오늘 밤 지금까지 숫자 넷·방금 일어난 일 → 지도(왼쪽) | 빈자리 칸(오른쪽), 지도·빈자리 칸 위쪽이 첫 화면 안
+const lay = await city.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r(".band"), nw = r(".now"), se = r(".grid > .seats"), mp = r(".grid > .mapc .map svg"); return { b: b && Math.round(b.bottom), nt: nw && Math.round(nw.top), nb: nw && Math.round(nw.bottom), st: se && Math.round(se.top), sl: se && Math.round(se.left), mt: mp && Math.round(mp.top), ml: mp && Math.round(mp.left), h: innerHeight }; });
+ok("띠 바로 아래 숫자 칸, 그 아래 지도(왼쪽)·빈자리 칸(오른쪽), 모두 첫 화면 안에서 시작", lay.nt >= lay.b && lay.nt - lay.b < 40 && lay.nb <= lay.h && lay.st > lay.nb && lay.st - lay.nb < 60 && lay.sl > lay.ml && lay.st < lay.h - 200 && lay.mt < lay.h - 200, lay);
 const whyAll = await city.$$eval(".why", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ")).join(" | "));
-ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /골목 가게 8곳 중 여유 \d+ · 오는 손님으로 빈자리 참 1/.test(whyAll), whyAll);
+ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /골목 가게 여유 \d+곳 · 다 참 1곳/.test(whyAll), whyAll);
 await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep .sum", { timeout: 8000 }).catch(() => {});
 ok("보고서: 진행판 가상 손님 3팀 포함", (await text(city, ".rep .sum")).startsWith("티켓 3팀 9명(진행판 가상 손님 3팀 포함)"), await text(city, ".rep .sum"));
@@ -159,7 +166,8 @@ ok("성과 지표 다섯 줄", kp.length === 5, kp);
 ok("참여 가게 · 쿠폰 사용: 0건, 티켓 3팀 중 0팀(가상 포함) · 기획안 목표 쿠폰 1,000건", /^참여 가게 · 쿠폰 사용 골목 가게 계산에 쓴 쿠폰 0건 티켓 3팀 중 0팀 계산 · 0% · 가상 3팀 포함 가게 100곳 · 쿠폰 사용 1,000건$/.test(kp[0] || ""), kp[0]);
 ok("참여 가게 야간 매출: 결제 금액(할인 전) 굵게 · 할인·수수료 둘째 줄 · 기획안 목표", /^참여 가게 야간 매출 쿠폰 손님 결제 금액\(할인 전\) 0원 할인 0원 · 수수료 0원 대조 상권 같은 업종보다 15% 더$/.test(kp[1] || ""), kp[1]);
 ok("체류 시간 연장 · 외국인 이용: 기획안 목표 그대로", /귀가 안내 3,000건$/.test(kp[2] || "") && /QR 쿠폰 300건 · AI 대화 1만 건$/.test(kp[3] || ""), kp.slice(2, 4));
-ok("예보 정확도 87% · 기획안 목표 80% 이상", /^예보 정확도 .*가을 56밤\) 87% 붐빈 시간 적중률 80% 이상$/.test(kp[4] || ""), kp[4]);
+// 목표 칸은 기획안 원문 그대로 「붐빈 시간 적중률 80% 이상, 크게 빗나간 시간 1% 이하」, 크게 빗나간 시간도 자료(data.json 0.2%)로
+ok("예보 정확도 87% · 크게 빗나간 시간 0.2% · 기획안 목표 원문", /^예보 정확도 .*가을 56밤\) 87% · 0\.2% 붐빈 시간 적중률 80% 이상, 크게 빗나간 시간 1% 이하$/.test(kp[4] || ""), kp[4]);
 const repSot = await city.$$eval(".rep .tw tbody tr", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()).find((t) => t.startsWith("솥밥 골목집")) || "");
 ok("보고서 가게마다: 솥밥 끝날 때 자리 「오는 손님으로 빈자리 참 · 사장님이 누른 것 여유」", repSot.startsWith("솥밥 골목집 오는 손님으로 빈자리 참 사장님이 누른 것 여유 "), repSot);
 ok("걱정 문장이 붐빔과 어긋나지 않음", !(await text(city, "#b3")).includes("걱정할 것 없음"), await text(city, "#b3"));

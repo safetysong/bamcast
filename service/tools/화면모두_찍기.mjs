@@ -50,11 +50,19 @@ const R = await demo.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.de
 await shot(demo, "d02_진행판_방열림");
 await shot(demo, "d02b_진행판_방열림_전체", true);
 console.log("방", ROOM);
+// 사장님 폰 QR 8개는 접힌 칸 안(#63 서울시 판 1): 발표 전에 펼친 모양, 다시 접음
+await step("진행판 사장님 QR", async () => {
+  await demo.locator("details.own summary").click();
+  await sleep(400);
+  await demo.evaluate(() => document.querySelector("details.own").scrollIntoView({ block: "start" }));
+  await shot(demo, "d02c_진행판_사장님QR_펼침");
+  await demo.evaluate(() => { document.querySelector("details.own").open = false; window.scrollTo(0, 0); });
+});
 
 // ---------- 서울시 판(PC): 탭 셋
 const city = await page(PC, "서울시");
 await step("서울시", async () => {
-  await city.goto(`${BASE}/city?r=${ROOM}`);
+  await city.goto(`${BASE}/city?r=${ROOM}#today`); // 탭을 주소로 정함(#63: 주소에 탭이 없으면 낮 6~18시는 아침 보고서가 먼저)
   await city.waitForSelector('[data-act="tab"]');
   await sleep(800);
   await shot(city, "c01_서울시_오늘밤");
@@ -265,7 +273,37 @@ await step("작은폰", async () => {
 await step("진행판 장면", async () => {
   await demo.bringToFront();
   for (const n of [2, 3]) { await demo.locator(`[data-act="scene"][data-n="${n}"]`).click(); await sleep(1200); await shot(demo, `d0${n + 1}_진행판_장면${n}`); }
-  await city.reload(); await sleep(1200); await shot(city, "c04_서울시_쿠폰쓴뒤");
+  // 장면 3은 서울시 판을 아침 보고서로 넘김(#63), 쿠폰 쓴 뒤 오늘 밤 판은 주소로 다시 엶
+  await sleep(800); await shot(city, "c04a_서울시_장면3_아침보고서");
+  await city.goto(`${BASE}/city?r=${ROOM}#today`); await city.waitForSelector("#chart svg"); await sleep(1200); await shot(city, "c04_서울시_쿠폰쓴뒤");
+});
+
+// ---------- 발표 화면(#63 서울시 판 3): 진행판 「발표 화면」 단추·F 키, 장면 제목·세 줄·숫자·손님 QR만 크게
+await step("발표 화면", async () => {
+  await demo.bringToFront();
+  await demo.keyboard.press("f");
+  await demo.waitForSelector("body.pres");
+  await sleep(600);
+  await shot(demo, "d06_발표화면_장면3");
+  for (const n of [1, 2]) { await demo.keyboard.press(String(n)); await sleep(1500); await shot(demo, `d06${n === 1 ? "a" : "b"}_발표화면_장면${n}`); }
+  await demo.setViewportSize({ width: 1920, height: 1080 });
+  await sleep(600);
+  await shot(demo, "d07_발표화면_장면2_1920");
+  await demo.keyboard.press("Escape");
+  await demo.waitForFunction(() => !document.body.classList.contains("pres"));
+  await sleep(500);
+  await shot(demo, "d08_진행판_1920");
+  await demo.setViewportSize(PC.viewport);
+});
+// ---------- 1920 큰 화면: 서울시 판 세 탭(#63 서울시 판 2, 1700px 넘으면 세 칸)
+await step("서울시 1920", async () => {
+  await city.setViewportSize({ width: 1920, height: 1080 });
+  for (const [k, n] of [["today", "c05_서울시_오늘밤_1920"], ["acc", "c06_서울시_예보정확도_1920"], ["report", "c07_서울시_아침보고서_1920"]]) {
+    await city.locator(`[data-act="tab"][data-t="${k}"]`).click();
+    await sleep(900);
+    await shot(city, n);
+  }
+  await city.setViewportSize(PC.viewport);
 });
 
 // ---------- 사장님: 오늘 계산 목록 → 금액이 달라요(계산 취소) → 구청 제안 판 → 만석 다시 묻기(#63)

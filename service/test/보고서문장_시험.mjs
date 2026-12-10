@@ -59,8 +59,9 @@ ok("안 연 방 → 404", (await brief("5555")).status === 404);
 const R = core("r1234"); const K = R.call("claim", "a", { rm: true }).keys;
 let r = await brief("1234", off);
 ok("꺼짐: 200·정해진 문장·AI 표시 없음", r.status === 200 && r.fallback === true && r.reason === "AI 연결 전" && Array.isArray(r.ai) && r.ai.length === 0, r);
-ok("꺼짐: 첫 줄 「종로·을지로는 실제 인구가 평소 금요일보다 최대」(예보 +19%와 헷갈리지 않게 실제라고 밝힘)", /^종로·을지로는 실제 인구가 평소 금요일보다 최대 \+\d+%\(\d+시\)로 (매우 붐빔|붐빔|평소 수준|한산), 예보가 빗나간 폭은 낮 12시 예보 평균 [\d.]+% · 1시간 앞 예보 [\d.]+%$/.test(r.lead), r.lead);
-ok("꺼짐: 잘된 곳 「아직 이 방 기록 없음」", r.good === "아직 이 방 기록 없음", r.good);
+// 첫 줄 두괄식(#63 점검 4): 가장 붐빈 시각 실제(예보 +19%와 헷갈리지 않게 「실제」) → 골목 가게로 간 팀 → 그 시각 예보와 실제 차이(%p, 평소 대비 % 차이라 %p)
+ok("꺼짐: 첫 줄 「종로·을지로 22시 실제 인구 평소 금요일보다 +18%(붐빔, 이 밤 가장 높음), 코스를 받은 팀은 아직 없음, 1시간 앞 예보는 실제와 1%p 차이」", /^종로·을지로 \d+시 실제 인구 평소 금요일보다 [+-]\d+%\((매우 붐빔|붐빔|평소 수준|한산), 이 밤 가장 높음\), 코스를 받은 팀은 아직 없음, (1시간 앞 예보|낮 12시 예보)는 실제와 \d+%p 차이\(\d+시 예보 [+-]\d+%, 실제 [+-]\d+%\)$/.test(r.lead), r.lead);
+ok("꺼짐: 잘된 곳 「아직 티켓·쿠폰 기록 없음」(서울시 판에 「이 방」 같은 시연 말 안 씀, #63 점검 15)", r.good === "아직 티켓·쿠폰 기록 없음", r.good);
 ok("꺼짐: 걱정되는 곳은 규칙 문장", r.worry === "걱정할 것 없음" || /매우 붐빔, 손님을 더 보내지 않고 안전 관리$/.test(r.worry) || /붐빔, 골목 가게로 나눠 보낼 시각\(\+30% 넘으면 안전 관리\)$/.test(r.worry), r.worry);
 ok("꺼짐: 모델 0번", log.length === 0, log.length);
 
@@ -72,6 +73,7 @@ const paid = R.call("pay", "v", { rm: true, ticket: T.id, hold, amount: 78000 })
 ok("준비: 4명 78,000원 → 8,000원 할인", paid.ok && paid.off === 8000, paid);
 r = await brief("1234", off);
 ok("기록 뒤: 잘된 곳 = 솥밥 계산 1건·결제 78,000원", r.good === "솥밥 골목집: 쿠폰 계산 1건, 결제 78,000원", r.good);
+ok("기록 뒤: 첫 줄에 「코스를 받은 1팀 중 1팀(100%)이 골목 가게에서 계산」", r.lead.includes(", 코스를 받은 1팀 중 1팀(100%)이 골목 가게에서 계산, "), r.lead);
 // 이자카야 쿠폰은 지금 오는 중(막 받음)이라 걱정이 아님(5회차 대역 20), 2시간 넘게 안 쓰면 걱정
 ok("기록 뒤: 오는 중인 이자카야는 걱정되는 곳이 아님", !/이자카야/.test(r.worry) && (r.worry === "걱정할 것 없음" || /안전 관리\)?$/.test(r.worry)), r.worry);
 ok("기록 뒤: 사실 칸에 오는 중 1팀·2시간 넘게 안 씀 0팀", briefFacts(R.call("snapshot", "v", { rm: true })).가게마다.find((x) => x.가게 === "골목 이자카야")?.안_쓴_쿠폰 === "지금 오는 중 1팀, 받고 2시간 넘게 안 씀 0팀");
@@ -138,7 +140,7 @@ const fc30 = { ...snap.fc, a: snap.fc.a.map((x, j) => (j === 2 ? 42 : x)) };
 const noRec = { tickets: 0, people: 0, used: 0, amount: 0, off: 0, fee: 0, per: Object.fromEntries(Object.keys(snap.cp.per).map((k) => [k, { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: 10 }])) };
 let tp = briefTpl(fake({ fc: fc30, cp: noRec, prop: null, rides: { people: 0, matched: 0, waiting: 0 } }));
 ok("규칙: 평소보다 +42%면 걱정 = 안전 관리", tp.worry === `${snap.fc.h[2]}시 평소보다 +42%로 매우 붐빔, 손님을 더 보내지 않고 안전 관리`, tp.worry);
-ok("규칙: 첫 줄 최대 +42% 매우 붐빔", tp.lead.includes("최대 +42%(" + snap.fc.h[2] + "시)로 매우 붐빔"), tp.lead);
+ok("규칙: 첫 줄 가장 붐빈 시각 +42% 매우 붐빔", tp.lead.startsWith(`종로·을지로 ${snap.fc.h[2]}시 실제 인구 평소 금요일보다 +42%(매우 붐빔, 이 밤 가장 높음)`), tp.lead);
 const full = { ...noRec, tickets: 10, people: 30, per: { ...noRec.per, na: { issued: 10, used: 7, fee: 7000, amount: 420000, off: 50000, left: 0 } } };
 tp = briefTpl(fake({ cp: full, prop: null, rides: { people: 0, matched: 0, waiting: 0 } }));
 ok("규칙: 10장 다 쓴 가게가 먼저", tp.worry === "솥밥 골목집: 쿠폰 10장 다 씀, 뒤에 온 팀은 할인 없음", tp.worry);
@@ -159,7 +161,30 @@ ok("열쇠: 티켓이 늘면 달라짐", briefKey(s2) !== briefKey(R.call("snaps
 
 // 10) 방 없이(공용 판) 불러도 됨
 r = await brief("", off);
-ok("공용 판: 200·정해진 문장", r.status === 200 && r.fallback === true && /^종로·을지로는/.test(r.lead), r);
+ok("공용 판: 200·정해진 문장", r.status === 200 && r.fallback === true && /^종로·을지로 \d+시 실제 인구/.test(r.lead), r);
+
+// 11) 서울시 건의·번화가 10곳 자료(GET /api/advice, #63 점검 5·16): 보고서 입력(reportInput)과 같은 셈, AI 안 부름
+{
+  const n0 = log.length;
+  const get = (q) => W.fetch(new Request("https://x/api/advice" + q), env).then(async (x) => ({ status: x.status, ...(await x.json()) }));
+  const st = await W.fetch(new Request("https://x/api/status"), env).then((x) => x.json()), a0 = await get("");
+  ok("건의: 밤을 안 주면 서버 시연 밤(/api/status와 같음)", a0.status === 200 && a0.night === st.night && a0.have === true, a0.night);
+  const a = await get("?night=2026-09-11");
+  ok("건의: 서울시 판 시연 밤 9월 11일", a.status === 200 && a.night === "2026-09-11" && a.have === true && a.area === "종로·을지로", a.night);
+  const ri = M.reportInput("2026-09-11"), me = a.areas.find((x) => x.상권 === "종로·을지로");
+  ok("건의: 번화가 10곳·칸 수", a.areas.length === 10 && a.cells > 0, a.areas.length);
+  ok("건의: 상권마다 붐빈 칸·1시간 앞 맞힘이 보고서 입력(reportInput)과 같음", a.areas.every((x) => { const y = ri.상권별.find((z) => z.상권 === x.상권); return y && y.실제_붐빈_칸 === x.붐빈 && y.한시간앞_맞힌_칸 === x.맞힘; }), a.areas.map((x) => x.상권 + x.붐빈 + "/" + x.맞힘).join(" "));
+  ok("건의: 0~2시 붐빈 칸 수가 보고서 입력과 같음(번화가 10곳 합)", a.lateAll === ri["0~2시_실제_붐빈_칸_수"], [a.lateAll, ri["0~2시_실제_붐빈_칸_수"]]);
+  ok("건의: 손님을 나눌 곳 = 가장 붐빈 동과 같은 시각 덜 붐빈 동", me.나눌곳 && me.나눌곳.p < me.가장.p && me.나눌곳.동 !== me.가장.동, me);
+  ok("건의: 0~2시 붐빈 칸은 모두 0~2시·평소보다 10% 넘게", Array.isArray(a.late) && a.late.length > 0 && a.late.every((x) => [0, 1, 2].includes(x.시각) && x.p >= 10), a.late);
+  ok("건의: 새벽 1시대 귀가 예보 셋, 예보 큰 순", a.bus.list.length === 3 && a.bus.list.every((x, i, l) => !i || l[i - 1].예보 >= x.예보) && a.bus.list[0].도착 === "은평구" && a.bus.list[0].예보 === 131, a.bus);
+  const b = await get("?night=2026-10-31");
+  ok("건의: 다른 밤도 같은 틀", b.status === 200 && b.night === "2026-10-31" && b.areas.length === 10, b.night);
+  const c = await get("?night=2026-12-01");
+  ok("건의: 자료 없는 밤은 표 칸 null·귀가 예보는 그대로", c.status === 200 && c.areas === null && c.late === null && c.bus.list.length === 3, c);
+  ok("건의: 밤 모양이 틀리면 400", (await get("?night=abc")).status === 400);
+  ok("건의: 모델 0번", log.length === n0);
+}
 
 console.log(`보고서 문장 시험: 통과 ${pass}, 실패 ${fail}`);
 process.exit(fail ? 1 : 0);
