@@ -266,11 +266,12 @@ function paintRes() {
   if (!r) { $layer.innerHTML = ""; return; }
   const close = `<button class="resclose" data-act="rclose" id="rclose">닫기 · ${S.resLeft}초</button>`;
   if (r.kind === "ok") {
+    // 원래 금액과 할인 셈은 줄을 나눔(한 줄이면 「40,000원 · 4명 × 2,000원」이 4×2,000=40,000처럼 읽힘, 3회차 심사 12/10)
     const how = r.off === r.people * r.per ? `${r.people}명 × ${won(r.per)}` : `결제의 ${r.rate}%까지`;
     $layer.innerHTML = `<div class="res ok" role="alertdialog" aria-label="할인해 주세요"><div class="in"><div class="resbody">
       <span class="mark">${I.ok}</span><p class="resl">할인해 주세요</p>
       <div class="respay"><p><span>빼 주세요</span><b>${won(r.off)}</b></p><p><span>받을 돈</span><b>${won(r.amount - r.off)}</b></p></div>
-      <p class="reshow">원래 금액 ${won(r.amount)} · ${how}</p>
+      <p class="reshow">원래 금액 ${won(r.amount)}<br>할인 셈 ${how}</p>
       <div class="resline"><span id="clk">${kstClock(S.me?.clock)}</span> 손님 폰과 같은 화면${r.step ? `<br>자리 ${esc(r.step[0])} → ${esc(r.step[1])}로 바꿈` : ""}
       ${r.step && m && m.undo ? `<br><button class="resundo" data-act="undo">자리 되돌리기</button>` : ""}</div></div>${close}</div></div>`;
   } else if (r.kind === "used") {

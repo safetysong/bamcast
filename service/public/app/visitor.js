@@ -210,9 +210,11 @@ function homeView() {
   const chg = fc.r[hi] != null && fc.n[hi] != null && Math.abs(fc.r[hi] - fc.n[hi]) >= 3 ? { up: fc.r[hi] > fc.n[hi], n: fc.n[hi] } : null;
   // 막대: 다음 시각까지는 맨 위 큰 글과 같은 1시간 앞 예보, 그 뒤는 낮 12시 예보(같은 시각 숫자가 두 곳에서 다르지 않게)
   const from = fc.h.indexOf(h), upto = Math.max(hi, from);
+  // 1시간 앞 예보 뒤 칸(낮 12시 예보)은 흐리게 + 띠 아래 한 줄: 23시 +17%(1시간 앞) → 0시 +6%(낮 12시)로 뚝 떨어진 것처럼 보였음(3회차 심사 12/10, 실제 0시는 +11%)
+  const oldAt = fc.h.slice(from).findIndex((x, i) => from + i > upto), mixed = oldAt > 0;
   const strip = fc.h.slice(from).map((x, i) => {
     const val = (from + i <= upto ? fc.r[from + i] : null) ?? fc.n[from + i], l = val == null ? { lv: 0 } : level(val);
-    return `<div class="${i === 0 ? "now" : ""}${from + i === hi && i ? " nx" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(4 + Math.min(40, Math.max(0, val || 0)) * 1)}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${hrS(x)}</span></div>`;
+    return `<div class="${i === 0 ? "now" : ""}${from + i === hi && i ? " nx" : ""}${mixed && i >= oldAt ? " old" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(4 + Math.min(40, Math.max(0, val || 0)) * 1)}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${hrS(x)}</span></div>`;
   }).join("");
   const cs = course();
   const menus = [...new Set(d.shops.map((s) => s.menu))];
@@ -237,7 +239,7 @@ function homeView() {
   // 역 앞 큰길 가게: 같은 메뉴·예산에 맞는 곳 수와 다음 시각 동네 예보 단계(지어낸 대기 분 없음)
   const mains = (d.main || []).filter((s) => (!S.menu || s.menu === S.menu) && (!S.budget || s.price <= S.budget) && !S.soup);
   // 끝의 「· 23시 붐빔 예상」은 한 덩어리로 묶어 좁은 폰에서 「예상」 한 낱말만 떨어지지 않게(#36, 한국어 360폭)
-  const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name)) : "", mk = mtx.lastIndexOf(" · ");
+  const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name), S.menu ? v(S.menu) : "") : "", mk = mtx.lastIndexOf(" · ");
   const mainLine = !mains.length ? "" : mk < 0 ? `<p class="mainout">${esc(mtx)}</p>` : `<p class="mainout">${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span></p>`;
   // 오는 손님(티켓을 받고 오는 중인 인원)으로 자리가 찬 골목 가게: 이름을 밝혀 「자리만큼 나눠 보냄」이 보이게
   const full = S.pick ? [] : filledBy(d, cond());
@@ -253,7 +255,7 @@ function homeView() {
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}</p>
     <h2>${t("heroH", t("heroHr", nx), esc(v(AREA)), p == null ? "–" : pctText(p))}</h2>
     <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t(fc.src === "rt" ? "fcRt" : "fc1h")}</span>${chg ? `<span class="chg">${t(chg.up ? "fcUp" : "fcDown", sgn(chg.n))}</span>` : ""}</p>
-    <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>
+    <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>${mixed ? `<p class="stripcap">${t("stripOld", hrS(fc.h[from + oldAt]))}</p>` : ""}
     ${rideBand() || `<p class="note">${t("noteLast", stations)}</p>`}
     <details class="how"><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p>`}</details>
     <p class="src">${t(fc.src === "rt" ? "srcRt" : "srcFc")}</p>

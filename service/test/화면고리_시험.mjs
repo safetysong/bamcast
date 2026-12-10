@@ -126,7 +126,7 @@ await look(v, "손님 할인 확인");
 await o.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
 const oText = await o.innerText("body");
 ok(/빼 주세요\s*8,000원/.test(oText) && /받을 돈\s*32,000원/.test(oText), "사장님 파랑: 빼 주세요 8,000원·받을 돈 32,000원");
-ok(/원래 금액 40,000원 · 4명 × 2,000원/.test(oText), "사장님 셈 원래 금액 4만 원 · 4명 × 2,000원");
+ok(/원래 금액 40,000원\s+할인 셈 4명 × 2,000원/.test(oText), "사장님 셈 원래 금액 4만 원, 다음 줄 할인 셈 4명 × 2,000원");
 const clk2 = [await v.innerText("#clk").catch(() => ""), await o.innerText("#clk").catch(() => "")];
 ok(clk2.every((x) => /^22:\d\d:\d\d$/.test(x.trim())) && clk2[0].slice(0, 5) === clk2[1].slice(0, 5), `두 폰 확인 시각: 시는 시연 시계 22시·분까지 같음 ${JSON.stringify(clk2)}`);
 await shot(o, "7_사장님_할인확인");
@@ -348,6 +348,8 @@ ok(/AI 예보 올림 · 낮 12시엔 \+\d+%, 밤에 다시 보니 \+17%/.test(aw
   await vv.goto(`${BASE}/?r=${ROOM}`);
   await vv.waitForSelector(".fcrow");
   ok(/낮 12시 예보 \+\d+%에서 올림/.test(await vv.innerText(".fcrow .chg").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 칩·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
+  // 22시: 22·23시는 1시간 앞 예보, 0~3시는 낮 12시 예보라 흐린 칸 넷 + 띠 아래 한 줄(3회차 심사 「23시 +17% → 0시 +6% 뚝」)
+  ok(await vv.locator(".strip .old").count() === 4 && (await vv.innerText(".stripcap").catch(() => "")) === "흐린 칸(0시부터)은 낮 12시 예보 · 1시간 전에 다시 예보해요", `손님 폰: 낮 12시 예보 칸 흐림 ${await vv.locator(".strip .old").count()} · ${await vv.innerText(".stripcap").catch(() => "")}`);
   await vv.context().close();
 }
 ok(await city.locator(".rank li").count() === 10, "번화가 10곳 순위");
@@ -428,13 +430,13 @@ ok(await city.locator(".rep table:not(.kpi) tbody tr").count() === 8 && await ci
 ok(new RegExp(`구청 제안\\(23시 할인\\) ${want}곳 중 1곳 받음`).test(rep), "보고서에 구청 제안 받음 수");
 ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).position) === "static", "보고서는 페이지 안(폰 서랍처럼 뜨지 않음)");
 const gw0 = await city.evaluate(() => ({ li: [...document.querySelectorAll("#b3 li")].map((x) => x.innerText.replace(/\s+/g, " ")), aim: document.querySelectorAll(".rep .aim").length, wait: !!document.querySelector(".aist") }));
-ok(gw0.li.length === 3 && /^종로·을지로는 평소/.test(gw0.li[0]) && /^잘된 곳 ?\S/.test(gw0.li[1]) && /^걱정되는 곳 ?\S/.test(gw0.li[2]) && gw0.aim === 0 && !gw0.wait, `AI 꺼짐: 보고용 3줄 정해진 문장, AI 표시·기다림 없음 ${JSON.stringify(gw0)}`);
+ok(gw0.li.length === 3 && /^종로·을지로는 실제 인구가 평소/.test(gw0.li[0]) && /^잘된 곳 ?\S/.test(gw0.li[1]) && /^걱정되는 곳 ?\S/.test(gw0.li[2]) && gw0.aim === 0 && !gw0.wait, `AI 꺼짐: 보고용 3줄 정해진 문장, AI 표시·기다림 없음 ${JSON.stringify(gw0)}`);
 // 3줄 복사: 번호 붙은 세 줄이 클립보드에
 await city.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
 await tap(city, '[data-act="copy"]');
 ok(await waitText(city, /복사함/, 3000), "3줄 복사 → 「복사함」");
 const clip = await city.evaluate(() => navigator.clipboard.readText());
-ok(/^1\. 종로·을지로는 평소/.test(clip) && /\n2\. 잘된 곳: \S/.test(clip) && /\n3\. 걱정되는 곳: \S/.test(clip), `복사한 글 세 줄 ${JSON.stringify(clip.slice(0, 80))}`);
+ok(/^1\. 종로·을지로는 실제 인구가 평소/.test(clip) && /\n2\. 잘된 곳: \S/.test(clip) && /\n3\. 걱정되는 곳: \S/.test(clip), `복사한 글 세 줄 ${JSON.stringify(clip.slice(0, 80))}`);
 await look(city, "서울시 판 보고서");
 await shot(city, "27_서울시판_보고서");
 // 서울시 아침 보고서 AI 판단 세 문장(방에 계산 기록이 있을 때): AI가 켜졌을 때 모양을 브라우저 안 가짜 답으로(실제 AI·배포한 곳 안 부름)
@@ -490,7 +492,7 @@ await rp.reload(); // 주소 #report가 남아 보고서 탭이 바로 열림
 await rp.waitForSelector(".rep .b3");
 ok(await r500.then((x) => x.status() === 500).catch(() => false), "AI 오류 답(500)을 받음");
 await rp.waitForSelector(".aist", { state: "detached", timeout: 5000 }).catch(() => {});
-ok(await rp.evaluate(() => document.querySelectorAll(".rep .aim").length === 0 && !document.querySelector(".aist") && /^종로·을지로는 평소/.test(document.querySelector("#b3 li").innerText)), "AI 오류: 정해진 문장 셋, AI 표시·기다림 없음");
+ok(await rp.evaluate(() => document.querySelectorAll(".rep .aim").length === 0 && !document.querySelector(".aist") && /^종로·을지로는 실제 인구가 평소/.test(document.querySelector("#b3 li").innerText)), "AI 오류: 정해진 문장 셋, AI 표시·기다림 없음");
 // 일부러 낸 500은 브라우저가 오류 줄로 남기므로 그 줄만 뺌(다른 오류는 그대로 셈)
 for (let i = errors.length - 1; i >= 0; i--) if (/^서울시 판 AI 보고서: Failed to load resource: .*status of 500/.test(errors[i])) errors.splice(i, 1);
 await rp.context().close();
@@ -665,7 +667,7 @@ await shot(pc, "42_진행판_장면2");
 await tap(pc, '[data-act="scene"][data-n="3"]');
 ok(await city.waitForSelector(".rep .b3", { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 → 서울시 판이 아침 보고서로");
 const lead = await city.innerText("#b3 li").catch(() => "");
-ok(/종로·을지로는 평소 금요일보다 최대 \+\d+%\(\d+시\)/.test(lead) && /예보가 빗나간 폭은 낮 12시 예보 평균 [\d.]+%/.test(lead) && /1시간 앞 예보 [\d.]+%/.test(lead), `보고서 첫 줄 = 예보와 실제(${lead})`);
+ok(/종로·을지로는 실제 인구가 평소 금요일보다 최대 \+\d+%\(\d+시\)/.test(lead) && /예보가 빗나간 폭은 낮 12시 예보 평균 [\d.]+%/.test(lead) && /1시간 앞 예보 [\d.]+%/.test(lead), `보고서 첫 줄 = 예보와 실제(${lead})`);
 ok(await pc.waitForFunction(() => /아침 보고서/.test(document.querySelector(".say")?.textContent || ""), null, { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 설명");
 await look(city, "서울시 판 보고서 첫 줄");
 await shot(city, "43_서울시판_보고서_첫줄");
