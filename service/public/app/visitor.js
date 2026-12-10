@@ -496,7 +496,7 @@ function amountView() {
   return top(esc(v(h.shop.name)), `<button class="pill" data-act="back">${t("cancel")}</button>`) + `
   <section class="pane"><p class="sub" style="margin:0">${t("amtAsk")}</p>
     <p class="amt ${a ? "" : "zero"}" id="amt">${won(a)}</p>
-    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : a ? t("amtMin", won(1000)) : `${t("how1", h.people, won(h.per))}, ${t("cap", h.rate)}`}</p>
+    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : a && a < 1000 ? t("amtMin", won(1000)) : `${t("how1", h.people, won(h.per))}, ${t("cap", h.rate)}`}</p>
     <p class="timer" id="timer"></p>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:10px 0 0">${esc(S.err)}</p></section>
   ${pad("amt")}
