@@ -95,10 +95,10 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
       const e = M.exit[key];
       if (!e) return;
       // 지도 밖 가게: 가장자리 안쪽 번호 동그라미에 나가는 쪽을 가리키는 꼬리(동그라미가 꼬리 밑동을 덮음)
-      [x, y] = inset(e, 22, 13);
+      [x, y] = inset(e, 32, 32); // 가장자리에서 32 들여 꼬리(28)까지 지도 안에 보이게
       const r = (e[2] * Math.PI) / 180;
-      nums.push(`<path class="tip ${k}" d="M5,-9L21,0L5,9Z" transform="translate(${x} ${y}) rotate(${e[2]})"/>`);
-      obs.push(sq(x + Math.cos(r) * 15, y + Math.sin(r) * 15, 7));
+      nums.push(`<path class="tip ${k}" d="M3,-11L28,0L3,11Z" transform="translate(${x} ${y}) rotate(${e[2]})"/>`);
+      obs.push(sq(x + Math.cos(r) * 19, y + Math.sin(r) * 19, 9));
     }
     nums.push(`<circle class="nb ${k}" cx="${x}" cy="${y}" r="12"/><text class="num" x="${x}" y="${f1(y + 5.5)}" text-anchor="middle">${i + 1}</text>`);
     obs.push(sq(x, y, 13.5));
