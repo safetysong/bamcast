@@ -156,6 +156,9 @@ await step("사장님", async () => {
   await sleep(600);
   await shot(o, "o01_사장님_영업중");
   await shot(o, "o01b_사장님_영업중_전체", true);
+  // 머리줄 「화면·소리 켜기」(#63): 누른 뒤 모양
+  const w = o.locator('[data-act="wake"]');
+  if (await w.count()) { await w.click(); await sleep(500); await shot(o, "o01c_사장님_화면소리_켬"); }
 });
 await step("금액·결과", async () => {
   const code = (await o.locator(".code").textContent()).replace(/\D/g, "");
@@ -172,6 +175,9 @@ await step("금액·결과", async () => {
   await o.waitForSelector(".res.ok", { timeout: 10000 });
   await sleep(300);
   await shot(o, "o02_사장님_결제됨_파랑");
+  // 「금액이 달라요」를 누르면 뜨는 물음만 찍고 닫음(여기서 취소하면 뒤 손님·서울시 그림이 바뀜, 취소는 맨 끝에)
+  const fx = o.locator('.res [data-act="void"]');
+  if (await fx.count()) { await fx.click(); await sleep(500); await shot(o, "o02b_사장님_금액이달라요_물음"); await o.locator('.cx [data-act="cxno"]').click(); await sleep(300); }
   await o.locator('[data-act="rclose"]').click();
   await sleep(500);
   await shot(o, "o03_사장님_결제뒤");
@@ -260,6 +266,50 @@ await step("진행판 장면", async () => {
   await demo.bringToFront();
   for (const n of [2, 3]) { await demo.locator(`[data-act="scene"][data-n="${n}"]`).click(); await sleep(1200); await shot(demo, `d0${n + 1}_진행판_장면${n}`); }
   await city.reload(); await sleep(1200); await shot(city, "c04_서울시_쿠폰쓴뒤");
+});
+
+// ---------- 사장님: 오늘 계산 목록 → 금액이 달라요(계산 취소) → 구청 제안 판 → 만석 다시 묻기(#63)
+//   계산을 취소하고 시각을 넘기므로 다른 화면 그림에 안 끼게 맨 끝에 찍음
+await step("사장님 오늘계산", async () => {
+  await post("clock", ROOM, { admin: R.admin, h: 22 });
+  await o.bringToFront();
+  await o.reload();
+  await o.waitForSelector(".code");
+  await sleep(600);
+  await tap(o.locator('[data-act="list"]'));
+  await sleep(400);
+  await o.evaluate(() => document.querySelector(".today")?.scrollIntoView({ block: "start" }));
+  await shot(o, "o06_사장님_오늘계산_목록");
+  await tap(o.locator('.paid [data-act="void"]'));
+  await sleep(500);
+  await shot(o, "o07_사장님_계산취소_물음");
+  await o.locator('.cx [data-act="cxok"]').click();
+  await o.waitForSelector(".res.void", { timeout: 8000 });
+  await sleep(300);
+  await shot(o, "o08_사장님_계산취소함");
+  await o.locator('[data-act="rclose"]').click();
+  await sleep(500);
+  await o.evaluate(() => document.querySelector(".today")?.scrollIntoView({ block: "start" }));
+  await shot(o, "o09_사장님_취소뒤_목록");
+});
+await step("사장님 구청제안", async () => {
+  await post("propose", ROOM, { admin: R.admin });
+  let id = null;
+  for (const [k, key] of Object.entries(R.keys)) { const m = (await snap(ROOM, `&s=${k}&k=${key}`)).myShop; if (m && m.prop && !m.prop.ans) { id = k; break; } }
+  if (!id) throw new Error("구청 제안 받은 가게 없음");
+  const p2 = await page(PHONE, "사장님 구청 제안");
+  await p2.goto(`${BASE}/shop?r=${ROOM}&s=${id}&k=${R.keys[id]}`);
+  await p2.waitForSelector("#dock .prop");
+  await sleep(500);
+  await shot(p2, "o10_사장님_구청제안_판");
+});
+await step("사장님 아직만석", async () => {
+  // o04에서 만석을 누른 가게: 방 시계를 23시로 넘기면 30분이 지난 것으로 셈(서버 fullView)
+  await post("clock", ROOM, { admin: R.admin, h: 23 });
+  await o.reload();
+  await o.waitForSelector(".ask", { timeout: 8000 });
+  await sleep(500);
+  await shot(o, "o11_사장님_아직만석_물음");
 });
 
 await browser.close();
