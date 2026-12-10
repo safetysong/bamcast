@@ -121,13 +121,15 @@ export function connect(opts) {
   load(true);
   open();
   if (!ws) startPoll();
+  // 실시간 밤(어젯밤·지금 실제): 1분마다 한 번 물어 서버가 새 실시간 인구·다음 시를 알아채게 함(바뀌었으면 서버가 모든 화면에 알림)
+  const rtT = setInterval(() => { if (snap && snap.fc && snap.fc.mode && snap.fc.mode !== "replay" && !document.hidden) load(); }, 60e3);
 
   return {
     get snap() { return snap; },
     refresh: (force) => load(force),
     async post(name, body) { const r = await api(name, body); load(); return r; },
     close() {
-      closed = true; link("off");
+      closed = true; link("off"); clearInterval(rtT);
       document.removeEventListener("visibilitychange", onVis);
       stopPoll(); clearInterval(pingT); clearTimeout(retryT); clearTimeout(timer);
       if (ws) { const s = ws; ws = null; try { s.close(); } catch { /* 이미 닫힘 */ } }

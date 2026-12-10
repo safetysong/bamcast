@@ -303,6 +303,7 @@ export class LiveCore {
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
       room: !!this.get("room"), prep: !!this.get("prep"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: this.fc(), main: MAIN,
       cp: this.cpView(), prop: this.propView(), stage: this.stageView(),
+      modes: { replay: FC_NIGHT, yday: this.rtNight("yday"), live: this.rtNight("live"), lock: this.liveH != null }, // 진행판 밤 시계 단추
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
     if (ticket) out.myTicket = this.ticketView(ticket);
@@ -738,7 +739,7 @@ export class LiveCore {
   prepView(id) {
     if (!this.get("prep")) return null;
     const fc = this.fc(), i = fc.n.reduce((k, x, j) => (x != null && (fc.n[k] == null || x > fc.n[k]) ? j : k), 0), plan = this.get("plan:" + id) || null, raw = this.rawShop(id);
-    return { at: +this.get("prep"), night: fc.night, w: fc.w, area: AREA, h: fc.h, n: fc.n, max: { h: fc.h[i], p: fc.n[i] }, offer: this.offerFor(id), plan,
+    return { at: +this.get("prep"), night: fc.night, w: fc.w, src: fc.src, same: fc.same, days: fc.days, area: AREA, h: fc.h, n: fc.n, max: { h: fc.h[i], p: fc.n[i] }, offer: this.offerFor(id), plan,
       now: plan === "y" ? { per: raw.offer, rate: +this.get("rate:" + id) || RATE, hours: raw.hours, n: QUOTA } : null,
       pitch: JSON.parse(this.get((plan === "y" ? "pitch:" : "pd:") + id) || "null") };
   }

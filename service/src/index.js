@@ -786,6 +786,13 @@ async function live(req, env, u) {
     if (!env.ADMIN_PIN || !b || b.pin !== env.ADMIN_PIN) return json({ error: "운영 비밀번호가 달라요" }, 403);
     return json(await liveStub(env).call("keys", ip, {}));
   }
+  // 로컬 시험만: 서울 실시간 인구 가짜 자료 넣기(wrangler dev --var LOCAL_SEED:1이고 주소가 127.0.0.1일 때만, 배포에는 이 값이 없어 「없는 요청」)
+  if (req.method === "POST" && name === "dev-rt") {
+    if (env.LOCAL_SEED !== "1" || !["127.0.0.1", "localhost"].includes(u.hostname)) return json({ error: "없는 요청" }, 404);
+    let b = {};
+    try { b = await req.json(); } catch { /* 빈 값 */ }
+    return json({ n: await liveStub(env).saveRt(Array.isArray(b && b.rows) ? b.rows : [], []) });
+  }
   if (req.method !== "POST" || !LIVE_POST.includes(name)) return json({ error: "없는 요청" }, 404);
   let body;
   try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }

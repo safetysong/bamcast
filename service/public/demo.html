@@ -52,6 +52,11 @@ body.light { min-height: 100vh; }
 .clk { display: flex; gap: 8px; flex-wrap: wrap; padding: 16px 0; border-bottom: 1px solid var(--lln); }
 .clk button { height: 44px; padding: 0 16px; border-radius: 22px; background: #fff; border: 1.5px solid var(--lln); font-size: 15px; font-weight: 700; color: var(--l2); }
 .clk button[aria-pressed="true"] { background: var(--l1); border-color: var(--l1); color: #fff; }
+.clk button:disabled { opacity: .45; }
+.mode { padding-top: 16px; }
+.mode .clk { padding: 8px 0; border-bottom: 0; }
+.msay { font-size: 15px; line-height: 1.5; color: var(--l3); padding-bottom: 14px; border-bottom: 1px solid var(--lln); }
+.msay.warn { color: #9A3412; font-weight: 700; }
 .rides { margin-top: 28px; border-top: 1px solid var(--lln); padding-top: 20px; }
 .rh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 16px; }
 .rh h3 { font-size: 19px; font-weight: 800; }
