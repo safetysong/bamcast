@@ -24,7 +24,7 @@ const measure = () => {
   const hit = (a, b, pad = 0) => a.l < b.r - pad && b.l < a.r - pad && a.t < b.b - pad && b.t < a.b - pad;
   const name = (el) => el.textContent || el.getAttribute("class");
   const texts = [...svg.querySelectorAll("text.hl")].map((e) => ({ n: name(e), k: e.getAttribute("class"), ...box(e) }));
-  const marks = [...svg.querySelectorAll(".dt,.x,.ring,.sq,.stn,.nb,.ch")].map((e) => ({ n: e.getAttribute("class"), ...box(e) }));
+  const marks = [...svg.querySelectorAll(".dt,.x,.ring,.sq,.stn,.nb,.tip")].map((e) => ({ n: e.getAttribute("class"), ...box(e) }));
   const big = [...svg.querySelectorAll(".nb,.stn")].map((e) => ({ n: e.getAttribute("class"), ...box(e) }));
   const out = [];
   texts.forEach((a, i) => {

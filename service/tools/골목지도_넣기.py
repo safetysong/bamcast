@@ -4,8 +4,10 @@
 #   curl -o eulji.osm 'https://api.openstreetmap.org/api/0.6/map?bbox=126.9855,37.5635,126.9985,37.5705'
 # 실행: python3 -I tools/골목지도_넣기.py <eulji.osm>  → public/app/alleymap_data.js (손님 앱 alleymap.js가 읽음)
 # 가게 자리(public/shops.json 각 가게 ll)는 시연용 예시: 역에서 실제 길로 걸어 앱에 적힌 분 × 67m(밤에 천천히 4km/h)에 가깝게,
-#   공구골목은 을지로 북쪽(공구상가 쪽), 인쇄골목은 남쪽(인쇄 골목 쪽), 걸어서 6·7분 가게는 지도 밖 실제 거리에 두고 가장자리 화살표로 보임
-# 걷는 길: 역 → 가게, 가게 → 가게를 실제 길(큰길·골목·보행로, 지하도·사유지 빼고)로 가장 짧게 이음(코스가 바뀌어도 그 자리에서 그림)
+#   공구골목은 을지로 북쪽(공구상가 쪽), 인쇄골목은 남쪽(인쇄 골목 쪽), 걸어서 6·7분 가게는 지도 밖 남쪽 실제 골목에 두고 코스에 들면 가장자리 번호에 꼬리로 보임
+#   (골목 이자카야는 12/10 심사 뒤 을지로 동쪽 끝 너머에서 남쪽 골목으로 옮김: 붐빔 띠 큰길을 443m 따라 걷던 길이 52m로)
+# 걷는 길: 역 → 가게, 가게 → 가게를 실제 길(큰길·골목·보행로, 지하도·사유지 빼고)로 이음(코스가 바뀌어도 그 자리에서 그림)
+#   큰길 구간은 BIGCOST배로 셈해 골목을 먼저 탐(12/10 심사: 붐빔으로 칠한 큰길 위로 걸으면 「큰길을 피한다」와 어긋나 보임), 건너기·역 앞은 큰길 그대로
 import sys, os, json, math, heapq, xml.etree.ElementTree as ET
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -19,6 +21,7 @@ LAT0, LON0, WM = 37.56650, 126.99180, 640.0   # 보이는 범위 가운데·가�
 W, H = 360.0, 230.0                           # 화면 좌표(폰 카드 폭에 1:1)
 MLAT, MLON = 111_000.0, 111_000.0 * math.cos(math.radians(LAT0))
 SPEED = 67.0
+BIGCOST = 2.0                                 # 큰길 1m를 골목 2m로 셈(실제 걷는 거리는 따로 셈해 찍음)
 STA = (37.5665156, 126.9926181)               # 을지로3가역(2·3호선, OSM station 5930698985)
 
 def xy(p):
@@ -47,7 +50,8 @@ for w in root.iter('way'):
     if h in WALK and t.get('tunnel') != 'yes' and t.get('access') not in ('private', 'no'):
         for a, b in zip(nd, nd[1:]):
             if a in N and b in N:
-                d = meters(N[a], N[b]); G.setdefault(a, []).append((b, d)); G.setdefault(b, []).append((a, d))
+                d = meters(N[a], N[b]) * (BIGCOST if h in BIG else 1.0)
+                G.setdefault(a, []).append((b, d)); G.setdefault(b, []).append((a, d))
 
 def nearest(p, pool):
     return min(pool, key=lambda i: meters(N[i], p))
@@ -89,9 +93,9 @@ alley = [s for s in SHOPS if s['street'] == '골목']
 out = {'w': W, 'h': H, 'sta': [round(v, 1) for v in xy(STA)], 'shops': {}, 'main': {}, 'path': {}, 'exit': {}}
 for s in SHOPS:
     p = N[node[s['id']]]; x, y = xy(p)
-    m = round(D0[node[s['id']]])
+    wp = walkpath(P0, src, node[s['id']]); m = round(meters(STA, N[wp[0]]) + sum(meters(N[a], N[b]) for a, b in zip(wp, wp[1:])))
     print(f"{s['id']:>3} {s['name']} {s['walk']}분 → 실제 길 {m}m(={m / SPEED:.1f}분)", '지도 밖' if not inside(p) else '')
-    if abs(m / SPEED - s['walk']) > 0.75: print('   ※ 앱에 적힌 분과 0.75분 넘게 다름')
+    if s['street'] == '골목' and abs(m / SPEED - s['walk']) > 0.75: print('   ※ 앱에 적힌 분과 0.75분 넘게 다름')   # 큰길 가게는 걷는 길을 그리지 않음
     if s['street'] == '큰길': out['main'][s['name']] = [round(x, 1), round(y, 1)]
     else: out['shops'][s['id']] = {'x': round(x, 1), 'y': round(y, 1), 'out': not inside(p)}
 starts = [('@', src, D0, P0)] + [(s['id'], node[s['id']], *dijkstra(node[s['id']])) for s in alley]
@@ -116,14 +120,18 @@ for w in root.iter('way'):
         e = NM.setdefault(t['name'], {})
         for k in ('en', 'ja', 'zh'):
             if t.get('name:' + k) and k not in e: e[k] = t['name:' + k]
+# 오픈스트리트맵 표기를 고침: 수표로 일본어 「水票路」는 오자(수표교 水標橋), 중국어 빈 곳은 한자로
+FIX = {'수표로': {'ja': '水標路', 'zh': '水标路'}, '충무로': {'zh': '忠武路'}}
 def nm(ko):
-    e = NM[ko]; en = e['en']
+    e = {**NM[ko], **FIX.get(ko, {})}; en = e['en']
     return [ko, en, en, e.get('ja', en), e.get('zh', en)]
 # 자리 후보(앞이 먼저): 손님 앱(public/app/alleymap.js)이 그 언어 글씨 폭을 재서 점·네모·역·번호·다른 이름표·출처 칸·지도 밖과
 #   겹치지 않는 첫 후보에 두고, 다 겹치면 그 길 이름은 뺌(역 이름·지도 밖 가게 분은 alleymap.js가 따로 둠)
 #   [x, y, 돌림, 붙는 쪽(start·middle·end)], 길 중심선: 청계천로 y≈23→10(위), 을지로 y≈131(왼쪽), 충무로 x≈212(위)→230(아래), 수표로 x≈71→89(세로), 마른내로 y≈220~233(아래)
-LAB = [('을지로', [[40, 112, 0, 'start'], [40, 154, 0, 'start']]),
-       ('충무로', [[204, 134, 90, 'start'], [236, 138, 90, 'start'], [228, 4, 90, 'start'], [232, 162, 0, 'start']]),
+LAB = [('을지로', [[40, 112, 0, 'start'], [6, 112, 0, 'start'], [40, 154, 0, 'start']]),   # 띠 위 먼저(아래는 역 이름과 한 줄에 서기 쉬움)
+       # 충무로는 가로 글씨 먼저(누운 글씨는 읽기 힘듦, 12/10 심사), 다 막히면 길을 따라 세움
+       ('충무로', [[222, 74, 0, 'start'], [206, 74, 0, 'end'], [238, 180, 0, 'start'], [222, 98, 0, 'start'], [206, 98, 0, 'end'], [232, 162, 0, 'start'],
+                  [204, 134, 90, 'start'], [236, 138, 90, 'start'], [228, 4, 90, 'start']]),
        ('청계천로', [[8, 19, 0, 'start']]),
        ('수표로', [[76, 180, 0, 'end'], [76, 196, 0, 'end'], [96, 180, 0, 'start']]),
        ('마른내로', [[236, 222, 0, 'start'], [150, 222, 0, 'start']])]
