@@ -268,7 +268,7 @@ export class LiveCore {
       return { ...areaFc(null), src: "replay", mode: m, want, short };
     }
     return { night: p.night, w: p.w, tag: "", h: H, ...f, last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, src: "rt", mode: m, days: z.days, same: z.same, got: p.got, have,
-      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r }])) };
+      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r, at: (PLACES[k] || []).join(", ") }])) };
   }
   // 진행판: 밤 시계 고르기(그 방을 연 진행판만, 기본 공용 판은 늘 9월 11일), 지금 실제는 19~3시에 시연 시각이 실제 시각을 따라감
   setMode({ admin, mode }) {

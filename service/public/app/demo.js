@@ -62,7 +62,7 @@ function roomPage() {
     <div class="nums">
       <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>팀</small></p></div>
       <div><p class="l">손님</p><p class="v">${n("people")}<small>명</small></p></div>
-      <div><p class="l">쓴 쿠폰</p><p class="v">${n("used")}<small>/${n("issued")}</small></p></div>
+      <div><p class="l">계산에 쓴 쿠폰</p><p class="v">${n("used")}<small>장 · 받아 간 ${n("issued")}장</small></p></div>
       <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>
       <div><p class="l">수수료</p><p class="v">${num(n("fee"))}<small>원</small></p></div>
     </div>

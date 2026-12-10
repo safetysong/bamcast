@@ -166,6 +166,7 @@ const dealTag = (s) => (couponNow(s)
   : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`);
 // ±10% 안은 「평소와 비슷해요 · +6%」(단계 「평소 수준」과 같은 말), 그 밖은 많아요·적어요
 const pctText = (p) => (p > 10 ? t("pctUp", p) : p < -10 ? t("pctDown", -p) : t("pctSame") + (p ? ` · ${p > 0 ? "+" : ""}${p}%` : ""));
+const sgn = (x) => `${x > 0 ? "+" : ""}${x}%`;
 const hhmm = (s) => s.replace(/^0(\d):/, "$1:");
 const hoursText = (hs) => (hs && hs.length ? t("hours", hs[0], (hs[hs.length - 1] + 1) % 24) : "");
 
@@ -206,11 +207,13 @@ function homeView() {
   const d = S.snap, fc = d.fc, h = d.clock, nx = nextHour(h), hi = fc.h.indexOf(nx);
   const p = fc.r[hi] ?? fc.n[hi], lvl = p == null ? { lv: 0, name: "–" } : level(p); // 지금 실제 밤은 아직 안 온 시각의 1시간 앞 예보가 없어 낮 12시 예보
   const [, mo, da] = fc.night.split("-").map(Number);
+  // 예보 바뀜: 맨 위 시각의 1시간 앞 다시 예보가 낮 12시 예보와 3%p 넘게 다르면 「낮 12시 예보 +7%에서 올림」(서울시 판·사장님 화면과 같은 규칙)
+  const chg = fc.r[hi] != null && fc.n[hi] != null && Math.abs(fc.r[hi] - fc.n[hi]) >= 3 ? { up: fc.r[hi] > fc.n[hi], n: fc.n[hi] } : null;
   // 막대: 다음 시각까지는 맨 위 큰 글과 같은 1시간 앞 예보, 그 뒤는 낮 12시 예보(같은 시각 숫자가 두 곳에서 다르지 않게)
   const from = fc.h.indexOf(h), upto = Math.max(hi, from);
   const strip = fc.h.slice(from).map((x, i) => {
     const val = (from + i <= upto ? fc.r[from + i] : null) ?? fc.n[from + i], l = val == null ? { lv: 0 } : level(val);
-    return `<div class="${i === 0 ? "now" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(4 + Math.min(40, Math.max(0, val || 0)) * 1)}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${hrS(x)}</span></div>`;
+    return `<div class="${i === 0 ? "now" : ""}${from + i === hi && i ? " nx" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(4 + Math.min(40, Math.max(0, val || 0)) * 1)}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${hrS(x)}</span></div>`;
   }).join("");
   const cs = course();
   const menus = [...new Set(d.shops.map((s) => s.menu))];
@@ -245,7 +248,7 @@ function homeView() {
   <section class="hero">
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}</p>
     <h2>${t("heroH", t("heroHr", nx), esc(v(AREA)), p == null ? "–" : pctText(p))}</h2>
-    <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t("fc1h")}</span></p>
+    <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t("fc1h")}</span>${chg ? `<span class="chg">${t(chg.up ? "fcUp" : "fcDown", sgn(chg.n))}</span>` : ""}</p>
     <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>
     ${rideBand() || `<p class="note">${t("noteLast", stations)}</p>`}
     <details class="how"><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p>`}</details>
