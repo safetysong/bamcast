@@ -58,7 +58,7 @@ const args = ["--no-sandbox"];
 const CA = (process.env.EXTRA_CA_FILE || "");
 if (fs.existsSync(CA)) args.push("--ignore-certificate-errors-spki-list=" + execSync(`openssl x509 -in ${CA} -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`).toString().trim());
 const browser = await chromium.launch({ args });
-const shot = async (page, name) => { if (OUT) { await page.evaluate(() => window.scrollTo(0, 0)); await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true }); } };
+const shot = async (page, name) => { if (OUT) { await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForFunction(() => !document.querySelector(".toast"), null, { timeout: 4000 }).catch(() => {}); await page.screenshot({ path: `${OUT}/${name}.png`, fullPage: true }); } };
 const pc = await (await browser.newContext({ viewport: { width: 1280, height: 900 } })).newPage();
 await pc.goto(BASE + "/demo");
 await pc.waitForSelector('[data-act="open"]');
