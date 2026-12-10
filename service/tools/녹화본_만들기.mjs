@@ -31,7 +31,8 @@ await demo.waitForURL(/\?r=\d+/);
 const ROOM = new URL(demo.url()).searchParams.get("r");
 await demo.waitForSelector('[data-act="scene"]');
 const keys = await demo.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.demo." + r)).keys, ROOM);
-const say = async () => (await demo.innerText(".say")).replace(/ /g, " ");
+// 진행판 .say(dl)는 dt·dd 짝으로 읽음(좋은 점 칸이 큰 숫자·설명 여러 줄이라 innerText 줄 나눔으로는 어긋남, #63)
+const say = async () => (await demo.$eval(".say", (dl) => [...dl.querySelectorAll(":scope > dt, :scope > dd")].map((x) => x.innerText.replace(/\s+/g, " ").trim()).join("\n"))).replace(/\u00a0/g, " ");
 console.log("방", ROOM, PACE);
 
 // 1) 찍는 세 화면: 영상 녹화(recordVideo)는 폰을 CSS 크기(390)로만 담아 글씨가 뭉개져서,
@@ -65,7 +66,7 @@ const digits = async (p, act, ds) => { for (const d of ds) { await tap(p, `[data
 
 // 사장님 폰은 손님이 가게를 고르기 전까지 「계산대에 세워 둔 폰」 자리 표시
 await OWNER.p.setContent(`<meta name="viewport" content="width=device-width"><body style="margin:0;background:#F4F5FA;font:600 22px/1.5 sans-serif;color:#1D2030;display:grid;place-items:center;height:100vh;text-align:center"><div>사장님 폰<br><span style="font-weight:400;font-size:18px;color:#4A4F66">계산대에 세워 둠</span></div></body>`);
-await CITY.p.goto(`${BASE}/city?r=${ROOM}`);
+await CITY.p.goto(`${BASE}/city?r=${ROOM}#today`); // 낮(6~18시)에 돌려도 아침 보고서가 아닌 「오늘 밤」 탭부터
 await JUDGE.p.goto(`${BASE}/?r=${ROOM}`);
 await JUDGE.p.waitForSelector('[data-act="take"]');
 
@@ -98,8 +99,8 @@ await hold(SHORT ? 4.5 : 7); // 첫 두 문장은 60초 판에서도 읽을 만�
 await say1("인구와 AI 예보는 진짜 서울 자료, 가게·쿠폰·택시는 시연용 예시예요");
 await hold(SHORT ? 4 : 6);
 
-// 장면 1: 9월 11일 밤 예보와 실제(서울시 판 「예보 정확도」), 손님 폰 첫 화면 맨 위 예보
-await say1("서울시 판: 낮 12시 AI 예보가 그 밤 실제와 맞았는지");
+// 장면 1: 9월 11일 밤 1시간 뒤 예보와 실제(서울시 판 「오늘 밤」 띠·지도·빈자리), 손님 폰 첫 화면 맨 위 예보
+await say1("서울시 판: 1시간 뒤 붐빔 예보와 실제, 지도와 골목 가게 빈자리");
 await CITY.p.mouse.wheel(0, 360);
 await wait(10);
 await say1("심사위원 폰: 첫 화면 맨 위에 1시간 뒤 붐빔 예보, 그 아래 오늘 밤 코스");

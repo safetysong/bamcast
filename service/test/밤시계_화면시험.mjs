@@ -8,7 +8,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const BASE = "http://127.0.0.1:8787", OUT = process.argv[2] || "";
+const BASE = process.env.BASE || "http://127.0.0.1:8787", OUT = process.argv[2] || ""; // BASE=주소로 다른 내 서버(예: worktree 8788)
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const SHAPE = JSON.parse(fs.readFileSync(new URL("../src/shape.json", import.meta.url), "utf8"));
 let fail = 0, pass = 0;
@@ -64,7 +64,10 @@ await pc.goto(BASE + "/demo");
 await pc.waitForSelector('[data-act="open"]');
 await pc.click('[data-act="open"]');
 await pc.waitForURL(/\/demo\?r=\d{4}$/);
-await pc.waitForSelector(".shop .qrb svg");
+await pc.waitForSelector(".shop .qrb svg", { state: "attached" }); // #63 사장님 QR은 접힌 칸 안
+// #63 보여 줄 밤 단추는 접힌 「설정」 칸 안: 발표자가 펼쳐서 고름
+await pc.click("details.set summary");
+await pc.waitForSelector('[data-act="mode"]');
 const ROOM = new URL(pc.url()).searchParams.get("r");
 const snap = async () => (await fetch(`${BASE}/api/live?r=${ROOM}`)).json();
 const say = () => pc.$eval(".msay", (e) => e.innerText);
@@ -89,7 +92,7 @@ ok("진행판 줄: 받은 시각·평소 몇 밤", (await say()).includes("마�
 await shot(pc, "1_진행판_어젯밤");
 
 const city = await (await browser.newContext({ viewport: { width: 1440, height: 1000 } })).newPage();
-await city.goto(`${BASE}/city?r=${ROOM}`);
+await city.goto(`${BASE}/city?r=${ROOM}#today`);
 await city.waitForSelector(".band h2");
 const [, ym, yd] = yday.split("-").map(Number), yw = "일월화수목금토"[dowOf(yday)];
 const nav = await city.$eval(".navr", (e) => e.innerText);
@@ -103,20 +106,22 @@ ok("그림 아래: 이 밤 예보가 빗나간 폭", (await city.$eval(".acc", (
 const leg = await city.$eval(".chleg", (e) => e.innerText);
 ok("실시간 밤: 그림 범례에 AI 없음(AI 모델 예보 아님)", !/AI/.test(leg) && /1시간 앞 예보/.test(leg) && /낮 12시 예보/.test(leg), leg);
 ok("실시간 밤: 진행판 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("AI 모델이 아니라 지난 4주 같은 요일 변화로 셈"), await pc.$eval(".say", (e) => e.innerText));
-ok("그림: 실제·예보·평소 이름표", (await city.$$eval("svg[aria-label*='사람 수'] text", (ts) => ts.map((t) => t.textContent))).filter((t) => /^(실제|예보|평소)/.test(t)).length === 3);
+// #63 이름표에 시각을 붙임(「22시 실제 7.4만」 「23시 예보 7.5만」), 그림 위 한 줄(.ann)은 따로
+const labs = (await city.$$eval("svg[aria-label*='사람 수'] text:not(.ann)", (ts) => ts.map((t) => t.textContent))).filter((t) => /^(\d+시 실제|\d+시 예보|평소)/.test(t));
+ok("그림: 실제·예보·평소 이름표", labs.length === 3 && labs.some((t) => /^\d+시 실제 /.test(t)) && labs.some((t) => /^\d+시 예보 /.test(t)) && labs.includes("평소"), labs);
 await shot(city, "2_서울시판_어젯밤_1440");
 // 작은 번화가(이태원 8천 명대) 눈금
 await city.click('.rank [data-act="area"][data-a="이태원"]');
 await city.waitForTimeout(200);
 const ticks = await city.$$eval("svg[aria-label*='사람 수'] text[text-anchor='end']", (ts) => ts.map((t) => t.textContent));
 ok("이태원: 눈금이 1만 아래로 잘게", ticks.some((t) => /^0\.\d$/.test(t)), ticks);
-await (await city.$("#chart")).screenshot({ path: OUT ? `${OUT}/3_그림_이태원.png` : "/dev/null" });
+if (OUT) await (await city.$("#chart")).screenshot({ path: `${OUT}/3_그림_이태원.png` }); // 그림 폴더 없이 돌리면 안 찍음("/dev/null"은 그림 종류를 몰라 멈췄음)
 await city.click('.rank [data-act="area"][data-a="종로·을지로"]');
 // 보고서
 await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep h2");
 ok("보고서 머리: 어젯밤 날짜", (await city.$eval(".rep h2", (e) => e.innerText)).includes(`${ym}월 ${yd}일(${yw}) 밤 19시~22시`));
-ok("보고서 첫 줄: 평소 묶음 말", (await city.$eval(".b3 li", (e) => e.innerText)).includes(`${us}보다 최대`), await city.$eval(".b3 li", (e) => e.innerText));
+ok("보고서 첫 줄: 평소 묶음 말", (await city.$eval("#b3 .lead", (e) => e.innerText)).includes(`실제 인구 ${us}보다 `), await city.$eval("#b3 .lead", (e) => e.innerText)); // #63 두괄식 첫 줄
 ok("보고서 출처: 실시간 도시데이터", (await city.$$eval(".rep .src", (es) => es.map((e) => e.innerText).join(" "))).includes("서울 실시간 도시데이터 인구")); // 성과 지표 표 아래 출처 줄이 먼저 나오므로 모두 봄
 await city.click('[data-act="tab"][data-t="today"]');
 
@@ -130,7 +135,7 @@ const hero = await vis.$eval(".hero h2", (e) => e.innerText);
 ok("손님: 23시 예보 % = 서울시 판과 같음", hero.includes(`${Math.abs(f1.r[4])}%`) || hero.includes("평소"), hero);
 const fr = await vis.$eval(".hero .fcrow", (e) => e.innerText);
 ok("손님: 실시간 밤 예보 이름에 AI 없음", /예보/.test(fr) && !/AI/.test(fr), fr);
-ok("손님: 출처 실시간", (await vis.$eval(".hero .src", (e) => e.innerText)).includes("실시간 도시데이터"));
+ok("손님: 출처 실시간", (await vis.$eval(".fcinfo .src", (e) => e.innerText)).includes("실시간 도시데이터"));
 await vis.click(".how summary");
 ok("손님: 예보 설명에 평소 몇 밤", (await vis.$eval(".how", (e) => e.innerText)).includes(`지난 ${f1.days}밤`), await vis.$eval(".how", (e) => e.innerText));
 await shot(vis, "4_손님_어젯밤_390");
@@ -155,7 +160,7 @@ await pc.waitForTimeout(400);
 let bad = 0, total = 0;
 for (const W of [1440, 390]) {
   const c = await (await browser.newContext({ viewport: { width: W, height: 900 }, deviceScaleFactor: 1 })).newPage();
-  await c.goto(`${BASE}/city?r=${ROOM}`);
+  await c.goto(`${BASE}/city?r=${ROOM}#today`);
   await c.waitForSelector(".band h2");
   for (const h of [22, 0, 1]) {
     await pc.click(`[data-act="clock"][data-h="${h}"]`);
@@ -167,7 +172,7 @@ for (const W of [1440, 390]) {
       const res = await c.evaluate(() => {
         const svg = [...document.querySelectorAll("svg")].find((s) => /사람 수/.test(s.getAttribute("aria-label") || ""));
         if (!svg) return { out: ["그림 없음"] };
-        const texts = [...svg.querySelectorAll("text")].filter((t) => /^(실제|예보|평소)/.test(t.textContent));
+        const texts = [...svg.querySelectorAll("text")].filter((t) => /^(\d+시 실제|\d+시 예보|낮 12시 예보|평소)/.test(t.textContent)); // #63 시각 붙은 이름표 + 그림 위 한 줄(.ann)도 겹침을 봄
         const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && p.getAttribute("stroke") !== "#E3E5EA");
         const out = [];
         for (const t of texts) {

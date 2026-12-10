@@ -6,7 +6,7 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const BASE = "http://127.0.0.1:8787", OUT = process.argv[2] || "";
+const BASE = process.env.BASE || "http://127.0.0.1:8787", OUT = process.argv[2] || ""; // BASE=주소로 다른 내 서버(예: worktree 8788)
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const args = ["--no-sandbox"];
 const CA = (process.env.EXTRA_CA_FILE || "");
@@ -60,9 +60,15 @@ for (const W of [390, 360]) {
     await p.goto(`${BASE}/?lang=${lang}`);
     await p.waitForSelector(".amap svg", { timeout: 15000 });
     await p.evaluate("document.fonts.ready");
-    const chips = await p.$$eval('[data-act="menu"]', (bs) => bs.map((b) => b.dataset.m));
+    // 메뉴 칩은 「메뉴」 아래 판 안에 있음(12/10 #63), 칩을 누르면 판이 닫히고 코스가 바뀜
+    await p.click('[data-act="menus"]');
+    await p.waitForSelector('.sheet [data-act="menu"]', { timeout: 5000 });
+    const chips = await p.$$eval('.sheet [data-act="menu"]', (bs) => bs.map((b) => b.dataset.m));
+    await p.click('.sheet [data-act="close"]');
+    ok(chips.length >= 5, `${W} ${lang}: 메뉴 칩 ${chips.length}개`);
     for (const m of chips) {
-      await p.click(`[data-act="menu"][data-m="${m}"]`);
+      await p.click('[data-act="menus"]');
+      await p.click(`.sheet [data-act="menu"][data-m="${m}"]`);
       await p.waitForTimeout(150);
       const has = await p.$(".amap svg");
       if (!has) { ok(await p.$(".empty"), `${W} ${lang} ${m || "아무거나"}: 코스도 빈 칸도 없음`); continue; }

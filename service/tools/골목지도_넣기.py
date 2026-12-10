@@ -1,10 +1,10 @@
 # 손님 앱 코스 화면의 골목 지도 자료 만들기(12/10 기획자 지시: 실제 을지로3가 길·건물 모양을 앱 색으로)
 # 지도: 오픈스트리트맵(ODbL, 화면 왼쪽 아래 「© OpenStreetMap」), 을지로3가역 가운데 가로 640m
 # 받기(한 번, 저장소에 넣지 않음, 4.7MB):
-#   curl -o eulji.osm 'https://api.openstreetmap.org/api/0.6/map?bbox=126.9855,37.5635,126.9985,37.5705'
+#   curl -o eulji.osm 'https://api.openstreetmap.org/api/0.6/map?bbox=126.9855,37.5620,126.9985,37.5705'  (12/10 #63: 남쪽 6·7분 가게까지 넓힘, 5.5MB)
 # 실행: python3 -I tools/골목지도_넣기.py <eulji.osm>  → public/app/alleymap_data.js (손님 앱 alleymap.js가 읽음)
 # 가게 자리(public/shops.json 각 가게 ll)는 시연용 예시: 역에서 실제 길로 걸어 앱에 적힌 분 × 67m(밤에 천천히 4km/h)에 가깝게,
-#   공구골목은 을지로 북쪽(공구상가 쪽), 인쇄골목은 남쪽(인쇄 골목 쪽), 걸어서 6·7분 가게는 지도 밖 남쪽 실제 골목에 두고 코스에 들면 가장자리 번호에 꼬리로 보임
+#   공구골목은 을지로 북쪽(공구상가 쪽), 인쇄골목은 남쪽(인쇄 골목 쪽), 걸어서 6·7분 가게는 기본 보기(위 230) 밖 남쪽 실제 골목에 두고 코스에 들면 손님 앱이 지도를 아래로 늘려 보임(12/10 #63 심사 「1차가 지도 밖」), 예전 가장자리 번호에 꼬리로 보임
 #   (골목 이자카야는 12/10 심사 뒤 을지로 동쪽 끝 너머에서 남쪽 골목으로 옮김: 붐빔 띠 큰길을 443m 따라 걷던 길이 52m로)
 # 걷는 길: 역 → 가게, 가게 → 가게를 실제 길(큰길·골목·보행로, 지하도·사유지 빼고)로 이음(코스가 바뀌어도 그 자리에서 그림)
 #   큰길 구간은 BIGCOST배로 셈해 골목을 먼저 탐(12/10 심사: 붐빔으로 칠한 큰길 위로 걸으면 「큰길을 피한다」와 어긋나 보임), 건너기·역 앞은 큰길 그대로
@@ -18,14 +18,14 @@ N = {n.get('id'): (float(n.get('lat')), float(n.get('lon'))) for n in root.iter(
 tags = lambda e: {t.get('k'): t.get('v') for t in e.findall('tag')}
 
 LAT0, LON0, WM = 37.56650, 126.99180, 640.0   # 보이는 범위 가운데·가로 m
-W, H = 360.0, 230.0                           # 화면 좌표(폰 카드 폭에 1:1)
+W, H0, H = 360.0, 230.0, 324.0                # 화면 좌표(폰 카드 폭에 1:1), 기본 보기 위 230, 남쪽 6·7분 가게까지 324(가운데 y는 그대로 115)
 MLAT, MLON = 111_000.0, 111_000.0 * math.cos(math.radians(LAT0))
 SPEED = 67.0
 BIGCOST = 2.0                                 # 큰길 1m를 골목 2m로 셈(실제 걷는 거리는 따로 셈해 찍음)
 STA = (37.5665156, 126.9926181)               # 을지로3가역(2·3호선, OSM station 5930698985)
 
 def xy(p):
-    return ((p[1] - LON0) * MLON / WM * W + W / 2, -(p[0] - LAT0) * MLAT / WM * W + H / 2)
+    return ((p[1] - LON0) * MLON / WM * W + W / 2, -(p[0] - LAT0) * MLAT / WM * W + H0 / 2)
 def meters(a, b):
     return math.hypot((a[0] - b[0]) * MLAT, (a[1] - b[1]) * MLON)
 def inside(p, m=0.0):
@@ -90,7 +90,7 @@ src = nearest(STA, [i for i in G if i in bignodes])
 D0, P0 = dijkstra(src)
 node = {s['id']: nearest(tuple(s['ll']), [i for i in G]) for s in SHOPS}
 alley = [s for s in SHOPS if s['street'] == '골목']
-out = {'w': W, 'h': H, 'sta': [round(v, 1) for v in xy(STA)], 'shops': {}, 'main': {}, 'path': {}, 'exit': {}}
+out = {'w': W, 'h': H, 'h0': H0, 'sta': [round(v, 1) for v in xy(STA)], 'shops': {}, 'main': {}, 'path': {}, 'exit': {}}
 for s in SHOPS:
     p = N[node[s['id']]]; x, y = xy(p)
     wp = walkpath(P0, src, node[s['id']]); m = round(meters(STA, N[wp[0]]) + sum(meters(N[a], N[b]) for a, b in zip(wp, wp[1:])))
@@ -139,6 +139,6 @@ out['labels'] = [{'n': nm(n), 'c': c} for n, c in LAB]
 body = json.dumps(out, ensure_ascii=False, separators=(',', ':'))
 dst = os.path.join(PUB, 'app', 'alleymap_data.js')
 open(dst, 'w', encoding='utf-8').write(
-    '// tools/골목지도_넣기.py가 만든 파일(손으로 고치지 않음): 을지로3가역 둘레 실제 길·건물(© OpenStreetMap 기여자, ODbL), 화면 좌표 360×230\n'
+    '// tools/골목지도_넣기.py가 만든 파일(손으로 고치지 않음): 을지로3가역 둘레 실제 길·건물(© OpenStreetMap 기여자, ODbL), 화면 좌표 360×324(기본 보기 위 230)\n'
     'export default ' + body + ';\n')
 print('씀', dst, len(body), '바이트 · 건물', len(bld), '· 길', len(roads), '· 걷는 길', len(out['path']), '· 가장자리', len(out['exit']))
