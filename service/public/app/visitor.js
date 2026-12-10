@@ -236,7 +236,9 @@ function homeView() {
   const why = aiWhy(cs), hint = cs.length ? null : budgetHint(d, cond());
   // 역 앞 큰길 가게: 같은 메뉴·예산에 맞는 곳 수와 다음 시각 동네 예보 단계(지어낸 대기 분 없음)
   const mains = (d.main || []).filter((s) => (!S.menu || s.menu === S.menu) && (!S.budget || s.price <= S.budget) && !S.soup);
-  const mainLine = mains.length ? `<p class="mainout">${esc(t("mainOut", mains.length, t("heroHr", nx), v(lvl.name)))}</p>` : "";
+  // 끝의 「· 23시 붐빔 예상」은 한 덩어리로 묶어 좁은 폰에서 「예상」 한 낱말만 떨어지지 않게(#36, 한국어 360폭)
+  const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name)) : "", mk = mtx.lastIndexOf(" · ");
+  const mainLine = !mains.length ? "" : mk < 0 ? `<p class="mainout">${esc(mtx)}</p>` : `<p class="mainout">${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span></p>`;
   // 오는 손님(티켓을 받고 오는 중인 인원)으로 자리가 찬 골목 가게: 이름을 밝혀 「자리만큼 나눠 보냄」이 보이게
   const full = S.pick ? [] : filledBy(d, cond());
   const fullLine = full.length ? `<p class="mainout full">${esc(t("fullOut", "\u0000")).replace("\u0000", full.map((s) => `<b>${esc(v(s.name))}</b>`).join(" · "))}</p>` : "";
