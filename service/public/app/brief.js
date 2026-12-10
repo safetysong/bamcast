@@ -1,7 +1,7 @@
 // 아침 보고서 판단 문장: 서울시 판(city.js)과 서버(src/index.js /api/brief)가 같은 사실 칸·같은 정해진 문장을 씀
 // d = /api/live 방 스냅샷, 사실은 같은 밤 예보·실제(fc)와 이 방 기록(티켓·계산·할인·같이 타기·구청 제안)만, 지어낸 비교(지난주 대비 등) 없음
 // AI는 이 사실 칸으로 첫 줄 판단·잘된 곳·걱정되는 곳 세 문장을 쓰고, 문장 속 숫자가 사실 칸에 없으면 서버가 버리고 아래 정해진 문장을 씀
-export const AREA = "홍대·합정";
+export const AREA = "종로·을지로"; // 서버 src/live.js AREA와 같게(12/10 바꿈)
 const sign = (p) => (p > 0 ? "+" : "") + p + "%";
 const lv = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p >= -10 ? "평소 수준" : "한산"); // 화면(ui.js level)과 같은 기준
 const won = (x) => Math.round(x).toLocaleString("ko-KR") + "원";
@@ -28,7 +28,7 @@ export function briefFacts(d) {
 // 정해진 문장(AI 꺼짐·기다리는 중·숫자가 안 맞을 때): 같은 사실 칸으로 규칙대로
 export function briefTpl(d) {
   const fc = d.fc, cp = d.cp, rd = d.rides, i = peak(fc), list = rows(d);
-  const lead = `${AREA}은 평소 ${fc.w}요일보다 최대 ${sign(fc.a[i])}(${fc.h[i]}시)로 ${lv(fc.a[i])}, 이 밤 예보와 실제 차이는 낮 12시 예보 평균 ${gap(fc, "n")}%p · 1시간 앞 예보 ${gap(fc, "r")}%p`;
+  const lead = `${AREA}는 평소 ${fc.w}요일보다 최대 ${sign(fc.a[i])}(${fc.h[i]}시)로 ${lv(fc.a[i])}, 이 밤 예보와 실제 차이는 낮 12시 예보 평균 ${gap(fc, "n")}%p · 1시간 앞 예보 ${gap(fc, "r")}%p`;
   const best = list.filter(({ p }) => p.used > 0).sort((a, b) => b.p.used - a.p.used || b.p.amount - a.p.amount)[0];
   const good = best ? `${best.s.name}: 쿠폰 계산 ${best.p.used}건, 결제 ${won(best.p.amount)}`
     : d.prop?.yes ? `구청 제안을 가게 ${d.prop.yes}곳이 받음`

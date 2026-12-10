@@ -9,7 +9,7 @@ import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint } from "./
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
 const HOLD_MS = 5 * 60e3;
-const AREA = "홍대·합정", NEAR_STN = "합정";
+const AREA = "종로·을지로", NEAR_STN = "을지로3가"; // 시연 상권(12/10 홍대·합정에서 바꿈), 가게 걸어가는 시간은 을지로3가역 앞에서
 const I = {
   cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5A2.5 2.5 0 0 1 5.5 6H7l1.5-2h7L17 6h1.5A2.5 2.5 0 0 1 21 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5z"/><circle cx="12" cy="13" r="3.8"/></svg>',
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',

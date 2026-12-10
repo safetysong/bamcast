@@ -1,0 +1,205 @@
+{
+  "note": "시연용 예시 가게(실제 가게 아님, 이름도 지어낸 예시), 합정역 앞에서 걸어가는 시간, 1인 값은 저녁 한 끼 평균, 대표 메뉴·국물(soup)·매운 정도(spicy 0 안 매움·1 조금·2 매움)도 예시",
+  "from": "합정역 앞",
+  "menus": [
+    "한식",
+    "고기·구이",
+    "치킨·호프",
+    "이자카야",
+    "분식",
+    "카페"
+  ],
+  "shops": [
+    {
+      "id": "na",
+      "name": "솥밥 골목집",
+      "dong": "11440660",
+      "street": "골목",
+      "menu": "한식",
+      "sig": "전복 솥밥",
+      "soup": false,
+      "spicy": 0,
+      "price": 17000,
+      "walk": 4,
+      "seats": 6,
+      "status": "여유",
+      "offer": 2000,
+      "hours": [
+        21,
+        22,
+        23
+      ],
+      "owner": true
+    },
+    {
+      "id": "da",
+      "name": "서교 국밥",
+      "dong": "11440660",
+      "street": "골목",
+      "menu": "한식",
+      "sig": "돼지국밥",
+      "soup": true,
+      "spicy": 0,
+      "price": 19000,
+      "walk": 6,
+      "seats": 8,
+      "status": "여유",
+      "offer": 2000,
+      "hours": [
+        21,
+        22,
+        23,
+        0
+      ]
+    },
+    {
+      "id": "ra",
+      "name": "합정 백반",
+      "dong": "11440680",
+      "street": "골목",
+      "menu": "한식",
+      "sig": "김치찌개 백반",
+      "soup": true,
+      "spicy": 1,
+      "price": 15000,
+      "walk": 3,
+      "seats": 5,
+      "status": "보통",
+      "offer": 2000,
+      "hours": [
+        22,
+        23
+      ]
+    },
+    {
+      "id": "ga",
+      "name": "큰길 갈비탕",
+      "dong": "11440680",
+      "street": "큰길",
+      "menu": "한식",
+      "price": 18000,
+      "walk": 2
+    },
+    {
+      "id": "ma",
+      "name": "큰길 한상",
+      "dong": "11440680",
+      "street": "큰길",
+      "menu": "한식",
+      "price": 20000,
+      "walk": 1
+    },
+    {
+      "id": "ba",
+      "name": "골목 숯불구이",
+      "dong": "11440660",
+      "street": "골목",
+      "menu": "고기·구이",
+      "sig": "숯불 돼지갈비",
+      "soup": false,
+      "spicy": 0,
+      "price": 26000,
+      "walk": 5,
+      "seats": 6,
+      "status": "여유",
+      "offer": 2000,
+      "hours": [
+        21,
+        22
+      ]
+    },
+    {
+      "id": "sa",
+      "name": "큰길 치킨호프",
+      "dong": "11440680",
+      "street": "큰길",
+      "menu": "치킨·호프",
+      "price": 16000,
+      "walk": 2
+    },
+    {
+      "id": "aa",
+      "name": "골목 이자카야",
+      "dong": "11440660",
+      "street": "골목",
+      "menu": "이자카야",
+      "sig": "꼬치 모둠",
+      "soup": false,
+      "spicy": 0,
+      "price": 25000,
+      "walk": 7,
+      "seats": 4,
+      "status": "보통",
+      "offer": 2000,
+      "hours": [
+        22,
+        23
+      ]
+    },
+    {
+      "id": "ja",
+      "name": "큰길 한우",
+      "dong": "11440680",
+      "street": "큰길",
+      "menu": "한식",
+      "price": 32000,
+      "walk": 3
+    },
+    {
+      "id": "cha",
+      "name": "골목 떡볶이",
+      "dong": "11440660",
+      "street": "골목",
+      "menu": "분식",
+      "sig": "떡볶이·튀김",
+      "soup": false,
+      "spicy": 2,
+      "price": 9000,
+      "walk": 4,
+      "seats": 6,
+      "status": "여유",
+      "offer": 1000,
+      "hours": [
+        21,
+        22,
+        23
+      ]
+    },
+    {
+      "id": "ka",
+      "name": "골목 칼국수",
+      "dong": "11440660",
+      "street": "골목",
+      "menu": "한식",
+      "sig": "바지락 칼국수",
+      "soup": true,
+      "spicy": 0,
+      "price": 16000,
+      "walk": 5,
+      "seats": 0,
+      "status": "만석",
+      "offer": 0,
+      "hours": []
+    },
+    {
+      "id": "ta",
+      "name": "골목 카페",
+      "dong": "11440660",
+      "street": "골목",
+      "menu": "카페",
+      "sig": "케이크·커피",
+      "soup": false,
+      "spicy": 0,
+      "price": 9000,
+      "walk": 4,
+      "seats": 10,
+      "status": "여유",
+      "offer": 1000,
+      "hours": [
+        21,
+        22,
+        23
+      ]
+    }
+  ]
+}

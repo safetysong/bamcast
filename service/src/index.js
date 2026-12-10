@@ -12,7 +12,8 @@
 // 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠. 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
 import Anthropic from "@anthropic-ai/sdk";
 import AI from "./ai.json";
-import SHOPDATA from "../public/shops.json";
+// 옛 시연판(/api/plan·shop·report, before.html) 가게: 홍대·합정 그대로 둠, 새 앱 가게는 public/shops.json(종로·을지로, src/live.js가 읽음)
+import SHOPDATA from "../public/shops_before.json";
 import RANK from "../public/rank.js";
 import { collect } from "./seoul.js";
 import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint } from "../public/app/course.js";
@@ -369,7 +370,7 @@ async function once(env, system, input, max) {
 // ---------- 말로 찾기(새 앱 손님 폰): 아무 나라 말 → 인원·메뉴·1인 예산, 코스는 서버 규칙(public/app/course.js)이 고르고 AI는 고른 까닭 한 줄 ----------
 // AI가 하지 않는 일: 순서 정하기(규칙만), 없는 숫자 만들기(까닭 속 숫자는 도구 결과에 있는 것만, 아니면 버리고 정해진 문장)
 const ASK_LANGS = { ko: "한국어", en: "English", th: "ภาษาไทย(태국어)", ja: "日本語(일본어)", zh: "简体中文(중국어 간체)" };
-const ASK_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」 손님 폰의 코스 찾기 비서다. 홍대·합정 골목에 온 손님(외국인 관광객 포함)이 아무 나라 말로 쓴 바람을 읽고 find_course 도구를 한 번 부른 뒤, 고른 까닭을 한 문장 쓴다.
+const ASK_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」 손님 폰의 코스 찾기 비서다. 종로·을지로 골목에 온 손님(외국인 관광객 포함)이 아무 나라 말로 쓴 바람을 읽고 find_course 도구를 한 번 부른 뒤, 고른 까닭을 한 문장 쓴다.
 도구 입력
 - 손님이 말하지 않은 칸은 people 0, menu "", budget 0, quiet·soup·mild false
 - quiet: 붐비지 않는 곳·조용한 곳·한적한 곳을 바라면 true, soup: 국물 요리(국밥·탕·찌개·국수·전골)를 바라면 true, mild: 맵지 않은 것을 바라면 true
@@ -385,7 +386,7 @@ const ASK_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」 손�
 const askMenus = (d) => [...new Set(d.shops.map((s) => s.menu))];
 const askTool = (menus) => ({
   name: "find_course",
-  description: "손님 조건으로 홍대·합정 골목 참여 가게 코스(1~2곳)를 고른다. 순서는 서버 규칙: 만석 빼고 빈자리가 인원 이상·1인 가격이 예산 안(quiet면 「여유」인 곳만, mild면 안 매운 곳만, soup면 1차는 국물 요리), 사장님이 「여유」를 누른 곳 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 바꾸지 않음). 결과: 조건, 코스 가게마다 메뉴·1인 가격·걸어서 몇 분·자리 상태·빈자리·지금 할인, 조건에 맞는 가게 수, 다음 시각 동네 예보(평소 대비)",
+  description: "손님 조건으로 종로·을지로 골목 참여 가게 코스(1~2곳)를 고른다. 순서는 서버 규칙: 만석 빼고 빈자리가 인원 이상·1인 가격이 예산 안(quiet면 「여유」인 곳만, mild면 안 매운 곳만, soup면 1차는 국물 요리), 사장님이 「여유」를 누른 곳 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 바꾸지 않음). 결과: 조건, 코스 가게마다 메뉴·1인 가격·걸어서 몇 분·자리 상태·빈자리·지금 할인, 조건에 맞는 가게 수, 다음 시각 동네 예보(평소 대비)",
   strict: true,
   input_schema: {
     type: "object",
@@ -509,7 +510,7 @@ async function askRoute(req, env, u) {
 
 // ---------- 아침 보고서 판단 문장(서울시 판): 사실 칸(public/app/brief.js)만 보고 AI가 세 문장, 숫자 지킴이를 통과한 문장만 씀 ----------
 // AI가 하지 않는 일: 숫자 만들기(사실 칸에 없는 숫자가 하나라도 있으면 그 문장은 버리고 정해진 문장), 지난주·평소 매출과 견주기(자료 없음)
-const BRIEF_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 서울시 아침 보고서 비서다. 마포구·서울시 담당자가 아침에 결재·보고에 바로 쓸 수 있게, 지난밤 홍대·합정 골목의 사실 칸만 보고 세 문장을 쓴다.
+const BRIEF_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 서울시 아침 보고서 비서다. 중구·종로구·서울시 담당자가 아침에 결재·보고에 바로 쓸 수 있게, 지난밤 종로·을지로 골목의 사실 칸만 보고 세 문장을 쓴다.
 - lead: 지난밤 판단 한 문장, 무엇이 일어났고 그래서 무엇을 뜻하는지(예보가 맞았는지, 골목 가게로 손님이 갔는지), 100자 안
 - good: 잘된 곳 하나, 가게나 일 이름으로 시작하고 근거 숫자를 하나 이상, 70자 안
 - worry: 걱정되는 곳 하나, 무엇이 걱정인지와 근거 숫자, 70자 안, 걱정할 것이 없으면 「걱정할 것 없음」

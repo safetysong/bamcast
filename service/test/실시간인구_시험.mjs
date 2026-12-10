@@ -8,6 +8,7 @@ const { parse, nightOf, placesAt, collect, fetchPlace, PLACES } = await import("
 const src = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
   .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
+  .replace('import SHOPDATA from "../public/shops_before.json";', 'import SHOPDATA from "../public/shops_before.json" with { type: "json" };')
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
   .replace('import SHAPE from "./shape.json";', 'import SHAPE from "../src/shape.json" with { type: "json" };');
 const tmp = path.join(dir, ".live_실시간_시험.mjs"); fs.writeFileSync(tmp, src);
@@ -36,11 +37,11 @@ k = nightOf("2026-12-08 15:35");
 ok("12/08 화 오후는 주중", k.night === "2026-12-08" && !k.weekend, k);
 ok("시각 모양이 다르면 null", nightOf("2026-12-08T15:35") === null);
 
-// 3 받을 장소(하루 864번)
+// 3 받을 장소(하루 672번)
 ok("정각·30분: 12곳", placesAt(0).length === 12 && placesAt(30).length === 12 && placesAt(35).length === 12);
-ok("그 밖 10분: 홍대·합정 3곳만", placesAt(10).length === 3 && placesAt(50).join() === PLACES["홍대·합정"].join());
+ok("그 밖 10분: 시연 상권 종로·을지로 1곳만", placesAt(10).length === 1 && placesAt(50).join() === PLACES["종로·을지로"].join());
 let day = 0; for (let m = 0; m < 1440; m += 10) day += placesAt(m % 60).length;
-ok("하루 864번(1,000번 아래)", day === 864, day);
+ok("하루 672번(1,000번 아래)", day === 672, day);
 
 // 4 받기(가짜 fetch)
 ok("인증키 없으면 안 받음", (await collect({}, 0, () => { throw new Error("불리면 안 됨"); })).skip === "인증키 없음");
@@ -52,9 +53,9 @@ const fakeFetch = async (u) => {
   if (place === "홍대입구역(2호선)") return { ok: false, status: 500 };
   return { ok: true, json: async () => like(place, "2026-12-18 22:10", 40000, 42000) };
 };
-const c = await collect({ SEOUL_API_KEY: "키 시험" }, 10, fakeFetch);
-ok("10분: 3곳 물음, 주소 모양", seen.length === 3 && seen[0] === "http://openapi.seoul.go.kr:8088/%ED%82%A4%20%EC%8B%9C%ED%97%98/json/citydata_ppltn/1/5/" + encodeURIComponent("홍대 관광특구"), seen[0]);
-ok("받은 1곳, 못 받은 2곳(까닭)", c.rows.length === 1 && c.bad.join() === "홍대입구역(2호선) 응답 500,합정역 8초 넘음", c);
+const c = await collect({ SEOUL_API_KEY: "키 시험" }, 0, fakeFetch);
+ok("정각: 12곳 물음, 시연 상권(종로·청계 관광특구) 먼저, 주소 모양", seen.length === 12 && seen[0] === "http://openapi.seoul.go.kr:8088/%ED%82%A4%20%EC%8B%9C%ED%97%98/json/citydata_ppltn/1/5/" + encodeURIComponent("종로·청계 관광특구"), seen[0]);
+ok("받은 10곳, 못 받은 2곳(까닭)", c.rows.length === 10 && c.bad.join() === "홍대입구역(2호선) 응답 500,합정역 8초 넘음", c);
 ok("돌려준 값에 인증키 없음", !JSON.stringify(c).includes("키 시험"));
 ok("연결 실패도 까닭만", (await fetchPlace("k", "강남역", async () => { throw new Error("x"); })).why === "연결 실패");
 

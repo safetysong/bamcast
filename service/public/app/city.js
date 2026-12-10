@@ -1,5 +1,5 @@
 // 서울시 판(PC, 밝은 판): 오늘 밤 · 예보 정확도 · 아침 보고서
-// 오늘 밤: 「지금 할 일」(실증 구역 홍대·합정의 1시간 뒤 예보 + 구청 제안 단추), 서울 번화가 10곳 1시간 뒤 예보 지도·순위, 이 방 기록 숫자, 홍대·합정 밤 사람 수 그림
+// 오늘 밤: 「지금 할 일」(실증 구역 종로·을지로의 1시간 뒤 예보 + 구청 제안 단추), 서울 번화가 10곳 1시간 뒤 예보 지도·순위, 이 방 기록 숫자, 고른 동네 밤 사람 수 그림
 // 숫자는 모두 같은 밤 자료(data.json, 서버 예보 줄과 같은 밤)와 이 방 기록에서만 셈, 지어낸 비교 없음
 // 구청 제안 단추는 이 방을 연 기기(진행판 열쇠가 있는 PC)에서만 보임, 주소: /city?r=방
 import { ROOM, esc, won, num, store, connect, api, level, lvTag } from "./ui.js";
@@ -7,13 +7,13 @@ import { briefTpl, briefKey } from "./brief.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const mine = ROOM ? store.get("demo." + ROOM) : null;
-const AREA = "홍대·합정";
+const AREA = "종로·을지로"; // 실증 구역(12/10 홍대·합정에서 바꿈, 서버 src/live.js AREA와 같게)
 const FILL = ["", "#209993", "#A1790C", "#BC3181", "#7B0F31"];
 const LABEL = { "홍대·합정": [-22, -2, "end"], 신촌: [0, -18, "middle"], "종로·을지로": [0, -18, "middle"], 이태원: [-14, 16, "end"], 성수: [0, -18, "middle"],
   건대입구: [14, -10, "start"], 강남역: [16, 5, "start"], 잠실: [16, 5, "start"], 사당: [0, 28, "middle"], 신림: [-16, 5, "end"] };
 const TABS = [["today", "오늘 밤"], ["acc", "예보 정확도"], ["report", "아침 보고서"]];
 const S = { snap: null, D: null, tab: (location.hash.slice(1) in { today: 1, acc: 1, report: 1 }) ? location.hash.slice(1) : "today", busy: false, err: "", bad: "",
-  aiOn: null, brief: null, bkey: "", bwait: false, cfm: false, area: "홍대·합정", copied: false, off: 0 };
+  aiOn: null, brief: null, bkey: "", bwait: false, cfm: false, area: AREA, copied: false, off: 0 };
 
 const sign = (p) => (p > 0 ? "+" : "") + p + "%";
 const man = (x) => (x / 1e4).toFixed(1) + "만";
@@ -57,7 +57,7 @@ function mapSvg(lv) {
     <g transform="translate(${ox.toFixed(1)},${oy.toFixed(1)}) scale(${s.toFixed(4)})" stroke="#fff" stroke-width="${(0.8 / s).toFixed(3)}" stroke-linejoin="round">${paths}</g>${dots}</svg>`;
 }
 
-// ---------- 홍대·합정 밤 사람 수 그림 ----------
+// ---------- 고른 동네 밤 사람 수 그림(처음은 실증 구역) ----------
 // 그림 폭은 실제 칸 폭에 맞춰 다시 셈(글씨가 늘 15px로 보이게)
 let CW = 680, X1 = CW - 80;
 const CH = 300, X0 = 52, Y0 = 18, Y1 = 254;

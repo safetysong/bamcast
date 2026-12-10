@@ -17,7 +17,7 @@ export const STATUS = ["여유", "보통", "만석"];
 export const OFFER = [2000, 1000, 0];
 export const SLOTS = ["1:00", "1:30", "2:00"];
 export const GENDERS = ["여", "남"];
-export const AREA = "홍대·합정";
+export const AREA = "종로·을지로"; // 시연 상권(기획안 시범 1순위, 밤 외국인 14.4%), 기획자 12/10 지시로 홍대·합정에서 바꿈
 export const FEE = 1000; // 사용 완료 1건 청구
 // 새 앱(12/08 처음부터 설계): 손님이 계산대 폰의 QR(30초마다 바뀜)을 찍고 결제 금액을 넣으면 할인을 셈
 //   할인 = 1인 금액 × 인원, 단 결제의 20%까지(둘 중 작은 값), 한 팀 최대는 없음(기획자 12/08 19시 24분), 쿠폰 1장 = 한 팀 한 번 계산
@@ -32,8 +32,9 @@ const UNDO_KEEP = 10 * 60e3, TICKET_KEEP = 12 * 3600e3, MAX_TICKET = 3000, MAX_B
 const ALLEY = SHOPDATA.shops.filter((s) => s.street === "골목");
 // 역 앞 큰길 가게(참여 안 함, 빈자리를 올리지 않음): 손님 코스 위 「큰길 N곳은 뺐어요」 한 줄에만 씀
 const MAIN = SHOPDATA.shops.filter((s) => s.street === "큰길").map((s) => ({ name: s.name, menu: s.menu, price: s.price, walk: s.walk }));
-// 방문객 첫 화면 예보 한 줄: 시연 상권 동들을 합친 밤 예보(평소 같은 요일 대비 %), 기본은 행사 없는 보통 금요일 밤 10/23 다시 보기
-export const FC_NIGHT = "2026-10-23";
+// 방문객 첫 화면 예보 한 줄: 시연 상권 동들을 합친 밤 예보(평소 같은 요일 대비 %), 기본은 행사 없는 보통 금요일 밤 9/11 다시 보기
+//   (21~23시 실제 +17·+18·+17%, 1시간 앞 예보 +15·+19·+17%로 맞힘, 낮 12시 예보 +8·+9·+7%와 지난주 그대로는 평소로 놓침)
+export const FC_NIGHT = "2026-09-11";
 const pctRow = (v, key) => AI.night.h.map((_, i) => {
   const codes = AI.orgCodes[AREA], b = codes.reduce((t, c) => t + v[c].b[i], 0);
   return Math.round((codes.reduce((t, c) => t + v[c][key][i], 0) / b - 1) * 100);
