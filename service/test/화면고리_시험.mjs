@@ -361,7 +361,7 @@ const want = +(await city.innerText('[data-act="propose"]')).match(/(\d+)곳/)[1
 await tap(city, '[data-act="propose"]');
 await city.waitForSelector(".dlg");
 const dlg = (await city.innerText(".dlg")).replace(/\s+/g, " ");
-ok(/까닭/.test(dlg) && /23시 예보 평소/.test(dlg) && await city.locator(".dlg tbody tr").count() === want, `확인 창: 까닭·가게 ${want}곳 표 ${dlg.slice(0, 120)}`);
+ok(/까닭/.test(dlg) && /23시 AI 예보 평소/.test(dlg) && await city.locator(".dlg tbody tr").count() === want, `확인 창: 까닭·가게 ${want}곳 표 ${dlg.slice(0, 120)}`);
 ok(/수수료 쿠폰 1장\(손님 한 팀\)이 쓰일 때마다 1,000원, 가게가 냄/.test(dlg) && /구청이 낼 돈 0원/.test(dlg), "확인 창: 수수료는 가게가·구청이 낼 돈 0원");
 await look(city, "서울시 판 제안 확인 창");
 await shot(city, "23b_서울시판_제안확인");
@@ -805,6 +805,9 @@ await kask.route("**/api/ask*", (rt) => rt.fulfill({ json: { people: 2, menu: "�
 ok(await ask(kask, "둘이 한식"), "가짜 AI 답 받음");
 const aiw = await kask.evaluate(() => ({ why: document.querySelector(".why")?.innerText.replace(/\s+/g, " "), aim: document.querySelector(".why .aim")?.textContent, note: document.querySelector(".course + .note")?.innerText, above: !!document.querySelector(".why + .course") }));
 ok(aiw.aim === "AI" && aiw.why.includes(AIWHY) && /광고비/.test(aiw.note || "") && aiw.above, `AI 까닭 줄(코스 위)·AI 표시·광고 아님 ${JSON.stringify(aiw)}`);
+// 「알아들은 것」도 AI가 알아들었을 때만 AI 표시(꺼져 있을 때 규칙이 읽은 줄에는 없음, 위 「AI 꺼짐」 확인)
+const aih = await kask.evaluate(() => ({ aim: document.querySelector(".askst.heard .aim")?.textContent, txt: document.querySelector(".askst.heard")?.textContent.replace(/\s+/g, " ").trim() }));
+ok(aih.aim === "AI" && /^AI 알아들은 것: 2명 · 한식$/.test(aih.txt || ""), `AI가 알아들은 줄에 AI 표시 ${JSON.stringify(aih)}`);
 const dockH = await kask.evaluate(() => { const d = document.querySelector(".dock"); return { h: Math.round(d.getBoundingClientRect().height), band: !!d.querySelector(".band"), heroBand: !!document.querySelector(".hero .band") }; });
 ok(dockH.h <= 140 && !dockH.band && dockH.heroBand, `아래 고정 칸 낮게(막차 띠는 위로) ${JSON.stringify(dockH)}`);
 await kask.evaluate(() => document.querySelector(".secth").scrollIntoView({ block: "start" }));
