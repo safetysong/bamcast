@@ -278,7 +278,7 @@ ok(await r1.locator('[data-act="rgo"]').isDisabled(), "성별 고르기 전에�
 await tap(r1, '[data-act="rgen"][data-v="여"]');
 await shot(r1, "18_손님_같이타기_고르기");
 ok(/자료: 서울 열린데이터광장 생활이동/.test(await r1.innerText(".pane .src").catch(() => "")), "귀가 화면 출처 한 줄");
-ok(/갈 사람 AI 예보 [\d,]+명\s*휴대폰 신호로 센 모든 귀가자 수\(같이 타기 신청자 수가 아님\) · 서울 생활이동 1,398밤으로 배운 AI, 처음 보는 56밤 적중 81%/.test(await r1.innerText(".pane").catch(() => "")), "같이 타기: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
+ok(/갈 사람 AI 예보 [\d,]+명\s*휴대폰 신호로 센 모든 귀가자 수\(같이 타기 신청자 수가 아님\)\s*서울 생활이동 1,398밤으로 배운 AI, 처음 보는 56밤 적중 81%/.test(await r1.innerText(".pane").catch(() => "")), "같이 타기: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
 await look(r1, "같이 타기 고르기");
 await tap(r1, '[data-act="rgo"]');
 ok(await waitText(r1, /같은 방향 찾는 중/), "첫 신청: 찾는 중");
@@ -362,6 +362,7 @@ await look(city, "서울시 판 오늘 밤");
 ok(/자료: 서울 열린데이터광장 서울 생활인구\(OA-23016\)/.test(await city.innerText(".col .src").catch(() => "")), "서울시 판 오늘 밤 출처 한 줄");
 await shot(city, "23_서울시판_오늘밤");
 const want = +(await city.innerText('[data-act="propose"]')).match(/(\d+)곳/)[1];
+ok(await city.$eval(".pgo", (e) => { const b = e.querySelector("button").getBoundingClientRect(), t = e.querySelector("span").getBoundingClientRect(); return t.top >= b.bottom - 1 && /운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음/.test(t.textContent) && getComputedStyle(e).borderTopStyle === "none"; }).catch(() => false), "제안 단추 바로 아래 「운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음」(보고서 칸 모양 안 섞임)");
 // 제안 단추 → 확인 창(까닭·가게 표·누가 무엇을 내는지) → 취소하면 아무것도 안 보냄 → 다시 열어 보내기
 await tap(city, '[data-act="propose"]');
 await city.waitForSelector(".dlg");

@@ -207,7 +207,7 @@ function today() {
   let act = "";
   if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄(낮에 정한 규칙대로)${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
   else if (want && few) act = `<div class="sent"><b>제안 안 함</b><span>${h}시 동네 사람이 평소보다 적음</span></div>`;
-  else if (want && mine) act = `<div class="gw"><button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>구청 제안: 골목 가게 ${want}곳에 ${h}시 할인</button><span>운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음</span></div>`;
+  else if (want && mine) act = `<div class="pgo"><button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>구청 제안: 골목 가게 ${want}곳에 ${h}시 할인</button><span>운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음</span></div>`;
   // 진행판 열쇠가 없는 화면(다른 PC·심사위원): 구청이 할 일은 보이되 단추는 방을 연 PC에만(방 번호가 무대 화면에 보여 아무나 보내지 않게)
   else if (want) act = `<div class="sent"><b>골목 가게 ${want}곳 ${h}시 할인 안 엶</b><span>운영 땐 낮에 정한 규칙대로 자동 · ${ROOM ? "시연은 이 방을 연 진행 PC에서 보냄" : "시연은 시연 방에서 보냄"}</span></div>`;
   else if (ni !== hi && !want) act = `<div class="sent"><b>${h}시 할인 모두 열림</b></div>`;
