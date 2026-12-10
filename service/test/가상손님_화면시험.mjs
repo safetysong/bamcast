@@ -167,9 +167,9 @@ ok("걱정 문장이 붐빔과 어긋나지 않음", !(await text(city, "#b3")).
 await v.click('[data-act="take"]');
 await v.waitForSelector(".tk", { timeout: 8000 });
 await pc.waitForFunction(() => /티켓\s*4팀 · 가상 3팀 포함/.test(document.querySelector(".nums")?.innerText.replace(/\s+/g, " ") || ""), null, { timeout: 8000 }).catch(() => {});
-// #43 티켓: 받을 때 찍어 둔 상태(여유 등)는 빼고 지금 갈 가게에만 「빈자리에서 우리 팀 N명 빼 둠」
+// #43 티켓: 받을 때 찍어 둔 상태(여유 등)는 빼고 지금 갈 가게에만 「빈자리에서 2시간 동안 우리 팀 N명 몫을 빼 둠」
 const tkN = ((await text(v, ".tkd")).match(/(\d+)명/) || [])[1];
-ok("티켓: 지금 갈 가게에 「빈자리에서 우리 팀 N명 2시간 빼 둠」 하나(N은 티켓 인원, 서버는 받고 2시간 안 쓴 쿠폰만 오는 중으로 셈)", !!tkN && (await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText))).join("|") === `빈자리에서 우리 팀 ${tkN}명 2시간 빼 둠` && !!(await v.$(".st.now .mine")), await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText)));
+ok("티켓: 지금 갈 가게에 「빈자리에서 2시간 동안 우리 팀 N명 몫을 빼 둠」 하나(N은 티켓 인원, 서버는 받고 2시간 안 쓴 쿠폰만 오는 중으로 셈)", !!tkN && (await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText))).join("|") === `빈자리에서 2시간 동안 우리 팀 ${tkN}명 몫을 빼 둠` && !!(await v.$(".st.now .mine")), await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText)));
 ok("티켓: 지난 상태 이름표 없음", (await v.$$(".st .cw")).length === 0);
 ok("손님 티켓 뒤 진행판 4팀 · 가상 3팀", /티켓\s*4팀 · 가상 3팀 포함/.test(await text(pc, ".nums")), await text(pc, ".nums"));
 
