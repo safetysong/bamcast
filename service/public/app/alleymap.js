@@ -62,6 +62,16 @@ function along(d, obs) {
   }
 }
 const text = ([x, y, r, a], txt, cls) => `<text x="${f1(x)}" y="${f1(y)}" class="hl ${cls}" text-anchor="${a}"${r ? ` transform="rotate(${r} ${f1(x)} ${f1(y)})"` : ""}>${esc(txt)}</text>`;
+// 두 가게 사이 걷는 분: 지도 길(실제 골목) 길이 × 지도 1칸 미터 ÷ 분당 67m(역에서 가게 걷는 분과 같은 셈), 길이 없으면 null
+const MPU = (M.mpu || 640) / M.w; // 지도 너비 640m를 360칸에 그림(tools/골목지도_넣기.py WM·W)
+export function walkMin(a, b) {
+  const d = M.path[`${a}>${b}`] || M.path[`${b}>${a}`];
+  if (!d) return null;
+  const n = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  let len = 0;
+  for (let i = 2; i + 1 < n.length; i += 2) len += Math.hypot(n[i] - n[i - 2], n[i + 1] - n[i - 1]);
+  return Math.max(1, Math.round((len * MPU) / 67));
+}
 // shops: 골목 가게(상태 포함), course: 고른 코스 가게 차례, mains: 이 조건에 맞는 큰길 가게, lv: 다음 시각 동네 예보 단계(0~4)
 // head: 맨 위 한 줄(이미 esc 된 HTML), mainCls: 큰길 가게를 뺐다는 줄이면 "mainout", isFull: 오는 손님으로 빈자리 참
 export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull = () => false }) {
