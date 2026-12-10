@@ -362,7 +362,7 @@ await look(city, "서울시 판 오늘 밤");
 ok(/자료: 서울 열린데이터광장 서울 생활인구\(OA-23016\)/.test(await city.innerText(".col .src").catch(() => "")), "서울시 판 오늘 밤 출처 한 줄");
 await shot(city, "23_서울시판_오늘밤");
 const want = +(await city.innerText('[data-act="propose"]')).match(/(\d+)곳/)[1];
-ok(await city.$eval(".pgo", (e) => { const b = e.querySelector("button").getBoundingClientRect(), t = e.querySelector("span").getBoundingClientRect(); return t.top >= b.bottom - 1 && /운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음/.test(t.textContent) && getComputedStyle(e).borderTopStyle === "none"; }).catch(() => false), "제안 단추 바로 아래 「운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음」(보고서 칸 모양 안 섞임)");
+ok(await city.$eval(".pgo", (e) => { const sp = e.querySelector("span"), b = e.querySelector("button").getBoundingClientRect(), t = sp.getBoundingClientRect(); return t.top >= b.bottom - 1 && /운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음/.test(sp.textContent) && getComputedStyle(e).borderTopStyle === "none"; }).catch(() => false), "제안 단추 바로 아래 「운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음」(보고서 칸 모양 안 섞임)");
 // 제안 단추 → 확인 창(까닭·가게 표·누가 무엇을 내는지) → 취소하면 아무것도 안 보냄 → 다시 열어 보내기
 await tap(city, '[data-act="propose"]');
 await city.waitForSelector(".dlg");
