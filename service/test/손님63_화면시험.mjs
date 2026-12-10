@@ -133,6 +133,33 @@ await v.goBack();
 await v.waitForSelector('[data-act="scan"]', { timeout: 4000 }).catch(() => {});
 ok((await v.locator('[data-act="scan"]').count()) === 1, "뒤로 단추: 귀가 화면 → 티켓");
 
+// ⑧ 계산 → 사장님 「금액이 달라요」(계산 취소) → 손님 결과 화면이 티켓으로 돌아가 취소 줄·알림, 다시 찍어 맞는 금액(#63)
+const snapQ = async (q) => (await fetch(`${BASE}/api/live?r=${ROOM}${q}`)).json();
+const tk = await v.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.t." + r)), ROOM);
+const SID = (await snapQ(`&t=${tk}`)).myTicket.stops[0].id, KEY = R.keys[SID];
+const payTo = async (won) => {
+  const code = (await snapQ(`&s=${SID}&k=${KEY}`)).myShop.code;
+  await v.evaluate((h) => { location.hash = h; }, `pay=${SID}.${code}`);
+  await v.waitForSelector('[data-act="amt"]', { timeout: 8000 });
+  for (const k of String(won).split("")) await v.locator(`.pad [data-act="amt"][data-k="${k}"]`).click();
+  await v.locator('[data-act="pay"]').click();
+  return v.waitForSelector(".res.ok", { timeout: 8000 }).then(() => true).catch(() => false);
+};
+ok(await payTo(38000), "손님 계산(38,000원) → 결과 화면");
+const paid = (await snapQ(`&s=${SID}&k=${KEY}`)).myShop.paid[0];
+const un = await post("unpay", ROOM, { shop: SID, key: KEY, code: paid?.code });
+ok(un && !un.error && un.voided, "사장님 계산 취소", un);
+const backT = await v.waitForSelector('.st .s.vd', { timeout: 12000 }).then(() => true).catch(() => false);
+const vt = backT ? await v.innerText(".st .s.vd") : "";
+const toastV = await v.locator(".toast").innerText().catch(() => "");
+ok(backT && (await v.locator(".res.ok").count()) === 0 && /38,000원 계산을 취소했어요/.test(vt) && /다시 찍어/.test(vt), "손님: 결과 화면 → 티켓, 취소 줄", vt);
+ok(/계산을 취소했어요/.test(toastV), "손님: 취소 알림", toastV);
+await shot(v, "8_계산취소_티켓");
+await clean(v, "계산 취소 뒤 티켓");
+ok(await payTo(30000), "다시 찍어 맞는 금액(30,000원) → 결과 화면");
+const t2 = (await snapQ(`&t=${tk}`)).myTicket.stops[0].coupon;
+ok(t2 && t2.used && t2.amount === 30000 && !t2.voided, "다시 계산 뒤 쿠폰 씀·취소 표시 사라짐", t2);
+
 // ⑥ 외국 손님 직원 카드
 const e = await page({ ...PHONE, locale: "en-US" }, "영어");
 await e.goto(`${BASE}/?r=${ROOM}`);
