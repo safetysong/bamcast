@@ -55,14 +55,14 @@ function roomPage() {
   <section class="room">
     <div class="rhead"><p class="rno">방 번호<b>${esc(ROOM)}</b></p>
       <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 기본 결제의 ${d.rate}%까지` : "불러오는 중"}</p>
-      <div class="rbtn"><a href="/city?r=${esc(ROOM)}" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}<button data-act="rec" ${S.rec ? "" : "disabled"}>${S.rec ? "녹화본 틀기" : "녹화본 없음"}</button>${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<a href="/demo">새 방</a></div></div>
+      <div class="rbtn"><a href="/city?r=${esc(ROOM)}" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}${S.rec ? `<button data-act="rec">녹화본 틀기</button>` : ""}${mine ? `<button class="warn" data-act="reset" ${S.busy ? "disabled" : ""}>처음 상태로</button>` : ""}<button data-act="newroom">새 방</button></div></div>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     ${d ? scenes(d) : ""}
     <p class="numh">이 방 지금까지${d ? ` · ${d.prep ? "18시 사장님 준비, 손님 전" : `19시~${d.clock}시`}` : ""}</p>
     <div class="nums">
       <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>팀</small></p></div>
       <div><p class="l">손님</p><p class="v">${n("people")}<small>명</small></p></div>
-      <div><p class="l">쓴 쿠폰</p><p class="v">${n("used")}<small>/${n("issued")}</small></p></div>
+      <div><p class="l">계산에 쓴 쿠폰</p><p class="v">${n("used")}<small>장 · 받아 간 ${n("issued")}장</small></p></div>
       <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>
       <div><p class="l">수수료</p><p class="v">${num(n("fee"))}<small>원</small></p></div>
     </div>
@@ -110,10 +110,10 @@ function playRec() {
 // 같이 타기 묶음(성별은 안 보임): 방향 · 출발편 · 몇 명, 3명 안 찬 묶음에 가상 손님 넣기
 function rideList(d) {
   const g = d.rides.groups;
-  return `<div class="rides"><div class="rh"><h3>같이 타기</h3><p>신청 ${d.rides.people}명 · 묶임 ${d.rides.matched} · 기다림 ${d.rides.waiting} · 성별끼리 따로 묶음(성별은 안 보임)</p></div>
-    ${g.length ? `<ul>${g.map((x) => `<li><b>${esc(x.dir)} · ${esc(x.slot)}</b><span>${x.n}명${x.fake ? `(가상 ${x.fake})` : ""} · ${x.n >= 2 ? "묶임" : "기다림"} · ${esc(x.t)} 신청</span>
+  return `<div class="rides"><div class="rh"><h3>같이 타기</h3><p>신청 ${d.rides.people}명 · 함께 탈 차 ${d.rides.matched}대 · 혼자 기다림 ${d.rides.waiting}명 · 성별끼리 따로 묶음(성별은 안 보임)</p></div>
+    ${g.length ? `<ul>${g.map((x) => `<li><b>${esc(x.dir)} · ${esc(x.slot)}</b><span>${x.n}명${x.fake ? `(가상 손님 ${x.fake}명 포함)` : ""} · ${x.n >= 2 ? "묶임" : "기다림"} · ${esc(x.t)} 신청</span>
       ${mine && x.n < 3 && x.n > x.fake ? `<button data-act="fake" data-g="${esc(x.g)}" ${S.busy ? "disabled" : ""}>가상 손님 한 명</button>` : ""}</li>`).join("")}</ul>`
-      : `<p class="none">아직 신청 없음, 손님 폰에서 아래 띠 「같이 타기」를 눌러 보세요</p>`}</div>`;
+      : `<p class="none">아직 신청 없음, 손님 폰 첫 화면 막차 띠나 티켓의 「귀가」 줄에서 같이 타기를 눌러 보세요</p>`}</div>`;
 }
 function shopRow(s, cp) {
   const k = mine.keys[s.id];
@@ -172,6 +172,11 @@ document.addEventListener("click", async (e) => {
     if (!r.ok) S.err = r.data.error || "다시 눌러 주세요";
     else toast(a === "clock" ? "시연 시각 바꿈" : "가상 손님 넣음");
     return render();
+  }
+  if (a === "newroom") {
+    if (!confirm(`새 방을 열면 ${ROOM}번 방에 들어온 손님·사장님 폰과 끊겨요, 새 방으로 갈까요?`)) return;
+    location.href = "/demo";
+    return;
   }
   if (a === "reset") {
     if (!confirm(`${ROOM}번 방을 처음 상태로 되돌릴까요? 티켓·쿠폰 기록이 지워져요`)) return;

@@ -28,6 +28,7 @@ body.light { min-height: 100vh; }
 .band h2 em { font-style: normal; font-weight: 700; font-size: 22px; opacity: .95; margin-left: 12px; }
 .why { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
 .why span { height: 34px; padding: 0 12px; border-radius: 17px; background: rgba(255,255,255,.16); font-size: 16px; font-weight: 600; display: inline-flex; align-items: center; }
+.why .chg { background: #fff; color: var(--ink); font-weight: 800; }
 .go { height: 60px; padding: 0 26px; border-radius: 14px; background: #fff; color: var(--ink); font-size: 19px; font-weight: 800; flex: none; }
 .sent { flex: none; text-align: right; }
 .sent b { display: block; font-size: 24px; font-weight: 800; }
@@ -58,7 +59,7 @@ body.light { min-height: 100vh; }
 .ctip b { font-weight: 800; }
 .chleg { display: flex; gap: 20px; font-size: 15px; color: var(--l2); margin-top: 2px; }
 .ln { display: inline-block; width: 24px; height: 0; border-top: 2.5px solid var(--l1); margin-right: 6px; vertical-align: 5px; }
-.ln.f { border-color: var(--ink); } .ln.u { border-top: 2px dashed #8A8F9C; }
+.ln.f { border-color: var(--ink); } .ln.u { border-top: 2px dashed #8A8F9C; } .ln.n { border-top: 2.5px dotted #8E9AF0; }
 .acc { margin-top: 10px; font-size: 16px; color: var(--l2); }
 .acc b { color: var(--ink); font-weight: 800; }
 .sh.ev { margin-top: 22px; padding-top: 16px; border-top: 1px solid var(--lln); }
@@ -76,9 +77,10 @@ body.light { min-height: 100vh; }
 .bn { font-size: 17px; font-weight: 700; }
 .bk { height: 18px; background: #EEF0F3; border-radius: 4px; overflow: hidden; }
 .bk i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--ink); }
-.bk i.ink2 { background: #8C97EC; } .bk i.base { background: #9AA0AE; }
+.bk i.ink2 { background: #8C97EC; } .bk i.base { background: #9AA0AE; } .bk i.old { background: #5B6170; }
 .bv { font-size: 22px; font-weight: 800; text-align: right; }
 .plan { font-size: 16px; color: var(--l1); line-height: 1.5; margin-top: -12px; }
+.plan b { font-weight: 800; margin-right: 6px; } .plan2 { font-size: 16px; color: var(--l2); line-height: 1.5; margin-top: 6px; }
 .src { font-size: 15px; color: var(--l2); margin-top: 8px; }
 /* 아침 보고서(A4 한 장) */
 .rep { max-width: 860px; margin: 0 auto; background: #fff; border: 1px solid var(--lln); border-radius: 12px; padding: 36px 44px 32px; }

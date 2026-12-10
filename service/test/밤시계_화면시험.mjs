@@ -98,7 +98,7 @@ const band = await city.$eval(".band h2", (e) => e.innerText), us = wkOf(yday) ?
 ok("서울시 판 띠: 23시 1시간 앞 %와 평소 묶음", band.includes(`23시`) && band.includes(`${us}보다 ${f1.r[4] > 0 ? "+" : ""}${f1.r[4]}%`), band);
 ok("순위 10곳 모두 %", (await city.$$eval(".rank .p", (xs) => xs.map((x) => x.innerText))).filter((t) => /%$/.test(t)).length === 10);
 ok("출처: 실시간 도시데이터", (await city.$eval(".col .src", (e) => e.innerText)).includes("실시간 도시데이터"));
-ok("그림 아래: 이 밤 예보와 실제 차이", (await city.$eval(".acc", (e) => e.innerText)).startsWith("이 밤 예보와 실제 차이"), await city.$eval(".acc", (e) => e.innerText));
+ok("그림 아래: 이 밤 예보가 빗나간 폭", (await city.$eval(".acc", (e) => e.innerText)).startsWith("이 밤 예보가 빗나간 폭"), await city.$eval(".acc", (e) => e.innerText));
 ok("그림: 실제·예보·평소 이름표", (await city.$$eval("svg[aria-label*='사람 수'] text", (ts) => ts.map((t) => t.textContent))).filter((t) => /^(실제|예보|평소)/.test(t)).length === 3);
 await shot(city, "2_서울시판_어젯밤_1440");
 // 작은 번화가(이태원 8천 명대) 눈금
