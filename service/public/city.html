@@ -34,6 +34,18 @@ body.light { min-height: 100vh; }
 .sent b { display: block; font-size: 24px; font-weight: 800; }
 .sent span { font-size: 16px; opacity: .92; }
 .grid { display: grid; grid-template-columns: minmax(0, 620px) minmax(0, 1fr); gap: 40px; margin-top: 24px; }
+.seats { margin-top: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--lln); }
+.seats ul { list-style: none; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(4, auto); column-gap: 40px; margin-top: 8px; border-top: 1px solid var(--lln); }
+.seats li { display: grid; grid-template-columns: 150px auto 1fr; align-items: center; gap: 14px; min-height: 46px; border-bottom: 1px solid var(--lln); font-size: 16px; }
+.seats li b { font-weight: 700; }
+.seats li .t { color: var(--l2); }
+.seats li.f .t { color: var(--ink); font-weight: 800; }
+.seats li.x b, .seats li.x .t { color: var(--l3); }
+.seats .sq, .seats .lk { display: inline-flex; align-items: center; gap: 4px; }
+.seats .lk { gap: 6px; }
+.seats i { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--l3); background: #fff; flex: none; }
+.seats i.on { background: var(--ink); border-color: var(--ink); }
+.seats > .unit { margin-top: 10px; font-size: 15px; color: var(--l2); }
 .sh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .sh h3 { font-size: 20px; font-weight: 800; }
 .sh .unit { font-size: 15px; color: var(--l2); }
@@ -162,6 +174,8 @@ th { font-size: 15px; color: var(--l3); font-weight: 700; }
   .nums > div:nth-child(3) { padding-left: 0; border-left: 0; }
   .nums > div:nth-child(n+3) { border-top: 1px solid var(--lln); }
   .rank { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+  .seats ul { grid-template-columns: 1fr; grid-auto-flow: row; grid-template-rows: none; }
+  .seats li { grid-template-columns: 1fr auto; row-gap: 4px; padding: 8px 0; } .seats li .t { grid-column: 1 / -1; }
   .br { grid-template-columns: 1fr 56px; } .br .bk { grid-column: 1 / -1; grid-row: 2; }
   .rep { padding: 24px 18px; }
   .gw { grid-template-columns: 1fr; gap: 12px; }

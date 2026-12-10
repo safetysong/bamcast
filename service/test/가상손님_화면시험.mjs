@@ -117,6 +117,14 @@ ok("서울시 판: 탭 「다시 보는 밤」", (await text(city, '[data-act="t
 ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "9월 11일(금) 밤 22시로 다시 봄 · 할 일 · 시범 운영 동네", await text(city, ".band .k"));
 ok("열쇠 없는 서울시 판: 구청 할 일은 보이고 단추는 없음", (await text(city, ".band .sent")) === "골목 가게 1곳 23시 할인 안 엶 할인 제안은 이 방을 연 진행 PC에서 보냄" && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
 ok("동마다 22시 실제(중구·종로구 따로)", (await text(city, ".dong")) === "동마다 22시 실제 종로1·2·3·4가동(종로구) +20% 을지로동(중구) +14% 광희동(중구) +14%", await text(city, ".dong"));
+// 자리만큼 나눠 보냄(외부 전문가 12/10 「공고 예시와 같은 앱으로 읽힘」): 가게마다 빈자리 칸에 오는 손님이 차고, 다 차면 다음 가게로
+const seatRows = await city.$$eval(".seats li", (xs) => xs.map((x) => ({ c: x.className, t: x.innerText.replace(/\s+/g, " ").trim(), on: x.querySelectorAll(".sq i.on").length, all: x.querySelectorAll(".sq i").length })));
+ok("빈자리 칸: 골목 가게 8곳", seatRows.length === 8, seatRows.length);
+ok("빈자리 칸: 솥밥 6석이 4+2명으로 다 참 · 다음 팀은 다른 가게로", seatRows[0]?.c === "f" && seatRows[0].t === "솥밥 골목집 6석 다 참 · 다음 팀은 다른 가게로" && seatRows[0].on === 6 && seatRows[0].all === 6, seatRows[0]);
+ok("빈자리 칸: 인쇄골목 8석 중 3석 · 1팀 오는 중", seatRows[1]?.t === "인쇄골목 국밥 8석 중 3석 · 1팀 오는 중" && seatRows[1].on === 3 && seatRows[1].all === 8, seatRows[1]);
+ok("빈자리 칸: 만석 칼국수는 칸 없이 안 보냄", seatRows.some((r) => r.c === "x" && r.t === "골목 칼국수 만석 · 안 보냄" && r.all === 0), seatRows.find((r) => r.t.startsWith("골목 칼국수")));
+ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 코스에 안 넣음 · 빈자리 모름 · 23시 \S+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
+ok("빈자리 칸은 띠 바로 아래(지도보다 위)", await city.evaluate(() => document.querySelector(".band").nextElementSibling?.classList.contains("seats") || document.querySelector(".band ~ .seats")?.getBoundingClientRect().top < document.querySelector(".grid").getBoundingClientRect().top));
 await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep .sum", { timeout: 8000 }).catch(() => {});
 ok("보고서: 진행판 가상 손님 3팀 포함", (await text(city, ".rep .sum")).startsWith("티켓 3팀 9명(진행판 가상 손님 3팀 포함)"), await text(city, ".rep .sum"));
