@@ -313,7 +313,14 @@ function today() {
   // 막차: 상권 역 가운데 가장 이른 방향 막차(역과 시각을 같은 줄에서 짝지음)
   const sat = d.fc.w === "토" || d.fc.w === "일", ls = d.fc.last, late = (tm) => (tm < "12" ? "3" : "") + tm; // 0~11시는 밤 24시 뒤로
   const l0 = (ls.각역 || [[ls.역.split(", ")[0], ls.평일[0], ls.토요일[0]]]).map(([s, a, b]) => [s, sat ? b : a]).sort((a, b) => late(a[1]).localeCompare(late(b[1])))[0];
-  const evs = d.events.filter((e) => ["ticket", "pay", "shop", "ride", "prop", "check"].includes(e.k)).slice(0, 3);
+  // #64(심사 둘): 같은 분에 같은 코스를 받은 두 팀이 똑같은 줄 두 개로 보여 「중복 집계」로 읽힘 → 잇달아 같은 줄은 한 줄에 「· 2팀」, 남는 자리에 다른 일(계산 등)
+  const evs = [];
+  for (const e of d.events.filter((x) => ["ticket", "pay", "shop", "ride", "prop", "check"].includes(x.k))) {
+    const p = evs[evs.length - 1];
+    if (p && p.k === e.k && p.t === e.t && p.text === e.text) p.n++;
+    else if (evs.length < 3) evs.push({ ...e, n: 1 });
+    else break;
+  }
   const A = S.area, pa = hi >= 0 ? pctOf(AREA, "a", hi) : null;
   const roomy = shops.filter((s) => s.status === "여유" && !fullBy(d, s)).length, filled = shops.filter((s) => fullBy(d, s)).length;
   // 띠 둘째 줄 「왜」(#63 점검 6·20): 흰 알약을 빼고 얇은 선으로 나눈 근거 한 줄(띠 안 단추처럼 보이는 것은 제안 단추 하나만)
@@ -346,7 +353,7 @@ function today() {
       </div>
     </div>
     <div class="evw"><div class="sh"><h3>방금 일어난 일</h3></div>
-      ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(e.text)}"><b>${esc(e.t)}</b><span class="tx">${esc(e.text)}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
+      ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(e.text)}"><b>${esc(e.t)}</b><span class="tx">${esc(e.text)}${e.n > 1 ? (e.k === "ticket" ? ` · ${e.n}팀` : ` × ${e.n}`) : ""}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
     </div>
   </section>
   <div class="grid${d.prep ? " noseat" : ""}">

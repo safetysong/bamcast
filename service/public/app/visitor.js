@@ -341,7 +341,7 @@ function ticketView() {
     // 사장님이 「금액이 달라요」로 계산을 취소함(#63 사장님 5): 쿠폰은 안 쓴 것으로 돌아와 QR을 다시 찍어 맞는 금액을 넣음
     const line = !c ? `<p class="s">${t("noCoupon")}</p>`
       : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount - c.off))}</p>`
-      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))} · ${t("cap", c.rate)}</p>`;
+      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))} · <span class="nw">${t("cap", c.rate)}</span></p>`;
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
       <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted ? `<span class="mine">${t("seatMe", tk.people)}</span><span class="nr">${t("notRes")}</span>` : ""}</p>${line}
@@ -397,17 +397,18 @@ function rideView() {
     <p class="src">${t("srcRide")}</p>
   </section>
   <div class="dock"><button class="ghost" data-act="back">${t("close")}</button></div>`;
+  // 시각·성별은 방향 바로 아래(12/11 최종 검토: 방향을 고르면 요금 표가 사이에 끼어 성별 칸이 화면 밖으로 밀림), 요금 표는 그 아래
   return close + `
   <section class="pane">${head}${dirs}
+    <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
+    <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
+    <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>
     ${dir ? `<div class="rows cmp">${subway}
       <div class="hi"><span class="k">${t("sharedSlot", esc(slot))}</span><span class="v">${t("fare3", won(dir.three))}<small>${t("fare2", won(dir.two))}</small></span></div>
       <div><span class="k">${t("alone")}</span><span class="v">${won(dir.alone)}</span></div>
     </div>
     <p class="note">${t("fareNote", dir.km, won(3000))}</p>
     ${dir.fc ? `<p class="note">${t("odNote", esc(v(d.area)), esc(v(dir.gu)), num(dir.fc))}</p><p class="note">${t("odBasis").split("<br>")[0]}</p><details class="how"><summary>${t("basisH")}</summary><p class="note">${t("odBasis").split("<br>").slice(1).join("<br>")}</p></details>` : ""}` : ""}
-    <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
-    <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
-    <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>
     <p class="src">${t("srcRide")}</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   </section>
@@ -662,8 +663,12 @@ async function routeSheet(id) {
   const s = d.shops.find((x) => x.id === id);
   if (!s) return;
   const i = stops.findIndex((x) => x.id === id), w2 = i > 0 ? walkFrom(stops, i) : null;
-  const map = alleyMap({ shops: d.shops, course: stops, mains: [], lv: nextFc().lvl.lv, head: esc(t("routeNote")), isFull: (x) => fullBy(d, x) });
+  // 맨 위 분홍 띠 줄은 코스 화면과 같은 「역 앞 큰길 · 23시 붐빔 예상」(띠 색이 큰길 붐빔이라, 12/11 최종 검토: 「길은 실제 골목」 줄 앞에 띠가 붙어 분홍 = 골목길로 읽힘), 실제 지도·예시 가게 자리 줄은 지도 아래
+  const { nx, lvl } = nextFc(), mtx = t("mapMain", t("heroHr", nx), v(lvl.name)), mk = mtx.lastIndexOf(" · ");
+  const head = mk < 0 ? esc(mtx) : `${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span>`;
+  const map = alleyMap({ shops: d.shops, course: stops, mains: [], lv: lvl.lv, head, isFull: (x) => fullBy(d, x) });
   const html = (ll) => sheetHtml(t("routeH"), `${t("routeH")} · ${esc(v(s.name))}`, `${map}
+    <p class="note">${esc(t("routeNote"))}</p>
     <p class="sub">${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</p>
     ${ll ? `<a class="cta lnk" target="_blank" rel="noopener" href="${esc(L === "ko" ? `https://map.kakao.com/link/to/${encodeURIComponent(s.name)},${ll[0]},${ll[1]}` : `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}&travelmode=walking`)}">${t("mapApp")}</a>` : ""}`);
   openSheet(html(null));
