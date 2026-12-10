@@ -5,6 +5,7 @@
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, lvTag, api, connect, readPay, scanner } from "./ui.js";
 import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, thumb, md, wd, hr, hrS } from "./i18n.js";
 import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy } from "./course.js";
+import { alleyMap } from "./alleymap.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
@@ -245,13 +246,15 @@ function homeView() {
   // 역 앞 큰길 가게: 같은 메뉴·예산에 맞는 곳 수와 다음 시각 동네 예보 단계(지어낸 대기 분 없음)
   const mains = (d.main || []).filter((s) => (!S.menu || s.menu === S.menu) && (!S.budget || s.price <= S.budget) && !S.soup);
   // 끝의 「· 23시 붐빔 예상」은 한 덩어리로 묶어 좁은 폰에서 「예상」 한 낱말만 떨어지지 않게(#36, 한국어 360폭)
-  const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name), S.menu ? v(S.menu) : "") : "", mk = mtx.lastIndexOf(" · ");
-  const mainLine = !mains.length ? "" : mk < 0 ? `<p class="mainout">${esc(mtx)}</p>` : `<p class="mainout">${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span></p>`;
+  const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name), S.menu ? v(S.menu) : "") : t("mapMain", t("heroHr", nx), v(lvl.name)), mk = mtx.lastIndexOf(" · ");
+  const head = mk < 0 ? esc(mtx) : `${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span>`;
+  // 골목 지도(기획자 12/10 지시): 맨 위 줄은 큰길 가게를 뺀 까닭 + 다음 시각 붐빔, 그 아래 실제 을지로3가 길 위에 가게 상태와 코스
+  const map = alleyMap({ shops: d.shops, course: cs, mains, lv: lvl.lv, head, mainCls: mains.length ? "mainout" : "", isFull: (s) => fullBy(d, s) });
   // 오는 손님(티켓을 받고 오는 중인 인원)으로 자리가 찬 골목 가게: 이름을 밝혀 「자리만큼 나눠 보냄」이 보이게
   const full = S.pick ? [] : filledBy(d, cond());
   const fullLine = full.length ? `<p class="mainout full">${esc(t("fullOut", "\u0000")).replace("\u0000", full.map((s) => `<b>${esc(v(s.name))}</b>`).join(" · "))}</p>` : "";
   const list = cs.length
-    ? `${mainLine}${fullLine}${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p>` : `<p class="why">${t("why")}</p>`}
+    ? `${map}${fullLine}${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p>` : `<p class="why">${t("why")}</p>`}
        <ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
        ${why ? `<p class="note">${t("noAds")}</p>` : ""}`
     : `${fullLine}<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.quiet || S.soup || S.mild ? t("emptyC") : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;
@@ -653,3 +656,5 @@ document.addEventListener("click", (e) => {
   else if (a === "share") share();
 });
 render();
+// 글꼴이 늦게 들어오면 골목 지도 글씨 폭을 대신 글꼴로 쟀을 수 있어, 다 들어온 뒤 한 번 다시 그림(입력 중이면 건너뜀)
+document.fonts?.ready.then(() => { if (S.view === "home" && !typingQ()) render(); });
