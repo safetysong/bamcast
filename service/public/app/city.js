@@ -334,15 +334,15 @@ function judge(d) {
 function kpi(d) {
   const cp = d.cp, rd = d.rides, A = S.D.night.all, pct = (a, b) => (b ? Math.round((a / b) * 100) + "%" : "–");
   const rows = [
-    ["손님 나눔", "티켓 받고 골목 가게에서 계산한 팀", cp.tickets ? `${cp.tickets}팀 중 ${cp.went}팀 · ${pct(cp.went, cp.tickets)}${cp.fake ? ` (가상 ${cp.fake}팀 포함)` : ""}` : "티켓 없음", "옮긴 비율 30%"],
-    ["골목 가게 결제", "쿠폰 손님 결제 · 할인 · 가게 수수료", `${won(cp.amount)} · ${won(cp.off)} · ${won(cp.fee)}`, "0~2시 매출 대조 상권보다 15% 더"],
+    ["손님 나눔", "티켓 받고 골목 가게에서 계산한 팀", cp.tickets ? `${cp.tickets}팀 중 ${cp.went}팀 · ${pct(cp.went, cp.tickets)}` : "티켓 없음", "옮긴 비율 30%", cp.fake ? `가상 ${cp.fake}팀 포함` : ""],
+    ["골목 가게 결제", "쿠폰 손님이 골목 가게에서 낸 돈", won(cp.amount), "0~2시 매출 대조 상권보다 15% 더", `할인 ${won(cp.off)} · 수수료 ${won(cp.fee)}`],
     ["막차 귀가", "같이 타기 신청 · 묶음", `${rd.people}명 · ${rd.matched}묶음`, "귀가 계획 3,000건"],
     ["외국인 이용", "외국어로 받은 티켓", `${cp.foreign}팀`, "할인권 5,000장"],
     ["예보 정확도", `붐빈 때 1시간 앞 예보 맞힘(학습에 안 쓴 가을 ${A.밤}밤)`, `${A.한시간앞.맞힘}%`, "85%"],
   ];
   return `<h3>성과 지표 · 기획안 실증 목표와 나란히</h3>
     <div class="tw"><table class="kpi"><thead><tr><th>지표</th><th>무엇을 셈</th><th>이 시연</th><th>실증 목표(8주)</th></tr></thead>
-      <tbody>${rows.map(([a, b, c, e]) => `<tr><td>${a}</td><td>${esc(b)}</td><td><b>${esc(c)}</b></td><td>${esc(e)}</td></tr>`).join("")}</tbody></table></div>
+      <tbody>${rows.map(([a, b, c, e, n]) => `<tr><td>${a}</td><td>${esc(b)}</td><td><b>${esc(c)}</b>${n ? `<small>${esc(n)}</small>` : ""}</td><td>${esc(e)}</td></tr>`).join("")}</tbody></table></div>
     <p class="src">이 시연 = 이 방 기록(예보 정확도만 가을 ${A.밤}밤 시험), 대조 상권(신촌·이태원)과 견주기는 실증 때 결제·생활인구 자료로</p>`;
 }
 // 아침 보고서 = 지난밤 정리(19시~시연 시각까지 이 방 기록), 다음 밤에 할 일
