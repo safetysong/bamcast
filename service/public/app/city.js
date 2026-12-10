@@ -176,7 +176,7 @@ function tip(i) {
 // ---------- 화면 ----------
 function nav() {
   const d = S.snap;
-  return `<header class="nav"><p class="logo" aria-label="밤예보 AI 서울시"><i></i><b>밤예보 AI</b><span>서울시</span></p>
+  return `<header class="nav"><p class="logo" aria-label="밤예보 AI 서울시·구청"><i></i><b>밤예보 AI</b><span>서울시·구청</span></p>
     <nav class="tabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}</nav>
     <p class="navr">${d ? `${ROOM ? `시연 방 ${esc(ROOM)} · ` : ""}${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b>` : "불러오는 중"}</p></header>`;
 }
@@ -206,8 +206,8 @@ function today() {
   const few = p == null || p < 0;
   let act = "";
   if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
-  else if (want && few) act = `<div class="sent"><b>제안 안 함</b><span>${h}시 동네 손님이 평소보다 적음</span></div>`;
-  else if (want && mine) act = `<button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>골목 가게 ${want}곳에 ${h}시 할인 제안</button>`;
+  else if (want && few) act = `<div class="sent"><b>제안 안 함</b><span>${h}시 동네 사람이 평소보다 적음</span></div>`;
+  else if (want && mine) act = `<button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>구청 제안: 골목 가게 ${want}곳에 ${h}시 할인</button>`;
   // 진행판 열쇠가 없는 화면(다른 PC·심사위원): 구청이 할 일은 보이되 단추는 방을 연 PC에만(방 번호가 무대 화면에 보여 아무나 보내지 않게)
   else if (want) act = `<div class="sent"><b>골목 가게 ${want}곳 ${h}시 할인 안 엶</b><span>${ROOM ? "할인 제안은 이 방을 연 진행 PC에서 보냄" : "할인 제안은 시연 방에서 보냄"}</span></div>`;
   else if (ni !== hi && !want) act = `<div class="sent"><b>${h}시 할인 모두 열림</b></div>`;
@@ -299,7 +299,7 @@ function cfmView() {
   const d = S.snap, H = S.D.night.h, h = H[H.indexOf(d.clock) + 1], ss = candOf(d, h), p = fcOf(AREA, H.indexOf(h));
   return `<div class="scrim" data-act="nocfm"></div>
   <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
-    <h3 id="dlgt">골목 가게 ${ss.length}곳에 ${h}시 할인 제안</h3>
+    <h3 id="dlgt">구청 제안: 골목 가게 ${ss.length}곳에 ${h}시 할인</h3>
     <p class="dwhy"><b>까닭</b>${esc(AREA)} ${h}시 ${AIp()}예보 ${esc(usual())}보다 ${sg(p)}(${esc(lvOf(p).name)}), 아래 가게는 ${h}시 할인을 아직 안 열었음</p>
     <div class="tw"><table><thead><tr><th>가게</th><th>지금 자리</th><th>1인 할인</th><th>한 팀 최대</th></tr></thead>
       <tbody>${ss.map((s) => `<tr><td>${esc(s.name)}<small>${esc(s.sig || s.menu)}</small></td><td>${stCell(d, s)}</td><td>${won(s.offer)}</td><td>결제의 ${s.rate}%</td></tr>`).join("")}</tbody></table></div>
@@ -314,15 +314,15 @@ function cfmView() {
 }
 
 function acc() {
-  const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ...(A.기획안방식 ? [["옛 방식 1시간 앞(예선 기획안)", A.기획안방식, "old"]] : []), ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
+  const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ...(A.기획안방식 ? [["처음 만든 AI 1시간 앞(기획안에 적은 것)", A.기획안방식, "old"]] : []), ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
   return `<section class="accp">
     <div class="sh"><h3>실제 붐빈 때를 미리 맞힘</h3><p class="unit">학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}) · 10곳이 실제 붐빈 ${num(A.한시간앞.붐빈)}시간 중 · 놓칠수록 낮음</p></div>
     <div class="bars">${rows.map(([t, v, c]) => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${v.맞힘}%"></i></div><p class="bv">${v.맞힘}%</p></div>`).join("")}</div>
     <div class="sh"><h3>「붐빔」 예보가 맞음</h3><p class="unit">「붐빔」이라고 한 시간 중 · 헛경보가 많을수록 낮음</p></div>
     <div class="bars">${rows.map(([t, v, c]) => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${v.맞은비율}%"></i></div><p class="bv">${v.맞은비율}%</p></div>`).join("")}</div>
-    ${A.기획안방식 ? `<p class="plan"><b>옛 방식에서 고친 점</b> AI가 사람 수 대신 늘고 주는 비율을 배우고, 1시간 앞은 지금 인구와 섞음 · 같은 가을 ${A.밤}밤에서 ${A.기획안방식.맞힘}% → ${A.한시간앞.맞힘}%</p>
-    <p class="plan2">기획안에 적은 77%는 옛 방식으로 112밤(8월 10일~11월 29일)을 잰 값 · 가을 ${A.밤}밤은 방법을 고를 때 쓰지 않고 남겨 둔 밤 · 다시 보는 밤(9월 11일 등) 예보도 그 주 앞 밤 자료로만 배운 값, 미래 자료 안 씀</p>` : ""}
+    ${A.기획안방식 ? `<p class="plan"><b>처음 만든 AI에서 고친 점</b> AI가 사람 수 대신 늘고 주는 비율을 배우고, 1시간 앞은 지금 인구와 섞음 · 같은 가을 ${A.밤}밤에서 ${A.기획안방식.맞힘}% → ${A.한시간앞.맞힘}%</p>
+    <p class="plan2">기획안에 적은 77%는 처음 만든 AI로 112밤(8월 10일~11월 29일)을 잰 값 · 가을 ${A.밤}밤은 방법을 고를 때 쓰지 않고 남겨 둔 밤 · 다시 보는 밤(9월 11일 등) 예보도 그 주 앞 밤 자료로만 배운 값, 미래 자료 안 씀</p>` : ""}
     <p class="src">${esc(S.D.night.src)}</p>
   </section>`;
 }
