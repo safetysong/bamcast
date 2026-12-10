@@ -469,9 +469,11 @@ function shopSheet(id) {
   $layer.innerHTML = S.sheet;
 }
 function listSheet() {
-  const rows = [...S.snap.shops].sort((a, b) => (a.status === "만석") - (b.status === "만석") || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
+  // 만석과 오는 손님으로 빈자리가 다 찬 가게는 목록 뒤로(#43)
+  const off = (s) => (s.status === "만석" || fullBy(S.snap, s) ? 1 : 0);
+  const rows = [...S.snap.shops].sort((a, b) => off(a) - off(b) || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
     <span class="thumb">${esc(thumb(s.menu))}</span><span class="b" style="flex:1">${shopNm(s.name)}
-    <span class="meta"><span>${esc(v(s.sig || s.menu))} · ${t("walkStn", s.walk)}</span>${seatTag(s)}${couponNow(s) ? `<span style="color:var(--moon);font-weight:700">${t("discK")}</span>` : ""}</span></span></button></li>`).join("");
+    <span class="meta"><span class="ds">${esc(v(s.sig || s.menu))} · ${t("walkStn", s.walk)}</span>${seatTag(s)}${couponNow(s) ? `<span style="color:var(--moon);font-weight:700">${t("discK")}</span>` : ""}</span></span></button></li>`).join("");
   S.sheet = `<div class="sheet-bg" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(t("listH"))}"><div class="grab"></div><h3>${t("listH")}</h3><ul class="list">${rows}</ul></div>`;
   $layer.innerHTML = S.sheet;
 }

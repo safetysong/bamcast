@@ -98,6 +98,8 @@ await v360.waitForSelector('[data-act="shop"]', { timeout: 8000 }).catch(() => {
 const lsOf = (name) => v360.$$eval('[data-act="shop"]', (xs, n) => (xs.find((x) => x.innerText.includes(n))?.querySelector(".cw .t")?.innerText || ""), name);
 ok("손님 가게 목록: 솥밥 「오는 손님으로 빈자리 참」", (await lsOf("솥밥 골목집")) === "오는 손님으로 빈자리 참", await lsOf("솥밥 골목집"));
 ok("손님 가게 목록: 인쇄골목은 상태 그대로", ["여유", "보통"].includes(await lsOf("인쇄골목 국밥")), await lsOf("인쇄골목 국밥"));
+const lsNames = await v360.$$eval('.sheet [data-act="shop"] .nm', (xs) => xs.map((x) => x.innerText));
+ok("손님 가게 목록: 자리 찬 솥밥은 만석처럼 뒤로(빈자리 있는 가게 다음)", lsNames.indexOf("솥밥 골목집") > lsNames.indexOf("인쇄골목 국밥") && lsNames.indexOf("솥밥 골목집") > 0, lsNames);
 ok("360 가게 목록 가로 넘침 없음", (await wide(v360)) <= 0);
 const en = await page({ ...PHONE, locale: "en-US" }, "손님 영어");
 await en.goto(`${BASE}/?r=${ROOM}`);
