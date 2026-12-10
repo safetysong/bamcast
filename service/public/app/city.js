@@ -165,13 +165,20 @@ function chartSvg(hi, ni) {
   const SPOTS = [[10, -12], [10, 22], [-10, -12], [-10, 22]], MORE = [[0, -14], [0, 30], [10, -30], [10, 40], [-10, -30], [-10, 40]];
   const spots = (i, v, t, order) => {
     const w = wOf(t), cx = x(i), cy = y(v);
-    return [...order.map((k) => SPOTS[k]), ...MORE].map(([dx, dy]) => {
+    const near = [...order.map((k) => SPOTS[k]), ...MORE].map(([dx, dy]) => {
       const Yb = cy + dy, L = dx > 0 ? cx + dx - 2 : dx < 0 ? cx + dx - w + 2 : cx - w / 2, bx = [L, Yb - 16, L + w, Yb + 5];
       return { i, v, t, dx, dy, bx, n: touch(bx) };
     });
+    // 오른쪽 끝 점(좁은 폰 화면): 시각 붙은 이름표가 오른쪽에 안 들어가고 왼쪽은 지금 세로선을 덮으면, 그림 오른쪽 끝에 맞춰 점 바로 아래·위에 둠
+    const R0 = CW - 4, L0 = R0 - w;
+    const edge = L0 <= cx + 10 && L0 >= X0 ? [22, 40, -12].map((dy) => {
+      const Yb = cy + dy, bx = [L0, Yb - 16, R0, Yb + 5];
+      return { i, v, t, dx: R0 - cx, dy, edge: true, bx, n: touch(bx) };
+    }) : [];
+    return [...near, ...edge];
   };
   const met = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
-  const draw = (o) => lab(o.i, o.v, o.t, o.dy, o.dx > 0 ? "start" : o.dx < 0 ? "end" : "middle", o.dx);
+  const draw = (o) => lab(o.i, o.v, o.t, o.dy, o.edge ? "end" : o.dx > 0 ? "start" : o.dx < 0 ? "end" : "middle", o.dx);
   // 「실제」와 「예보」 이름표는 따로 고르면 서로 막힐 수 있어 둘을 함께 고름(먼저 볼 순서가 앞선 짝이 같은 점수면 이김)
   const pair = (A, R) => {
     let best = null;

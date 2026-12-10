@@ -90,7 +90,7 @@ body.light .cw .t { color: var(--l1); }
 .nums > div { padding: 12px 14px 4px 0; }
 .nums > div + div { padding-left: 18px; border-left: 1px solid var(--lln); }
 .nums .l { font-size: 16px; font-weight: 700; color: var(--l2); }
-.nums .v { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; display: flex; align-items: baseline; }
+.nums .v { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; display: flex; flex-wrap: wrap; align-items: baseline; } /* ▲가 칸에 안 들어가면 다음 줄로(옆 칸과 겹치지 않게) */
 .nums .v small { font-size: 18px; font-weight: 700; color: var(--l2); margin-left: 3px; }
 .nums .c { font-size: 15px; color: var(--l2); }
 /* 오른 숫자: ▲와 0.3초 한 번 빛남(움직임 줄이기 설정이면 tokens.css가 멈춤) */
