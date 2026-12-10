@@ -147,7 +147,6 @@ async function askGo() {
   S.quiet = !!r.quiet; S.soup = !!r.soup; S.mild = !!r.mild;
   S.pick = r.pick && r.pick.length ? r.pick : null;
   S.why = r.why ? { text: r.why, ids: (r.pick || []).join(), lang: L } : null;
-  S.seeMenu = true;
   render();
 }
 const typingQ = () => document.activeElement && document.activeElement.name === "q" && $app.contains(document.activeElement);
@@ -437,20 +436,8 @@ function render() {
   $layer.innerHTML = S.sheet || "";
   const view = { home: homeView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>${t("checking")}</p></div>` }[S.view] || homeView;
   S.dirty = false;
-  // 메뉴 칩 줄은 옆으로 밀림: 판이 바뀌어 다시 그려도 밀어 둔 자리 그대로, 말로 찾기 뒤엔 고른 메뉴가 보이게
-  const mr = $app.querySelector('[data-row="menu"]'), msl = mr ? mr.scrollLeft : 0;
+  // 메뉴 칩 줄은 여러 줄로 감싸 모든 칩이 늘 보임(옆으로 밀면 끝 칩이 숨었음, 12/10 2회차 심사)
   $app.innerHTML = view();
-  const mr2 = $app.querySelector('[data-row="menu"]');
-  if (mr2) {
-    mr2.scrollLeft = msl;
-    const c = S.seeMenu && mr2.querySelector('[aria-pressed="true"]');
-    if (c) {
-      const a = mr2.getBoundingClientRect(), b = c.getBoundingClientRect();
-      if (b.right > a.right) mr2.scrollLeft += b.right - a.right + 16;
-      else if (b.left < a.left) mr2.scrollLeft -= a.left - b.left + 16;
-    }
-  }
-  S.seeMenu = false;
   if (S.view === "amount") tickTimer();
 }
 
@@ -476,7 +463,7 @@ function shopSheet(id) {
 function listSheet() {
   const rows = [...S.snap.shops].sort((a, b) => (a.status === "만석") - (b.status === "만석") || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
     <span class="thumb">${esc(thumb(s.menu))}</span><span class="b" style="flex:1">${shopNm(s.name)}
-    <span class="meta"><span>${esc(v(s.sig || s.menu))} · ${t("walkV", s.walk)}</span>${stTag(s.status)}${couponNow(s) ? `<span style="color:var(--moon);font-weight:700">${t("discK")}</span>` : ""}</span></span></button></li>`).join("");
+    <span class="meta"><span>${esc(v(s.sig || s.menu))} · ${t("walkStn", s.walk)}</span>${stTag(s.status)}${couponNow(s) ? `<span style="color:var(--moon);font-weight:700">${t("discK")}</span>` : ""}</span></span></button></li>`).join("");
   S.sheet = `<div class="sheet-bg" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(t("listH"))}"><div class="grab"></div><h3>${t("listH")}</h3><ul class="list">${rows}</ul></div>`;
   $layer.innerHTML = S.sheet;
 }
