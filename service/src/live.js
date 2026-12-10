@@ -122,7 +122,13 @@ export class LiveCore {
     return true;
   }
   // 화면에 보이는 시각(쿠폰 쓴 때·확인 시각·일어난 일): 시는 시연 시계, 분은 실제(두 폰이 같은 방이면 같은 시각, 「22시인데 23:39에 씀」 어긋남 막음), 서울 실시간 자료 받은 시각만 실제 그대로
-  dt(t) { return String(this.clock).padStart(2, "0") + kst(t).slice(2); }
+  // 시는 그 일이 일어난 때의 시연 시계(진행판이 22시 → 0시로 넘겨도 22시에 쓴 쿠폰은 22시로 남음), 지금 실제 밤은 시계가 실제 시각
+  dt(t) {
+    if (this.liveH == null) { const hs = this.clockHist(); for (let i = hs.length - 1; i >= 0; i--) if (hs[i][0] <= t) return String(hs[i][1]).padStart(2, "0") + kst(t).slice(2); }
+    return String(this.clock).padStart(2, "0") + kst(t).slice(2);
+  }
+  clockHist() { try { const a = JSON.parse(this.get("clkh") || "[]"); return Array.isArray(a) ? a : []; } catch { return []; } }
+  putClock(h) { this.set("clock", h); this.set("clkh", JSON.stringify([...this.clockHist(), [this.now(), h]].slice(-40))); }
   bump() { this.set("v", this.v + 1); }
   log(k, text) {
     this.sql.exec("INSERT INTO ev (t, k, text) VALUES (?, ?, ?)", this.now(), k, text);
@@ -446,13 +452,13 @@ export class LiveCore {
     if (h === PREP_H) {
       this.sql.exec("DELETE FROM meta WHERE k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%'");
       for (const s of ALLEY) this.putShop(s.id, { offer: BASE[s.id].offer, hours: BASE[s.id].hours });
-      this.set("prep", String(this.now())); this.set("clock", H[0]); // 값 = 준비를 시작한 때(18시를 다시 누르면 사장님 폰이 새 준비로 알아봄)
+      this.set("prep", String(this.now())); this.putClock(H[0]); // 값 = 준비를 시작한 때(18시를 다시 누르면 사장님 폰이 새 준비로 알아봄)
       this.log("clock", "18:00 사장님 준비(오늘 할인 고르기)");
       return { clock: PREP_H };
     }
     if (!H.includes(h)) return { error: "19:00~03:00 사이 시각을 골라 주세요", status: 400 };
     this.sql.exec("DELETE FROM meta WHERE k='prep'");
-    this.set("clock", h);
+    this.putClock(h);
     this.log("clock", `시연 시각 ${hh(h)}`);
     return { clock: h };
   }
@@ -481,7 +487,7 @@ export class LiveCore {
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
     this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp");
     this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%'");
-    this.set("clock", 22); this.set("scene", 1);
+    this.set("clkh", "[]"); this.putClock(22); this.set("scene", 1);
     if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 폰도 원래 언어로
     this.set("v", (first ? 0 : this.v) + 1);
     this.log("reset", "시연 처음 상태(가게 기본값, 22:00)");

@@ -98,6 +98,13 @@ ok("같은 표로 두 번 못 냄", R.call("pay", "v", { rm: true, ticket: T.id,
 r = R.call("check", "v", { rm: true, ticket: T.id, code: R.ownerView("na", K.na).code });
 ok("이미 쓴 쿠폰 다시 찍음: used, 22:00", r.ok === false && r.kind === "used" && r.usedAt === "22:00", r);
 ok("사장님 폰에 이미 씀 뜸(n 2)", R.ownerView("na", K.na).scan.kind === "used" && R.ownerView("na", K.na).scan.n === 2);
+// 진행판이 시각을 넘겨도 지난 일의 시각은 그때 시계 그대로(22시에 쓴 쿠폰이 「사용 00:00」으로 바뀌어 보이지 않게)
+t += 1000;
+ok("진행판 0시로", R.call("clock", "a", { rm: true, h: 0, admin: c1.admin }).clock === 0);
+r = R.call("check", "v", { rm: true, ticket: T.id, code: R.ownerView("na", K.na).code });
+ok("0시로 넘겨도 22시에 쓴 쿠폰은 22:00", r.usedAt === "22:00", r);
+ok("0시 뒤 일어난 일은 00시", R.call("snapshot", "a", { rm: true }).events[0].t.startsWith("00:"), R.call("snapshot", "a", { rm: true }).events[0]);
+R.call("clock", "a", { rm: true, h: 22, admin: c1.admin });
 s = R.call("snapshot", "c", { rm: true });
 ok("서울시 판 합계: 티켓 2장 6명, 사용 1, 결제 78,000, 할인 8,000, 수수료 1,000", s.cp.tickets === 2 && s.cp.people === 6 && s.cp.used === 1 && s.cp.amount === 78000 && s.cp.off === 8000 && s.cp.fee === 1000, s.cp);
 
