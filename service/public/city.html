@@ -53,8 +53,8 @@ body.light { min-height: 100vh; }
 .evw .evs { margin-top: 8px; border-top: 1px solid var(--lln); }
 .evw .evs li { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: baseline; padding: 8px 0; border-bottom: 1px solid var(--lln); font-size: 16px; }
 .evw .evs b { font-weight: 800; font-variant-numeric: tabular-nums; }
-.evw .evs .tx { display: flex; min-width: 0; }
-.evw .evs .tt { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.evw .evs .tx { display: flex; align-items: flex-start; min-width: 0; }
+.evw .evs .tt { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; } /* #64: 한 줄 말줄임이면 「쿠폰 2장」이 가려져 두 줄까지 보임 */
 .evw .evs .n { flex: none; margin-left: 5px; font-weight: 800; white-space: nowrap; } /* #64: 같은 일 묶음 수가 말줄임에 가려 안 보였음 */
 .evw .evs .ag { font-size: 15px; color: var(--l3); white-space: nowrap; }
 .grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-areas: "map seats" "map side"; column-gap: 40px; row-gap: 28px; align-items: start; margin-top: 20px; }
