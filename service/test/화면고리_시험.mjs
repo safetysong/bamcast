@@ -284,6 +284,7 @@ ok(dirW.length >= 2 && dirW.includes(`${band0}원~`) && Math.min(...dirW.map((x)
 ok(+String(band1).replace(/\D/g, "") === Math.max(...(await r1.evaluate(async (r) => (await (await fetch(`/api/live?r=${r}`)).json()).dirs.map((x) => x.two), ROOM))), `첫 화면 「~${band1}원」 = 방향 중 가장 비싼 2명 값`);
 await tap(r1, '[data-act="rdir"]');
 ok(await r1.locator(".rows.cmp").count() === 1, "방향 고르면 요금 비교 나옴");
+ok(await r1.evaluate(() => { const g = document.querySelector('[data-act="rgen"]'), c = document.querySelector(".rows.cmp"); return !!(g.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) && g.getBoundingClientRect().bottom <= innerHeight - 120; }), "#64: 방향을 골라도 성별 칸은 요금 표 위, 아래 단추에 안 가림");
 ok(await r1.locator('[data-act="rgo"]').isDisabled(), "성별 고르기 전에는 잡기 단추 꺼짐");
 await tap(r1, '[data-act="rgen"][data-v="여"]');
 await shot(r1, "18_손님_같이타기_고르기");
@@ -307,6 +308,7 @@ ok(await waitText(r1, /묶였어요 · 2명/), "첫 손님 화면도 묶였어�
 const plate1 = await r1.innerText(".plate b"), plate2 = await r2.innerText(".plate b");
 ok(plate1 === plate2 && /^서울 \d{2}바 \d{4}$/.test(plate1), `두 사람 같은 차 번호 ${plate1}`);
 ok(/배차·요금\s*택시 앱과 이을 예정/.test(await r2.innerText(".rows.cmp").catch(() => "")), "묶였어요: 배차·요금 택시 앱과 이을 예정");
+ok(/심야 택시 요금 [\d.]+km를 2~3명이 나누고, 1인 3,000원/.test(await textOf(r2)), "#64: 묶였어요 화면에도 1인 요금 셈 근거");
 await shot(r2, "20_손님_묶였어요");
 await look(r2, "묶였어요");
 await tap(r1, '[data-act="back"]');

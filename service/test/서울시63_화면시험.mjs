@@ -138,6 +138,8 @@ await other.context().close();
 // 5) 아침 보고서: 판단 한 줄·숫자 3칸·잘된 곳|걱정되는 곳, 할 일 누가, 건의 셋(출처), 번화가 10곳, A4 한 장
 await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep .adv li");
+// #64: AI 꺼짐(내 컴퓨터 서버)이면 「AI 문장은 AI 표시」 대신 「문장은 정해진 틀」
+ok(/숫자는 AI 예보와 그 밤 실제로 셈, 문장은 정해진 틀/.test(await txt(city, ".rep .meta")) && !/AI 문장은/.test(await txt(city, ".rep .meta")), `보고서 머리줄: AI 꺼짐이면 정해진 틀 ${await txt(city, ".rep .meta")}`);
 ok(/^종로·을지로 22시 실제 인구 평소 금요일보다 \+\d+%\(붐빔, 이 밤 가장 높음\), 코스를 받은 5팀 중 2팀\(40%\)이 골목 가게에서 계산, 22시 1시간 앞 예보는 실제와 \d+%p 차이\(예보 \+\d+%, 실제 \+\d+%\)$/.test(await txt(city, "#b3 .lead")), `보고서 첫 줄 ${await txt(city, "#b3 .lead")}`);
 const adv = await city.$$eval(".adv li", (xs) => xs.map((x) => ({ tg: x.querySelector(".tg")?.textContent, src: x.querySelector("small")?.textContent || "", t: x.querySelector("p")?.firstChild?.textContent || "" })));
 ok(adv.length === 3 && adv.map((x) => x.tg).join() === "심야버스,행사 분산,소음", `건의 세 줄 ${JSON.stringify(adv.map((x) => x.tg))}`);
@@ -200,6 +202,19 @@ ok(await pc.getAttribute('[data-act="scene"][data-n="2"]', "aria-pressed") === "
 await look(pc, "진행판 1920");
 await shot(pc, "d_진행판_1920");
 
+// #64: 같은 시각·같은 인원·같은 코스 티켓 두 팀은 방금 일어난 일 한 줄 「· 2팀」(두 줄이 똑같이 겹쳐 보이지 않게)
+{
+  const R2 = await (await fetch(`${BASE}/api/live/room`, { method: "POST", body: "{}" })).json();
+  const p2 = async (name, body) => (await fetch(`${BASE}/api/live/${name}?r=${R2.room}`, { method: "POST", body: JSON.stringify(body) })).json();
+  const s2 = await (await fetch(`${BASE}/api/live?r=${R2.room}`)).json();
+  const two = s2.shops.filter((s) => s.status !== "만석").slice(0, 2).map((s) => s.id);
+  const a = await p2("ticket", { people: 2, stops: two, lang: "ko" }), b = await p2("ticket", { people: 2, stops: two, lang: "ko" });
+  const c2 = await page({ viewport: { width: 1440, height: 900 } }, "서울시 판 같은 일");
+  await c2.goto(`${BASE}/city?r=${R2.room}#today`);
+  await c2.waitForSelector(".evs li");
+  const li = await c2.$$eval(".evs li", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()));
+  ok(!!a.ticket && !!b.ticket && li.length === 1 && /· 2팀/.test(li[0]), `같은 티켓 두 팀 → 한 줄 「· 2팀」 ${JSON.stringify(li)}`);
+}
 ok(errors.length === 0, `브라우저 오류 ${errors.join(" | ")}`);
 console.log(errors.length ? errors.join("\n") : "브라우저 오류 없음");
 await browser.close();

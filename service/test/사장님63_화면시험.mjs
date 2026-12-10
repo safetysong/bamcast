@@ -154,6 +154,7 @@ await o.waitForSelector(".cx");
 ok((await txt(o, ".cx")).includes("쿠폰은 안 쓴 것으로, 수수료 1,000원 빠짐"), "묻는 판: 쿠폰·수수료가 어떻게 되는지", await txt(o, ".cx"));
 await look(o, "계산 취소 묻기");
 await shot(o, "4_사장님_취소묻기");
+ok(await o.evaluate(() => { const b = document.querySelector('.cx [data-act="cxok"]'), cs = b && getComputedStyle(b); return !!b && b.classList.contains("del") && cs.color === "rgb(179, 18, 63)" && cs.backgroundColor === "rgb(255, 255, 255)" && b.textContent === "계산 취소"; }), "#64 계산 취소 단추: 흰 바탕 빨간 테두리(주 단추 파랑 아님)");
 await o.locator('.cx [data-act="cxok"]').click();
 ok(await o.waitForSelector(".res.void", { timeout: 8000 }).then(() => true).catch(() => false) && /계산 취소함/.test(await txt(o, ".res.void")), "계산 취소함 화면", await txt(o, ".res.void"));
 const m1 = (await own()).myShop;
