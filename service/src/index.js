@@ -35,7 +35,7 @@ const ROOM_AI_LIMIT = 40; // 방 안에서는 방마다 10분에(본선 행사�
 //   Opus 5.5 한 번이 많아야 약 0.15달러(말로 찾기) → 하루 많아야 약 45달러, 정말 막는 것은 Anthropic 콘솔 쓰기 한도(기획자가 정함)
 const AI_DAY_CAP = 300, AI_ROOM_CAP = 150;
 let day = { d: "", n: 0 };
-const ipHits = new Map();
+const ipHits = new Map(), roomHits = new Map(); // 방 열쇠는 따로(주소 수천 개로 표를 넘쳐도 방 횟수는 안 지워짐)
 
 // ---------- 예보 계산(지난 밤 시험 결과, 서울 생활인구 OA-23016) ----------
 const pct = (v, b) => Math.round((v / b - 1) * 100);
@@ -700,6 +700,8 @@ function reportFallback(x, why) {
 function ipKey(ip) {
   ip = String(ip || "x");
   if (!ip.includes(":")) return ip;
+  const v4 = ip.split(":").pop();
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(v4)) return v4; // ::ffff:1.2.3.4 꼴은 안의 IPv4로
   const [a, b] = ip.toLowerCase().split("::"), A = a ? a.split(":") : [], B = b ? b.split(":") : [];
   const full = b === undefined ? A : [...A, ...Array(Math.max(0, 8 - A.length - B.length)).fill("0"), ...B];
   return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
@@ -710,11 +712,12 @@ function allow(ip, room) {
   const today = kstDay();
   if (day.d !== today) day = { d: today, n: 0 };
   if (day.n >= DAY_LIMIT) return "오늘 AI 사용 한도를 넘었어요";
-  const k = room ? "r" + room : ip, lim = room ? ROOM_AI_LIMIT : IP_LIMIT;
-  const now = Date.now(), h = (ipHits.get(k) || []).filter((t) => now - t < 600e3);
+  const M = room ? roomHits : ipHits, k = room || ip, lim = room ? ROOM_AI_LIMIT : IP_LIMIT;
+  const now = Date.now(), h = (M.get(k) || []).filter((t) => now - t < 600e3);
   if (h.length >= lim) return "잠시 뒤에 다시 눌러 주세요";
-  h.push(now); ipHits.set(k, h); day.n++;
-  if (ipHits.size > 5000) ipHits.clear();
+  h.push(now); M.delete(k); M.set(k, h); day.n++;
+  // 너무 많아지면 통째로 비우지 않고 오래된 것부터 뺌(비우면 모두의 횟수가 처음부터라 한도를 피해 감)
+  if (M.size > 5000) for (const [x, v] of M) { if (M.size <= 4000) break; if (!v.length || now - v[v.length - 1] >= 600e3 || M.size > 4500) M.delete(x); }
   return null;
 }
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });

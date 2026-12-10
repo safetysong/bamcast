@@ -49,7 +49,9 @@ export async function api(name, body = {}, keepalive = false) {
   const [o, done] = timed({ method: "POST", keepalive, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   try {
     const r = await fetch("/api/live/" + name + withRoom(), o);
-    const data = await r.json().catch(() => ({}));
+    const data = await r.json().catch(() => null);
+    // 답을 다 못 읽음(10초에 끊김 등): 성공으로 보지 않음(빈 답을 성공으로 받아 화면이 멈추지 않게)
+    if (!data) return { ok: false, status: r.ok ? 0 : r.status, data: { error: "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" } };
     return { ok: r.ok && !data.error, status: r.status, data };
   } catch {
     return { ok: false, status: 0, data: { error: "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" } };

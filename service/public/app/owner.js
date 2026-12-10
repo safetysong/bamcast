@@ -194,7 +194,9 @@ async function ask(m) {
   render();
 }
 // 누른 뒤 3초 되돌리기: 그사이 「되돌리기」를 누르면 아무것도 안 보냄
-let holdT = 0, holdI = 0;
+let holdT = 0, holdI = 0, lineQ = Promise.resolve();
+// 3초가 끝난 것은 줄 세워 누른 차례대로 보냄, 다른 단추 요청이 아직 가는 중이면 끝난 뒤(그냥 버려지지 않게)
+const later = (name, body) => { lineQ = lineQ.then(async () => { while (S.busy) await new Promise((r) => setTimeout(r, 300)); await send(name, body); }); };
 function hold(kind, name, body, label) {
   clearTimeout(holdT); clearInterval(holdI);
   S.hold = { kind, name, body, label, end: Date.now() + HOLD_MS }; S.err = "";
@@ -203,9 +205,7 @@ function hold(kind, name, body, label) {
     clearInterval(holdI); S.hold = null;
     if (!h) return;
     if (h.kind === "plan") { S.edit = null; S.redo = false; }
-    // 다른 단추 요청이 아직 가는 중이면 끝난 뒤 보냄(그냥 버려지지 않게)
-    const go = () => (S.busy ? setTimeout(go, 300) : send(h.name, h.body));
-    go();
+    later(h.name, h.body);
   }, HOLD_MS);
   holdI = setInterval(paintHold, 200);
   render();

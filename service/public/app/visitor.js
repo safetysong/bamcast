@@ -30,8 +30,11 @@ const S = {
 };
 // 성별은 신청할 때만 보내고 이 폰에도 남기지 않음(여럿이 돌려 쓰는 시연 폰에 남지 않게, 12/10 #62), 전에 남긴 값도 지움
 store.set("rideGender", null);
-// MK: 이 폰이 직접 받은 티켓 번호(같이 가는 사람 링크로 연 티켓은 새로 받을 때 옛 쿠폰을 지우지 않음), QK: 귀가 신청 다시 누름 번호
-const MK = "m." + (ROOM || "live"), QK = "q." + (ROOM || "live");
+// MK: 이 폰이 직접 받은 티켓 번호(같이 가는 사람 링크로 연 티켓은 새로 받을 때 옛 쿠폰을 지우지 않음), QK·KK: 귀가 신청·티켓 받기 다시 누름 번호
+const MK = "m." + (ROOM || "live"), QK = "q." + (ROOM || "live"), KK = "k." + (ROOM || "live");
+// 다시 누름 번호: 답이 끊겨(10초) 다시 눌러도 서버가 같은 요청으로 봄, 되면 지움(n=10 귀가, 8 티켓)
+const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const reqId = (key, n) => { let q = store.get(key); if (typeof q !== "string" || q.length !== n || ![...q].every((c) => ABC.includes(c))) { q = [...crypto.getRandomValues(new Uint8Array(n))].map((x) => ABC[x % 32]).join(""); store.set(key, q); } return q; };
 // 앱을 닫았다 다시 열어도 이어서: 고른 조건·가게·쓰던 글(6시간 안), 금액 넣던 표(5분 표가 살아 있을 때만), 이 폰에만 남김
 const CK = "c." + (ROOM || "live"), HK = "h." + (ROOM || "live"), KEEP_MS = 6 * 3600e3;
 (() => {
@@ -85,7 +88,9 @@ function onSnap(d) {
     if (d.stage.n > 0 && (d.stage.lang || was !== undefined)) { const l = d.stage.lang || own(); if (l !== L) setLang(l, false); } // 다른 화면(금액 넣는 중 등)은 다음에 그릴 때 바뀜
   }
   if (S.tk && d.myTicket) {
-    if (d.myTicket.gone) { S.tk = null; S.ticket = null; store.set(TK, null); if (S.view === "ticket") S.view = "home"; }
+    // 티켓을 받은 폰이 새 코스로 바꿈 → 같이 가는 사람 폰도 새 티켓으로 따라감
+    if (d.myTicket.gone && /^[A-Z0-9]{8}$/.test(d.myTicket.next || "")) { S.tk = d.myTicket.next; store.set(TK, S.tk); conn.refresh(true); }
+    else if (d.myTicket.gone) { S.tk = null; S.ticket = null; store.set(TK, null); if (S.view === "ticket") S.view = "home"; }
     else S.ticket = d.myTicket;
   }
   if (S.rideId && d.myRide) {
@@ -514,10 +519,10 @@ async function take() {
   S.busy = true; S.err = ""; render();
   // 이 폰이 받은 옛 티켓이면 번호를 같이 보내 그 안 쓴 쿠폰을 돌려놓음(가게마다 10장·오는 중 인원을 헛되이 잡지 않게, 12/10 #62)
   const prev = S.tk && S.tk === store.get(MK) ? S.tk : undefined;
-  const r = await api("ticket", { people: S.people, stops: ids, lang: L, prev });
+  const r = await api("ticket", { people: S.people, stops: ids, lang: L, prev, rq: reqId(KK, 8) });
   S.busy = false;
   if (!r.ok) { S.err = tErr(r.data.error) || t("tkFail"); return render(); }
-  S.tk = r.data.ticket.id; store.set(TK, S.tk); store.set(MK, S.tk); S.ticket = r.data.ticket; S.pick = null; S.note = ""; S.view = "ticket";
+  S.tk = r.data.ticket.id; store.set(TK, S.tk); store.set(MK, S.tk); store.set(KK, null); S.ticket = r.data.ticket; S.pick = null; S.note = ""; S.view = "ticket";
   render(); conn.refresh(true); scrollTo(0, 0);
 }
 let camSeq = 0;
@@ -602,10 +607,9 @@ async function rideSend(name, body, after) {
   else after(r.data);
   render(); conn.refresh(true);
 }
-// 귀가 신청 번호(rq): 답이 끊겨 다시 눌러도 서버가 같은 신청으로 봄(나와 나를 묶지 않게), 신청이 되면 지우고 고른 것을 바꿔도 지움
-const ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const rideRq = () => { let q = store.get(QK); if (!/^[A-HJ-NP-Z2-9]{10}$/.test(q || "")) { q = [...crypto.getRandomValues(new Uint8Array(10))].map((x) => ABC[x % 32]).join(""); store.set(QK, q); } return q; };
-const rideGo = (slot) => curDir() && rideSend("ride", { dir: curDir().gu, slot, gender: S.rideGender, consent: true, rq: rideRq() }, (d) => { S.rideId = d.ride.id; S.ride = d.ride; store.set(RK, S.rideId); store.set(QK, null); scrollTo(0, 0); });
+// 귀가 신청 번호(rq): 답이 끊겨 다시 눌러도 서버가 같은 신청으로 봄(나와 나를 묶지 않게), 신청이 된 것을 알 때만 지움
+//   (고른 것을 바꿔 다시 눌러도 같은 번호: 앞 신청이 사실 됐으면 그 신청이 보이고 취소할 수 있음, 주인 없는 신청이 남지 않게)
+const rideGo = (slot) => curDir() && rideSend("ride", { dir: curDir().gu, slot, gender: S.rideGender, consent: true, rq: reqId(QK, 10) }, (d) => { S.rideId = d.ride.id; S.ride = d.ride; store.set(RK, S.rideId); store.set(QK, null); scrollTo(0, 0); });
 const rideFake = () => rideSend("fake", { id: S.rideId }, (d) => { S.ride = d.ride; });
 const rideCancel = () => rideSend("cancel", { id: S.rideId }, () => { S.rideId = null; S.ride = null; store.set(RK, null); S.view = S.from === "ride" ? "home" : S.from; scrollTo(0, 0); });
 async function rideShare() {
@@ -659,9 +663,9 @@ document.addEventListener("click", (e) => {
   else if (a === "pay") pay();
   else if (a === "back") { stopCam(); S.view = S.view === "ride" ? (S.from === "ticket" && S.ticket ? "ticket" : "home") : S.ticket ? "ticket" : "home"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "ride") { S.from = S.view; S.view = "ride"; S.err = ""; render(); scrollTo(0, 0); }
-  else if (a === "rdir") { S.rideDir = b.dataset.v; store.set("rideDir", S.rideDir); store.set(QK, null); render(); }
-  else if (a === "rslot") { S.rideSlot = b.dataset.v; store.set(QK, null); render(); }
-  else if (a === "rgen") { S.rideGender = b.dataset.v; store.set(QK, null); render(); }
+  else if (a === "rdir") { S.rideDir = b.dataset.v; store.set("rideDir", S.rideDir); render(); }
+  else if (a === "rslot") { S.rideSlot = b.dataset.v; render(); }
+  else if (a === "rgen") { S.rideGender = b.dataset.v; render(); }
   else if (a === "rgo") rideGo(b.dataset.slot);
   else if (a === "rfake") rideFake();
   else if (a === "rcancel") rideCancel();

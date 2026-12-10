@@ -85,7 +85,7 @@ const six = () => { const b = new Uint32Array(1); crypto.getRandomValues(b); ret
 const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(11, 16);
 const hh = (h) => String(h).padStart(2, "0") + ":00";
 const won = (x) => Math.round(x).toLocaleString("ko-KR") + "원";
-const RIDE_KEEP = 6 * 3600e3, RIDE_AFTER = 3600e3, MAX_COUPON = 3000, MAX_RIDE = 600, MAX_EVENT = 200;
+const RIDE_KEEP = 6 * 3600e3, RIDE_AFTER = 3600e3, RIDE_MAX = 10 * 3600e3, MAX_COUPON = 3000, MAX_RIDE = 600, MAX_EVENT = 200;
 const RT_KEEP = 60 * 864e5;
 // 본선 행사장은 심사위원·팀이 같은 와이파이(한 IP)일 수 있어 넉넉히, 막는 것은 한 곳에서 몰아 누르기만
 const WRITE_LIMIT = 300, WRITE_WINDOW = 300e3;
@@ -122,6 +122,7 @@ export class LiveCore {
     q("CREATE TABLE IF NOT EXISTS cp (code TEXT PRIMARY KEY, ticket TEXT, shop TEXT, ord INTEGER, people INTEGER, per INTEGER, rate INTEGER, t INTEGER, used INTEGER, amount INTEGER, off INTEGER, hold TEXT, holdT INTEGER)");
     q("CREATE INDEX IF NOT EXISTS cp_tk ON cp (ticket)");
     try { q("ALTER TABLE tk ADD COLUMN badT INTEGER"); } catch { /* 이미 있음 */ } // 마지막으로 틀린 때(옛 방 표에 칸 더함)
+    try { q("ALTER TABLE tk ADD COLUMN prev TEXT"); } catch { /* 이미 있음 */ } // 이 티켓이 바꾼 옛 티켓(같이 가는 사람 폰이 새 티켓으로 따라옴)
     // 진행판이 보낸 가상 손님 티켓 번호(숫자 칸마다 「가상 N팀 포함」으로 밝힘, 옛 방의 tk 표를 고치지 않으려고 따로 둠)
     q("CREATE TABLE IF NOT EXISTS tkfake (id TEXT PRIMARY KEY)");
     if (!this.get("v")) this.reset(true);
@@ -446,7 +447,7 @@ export class LiveCore {
   join(dir, slot, gender, fake, id = rnd(10)) {
     this.rideGc();
     const g = this.sql.exec("SELECT grp, count(*) AS n FROM ride WHERE dir=? AND slot=? AND gender=? GROUP BY grp HAVING n < 3 ORDER BY n DESC, min(t) LIMIT 1", dir, slot, gender)[0];
-    this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t, exp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, dir, slot, gender, g ? g.grp : rnd(8), fake, this.now(), rideExp(this.now(), slot));
+    this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t, exp) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", id, dir, slot, gender, g ? g.grp : rnd(8), fake, this.now(), Math.min(rideExp(this.now(), slot), this.now() + RIDE_MAX));
     this.sql.exec("DELETE FROM ride WHERE id IN (SELECT id FROM ride ORDER BY t DESC LIMIT -1 OFFSET ?)", MAX_RIDE);
     return id;
   }
@@ -463,7 +464,7 @@ export class LiveCore {
     if (me.gone) return { error: "귀가 신청을 먼저 해 주세요", status: 400 };
     if (me.full) return { error: "이미 3명이 묶였어요", status: 409 };
     const r = this.sql.exec("SELECT grp FROM ride WHERE id=?", id)[0];
-    this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t, exp) VALUES (?, ?, ?, ?, ?, 1, ?, ?)", rnd(10), me.dir, me.slot, me.gender, r.grp, this.now(), rideExp(this.now(), me.slot));
+    this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t, exp) VALUES (?, ?, ?, ?, ?, 1, ?, ?)", rnd(10), me.dir, me.slot, me.gender, r.grp, this.now(), Math.min(rideExp(this.now(), me.slot), this.now() + RIDE_MAX));
     const v = this.rideView(id);
     this.log("ride", `귀가 ${v.slot} 출발 묶음 ${v.n}명(가상 신청자 포함)`);
     // 진행판에는 손님 신청 번호를 돌려주지 않음(그 번호로 손님 신청을 지울 수 있어서)
@@ -595,19 +596,23 @@ export class LiveCore {
   // 방문객: 코스(골목 가게 1~2곳)로 티켓 받기, 지금이나 다음 시각에 혜택이 있고 쿠폰이 남은 가게만 쿠폰이 붙음
   // fake: 진행판 가상 손님(call 문으로는 못 넘김, crowd만 넘김), 일어난 일은 crowd가 한 줄로 적음
   //   prev: 이 폰이 전에 받은 티켓, 새 티켓을 받으면 그 티켓의 안 쓴 쿠폰은 지움(쓴 쿠폰은 기록으로 남김, #62)
-  ticket({ people, stops, lang, prev }, fake = false) {
+  // rq: 폰이 만든 다시 누름 번호(답이 끊겨 다시 눌러도 티켓 한 장), prev: 이 폰이 받은 옛 티켓(안 쓴 쿠폰을 돌려놓고, 같이 가는 사람 폰은 새 티켓으로 따라옴)
+  ticket({ people, stops, lang, prev, rq }, fake = false) {
     if (!Number.isInteger(people) || people < 1 || people > 10) return { error: "인원(1~10명)을 골라 주세요", status: 400 };
     if (!Array.isArray(stops) || stops.length < 1 || stops.length > 2 || new Set(stops).size !== stops.length) return { error: "갈 곳을 1~2곳 골라 주세요", status: 400 };
     const ss = stops.map((id) => this.shopRow(id));
     if (ss.some((s) => !s)) return { error: "골목 참여 가게만 담을 수 있어요", status: 400 };
-    if (typeof prev === "string" && /^[A-Z0-9]{8}$/.test(prev)) {
+    const rqOk = !fake && typeof rq === "string" && /^[A-Z0-9]{8}$/.test(rq);
+    if (rqOk && this.sql.exec("SELECT 1 FROM tk WHERE id=?", rq).length) return { ticket: this.ticketView(rq), again: true };
+    const pv = typeof prev === "string" && /^[A-Z0-9]{8}$/.test(prev) ? prev : null;
+    if (pv) {
       this.sql.exec("DELETE FROM cp WHERE ticket=? AND used IS NULL", prev);
       if (!this.sql.exec("SELECT 1 FROM cp WHERE ticket=? LIMIT 1", prev).length) { this.sql.exec("DELETE FROM tk WHERE id=?", prev); this.sql.exec("DELETE FROM tkfake WHERE id=?", prev); }
     }
-    const id = rnd(8), now = this.now(), h = this.clock, next = H.indexOf(h) + 1 < H.length ? H[H.indexOf(h) + 1] : null; // 03시 다음은 없음(19시로 돌지 않음)
+    const id = rqOk ? rq : rnd(8), now = this.now(), h = this.clock, next = H.indexOf(h) + 1 < H.length ? H[H.indexOf(h) + 1] : null; // 03시 다음은 없음(19시로 돌지 않음)
     this.sql.exec("DELETE FROM cp WHERE ticket IN (SELECT id FROM tk WHERE t < ?)", now - TICKET_KEEP);
     this.sql.exec("DELETE FROM tk WHERE t < ?", now - TICKET_KEEP);
-    this.sql.exec("INSERT INTO tk (id, people, lang, stops, t, bad) VALUES (?, ?, ?, ?, ?, 0)", id, people, LANGS.includes(lang) ? lang : "ko", JSON.stringify(stops), now);
+    this.sql.exec("INSERT INTO tk (id, people, lang, stops, t, bad, prev) VALUES (?, ?, ?, ?, ?, 0, ?)", id, people, LANGS.includes(lang) ? lang : "ko", JSON.stringify(stops), now, pv);
     if (fake) this.sql.exec("INSERT INTO tkfake (id) VALUES (?)", id);
     const per = this.cpStats();
     let got = 0;
@@ -647,7 +652,7 @@ export class LiveCore {
   }
   ticketView(id) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(id))[0];
-    if (!k) return { gone: true };
+    if (!k) { const n = this.sql.exec("SELECT id FROM tk WHERE prev=? ORDER BY t DESC LIMIT 1", String(id))[0]; return n ? { gone: true, next: n.id } : { gone: true }; }
     const cps = this.sql.exec("SELECT * FROM cp WHERE ticket=?", k.id);
     const stops = JSON.parse(k.stops).map((sid) => {
       const s = this.shopRow(sid), c = cps.find((x) => x.shop === sid);

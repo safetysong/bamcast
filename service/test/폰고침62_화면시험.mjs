@@ -1,5 +1,5 @@
 // #62 폰 검토에서 고친 것 화면 시험(12/10): 실제 브라우저로 눌러 봄
-//   ① 새 티켓을 다시 받아도 쿠폰이 두 장 잡히지 않음 ② 「처음 상태로」 뒤에도 사장님 폰에 파랑 화면 ③ 티켓 없는 브라우저로 계산대 QR → 맨 위 안내
+//   ① 새 티켓을 다시 받아도 쿠폰이 두 장 잡히지 않음, 같이 가는 친구 폰은 새 티켓으로 따라감 ② 「처음 상태로」 뒤에도 사장님 폰에 파랑 화면 ③ 티켓 없는 브라우저로 계산대 QR → 맨 위 안내
 //   ④ 키 작은 폰(375×553·360×640)에서 금액 키 맨 아랫줄이 고정 단추에 안 가림 ⑤ 360px 영어·태국어 머리줄이 세로로 부서지지 않음
 //   ⑥ 귀가 신청 뒤 성별·다시 누름 번호가 폰에 안 남음 ⑦ 다른 폰이 눌러도 열어 둔 가게 목록이 맨 위로 안 튐, 접는 칸 열린 채 ⑧ 찍기 화면에서 언어를 바꾸면 카메라 끔
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/폰고침62_화면시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
@@ -59,7 +59,17 @@ const tk2 = JSON.parse(await ls(v, "t." + ROOM));
 const s2 = await snap(ROOM);
 ok(st1.every((id) => s2.cp.per[id].issued === 1), "같은 폰이 티켓을 두 번 받아도 가게마다 쿠폰 1장", st1.map((id) => s2.cp.per[id].issued));
 ok((await snap(ROOM, "&t=" + tk1)).myTicket.gone === true, "옛 티켓은 지워짐");
-const myShop = (await snap(ROOM, "&t=" + tk2)).myTicket.stops[0].id;
+// ①-2 같이 가는 친구 폰(보낸 링크로 연 티켓)은 티켓 받은 폰이 새 코스로 바꾸면 새 티켓으로 따라감
+const fr = await page(PHONE, "친구");
+await fr.goto(`${BASE}/?r=${ROOM}#t=${tk2}`);
+await fr.waitForSelector('[data-act="scan"]');
+await home(v);
+await v.locator('[data-act="take"]').click();
+await v.waitForFunction(([r, a]) => { const t = localStorage.getItem("bamcast.t." + r); return t && JSON.parse(t) !== a; }, [ROOM, tk2]);
+const tk3 = JSON.parse(await ls(v, "t." + ROOM));
+ok(await fr.waitForFunction(([r, x]) => JSON.parse(localStorage.getItem("bamcast.t." + r)) === x, [ROOM, tk3], { timeout: 15000 }).then(() => true).catch(() => false), "친구 폰이 새 티켓으로 따라감(사라지지 않음)");
+ok(await fr.locator('[data-act="scan"]').count() > 0, "친구 폰은 그대로 티켓 화면");
+const myShop = (await snap(ROOM, "&t=" + tk3)).myTicket.stops[0].id;
 
 // ② 사장님 폰을 연 채로 찍기 → 파랑, 진행판 「처음 상태로」 → 다시 티켓·찍기 → 또 파랑
 const o = await page({ ...PHONE, viewport: { width: 390, height: 844 } }, "사장님");

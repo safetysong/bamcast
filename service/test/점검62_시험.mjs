@@ -59,6 +59,21 @@ const room = () => { const R = new LiveCore(mk(), () => t); const c = R.call("cl
   ok("성과 지표: 계산한 팀 1 그대로", R.cpView().went === 1 && !!b.id);
 }
 
+// 1-2 티켓 다시 누름(rq): 답이 끊겨 다시 눌러도 티켓 한 장, 같이 가는 사람 폰은 새 티켓으로 따라감(next)
+{
+  const { R } = room();
+  const a1 = R.call("ticket", "v", { rm: true, people: 2, stops: ["na"], rq: "AB23CD45" }).ticket;
+  const a2 = R.call("ticket", "v", { rm: true, people: 2, stops: ["na"], rq: "AB23CD45" });
+  ok("같은 다시 누름 번호로 두 번 보내도 티켓 한 장·쿠폰 한 장", a1.id === "AB23CD45" && a2.again && a2.ticket.id === a1.id && R.cpStats().na.issued === 1, [a1.id, a2.ticket?.id, R.cpStats().na.issued]);
+  const b = R.call("ticket", "v", { rm: true, people: 2, stops: ["da"], prev: a1.id, rq: "EF67GH89" }).ticket;
+  const f = R.call("snapshot", "w", { rm: true, ticket: a1.id }).myTicket;
+  ok("옛 티켓을 연 친구 폰: 사라짐 + 새 티켓 번호(따라감)", f.gone === true && f.next === b.id, f);
+  const c = R.call("ticket", "v", { rm: true, people: 2, stops: ["ra"], prev: b.id }).ticket;
+  ok("두 번 바꿔도 한 칸씩 따라가 새 티켓에 닿음", R.ticketView(b.id).next === c.id && !R.ticketView(c.id).gone);
+  ok("그냥 없는 번호는 따라갈 곳 없음", R.ticketView("ZZZZ9999").next === undefined);
+  ok("가상 손님 티켓은 다시 누름 번호를 안 씀", R.ticket({ people: 2, stops: ["ka"], rq: "AB23CD45" }, true).ticket.id !== "AB23CD45");
+}
+
 // 2 같은 티켓 두 폰이 잇달아 찍음 → 같은 표, 앞 폰 결제도 됨, 뒤 폰이 다시 내면 처음 결과
 {
   const { R, K } = room();
@@ -101,6 +116,13 @@ const room = () => { const R = new LiveCore(mk(), () => t); const c = R.call("cl
   ok("지울 때 = 그 출발 + 1시간(19:30 신청, 2:00 출발 → 3:00)", rideExp(t0, "2:00") === Date.parse("2026-12-18T18:00:00Z"), new Date(rideExp(t0, "2:00")).toISOString());
   ok("낮에 신청하면 다음 새벽 출발 + 1시간", rideExp(Date.parse("2026-12-18T06:00:00Z"), "1:00") === Date.parse("2026-12-18T17:00:00Z"));
   ok("출발 직후(1:20)에 1:00 신청은 오늘 1:00 + 1시간", rideExp(Date.parse("2026-12-18T16:20:00Z"), "1:00") === Date.parse("2026-12-18T17:00:00Z"));
+  {
+    t = Date.parse("2026-12-18T18:10:00Z"); // 03:10에 이미 지난 2:00 신청(화면엔 안 나오지만 직접 보냄)
+    const R4 = new LiveCore(mk(), () => t); R4.call("claim", "a", { rm: true });
+    const x = R4.call("ride", "v", { rm: true, dir: "광진구", slot: "2:00", gender: "남", consent: true }).ride;
+    const e = R4.sql.exec("SELECT exp FROM ride WHERE id=?", x.id)[0].exp;
+    ok("귀가 신청은 아무리 길어도 10시간 안에 지움(다음 날 밤까지 안 남김)", e <= t + 10 * 3600e3, (e - t) / 3600e3);
+  }
   const R2 = new LiveCore(mk(), () => t); R2.call("claim", "a", { rm: true });
   t = t0;
   const me = R2.call("ride", "v", { rm: true, dir: "동대문구", slot: "2:00", gender: "남", consent: true }).ride;
@@ -189,6 +211,7 @@ globalThis.WebSocketPair = class { constructor() { this[0] = {}; this[1] = {}; }
   ok("IPv6 끝자리만 바꿔도 같은 사람", k("2001:db8:1:2:3:4:5:6") === k("2001:db8:1:2::9") && k("2001:db8:1:2::9") === "2001:db8:1:2::/64", [k("2001:db8:1:2:3:4:5:6"), k("2001:db8:1:2::9")]);
   ok("IPv6 줄임(2001:db8::1) 앞 네 칸 채움", k("2001:db8::1") === "2001:db8:0:0::/64", k("2001:db8::1"));
   ok("IPv4는 그대로", k("1.2.3.4") === "1.2.3.4");
+  ok("::ffff:1.2.3.4 꼴은 안의 IPv4(모든 IPv4가 한 사람으로 묶이지 않음)", k("::ffff:203.0.113.5") === "203.0.113.5" && k("::ffff:198.51.100.7") !== k("::ffff:203.0.113.5"));
 }
 
 console.log(`#62 점검 시험: 통과 ${pass}, 실패 ${fail}`);
