@@ -191,6 +191,7 @@ if (errors.length) { console.error("화면 오류:\n" + errors.join("\n")); }
 // 사진마다 다음 사진까지 보여 줄 길이(첫 사진은 0초부터, 마지막은 끝까지)
 const list = (r) => {
   const fr = r.frames, f = path.join(RAW, r.name + ".txt");
+  if (!fr.length) { console.error(`${r.name} 화면을 한 장도 못 찍음: ${r.miss.slice(0, 2).join(" / ")}`); process.exit(1); }
   const lines = fr.map((x, k) => `file '${x.f}'\nduration ${((k + 1 < fr.length ? fr[k + 1].t : END) - (k ? x.t : 0)).toFixed(3)}`);
   fs.writeFileSync(f, lines.join("\n") + `\nfile '${fr[fr.length - 1].f}'\n`);
   return f;
