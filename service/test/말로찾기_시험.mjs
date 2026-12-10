@@ -54,7 +54,7 @@ const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log("실패 " + 
 
 // 1) 태국어, AI가 4명·한식·1인 2만 원을 뽑음 → 규칙 코스 → 까닭(사실 칸 숫자만)
 fakeIn = { people: 4, menu: "한식", budget: 20000 };
-fakeWhy = (f) => `ร้านที่ 1 มีส่วนลด ${f.코스[0].지금_할인.match(/\d+/g)[1]} วอน เดิน ${parseInt(f.코스[0].걸어서)} นาที`;
+fakeWhy = (f) => `ร้านที่ 1 มีส่วนลด ${f.코스[0].지금_할인.match(/\d+/g)[1]} วอน เดิน ${parseInt(f.코스[0].역에서_걸어서)} นาที`;
 let r = await ask({ q: "4 คน อาหารเกาหลี ไม่เกินคนละ 20,000 วอน", lang: "th", people: 2 });
 ok("태국어: 4명·한식·2만 원", r.status === 200 && r.people === 4 && r.menu === "한식" && r.budget === 20000 && r.ai === true && !r.fallback, r);
 ok("태국어: 코스 1차 한식·빈자리 4 이상·2만 원 안, 2차 다른 메뉴", r.pick.length === 2 && ["na", "da", "ra"].includes(r.pick[0]) && !["na", "da", "ra", "ka"].includes(r.pick[1]), r.pick);
