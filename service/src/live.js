@@ -506,19 +506,20 @@ export class LiveCore {
   }
   ownerOk(shop, key) { return !!BASE[shop] && typeof key === "string" && key.length >= 8 && this.get("key:" + shop) === key; }
 
-  // 계산대 번호: 30초 칸마다 새 6자리, 바로 앞 칸 번호도 받음(찍는 순간 바뀌어도 됨), 부를 때 만듦
+  // 계산대 번호: 30초 칸마다 새 6자리, 앞 두 칸 번호도 받음(6자리를 손으로 넣는 사이 번호가 바뀌어도 됨, 최대 1분 30초), 부를 때 만듦
   codeOf(shop) {
     const w = Math.floor(this.now() / WIN);
     let c = JSON.parse(this.get("cc:" + shop) || "null");
     if (!c || c.w !== w) {
-      c = { w, code: six(), prev: c && c.w === w - 1 ? c.code : null };
+      const old = c ? [{ w: c.w, code: c.code }, ...(c.old || [])].filter((o) => o.w >= w - 2) : [];
+      c = { w, code: six(), old };
       this.set("cc:" + shop, JSON.stringify(c));
     }
     return c;
   }
   matchCode(d, hint) {
     const ids = hint ? (BASE[hint] ? [hint] : []) : ALLEY.map((s) => s.id);
-    return ids.find((id) => { const c = this.codeOf(id); return c.code === d || c.prev === d; }) || null;
+    return ids.find((id) => { const c = this.codeOf(id); return c.code === d || (c.old || []).some((o) => o.code === d); }) || null;
   }
 
   cpStats() {

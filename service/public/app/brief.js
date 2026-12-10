@@ -23,7 +23,7 @@ export function briefFacts(d) {
     평소: `${fc.src === "rt" ? `서울 실시간 인구 지난 ${fc.days}밤 같은 시각 평균(${usualOf(fc)})` : "같은 요일 지난 4주 같은 시각 평균"}, 평소보다 10% 넘게 많으면 붐빔, 30% 넘으면 매우 붐빔`,
     시각별_평소대비: fc.h.map((h, j) => ({ 시각: h + "시", 실제: sg(fc.a[j]), 낮12시_예보: sg(fc.n[j]), 한시간앞_예보: sg(fc.r[j]) })),
     가장_많았던_시각: i < 0 ? "실제 아직 없음" : { 시각: fc.h[i] + "시", 실제: sign(fc.a[i]), 단계: lv(fc.a[i]) },
-    예보와_실제_평균_차이: { 낮12시_예보: gap(fc, "n") + "%p", 한시간앞_예보: gap(fc, "r") + "%p" },
+    예보가_빗나간_평균_폭_평소대비_퍼센트차이: { 낮12시_예보: gap(fc, "n") + "%", 한시간앞_예보: gap(fc, "r") + "%" },
     이_방_기록: { 티켓: `${cp.tickets}팀 ${cp.people}명`, 골목_가게_쿠폰_계산: cp.used + "건", 결제: won(cp.amount), 할인: won(cp.off), 수수료: won(cp.fee), 쿠폰_한도: `가게마다 ${d.quota}장` },
     가게마다: rows(d).map(({ s, p }) => ({ 가게: s.name, 지금_자리: s.status, 쿠폰_받음: p.issued + "장", 쿠폰_씀: p.used + "장", 남은_쿠폰: p.left + "장", 결제: won(p.amount), 할인: won(p.off) })),
     같이_타기: { 신청: rd.people + "명", 묶음: rd.matched + "개", 혼자_기다림: rd.waiting + "건" },
@@ -35,7 +35,7 @@ export function briefFacts(d) {
 export function briefTpl(d) {
   const fc = d.fc, cp = d.cp, rd = d.rides, i = peak(fc), list = rows(d);
   const lead = i < 0 ? `${AREA} 이 밤 실제 인구는 19시부터 들어옴, 지금은 낮 12시 예보만 있음`
-    : `${AREA}는 ${usualOf(fc)}보다 최대 ${sign(fc.a[i])}(${fc.h[i]}시)로 ${lv(fc.a[i])}, 이 밤 예보와 실제 차이는 낮 12시 예보 평균 ${gap(fc, "n")}%p · 1시간 앞 예보 ${gap(fc, "r")}%p`;
+    : `${AREA}는 ${usualOf(fc)}보다 최대 ${sign(fc.a[i])}(${fc.h[i]}시)로 ${lv(fc.a[i])}, 예보가 빗나간 폭은 낮 12시 예보 평균 ${gap(fc, "n")}% · 1시간 앞 예보 ${gap(fc, "r")}%`;
   const best = list.filter(({ p }) => p.used > 0).sort((a, b) => b.p.used - a.p.used || b.p.amount - a.p.amount)[0];
   const good = best ? `${best.s.name}: 쿠폰 계산 ${best.p.used}건, 결제 ${won(best.p.amount)}`
     : d.prop?.yes ? `구청 제안을 가게 ${d.prop.yes}곳이 받음`

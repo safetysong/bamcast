@@ -299,13 +299,13 @@ await tap(r1, '[data-act="back"]');
 await r1.waitForSelector(".tk");
 ok(/묶였어요 2명/.test(await r1.innerText(".st.rd")), "닫으면 티켓으로, 귀가 줄 묶였어요 2명");
 // 진행판: 묶음 목록, 가상 손님 한 명 → 두 손님 화면 3명
-ok(await waitText(pc, /같이 타기 신청 2명 · 묶임 1 · 기다림 0/), "진행판 같이 타기 2명 묶임 1");
+ok(await waitText(pc, /같이 타기 신청 2명 · 함께 탈 차 1대 · 혼자 기다림 0명/), "진행판 같이 타기 2명 묶임 1");
 await shot(pc, "21_진행판_귀가");
 await look(pc, "진행판 귀가");
 await tap(pc, '.rides [data-act="fake"]');
 ok(await waitText(r2, /묶였어요 · 3명/), "진행판 가상 손님 → 손님 화면 3명");
 ok(!(await r2.locator('.note:has-text("한 명 더 묶이면")').count()), "3명이면 「한 명 더」 줄 없음");
-ok(await waitText(pc, /3명\(가상 1\)/), "진행판 3명(가상 1)");
+ok(await waitText(pc, /3명\(가상 손님 1명 포함\)/), "진행판 3명(가상 1)");
 ok(!(await pc.locator('.rides [data-act="fake"]').count()), "다 찬 묶음엔 가상 손님 단추 없음");
 // 다른 성별은 따로, 손님 화면 시험 단추, 취소
 const r3 = await page(PHONE, "귀가 손님3");
@@ -340,7 +340,7 @@ await city.setViewportSize({ width: 1440, height: 900 });
 await city.goto(`${BASE}/city?r=${ROOM}`);
 await city.waitForSelector(".band h2");
 ok(/종로·을지로, 23시 붐빔\s*평소 금요일보다 \+17%/.test(await city.innerText(".band h2")), "띠: 종로·을지로 23시 붐빔 +17%(9/11 1시간 뒤 예보)");
-ok(/AI 다시 예보 · 낮 12시 \+\d+% → \+17%/.test(await city.innerText(".band .why")), "띠 첫 칸: 예보 바뀜 낮 12시 → 1시간 앞 +17%");
+ok(/AI 예보 올림 · 낮 12시엔 \+\d+%, 밤에 다시 보니 \+17%/.test(await city.innerText(".band .why")), "띠 첫 칸: 예보 바뀜 낮 12시 → 1시간 앞 +17%");
 { // 손님 폰도 같은 시각: 낮 12시 예보에서 올림 + 1시간 뒤 칸 테두리
   const vv = await page(PHONE, "22시 손님");
   await vv.goto(`${BASE}/?r=${ROOM}`);
@@ -390,7 +390,7 @@ await ow.goto(`${BASE}/shop?r=${ROOM}&s=${target.id}&k=${target.k}`);
 await ow.waitForSelector(".prop");
 ok(/23시도 골목 할인 열기/.test(await ow.innerText(".prop")), "사장님 폰: 23시도 골목 할인 열기");
 ok(/평소보다 \+17%/.test(await ow.innerText(".prop")), "사장님 폰: 이 동네 23시 평소보다 +17%");
-ok(/1시간 뒤 23시 동네 손님 평소보다 \+17%/.test(await ow.innerText(".fcnow").catch(() => "")) && /AI 다시 예보 · 낮 12시엔 \+\d+%/.test(await ow.innerText(".fcnow").catch(() => "")), "사장님 폰: 1시간 뒤 예보 줄·다시 예보");
+ok(/1시간 뒤 23시 동네 손님 평소보다 \+17%/.test(await ow.innerText(".fcnow").catch(() => "")) && /AI 예보 올림 · 낮 12시엔 \+\d+%였음/.test(await ow.innerText(".fcnow").catch(() => "")), "사장님 폰: 1시간 뒤 예보 줄·다시 예보");
 ok(/구청 제안 · 방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 제안 · 방금(실제 시각 안 씀)");
 await shot(ow, "24_사장님_구청제안");
 await look(ow, "사장님 구청 제안");
@@ -444,8 +444,8 @@ await rp.route("**/api/status", (rt) => rt.fulfill({ json: { ai: true } }));
 await rp.route("**/api/brief*", async (rt) => {
   briefN++;
   const j = await (await rt.fetch()).json();
-  const [, pk, hh, lvl, gn, gr] = j.lead.match(/최대 ([+-]?\d+%)\((\d+)시\)로 (.+?), .*낮 12시 예보 평균 ([\d.]+)%p · 1시간 앞 예보 ([\d.]+)%p/);
-  const near = +gr <= +gn ? `1시간 앞 예보(평균 ${gr}%p 차이)가 낮 12시 예보(${gn}%p)보다 실제에 가까웠음` : `낮 12시 예보(평균 ${gn}%p 차이)가 1시간 앞 예보(${gr}%p)보다 실제에 가까웠음`;
+  const [, pk, hh, lvl, gn, gr] = j.lead.match(/최대 ([+-]?\d+%)\((\d+)시\)로 (.+?), .*낮 12시 예보 평균 ([\d.]+)% · 1시간 앞 예보 ([\d.]+)%/);
+  const near = +gr <= +gn ? `1시간 앞 예보(평균 ${gr}% 빗나감)가 낮 12시 예보(${gn}%)보다 실제에 가까웠음` : `낮 12시 예보(평균 ${gn}% 빗나감)가 1시간 앞 예보(${gr}%)보다 실제에 가까웠음`;
   BR = { lead: `지난밤 종로·을지로는 ${hh}시에 평소보다 ${pk}로 가장 많았지만 ${lvl}이었고, ${near}`, good: `${j.good}, 골목 쿠폰이 실제 계산까지 이어짐`, worry: j.worry, ai: ["lead", "good"] };
   await new Promise((r) => setTimeout(r, 1500));
   await rt.fulfill({ json: BR });
@@ -651,7 +651,7 @@ ok(/\d+월 \d+일 밤 예보와 실제/.test(sc1) && !/어젯밤/.test(sc1), `�
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
 ok(/87%/.test(say1) && /46%/.test(say1) && /20%/.test(say1), `장면 1 좋은 점에 정확도 87·46·20(${say1.slice(-80)})`);
-ok(await pc.locator('[data-act="rec"]').isDisabled() && /녹화본 없음/.test(await pc.innerText('[data-act="rec"]')), "녹화본 파일 없으면 단추 막힘");
+ok(await pc.locator('[data-act="rec"]').count() === 0, "녹화본 파일 없으면 단추 안 보임");
 // 서울시 판은 처음엔 지금 탭 그대로(첫 연결은 따라가지 않음)
 await tap(city, '[data-act="tab"][data-t="today"]');
 await city.waitForSelector(".band h2");
@@ -663,7 +663,7 @@ await shot(pc, "42_진행판_장면2");
 await tap(pc, '[data-act="scene"][data-n="3"]');
 ok(await city.waitForSelector(".rep .b3", { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 → 서울시 판이 아침 보고서로");
 const lead = await city.innerText("#b3 li").catch(() => "");
-ok(/종로·을지로는 평소 금요일보다 최대 \+\d+%\(\d+시\)/.test(lead) && /낮 12시 예보 평균 [\d.]+%p/.test(lead) && /1시간 앞 예보 [\d.]+%p/.test(lead), `보고서 첫 줄 = 예보와 실제(${lead})`);
+ok(/종로·을지로는 평소 금요일보다 최대 \+\d+%\(\d+시\)/.test(lead) && /예보가 빗나간 폭은 낮 12시 예보 평균 [\d.]+%/.test(lead) && /1시간 앞 예보 [\d.]+%/.test(lead), `보고서 첫 줄 = 예보와 실제(${lead})`);
 ok(await pc.waitForFunction(() => /아침 보고서/.test(document.querySelector(".say")?.textContent || ""), null, { timeout: 8000 }).then(() => true).catch(() => false), "장면 3 설명");
 await look(city, "서울시 판 보고서 첫 줄");
 await shot(city, "43_서울시판_보고서_첫줄");

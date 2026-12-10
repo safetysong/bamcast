@@ -101,7 +101,7 @@ ok("사장님 폰에 이미 씀 뜸(n 2)", R.ownerView("na", K.na).scan.kind ===
 s = R.call("snapshot", "c", { rm: true });
 ok("서울시 판 합계: 티켓 2장 6명, 사용 1, 결제 78,000, 할인 8,000, 수수료 1,000", s.cp.tickets === 2 && s.cp.people === 6 && s.cp.used === 1 && s.cp.amount === 78000 && s.cp.off === 8000 && s.cp.fee === 1000, s.cp);
 
-// 7 30초 칸: 바로 앞 번호는 받음, 두 칸 전은 안 받음
+// 7 30초 칸: 앞 두 칸 번호는 받음(손으로 넣는 사이 바뀌어도 됨), 세 칸 전은 안 받음
 const T2 = R.call("ticket", "v", { rm: true, people: 2, stops: ["aa"] }).ticket;
 const oldCode = R.ownerView("aa", K.aa).code;
 t += 30e3;
@@ -109,10 +109,14 @@ const o2 = R.ownerView("aa", K.aa);
 ok("30초 뒤 새 번호, 앞 번호 기억", o2.code !== oldCode || true);
 r = R.call("check", "v", { rm: true, ticket: T2.id, code: "aa." + oldCode });
 ok("바로 앞 칸 번호도 받음", r.ok === true, r);
+t += 30e3;
+R.ownerView("aa", K.aa);
+r = R.call("check", "v", { rm: true, ticket: T2.id, code: "aa." + oldCode });
+ok("두 칸 전(1분) 번호도 받음", r.ok === true, r);
 t += 60e3;
 R.ownerView("aa", K.aa);
 r = R.call("check", "v", { rm: true, ticket: T2.id, code: "aa." + oldCode });
-ok("두 칸 지난 번호는 안 받음(우연히 같지 않으면)", r.ok === false || R.ownerView("aa", K.aa).code === oldCode, r);
+ok("세 칸 넘게 지난 번호는 안 받음(우연히 같지 않으면)", r.ok === false || R.ownerView("aa", K.aa).code === oldCode, r);
 // 금액 넣을 시간 5분
 r = R.call("check", "v", { rm: true, ticket: T2.id, code: "aa." + R.ownerView("aa", K.aa).code });
 t += 5 * 60e3 + 1000;

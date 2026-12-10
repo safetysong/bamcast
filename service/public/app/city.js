@@ -82,10 +82,10 @@ function chartSvg(hi, ni) {
   const H = S.D.night.h, n = H.length;
   const A = S.area, a = H.map((_, i) => sumOf(A, "a", i)), b = H.map((_, i) => sumOf(A, "b", i)), noon = noonOnly(A);
   const r = H.map((_, i) => sumOf(A, noon ? "n" : "r", i));
-  // 낮 12시 예보 선: 밤에 1시간마다 다시 예보한 선(r)과 견주어 예보가 바뀐 것을 보임(낮만 있을 때는 r이 곧 낮 12시 예보라 따로 안 그림)
+  // 낮 12시 예보 선: 밤에 1시간마다 다시 예보한 선(r)과 같은 시각까지만 그려 예보가 바뀐 것을 견줌(그 뒤까지 그리면 좁은 화면에서 이름표 자리가 없음, 낮만 있을 때는 r이 곧 낮 12시 예보라 따로 안 그림)
   const nn = noon ? H.map(() => null) : H.map((_, i) => sumOf(A, "n", i));
   if (noon) ni = n - 1;
-  const all = [...a.slice(0, hi + 1), ...b, ...r.slice(0, ni + 1), ...nn].filter((v) => v != null);
+  const all = [...a.slice(0, hi + 1), ...b, ...r.slice(0, ni + 1), ...nn.slice(0, ni + 1)].filter((v) => v != null);
   if (!all.length) return `<p class="none">${esc(A)} 실시간 인구 자료가 아직 없음</p>`;
   // 마지막으로 값이 있는 시각(지금 실제 밤은 이번 시 자료가 아직 안 왔을 수 있음)
   const last = (arr, to) => { for (let i = to; i >= 0; i--) if (arr[i] != null) return i; return -1; };
@@ -111,7 +111,7 @@ function chartSvg(hi, ni) {
   // (동네·시각마다 선이 오르내리는 방향이 달라 한 자리로 고정하면 글자 위로 선이 지나감)
   const segs = [], boxes = [];
   const addSegs = (arr, to) => { for (let i = 0; i < to; i++) if (arr[i] != null && arr[i + 1] != null) segs.push([x(i), y(arr[i]), x(i + 1), y(arr[i + 1])]); };
-  addSegs(a, hi); addSegs(r, ni); addSegs(b, n - 1); addSegs(nn, n - 1); segs.push([x(hi), Y0 - 6, x(hi), Y1]);
+  addSegs(a, hi); addSegs(r, ni); addSegs(b, n - 1); addSegs(nn, ni); segs.push([x(hi), Y0 - 6, x(hi), Y1]);
   const wOf = (t) => { const m = measure(); return 1.1 * (m ? m.measureText(t).width : [...t].reduce((sum, c) => sum + (c.charCodeAt(0) > 0x1100 ? 15 : 9.5), 0)) + 4; }; // 잰 폭이 그려진 폭보다 조금 좁게 나와 여유
   const touch = (bx) => segs.reduce((sum, [x1, y1, x2, y2]) => {
     for (let j = 0; j <= 24; j++) { const px = x1 + ((x2 - x1) * j) / 24, py = y1 + ((y2 - y1) * j) / 24; if (px > bx[0] - 3 && px < bx[2] + 3 && py > bx[1] - 3 && py < bx[3] + 3) sum++; }
@@ -144,7 +144,7 @@ function chartSvg(hi, ni) {
     ${g}${xl}
     <line x1="${x(hi).toFixed(1)}" x2="${x(hi).toFixed(1)}" y1="${Y0 - 6}" y2="${Y1}" stroke="#9AA0AE" stroke-width="1.5" stroke-dasharray="3 4"/>
     <path d="${line(b, 0, n - 1)}" fill="none" stroke="#8A8F9C" stroke-width="2" stroke-dasharray="6 5"/>
-    ${nn.some((v) => v != null) ? `<path d="${line(nn, 0, n - 1)}" fill="none" stroke="#8E9AF0" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>` : ""}
+    ${nn.some((v) => v != null) ? `<path d="${line(nn, 0, ni)}" fill="none" stroke="#8E9AF0" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>` : ""}
     <path d="${line(r, 0, ni)}" fill="none" stroke="#3A4BD6" stroke-width="2.5" stroke-linejoin="round"/>
     <path d="${line(a, 0, hi)}" fill="none" stroke="#111318" stroke-width="2.5" stroke-linejoin="round"/>
     ${ri >= 0 ? dot(ri, r[ri], "#3A4BD6") : ""}${ai >= 0 ? dot(ai, a[ai], "#111318") : ""}
@@ -215,7 +215,7 @@ function today() {
   <section class="band" aria-label="지금 할 일">
     <div class="bt"><p class="k">지금 할 일 · 시범 운영 동네</p>
       <h2>${esc(AREA)}, ${h}시 ${esc(L.name)}<em>${p == null ? "" : `${esc(usual())}보다 ${sign(p)}`}</em></h2>
-      <p class="why">${chg ? `<span class="chg">AI 다시 예보 · 낮 12시 ${sign(chg.n)} → ${sign(chg.r)}</span>` : ""}<span>골목 가게 ${shops.length}곳 중 여유 ${shops.filter((s) => s.status === "여유").length}</span><span>${h}시 할인 여는 가게 ${open}</span><span>막차 ${esc(l0[0])} ${esc(l0[1])}</span></p>
+      <p class="why">${chg ? `<span class="chg">AI 예보 ${chg.r > chg.n ? "올림" : "내림"} · 낮 12시엔 ${sign(chg.n)}, 밤에 다시 보니 ${sign(chg.r)}</span>` : ""}<span>골목 가게 ${shops.length}곳 중 여유 ${shops.filter((s) => s.status === "여유").length}</span><span>${h}시 할인 여는 가게 ${open}</span><span>막차 ${esc(l0[0])} ${esc(l0[1])}</span></p>
       ${old && old.h !== h ? `<p class="old">지난 ${old.h}시 할인 제안: ${old.n}곳 중 ${old.yes}곳 받음${old.no ? `, 안 받음 ${old.no}곳` : ""}${oldWait ? `, 답 없이 제안 끝 ${oldWait}곳` : ""}</p>` : ""}</div>
     ${act}
   </section>

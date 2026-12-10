@@ -92,7 +92,7 @@ function fcNow(m) {
   const r = F.r[i], n = F.n[i], p = r ?? n;
   if (p == null) return "";
   const chg = r != null && n != null && Math.abs(r - n) >= 3;
-  return `<p class="fcnow"><b>1시간 뒤 ${F.h[i]}시 동네 손님 평소보다 ${sign(p)}</b><span>${chg ? `AI 다시 예보 · 낮 12시엔 ${sign(n)}` : r != null ? "AI 1시간 앞 예보" : "AI 낮 12시 예보"}</span></p>`;
+  return `<p class="fcnow"><b>1시간 뒤 ${F.h[i]}시 동네 손님 평소보다 ${sign(p)}</b><span>${chg ? `AI 예보 ${r > n ? "올림" : "내림"} · 낮 12시엔 ${sign(n)}였음` : r != null ? "AI 1시간 앞 예보" : "AI 낮 12시 예보"}</span></p>`;
 }
 // 낮 12시 예보: 이 동네 오늘 밤 시각마다 평소 같은 요일 대비, 가장 많은 시각으로 장보기·일손 한마디, 빈 시각(18시 제안 시각)은 띠에 표시
 function fcBlock(P) {
