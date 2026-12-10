@@ -58,6 +58,13 @@ function mapSvg(lv) {
 }
 
 // ---------- 고른 동네 밤 사람 수 그림(처음은 실증 구역) ----------
+// 그림 이름표 글자 폭을 화면 글꼴 그대로 잼(15px 굵게), 못 재면 어림셈
+let MEASURE;
+const measure = () => {
+  if (MEASURE !== undefined) return MEASURE;
+  try { const c = document.createElement("canvas").getContext("2d"); c.font = `700 15px ${getComputedStyle(document.body).fontFamily}`; MEASURE = c; } catch { MEASURE = null; }
+  return MEASURE;
+};
 // 그림 폭은 실제 칸 폭에 맞춰 다시 셈(글씨가 늘 15px로 보이게)
 let CW = 680, X1 = CW - 80;
 const CH = 300, X0 = 52, Y0 = 18, Y1 = 254;
@@ -65,8 +72,13 @@ function chartSvg(hi, ni) {
   const H = S.D.night.h, n = H.length;
   const A = S.area, a = H.map((_, i) => sumOf(A, "a", i)), b = H.map((_, i) => sumOf(A, "b", i)), r = H.map((_, i) => sumOf(A, "r", i));
   const all = [...a.slice(0, hi + 1), ...b, ...r.slice(0, ni + 1)];
-  const lo = Math.floor(Math.min(...all) / 1e4) * 1e4, top0 = Math.ceil(Math.max(...all) / 1e4) * 1e4, step = top0 - lo > 6e4 ? 2e4 : 1e4;
-  const top = lo + Math.ceil((top0 - lo) / step) * step; // 맨 위 눈금이 줄보다 낮지 않게
+  const mn = Math.min(...all), mx = Math.max(...all);
+  let lo = Math.floor(mn / 1e4) * 1e4;
+  const top0 = Math.ceil(mx / 1e4) * 1e4, step = top0 - lo > 6e4 ? 2e4 : 1e4;
+  let top = lo + Math.ceil((top0 - lo) / step) * step; // 맨 위 눈금이 줄보다 낮지 않게
+  // 맨 아래·맨 위 점과 그림 끝 사이에 이름표 한 줄(28px) 자리가 없으면 눈금 한 칸 더
+  if (((mn - lo) / (top - lo)) * (Y1 - Y0) < 28 && lo > 0) lo = Math.max(0, lo - step);
+  if (((top - mx) / (top - lo)) * (Y1 - Y0) < 28) top += step;
   const x = (i) => X0 + (i * (X1 - X0)) / (n - 1), y = (v) => Y1 - ((v - lo) / (top - lo)) * (Y1 - Y0);
   const line = (arr, from, to) => arr.slice(from, to + 1).map((v, k) => `${k ? "L" : "M"}${x(from + k).toFixed(1)},${y(v).toFixed(1)}`).join("");
   let g = "";
@@ -74,9 +86,37 @@ function chartSvg(hi, ni) {
   const every = CW < 520 ? 2 : 1;
   const xl = H.map((h, i) => (i !== hi && (i % every || (every > 1 && Math.abs(i - hi) < 2)) ? "" : `<text x="${x(i).toFixed(1)}" y="${Y1 + 26}" text-anchor="middle" font-size="15" fill="${i === hi ? "#111318" : "#4A4F5C"}" font-weight="${i === hi ? 800 : 500}">${h}시</text>`)).join("");
   const lab = (i, v, t, dy, anc = "start", dx = 10) => `<text x="${(x(i) + dx).toFixed(1)}" y="${(y(v) + dy).toFixed(1)}" text-anchor="${anc}" font-size="15" font-weight="700" fill="#111318" stroke="#fff" stroke-width="4" paint-order="stroke">${t}</text>`;
+  // 끝 이름표 자리: 점의 네 귀퉁이 가운데 선(실제·예보·평소·지금 세로선)·다른 이름표·그림 밖에 가장 덜 닿는 곳
+  // (동네·시각마다 선이 오르내리는 방향이 달라 한 자리로 고정하면 글자 위로 선이 지나감)
+  const segs = [], boxes = [];
+  const addSegs = (arr, to) => { for (let i = 0; i < to; i++) segs.push([x(i), y(arr[i]), x(i + 1), y(arr[i + 1])]); };
+  addSegs(a, hi); addSegs(r, ni); addSegs(b, n - 1); segs.push([x(hi), Y0 - 6, x(hi), Y1]);
+  const wOf = (t) => { const m = measure(); return 1.1 * (m ? m.measureText(t).width : [...t].reduce((sum, c) => sum + (c.charCodeAt(0) > 0x1100 ? 15 : 9.5), 0)) + 4; }; // 잰 폭이 그려진 폭보다 조금 좁게 나와 여유
+  const touch = (bx) => segs.reduce((sum, [x1, y1, x2, y2]) => {
+    for (let j = 0; j <= 24; j++) { const px = x1 + ((x2 - x1) * j) / 24, py = y1 + ((y2 - y1) * j) / 24; if (px > bx[0] - 3 && px < bx[2] + 3 && py > bx[1] - 3 && py < bx[3] + 3) sum++; }
+    return sum;
+  }, 0) + boxes.filter((o) => o[0] < bx[2] && bx[0] < o[2] && o[1] < bx[3] && bx[1] < o[3]).length * 1e4 + (bx[0] < X0 || bx[2] > CW - 4 || bx[1] < 0 || bx[3] > Y1 + 6 ? 1e4 : 0); // 글자끼리·그림 밖은 선보다 훨씬 나쁨
+  // 후보: 오른쪽 위·아래, 왼쪽 위·아래(order로 먼저 볼 순서), 그다음 바로 위·아래 가운데, 한 칸 더 위·아래
+  const SPOTS = [[10, -12], [10, 22], [-10, -12], [-10, 22]], MORE = [[0, -14], [0, 30], [10, -30], [10, 40], [-10, -30], [-10, 40]];
+  const spots = (i, v, t, order) => {
+    const w = wOf(t), cx = x(i), cy = y(v);
+    return [...order.map((k) => SPOTS[k]), ...MORE].map(([dx, dy]) => {
+      const Yb = cy + dy, L = dx > 0 ? cx + dx - 2 : dx < 0 ? cx + dx - w + 2 : cx - w / 2, bx = [L, Yb - 16, L + w, Yb + 5];
+      return { i, v, t, dx, dy, bx, n: touch(bx) };
+    });
+  };
+  const met = (p, q) => p[0] < q[2] && q[0] < p[2] && p[1] < q[3] && q[1] < p[3];
+  const draw = (o) => lab(o.i, o.v, o.t, o.dy, o.dx > 0 ? "start" : o.dx < 0 ? "end" : "middle", o.dx);
+  // 「실제」와 「예보」 이름표는 따로 고르면 서로 막힐 수 있어 둘을 함께 고름(먼저 볼 순서가 앞선 짝이 같은 점수면 이김)
+  const pair = (A, R) => {
+    let best = null;
+    for (const p of A) for (const q of R) { const sc = p.n + (q ? q.n + (met(p.bx, q.bx) ? 1e4 : 0) : 0); if (!best || sc < best.sc) best = { sc, p, q }; }
+    return best;
+  };
   const dot = (i, v, c) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2.5"/>`;
-  // 예보 끝 이름은 실제 줄과 겹치지 않게 위·아래를 고름
-  const fUp = r[ni] >= a[hi];
+  if (every === 1) boxes.push([x(n - 1) + 10, y(b[n - 1]) - 10, x(n - 1) + 10 + wOf("평소"), y(b[n - 1]) + 9]); // 「평소」 이름표 자리
+  const two = pair(spots(hi, a[hi], `실제 ${man(a[hi])}`, [2, 3, 0, 1]), ni !== hi ? spots(ni, r[ni], `예보 ${man(r[ni])}`, [0, 1, 2, 3]) : [null]);
+  const labA = draw(two.p), labR = two.q ? draw(two.q) : "";
   const hit = H.map((_, i) => `<rect data-hx="${i}" x="${(x(i) - (X1 - X0) / (n - 1) / 2).toFixed(1)}" y="${Y0}" width="${((X1 - X0) / (n - 1)).toFixed(1)}" height="${Y1 - Y0}" fill="transparent"/>`).join("");
   return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(A)} 19시~3시 사람 수: 실제, AI 1시간 앞 예보, 평소">
     ${g}${xl}
@@ -86,8 +126,8 @@ function chartSvg(hi, ni) {
     <path d="${line(a, 0, hi)}" fill="none" stroke="#111318" stroke-width="2.5" stroke-linejoin="round"/>
     ${dot(ni, r[ni], "#3A4BD6")}${dot(hi, a[hi], "#111318")}
     ${every > 1 ? "" : lab(n - 1, b[n - 1], "평소", 5)}
-    ${ni !== hi ? lab(ni, r[ni], `예보 ${man(r[ni])}`, fUp ? -12 : 22) : ""}
-    ${lab(hi, a[hi], `실제 ${man(a[hi])}`, fUp ? 24 : -12, "end", -10)}
+    ${labR}
+    ${labA}
     ${hit}</svg>`;
 }
 function tip(i) {

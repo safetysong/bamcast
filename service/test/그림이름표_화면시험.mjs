@@ -1,0 +1,61 @@
+// 서울시 판 「밤 사람 수」 그림: 동네 10곳 × 진행판 시각(22·0·1시) × 화면 폭 2개(PC 1440·폰 390)에서
+// 「실제·예보·평소」 이름표에 선이 지나가거나 이름표끼리 닿거나 그림 밖으로 나가는지 셈
+// 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/그림이름표_화면시험.mjs [그림 폴더](겹친 그림 다섯 장까지 저장)
+// 배포된 주소에는 돌리지 않음(방을 여는 쓰기 요청을 보냄)
+import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const BASE = "http://127.0.0.1:8787", OUT = process.argv[2] || "";
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+const args = ["--no-sandbox"];
+const CA = (process.env.EXTRA_CA_FILE || "");
+if (fs.existsSync(CA)) args.push("--ignore-certificate-errors-spki-list=" + execSync(`openssl x509 -in ${CA} -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`).toString().trim());
+const browser = await chromium.launch({ args });
+const pc = await (await browser.newContext({ viewport: { width: 1280, height: 800 } })).newPage();
+await pc.goto(BASE + "/demo");
+await pc.waitForSelector('[data-act="open"]');
+await pc.click('[data-act="open"]');
+await pc.waitForURL(/\/demo\?r=\d{4}$/);
+await pc.waitForSelector(".shop .qrb svg");
+const ROOM = new URL(pc.url()).searchParams.get("r");
+let bad = 0, total = 0;
+const HOURS = (await pc.$$eval('[data-act="clock"]', (bs) => bs.map((b) => +b.dataset.h))).filter((h) => h !== 18);
+console.log("시각", HOURS.join(","));
+for (const W of [1440, 390]) {
+  const city = await (await browser.newContext({ viewport: { width: W, height: 900 }, deviceScaleFactor: 1 })).newPage();
+  await city.goto(`${BASE}/city?r=${ROOM}`);
+  await city.waitForSelector(".band h2");
+  for (const h of HOURS) {
+    await pc.click(`[data-act="clock"][data-h="${h}"]`);
+    await city.waitForFunction((hh) => document.querySelector(".band h2")?.innerText.includes(`, ${(hh + 1) % 24}시`) || document.querySelector(".band h2")?.innerText.includes(`, ${hh}시`), h, { timeout: 8000 }).catch(() => {});
+    await city.waitForTimeout(400);
+    const areas = await city.$$eval('.rank [data-act="area"]', (bs) => bs.map((b) => b.dataset.a));
+    for (const a of areas) {
+      await city.click(`.rank [data-act="area"][data-a="${a}"]`);
+      await city.waitForTimeout(60);
+      const res = await city.evaluate(() => {
+        const svgs = [...document.querySelectorAll("svg")].filter((s) => /사람 수/.test(s.getAttribute("aria-label") || ""));
+        const svg = svgs[0]; if (!svg) return { err: "그림 없음" };
+        const texts = [...svg.querySelectorAll("text")].filter((t) => /^(실제|예보|평소)/.test(t.textContent));
+        const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && p.getAttribute("stroke") !== "#E3E5EA");
+        const out = [];
+        for (const t of texts) {
+          const b = t.getBBox();
+          for (const p of paths) {
+            const L = p.getTotalLength ? p.getTotalLength() : 0;
+            for (let d = 0; d <= L; d += 2) { const q = p.getPointAtLength(d); if (q.x > b.x + 1 && q.x < b.x + b.width - 1 && q.y > b.y + 2 && q.y < b.y + b.height - 2) { out.push(t.textContent); break; } }
+          }
+          for (const u of texts) if (u !== t) { const c = u.getBBox(); if (c.x < b.x + b.width && b.x < c.x + c.width && c.y < b.y + b.height && b.y < c.y + c.height) out.push(t.textContent + "↔" + u.textContent); }
+          const vb = svg.viewBox.baseVal; if (b.x < 0 || b.x + b.width > vb.width) out.push(t.textContent + " 그림 밖");
+        }
+        return { out: [...new Set(out)] };
+      });
+      total++;
+      if (res.err || res.out.length) { bad++; console.log(W, h + "시", a, res.err || res.out.join(", ")); if (OUT && bad < 6) await (await city.$("svg[aria-label*='사람 수']")).screenshot({ path: `${OUT}/bad_${W}_${h}_${a}.png` }); }
+    }
+  }
+}
+console.log(`그림 ${total}장 중 겹침 ${bad}장`);
+await browser.close();
+process.exit(bad ? 1 : 0);
