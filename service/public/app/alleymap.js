@@ -1,18 +1,22 @@
 // 손님 앱 「오늘 밤 코스」 맨 위 골목 지도(구성안 B, 기획자 12/10 지시)
 // 바탕: 을지로3가역 둘레 실제 길·건물(오픈스트리트맵 기여자, ODbL), 미리 셈한 자료는 alleymap_data.js(tools/골목지도_넣기.py가 만듦)
 // 그 위: 큰길 붐빔 띠(다음 시각 동네 예보 단계 색), 큰길 가게 회색 네모(빈자리 모름), 골목 가게 상태(여유·보통 점, 만석 ✕, 오는 손님으로 참 빈 고리),
-//        고른 코스 번호와 역에서 걷는 실제 길(점선), 지도 밖 코스 가게는 가장자리 번호에 바깥을 가리키는 꼬리
+//        고른 코스 번호와 역에서 걷는 실제 길(점선), 보기는 기본 위 230(M.h0)이고 코스 가게·걷는 길이 그 아래 남쪽이면 거기까지 늘림
+//        (12/10 #63 「1차 가게가 지도 밖」: 길찾기 앱처럼 출발·도착을 한 지도 안에, 예전 가장자리 꼬리는 자료에 exit가 있을 때만)
 //        (코스가 아닌 지도 밖 가게는 그리지 않음: 그 걷는 분이 코스 카드의 분과 섞여 헷갈림, 12/10 심사)
 // 글씨(역 이름·길 이름)는 언어마다 폭이 달라 그 폭을 재서 표시·다른 글씨·출처 칸·지도 밖과 겹치지 않는 첫 후보 자리에 둠
 import M from "./alleymap_data.js";
 import { esc } from "./ui.js";
 import { L, LANGS, t, v } from "./i18n.js";
 
-const W = M.w, H = M.h, FS = 16;
+const W = M.w, H = M.h, H0 = M.h0 || M.h, FS = 16;
+let VH = H0; // 이번에 그리는 보기 높이(alleyMap이 코스에 맞춰 정함)
 const f1 = (n) => Math.round(n * 10) / 10;
 const clamp = (n, a, b) => Math.min(b, Math.max(a, n));
 // 지도 가장자리 점 [x, y, 나가는 방향(도)]에서 안쪽으로 d만큼 들인 자리
-const inset = ([x, y, a], d, m = 8) => { const r = (a * Math.PI) / 180; return [f1(clamp(x - Math.cos(r) * d, m, W - m)), f1(clamp(y - Math.sin(r) * d, m, H - m))]; };
+const inset = ([x, y, a], d, m = 8) => { const r = (a * Math.PI) / 180; return [f1(clamp(x - Math.cos(r) * d, m, W - m)), f1(clamp(y - Math.sin(r) * d, m, VH - m))]; };
+// path 글자의 가장 아래 y
+const lowY = (d) => { const n = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number); let m = 0; for (let i = 1; i < n.length; i += 2) m = Math.max(m, n[i]); return m; };
 const KIND = { 여유: "k1", 보통: "k2", 만석: "k4" };
 let BASE = "", CV = null;
 const base = () => BASE || (BASE = `<rect class="bg" width="${W}" height="${H}"/><path class="bld" d="${M.bld}"/><path class="al" d="${M.alley}"/><path class="big" d="${M.big}"/>`);
@@ -39,7 +43,7 @@ function place(txt, weight, cands, obs, must) {
   let best = null, bestN = Infinity;
   for (const c of cands) {
     const b = tbox(m, c);
-    if (b.l < 1 || b.t < 1 || b.r > W - 1 || b.b > H - 1) continue;
+    if (b.l < 1 || b.t < 1 || b.r > W - 1 || b.b > VH - 1) continue;
     const n = obs.reduce((k, o) => k + (apart(b, o) ? 0 : 1), 0);
     if (!n) { obs.push(b); return c; }
     if (n < bestN) { best = c; bestN = n; }
@@ -56,7 +60,7 @@ function along(d, obs) {
     const x = +xs, y = +ys;
     if (c === "L" && px != null) {
       const n = Math.max(1, Math.ceil(Math.hypot(x - px, y - py) / 5));
-      for (let i = 0; i <= n; i++) { const qx = px + ((x - px) * i) / n, qy = py + ((y - py) * i) / n; if (qx > -4 && qx < W + 4 && qy > -4 && qy < H + 4) obs.push(sq(qx, qy, 3)); }
+      for (let i = 0; i <= n; i++) { const qx = px + ((x - px) * i) / n, qy = py + ((y - py) * i) / n; if (qx > -4 && qx < W + 4 && qy > -4 && qy < VH + 4) obs.push(sq(qx, qy, 3)); }
     }
     px = x; py = y;
   }
@@ -77,8 +81,12 @@ export function walkMin(a, b) {
 export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull = () => false }) {
   const li = Math.max(0, LANGS.findIndex(([k]) => k === L));
   const on = new Set(course.map((s) => s.id));
+  // 보기 높이: 코스 가게·걷는 길 가장 아래 + 22(번호 동그라미 12 + 여유), 기본보다 아래일 때만 늘림
+  let low = 0;
+  course.forEach((s, i) => { const q = M.shops[s.id], d = M.path[(i ? course[i - 1].id : "@") + ">" + s.id]; if (q && !q.out) low = Math.max(low, q.y); if (d) low = Math.max(low, Math.min(H, lowY(d))); });
+  VH = low > H0 - 22 ? Math.min(H, Math.ceil(low + 22)) : H0;
   // 막힌 곳: 출처 칸(왼쪽 아래 「© OpenStreetMap」, 폭 320px 폰까지 넉넉히), 역, 네모·점·번호(꼬리 포함)
-  const marks = [], obs = [{ l: 0, r: 162, t: H - 28, b: H }];
+  const marks = [], obs = [{ l: 0, r: 162, t: VH - 28, b: VH }];
   const [sx, sy] = M.sta;
   obs.push(sq(sx, sy, 10));
   for (const s of mains) { const q = M.main[s.name]; if (q) { marks.push(`<rect class="sq" x="${q[0] - 5}" y="${q[1] - 5}" width="10" height="10" rx="2"/>`); obs.push(sq(q[0], q[1], 6.5)); } }
@@ -88,11 +96,12 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
     if (!q || on.has(s.id)) continue;
     const full = isFull(s), k = full ? "k4" : KIND[s.status] || "k2";
     ring ||= full;
-    if (q.out) continue;
-    if (full) marks.push(`<circle class="ring" cx="${q.x}" cy="${q.y}" r="6"/>`);
-    else if (s.status === "만석") marks.push(`<path class="x" d="M${q.x - 5},${q.y - 5}l10,10m0,-10l-10,10"/>`);
-    else marks.push(`<circle class="dt ${k}" cx="${q.x}" cy="${q.y}" r="6.5"/>`);
-    obs.push({ l: q.x - 16, r: q.x + 16, t: q.y - 10, b: q.y + 10 }); // 점 둘레 여유(옆으로 더): 같은 줄 글씨 바로 앞에 붙으면 글머리처럼 읽힘
+    if (q.out || q.y > VH - 8) continue; // 이 보기 아래(남쪽)는 그리지 않음: 그 걷는 분이 코스 카드의 분과 섞여 헷갈림
+    const qx = clamp(q.x, 8, W - 8); // 오른쪽 끝 가게 점이 잘리지 않게
+    if (full) marks.push(`<circle class="ring" cx="${qx}" cy="${q.y}" r="6"/>`);
+    else if (s.status === "만석") marks.push(`<path class="x" d="M${qx - 5},${q.y - 5}l10,10m0,-10l-10,10"/>`);
+    else marks.push(`<circle class="dt ${k}" cx="${qx}" cy="${q.y}" r="6.5"/>`);
+    obs.push({ l: qx - 16, r: qx + 16, t: q.y - 10, b: q.y + 10 }); // 점 둘레 여유(옆으로 더): 같은 줄 글씨 바로 앞에 붙으면 글머리처럼 읽힘
   }
   const routes = [], nums = [];
   course.forEach((s, i) => {
@@ -100,7 +109,7 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
     if (M.path[key]) { routes.push(`<path class="rt" d="${M.path[key]}"/>`); along(M.path[key], obs); }
     if (!q) return;
     const k = KIND[s.status] || "k2";
-    let x = q.x, y = q.y;
+    let x = clamp(q.x, 14, W - 14), y = q.y; // 번호 동그라미(반지름 12)가 지도 끝에 잘리지 않게 안쪽으로
     if (q.out) {
       const e = M.exit[key];
       if (!e) return;
@@ -138,6 +147,6 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
     course.length ? `<span><i class="kln"></i>${esc(t("mapWalk"))}</span>` : "",
   ].join("");
   return `<figure class="amap"><p class="${mainCls ? mainCls + " " : ""}mh"><i class="sw b${lv || 0}" aria-hidden="true"></i><span>${head}</span></p>
-    <div class="mw"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(aria)}">${o.join("")}</svg><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+    <div class="mw"><svg viewBox="0 0 ${W} ${VH}" role="img" aria-label="${esc(aria)}">${o.join("")}</svg><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
     <figcaption class="mlg">${lg}</figcaption></figure>`;
 }
