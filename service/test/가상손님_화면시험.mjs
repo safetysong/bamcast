@@ -1,0 +1,145 @@
+// 가상 손님 브라우저 시험: 진행판 「가상 손님 3팀 보내기」를 누르면 진행판에 세 팀이 간 곳과 「자리 참」이 뜨고,
+//   손님 폰 코스에서 자리 찬 가게가 빠지며 「오는 손님으로 자리 찬 곳은 뺐어요」 한 줄(영어도), 사장님 폰 「오는 중 · 가상 N팀 · 빈자리 다 참」,
+//   서울시 판 숫자·보고서에 「가상 N팀 포함」, 18시 준비 때는 단추가 잠기는지, 폰·진행판 폭에서 가로로 넘치지 않는지
+// 쓰는 법: 내 컴퓨터 서버를 띄운 뒤(wrangler dev) node test/가상손님_화면시험.mjs [그림 폴더]
+// 배포한 곳은 부르지 않음(주소는 127.0.0.1만)
+import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
+import fs from "node:fs";
+const { chromium } = createRequire(import.meta.url)("playwright");
+const BASE = "http://127.0.0.1:8787", OUT = process.argv[2] || "";
+if (OUT) fs.mkdirSync(OUT, { recursive: true });
+let fail = 0, pass = 0;
+const ok = (name, c, got) => { if (c) pass++; else { fail++; console.log("실패:", name, JSON.stringify(got)?.slice(0, 300)); } };
+
+const args = ["--no-sandbox"];
+const CA = (process.env.EXTRA_CA_FILE || "");
+if (fs.existsSync(CA)) args.push("--ignore-certificate-errors-spki-list=" + execSync(`openssl x509 -in ${CA} -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`).toString().trim());
+const browser = await chromium.launch({ args });
+const errors = [];
+const page = async (opt, name) => {
+  const p = await (await browser.newContext(opt)).newPage();
+  p.on("pageerror", (e) => errors.push(`${name}: ${e.message}`));
+  p.on("console", (m) => { if (m.type() === "error") errors.push(`${name}: ${m.text()}`); });
+  return p;
+};
+const shot = async (p, name) => { if (OUT) { await p.evaluate(() => window.scrollTo(0, 0)); await p.waitForFunction(() => !document.querySelector(".toast"), null, { timeout: 4000 }).catch(() => {}); await p.screenshot({ path: `${OUT}/${name}.png`, fullPage: true }); } };
+const wide = (p) => p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+const text = (p, sel) => p.$eval(sel, (e) => e.innerText.replace(/\s+/g, " ").trim()).catch(() => "");
+const PHONE = { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "ko-KR" };
+
+// 진행판에서 방 열기(처음 22시)
+const pc = await page({ viewport: { width: 1280, height: 900 }, locale: "ko-KR" }, "진행판");
+await pc.goto(BASE + "/demo");
+await pc.click('[data-act="open"]');
+await pc.waitForURL(/\/demo\?r=\d{4}$/);
+await pc.waitForSelector(".shop .qrb svg");
+const ROOM = new URL(pc.url()).searchParams.get("r");
+const keys = await pc.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.demo." + r)).keys, ROOM);
+ok("단추 하나, 22시엔 눌림", (await pc.$$('[data-act="crowd"]')).length === 1 && !(await pc.$eval('[data-act="crowd"]', (b) => b.disabled)));
+ok("단추 옆 설명", (await text(pc, ".crowd .ch p")).includes("앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로"), await text(pc, ".crowd .ch p"));
+await pc.click('[data-act="scene"][data-n="2"]');
+const sc2 = await pc.waitForFunction(() => document.querySelector(".say dd")?.innerText.startsWith("가상 손님 3팀"), null, { timeout: 8000 }).then(() => true).catch(() => false);
+ok("장면 2 볼 것이 가상 손님 3팀부터", sc2, await text(pc, ".say dd"));
+
+// 손님 폰: 보내기 전 코스
+const v = await page(PHONE, "손님");
+await v.goto(`${BASE}/?r=${ROOM}`);
+await v.waitForSelector('[data-act="take"]');
+const first = () => v.$eval(".course .stop .nm", (e) => e.innerText);
+ok("보내기 전 손님 첫 가게 솥밥 골목집", (await first()) === "솥밥 골목집", await first());
+ok("보내기 전 자리 찬 줄 없음", (await v.$$(".mainout.full")).length === 0);
+
+// 가상 손님 3팀 보내기
+await pc.click('[data-act="crowd"]');
+await pc.waitForSelector(".crowd ol li", { timeout: 8000 });
+const li = await pc.$$eval(".crowd ol li", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()));
+ok("진행판: 세 팀", li.length === 3, li);
+ok("1팀 4명 → 솥밥 골목집", /^4명 솥밥 골목집 → /.test(li[0] || ""), li[0]);
+ok("2팀 3명 → 인쇄골목 국밥, 솥밥 골목집 자리 참", /^3명 인쇄골목 국밥 → .* 솥밥 골목집 자리 참$/.test(li[1] || ""), li[1]);
+ok("3팀 2명 → 솥밥 골목집", /^2명 솥밥 골목집 → /.test(li[2] || ""), li[2]);
+await pc.waitForFunction(() => /가상 3팀 포함/.test(document.querySelector(".nums")?.innerText || ""), null, { timeout: 8000 }).catch(() => {});
+ok("진행판 숫자: 티켓 3팀 · 가상 3팀 포함", /티켓\s*3팀 · 가상 3팀 포함/.test(await text(pc, ".nums")), await text(pc, ".nums"));
+const cmOf = (name) => pc.$$eval(".shop", (xs, n) => (xs.find((x) => x.querySelector("b")?.innerText === n)?.querySelector(".cm")?.innerText || ""), name);
+ok("진행판 가게 줄: 솥밥 오는 중 6명 · 빈자리 6석 참", (await cmOf("솥밥 골목집")) === "오는 중 6명 · 빈자리 6석 참", await cmOf("솥밥 골목집"));
+ok("진행판 가게 줄: 인쇄골목 8석 중 5석 남음", (await cmOf("인쇄골목 국밥")) === "오는 중 3명 · 빈자리 8석 중 5석 남음", await cmOf("인쇄골목 국밥"));
+ok("진행판 가게 줄: 둘째 가게(떡볶이)는 오는 중 아님", (await cmOf("골목 떡볶이")) === "", await cmOf("골목 떡볶이"));
+ok("진행판 가로 넘침 없음(1280)", (await wide(pc)) <= 0);
+await shot(pc, "1_진행판_가상손님");
+await pc.setViewportSize({ width: 820, height: 900 });
+ok("진행판 가로 넘침 없음(820)", (await wide(pc)) <= 0);
+await pc.setViewportSize({ width: 1280, height: 900 });
+
+// 손님 폰: 솥밥 빠지고 한 줄
+await v.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
+ok("손님: 자리 찬 줄", (await text(v, ".mainout.full")) === "오는 손님으로 자리 찬 곳은 뺐어요: 솥밥 골목집", await text(v, ".mainout.full"));
+ok("손님: 첫 가게가 솥밥 아님", (await first()) !== "솥밥 골목집", await first());
+ok("손님 한 줄 가게 이름 굵게", (await v.$eval(".mainout.full b", (e) => e.innerText).catch(() => "")) === "솥밥 골목집");
+ok("손님 폰 가로 넘침 없음(390)", (await wide(v)) <= 0);
+await v.evaluate(() => document.querySelector(".mainout.full")?.scrollIntoView({ block: "center" }));
+if (OUT) await v.screenshot({ path: `${OUT}/2_손님_자리찬곳.png` });
+await v.click('[data-act="menu"][data-m="한식"]');
+await v.waitForFunction(() => document.querySelector(".course .stop .nm")?.innerText === "인쇄골목 국밥", null, { timeout: 5000 }).catch(() => {});
+ok("손님 한식: 인쇄골목 국밥", (await first()) === "인쇄골목 국밥", await first());
+ok("손님 한식: 자리 찬 줄 그대로", (await text(v, ".mainout.full")).endsWith("솥밥 골목집"), await text(v, ".mainout.full"));
+const v360 = await page({ ...PHONE, viewport: { width: 360, height: 780 } }, "손님 360");
+await v360.goto(`${BASE}/?r=${ROOM}`);
+await v360.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
+ok("360 폰 가로 넘침 없음", (await wide(v360)) <= 0);
+const en = await page({ ...PHONE, locale: "en-US" }, "손님 영어");
+await en.goto(`${BASE}/?r=${ROOM}`);
+await en.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
+const enl = await text(en, ".mainout.full");
+ok("영어: 자리 찬 줄", /^Skipped places already filled by incoming guests: \S/.test(enl) && !/[가-힣]/.test(enl), enl);
+
+// 사장님 폰
+const own = async (id) => { const p = await page(PHONE, "사장님 " + id); await p.goto(`${BASE}/shop?r=${ROOM}&s=${id}&k=${keys[id]}`); await p.waitForSelector(".coming"); return p; };
+const na = await own("na");
+await na.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
+ok("솥밥 사장님: 오는 중 2팀 · 6명 가상 2팀", /^오는 중 2팀 · 6명\s*가상 2팀/.test(await text(na, ".coming b")), await text(na, ".coming b"));
+ok("솥밥 사장님: 빈자리 다 참", (await text(na, ".seatl.full")) === "빈자리 6석이 오는 손님으로 참 · 새 손님은 다른 골목 가게로", await text(na, ".seatl"));
+ok("사장님 폰 가로 넘침 없음", (await wide(na)) <= 0);
+await na.evaluate(() => document.querySelector(".coming")?.scrollIntoView({ block: "center" }));
+if (OUT) await na.screenshot({ path: `${OUT}/3_사장님_자리참.png` });
+const da = await own("da");
+await da.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
+ok("인쇄골목 사장님: 8석 중 5석 남음", (await text(da, ".seatl")) === "빈자리 8석 중 5석 남음" && !(await da.$(".seatl.full")), await text(da, ".seatl"));
+const ra = await own("ra");
+ok("아무도 안 오는 가게는 빈자리 줄 없음", (await ra.$$(".seatl")).length === 0 && (await text(ra, ".coming b")) === "오는 중 없음", await text(ra, ".coming b"));
+
+// 서울시 판 숫자·보고서
+const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판");
+await city.goto(`${BASE}/city?r=${ROOM}`);
+await city.waitForSelector(".nums");
+ok("서울시 판: 9명 · 가상 3팀 포함", /티켓\s*3팀\s*9명 · 가상 3팀 포함/.test(await text(city, ".nums")), await text(city, ".nums"));
+await city.click('[data-act="tab"][data-t="report"]');
+await city.waitForSelector(".rep .sum", { timeout: 8000 }).catch(() => {});
+ok("보고서: 진행판 가상 손님 3팀 포함", (await text(city, ".rep .sum")).startsWith("티켓 3팀 9명(진행판 가상 손님 3팀 포함)"), await text(city, ".rep .sum"));
+
+// 손님이 직접 티켓 → 가상 수는 그대로
+await v.click('[data-act="take"]');
+await v.waitForSelector(".tk", { timeout: 8000 });
+await pc.waitForFunction(() => /티켓\s*4팀 · 가상 3팀 포함/.test(document.querySelector(".nums")?.innerText.replace(/\s+/g, " ") || ""), null, { timeout: 8000 }).catch(() => {});
+ok("손님 티켓 뒤 진행판 4팀 · 가상 3팀", /티켓\s*4팀 · 가상 3팀 포함/.test(await text(pc, ".nums")), await text(pc, ".nums"));
+
+// 18시 준비 때는 잠김
+await pc.waitForFunction(() => !document.querySelector('[data-act="clock"]')?.disabled, null, { timeout: 8000 }).catch(() => {});
+await pc.click('[data-act="clock"][data-h="18"]');
+await pc.waitForFunction(() => document.querySelector('[data-act="clock"][data-h="18"]')?.getAttribute("aria-pressed") === "true" && document.querySelector('[data-act="crowd"]')?.disabled, null, { timeout: 10000 }).catch(() => {});
+ok("18시: 단추 잠김과 까닭", (await pc.$eval('[data-act="crowd"]', (b) => b.disabled)) && (await text(pc, ".crowd .ch p")).includes("22시로 넘긴 뒤"), { p: await text(pc, ".crowd .ch p"), err: await text(pc, ".err"), meta: await text(pc, ".rmeta") });
+await pc.click('[data-act="clock"][data-h="22"]');
+await pc.waitForFunction(() => !document.querySelector('[data-act="crowd"]')?.disabled, null, { timeout: 8000 }).catch(() => {});
+
+// 처음 상태로 → 목록·가상 수 지움
+pc.once("dialog", (d) => d.accept());
+await pc.click('[data-act="reset"]');
+await pc.waitForFunction(() => !document.querySelector(".crowd ol") && /티켓\s*0팀/.test(document.querySelector(".nums")?.innerText.replace(/\s+/g, " ") || ""), null, { timeout: 8000 }).catch(() => {});
+ok("처음 상태로: 목록 없음, 티켓 0팀", !(await pc.$(".crowd ol")) && !/가상/.test(await text(pc, ".nums")), await text(pc, ".nums"));
+await v.goto(`${BASE}/?r=${ROOM}`);
+await v.waitForSelector('[data-act="take"]');
+ok("처음 상태로 뒤 손님 첫 가게 다시 솥밥", (await first()) === "솥밥 골목집" && (await v.$$(".mainout.full")).length === 0, await first());
+
+ok("브라우저 오류 없음", errors.length === 0, errors);
+await browser.close();
+console.log(fail ? `가상 손님 화면 시험: ${pass}개 통과, ${fail}개 실패` : `가상 손님 화면 시험: ${pass}개 모두 통과`);
+process.exit(fail ? 1 : 0);

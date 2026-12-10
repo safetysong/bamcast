@@ -24,7 +24,7 @@ export function briefFacts(d) {
     시각별_평소대비: fc.h.map((h, j) => ({ 시각: h + "시", 실제: sg(fc.a[j]), 낮12시_예보: sg(fc.n[j]), 한시간앞_예보: sg(fc.r[j]) })),
     가장_많았던_시각: i < 0 ? "실제 아직 없음" : { 시각: fc.h[i] + "시", 실제: sign(fc.a[i]), 단계: lv(fc.a[i]) },
     예보가_빗나간_평균_폭_평소대비_퍼센트차이: { 낮12시_예보: gap(fc, "n") + "%", 한시간앞_예보: gap(fc, "r") + "%" },
-    이_방_기록: { 티켓: `${cp.tickets}팀 ${cp.people}명`, 골목_가게_쿠폰_계산: cp.used + "건", 결제: won(cp.amount), 할인: won(cp.off), 수수료: won(cp.fee), 쿠폰_한도: `가게마다 ${d.quota}장` },
+    이_방_기록: { 티켓: `${cp.tickets}팀 ${cp.people}명${cp.fake ? `(진행판 가상 손님 ${cp.fake}팀 포함)` : ""}`, 골목_가게_쿠폰_계산: cp.used + "건", 결제: won(cp.amount), 할인: won(cp.off), 수수료: won(cp.fee), 쿠폰_한도: `가게마다 ${d.quota}장` },
     가게마다: rows(d).map(({ s, p }) => ({ 가게: s.name, 지금_자리: s.status, 쿠폰_받음: p.issued + "장", 쿠폰_씀: p.used + "장", 남은_쿠폰: p.left + "장", 결제: won(p.amount), 할인: won(p.off) })),
     같이_타기: { 신청: rd.people + "명", 묶음: rd.matched + "개", 혼자_기다림: rd.waiting + "건" },
     구청_제안: pr ? { 할인_시각: pr.h + "시", 보낸_가게: pr.n + "곳", 받음: pr.yes + "곳", 안_받음: pr.no + "곳" } : "없음",
@@ -39,7 +39,7 @@ export function briefTpl(d) {
   const best = list.filter(({ p }) => p.used > 0).sort((a, b) => b.p.used - a.p.used || b.p.amount - a.p.amount)[0];
   const good = best ? `${best.s.name}: 쿠폰 계산 ${best.p.used}건, 결제 ${won(best.p.amount)}`
     : d.prop?.yes ? `구청 제안을 가게 ${d.prop.yes}곳이 받음`
-    : cp.tickets ? `티켓 ${cp.tickets}팀 ${cp.people}명이 골목 코스를 받음` : "아직 이 방 기록 없음";
+    : cp.tickets ? `티켓 ${cp.tickets}팀 ${cp.people}명이 골목 코스를 받음${cp.fake ? `(가상 ${cp.fake}팀 포함)` : ""}` : "아직 이 방 기록 없음";
   const out = list.find(({ p }) => p.left === 0), miss = list.filter(({ p }) => p.issued > p.used).sort((a, b) => (b.p.issued - b.p.used) - (a.p.issued - a.p.used))[0];
   const worry = out ? `${out.s.name}: 쿠폰 ${d.quota}장 다 씀, 뒤에 온 팀은 할인 없음`
     : miss ? `${miss.s.name}: 쿠폰 받고 아직 안 쓴 팀 ${miss.p.issued - miss.p.used}팀`

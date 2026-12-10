@@ -71,7 +71,8 @@ function render() {
     <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${S.busy ? "disabled" : ""}><i style="background:${col}"></i>${s}</button>`).join("")}</div>
     ${m.undo ? `<button class="undo" data-act="undo" ${S.busy ? "disabled" : ""}>되돌리기 → ${esc(m.undo)}</button>` : ""}
   </section>
-  ${P ? "" : `<div class="coming ${c.teams ? "" : "none"}">${c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 티켓 받음</span>` : `<b>오는 중 없음</b>`}</div>
+  ${P ? "" : `<div class="coming ${c.teams ? "" : "none"}">${c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명${c.fake ? `<small>가상 ${c.fake}팀</small>` : ""}</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 티켓 받음</span>` : `<b>오는 중 없음</b>`}</div>
+  ${!P && c.teams && m.seats ? `<p class="seatl ${c.people >= m.seats ? "full" : ""}">${c.people >= m.seats ? `빈자리 ${m.seats}석이 오는 손님으로 참 · 새 손님은 다른 골목 가게로` : `빈자리 ${m.seats}석 중 ${m.seats - c.people}석 남음`}</p>` : ""}
   <div class="stats">
     <div><p class="l">쓴 쿠폰</p><p class="v">${t.used}<small>장</small></p></div>
     <div><p class="l">낼 수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>

@@ -8,6 +8,7 @@
 import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf } from "./seoul.js";
+import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 폰과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 
 const H = AI.night.h; // 19~03시
@@ -24,6 +25,8 @@ export const FEE = 1000; // 사용 완료 1건 청구
 export const RATE = 20;
 export const QUOTA = 10; // 가게마다 오늘 쿠폰 10장(10팀)
 // 18시 사장님 준비: 진행판이 시각 18을 보내면 준비 때(영업 전), 사장님이 고칠 수 있는 1인 금액·결제 %
+// 진행판 「가상 손님 3팀 보내기」: 한식 4·3·2명 팀이 지금 코스를 차례로 받음(앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로)
+export const CROWD = [4, 3, 2], CROWD_MENU = "한식";
 export const PREP_H = 18, PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30];
 export const discount = (people, per, amount, rate = RATE) => Math.min(people * per, Math.floor((amount * rate) / 1000) * 10);
 const WIN = 30e3; // 계산대 번호가 바뀌는 간격
@@ -104,6 +107,8 @@ export class LiveCore {
     q("CREATE TABLE IF NOT EXISTS tk (id TEXT PRIMARY KEY, people INTEGER, lang TEXT, stops TEXT, t INTEGER, bad INTEGER DEFAULT 0)");
     q("CREATE TABLE IF NOT EXISTS cp (code TEXT PRIMARY KEY, ticket TEXT, shop TEXT, ord INTEGER, people INTEGER, per INTEGER, rate INTEGER, t INTEGER, used INTEGER, amount INTEGER, off INTEGER, hold TEXT, holdT INTEGER)");
     q("CREATE INDEX IF NOT EXISTS cp_tk ON cp (ticket)");
+    // 진행판이 보낸 가상 손님 티켓 번호(숫자 칸마다 「가상 N팀 포함」으로 밝힘, 옛 방의 tk 표를 고치지 않으려고 따로 둠)
+    q("CREATE TABLE IF NOT EXISTS tkfake (id TEXT PRIMARY KEY)");
     if (!this.get("v")) this.reset(true);
   }
   get(k) { const r = this.sql.exec("SELECT v FROM meta WHERE k=?", k)[0]; return r ? r.v : null; }
@@ -344,7 +349,7 @@ export class LiveCore {
     if (name === "offerFacts") return this.offerFacts(body);
     if (name === "planDraft") return this.planDraft(body);
     const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, mode: this.setMode, stage: this.setStage, reset: (b) => this.reset(false, b),
-      claim: this.claim, ticket: this.ticket, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause }[name];
+      claim: this.claim, ticket: (b) => this.ticket(b), crowd: this.crowd, check: this.check, pay: this.pay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
     const r = fn.call(this, body);
@@ -485,7 +490,7 @@ export class LiveCore {
     // 방은 그 방을 연 진행판(admin)만, 기본 공용 판은 입구가 운영 비밀번호를 확인함
     if (!first && this.get("room") && (!body || body.admin !== this.get("admin"))) return { error: "진행판에서만 처음으로 되돌려요", status: 403 };
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
-    this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp");
+    this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp"); this.sql.exec("DELETE FROM tkfake");
     this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%'");
     this.set("clkh", "[]"); this.putClock(22); this.set("scene", 1);
     if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 폰도 원래 언어로
@@ -531,22 +536,23 @@ export class LiveCore {
   cpStats() {
     const rows = this.sql.exec("SELECT shop, count(*) AS n, sum(CASE WHEN used IS NOT NULL THEN 1 ELSE 0 END) AS u, sum(coalesce(amount, 0)) AS a, sum(coalesce(off, 0)) AS o FROM cp GROUP BY shop");
     // 오는 중: 아직 안 쓴 쿠폰 중 그 티켓에서 가장 앞 가게(2시간 안에 받은 것)
-    const com = this.sql.exec("SELECT c.shop, count(*) AS teams, sum(c.people) AS people, max(c.t) AS t FROM cp c WHERE c.used IS NULL AND c.t > ? AND NOT EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NULL AND d.ord < c.ord) GROUP BY c.shop", this.now() - 2 * 3600e3);
+    const com = this.sql.exec("SELECT c.shop, count(*) AS teams, sum(c.people) AS people, max(c.t) AS t, sum(CASE WHEN c.ticket IN (SELECT id FROM tkfake) THEN 1 ELSE 0 END) AS fake FROM cp c WHERE c.used IS NULL AND c.t > ? AND NOT EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NULL AND d.ord < c.ord) GROUP BY c.shop", this.now() - 2 * 3600e3);
     const out = {};
-    for (const s of ALLEY) out[s.id] = { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: QUOTA, coming: { teams: 0, people: 0, t: null } };
+    for (const s of ALLEY) out[s.id] = { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: QUOTA, coming: { teams: 0, people: 0, fake: 0, t: null } };
     for (const r of rows) Object.assign(out[r.shop], { issued: r.n, used: r.u || 0, fee: (r.u || 0) * FEE, amount: r.a || 0, off: r.o || 0, left: Math.max(0, QUOTA - r.n) });
-    for (const r of com) out[r.shop].coming = { teams: r.teams, people: r.people, t: this.dt(r.t), at: r.t };
+    for (const r of com) out[r.shop].coming = { teams: r.teams, people: r.people, fake: r.fake || 0, t: this.dt(r.t), at: r.t };
     return out;
   }
   cpView() {
     const per = this.cpStats(), all = Object.values(per);
     const sum = (k) => all.reduce((t, x) => t + x[k], 0);
-    const tk = this.sql.exec("SELECT count(*) AS n, sum(people) AS p FROM tk")[0];
-    return { per, tickets: tk.n, people: tk.p || 0, issued: sum("issued"), used: sum("used"), fee: sum("fee"), amount: sum("amount"), off: sum("off") };
+    const tk = this.sql.exec("SELECT count(*) AS n, sum(people) AS p, sum(CASE WHEN id IN (SELECT id FROM tkfake) THEN 1 ELSE 0 END) AS f FROM tk")[0];
+    return { per, tickets: tk.n, people: tk.p || 0, fake: tk.f || 0, issued: sum("issued"), used: sum("used"), fee: sum("fee"), amount: sum("amount"), off: sum("off") };
   }
 
   // 방문객: 코스(골목 가게 1~2곳)로 티켓 받기, 지금이나 다음 시각에 혜택이 있고 쿠폰이 남은 가게만 쿠폰이 붙음
-  ticket({ people, stops, lang }) {
+  // fake: 진행판 가상 손님(call 문으로는 못 넘김, crowd만 넘김), 일어난 일은 crowd가 한 줄로 적음
+  ticket({ people, stops, lang }, fake = false) {
     if (!Number.isInteger(people) || people < 1 || people > 10) return { error: "인원(1~10명)을 골라 주세요", status: 400 };
     if (!Array.isArray(stops) || stops.length < 1 || stops.length > 2 || new Set(stops).size !== stops.length) return { error: "갈 곳을 1~2곳 골라 주세요", status: 400 };
     const ss = stops.map((id) => this.shopRow(id));
@@ -555,6 +561,7 @@ export class LiveCore {
     this.sql.exec("DELETE FROM cp WHERE ticket IN (SELECT id FROM tk WHERE t < ?)", now - TICKET_KEEP);
     this.sql.exec("DELETE FROM tk WHERE t < ?", now - TICKET_KEEP);
     this.sql.exec("INSERT INTO tk (id, people, lang, stops, t, bad) VALUES (?, ?, ?, ?, ?, 0)", id, people, LANGS.includes(lang) ? lang : "ko", JSON.stringify(stops), now);
+    if (fake) this.sql.exec("INSERT INTO tkfake (id) VALUES (?)", id);
     const per = this.cpStats();
     let got = 0;
     ss.forEach((s, i) => {
@@ -566,8 +573,27 @@ export class LiveCore {
       const old = this.sql.exec("SELECT id FROM tk ORDER BY t LIMIT 100").map((r) => r.id);
       for (const o of old) { this.sql.exec("DELETE FROM cp WHERE ticket=?", o); this.sql.exec("DELETE FROM tk WHERE id=?", o); }
     }
-    this.log("ticket", `티켓 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
+    this.sql.exec("DELETE FROM tkfake WHERE id NOT IN (SELECT id FROM tk)");
+    if (!fake) this.log("ticket", `티켓 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
     return { ticket: this.ticketView(id) };
+  }
+  // 진행판: 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음, 손님 폰과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
+  //   한식 가게가 모두 차면 그 팀은 아무 메뉴로, 그래도 없으면 못 보냄, 숫자 칸마다 「가상 N팀 포함」
+  crowd({ admin }) {
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 보내요", status: 403 };
+    if (this.get("prep")) return { error: "18시 준비 때는 영업 전이에요, 22시로 넘긴 뒤 보내 주세요", status: 409 };
+    const teams = [];
+    for (const people of CROWD) {
+      const d = { shops: this.shops(), clock: this.clock, fc: { h: H }, cp: { per: this.cpStats() } };
+      let cond = { people, menu: CROWD_MENU }, cs = pickCourse(d, cond);
+      const full = filledBy(d, cond).map((s) => s.name);
+      if (!cs.length) { cond = { people, menu: "" }; cs = pickCourse(d, cond); }
+      if (cs.length) this.ticket({ people, stops: cs.map((s) => s.id), lang: "ko" }, true);
+      teams.push({ people, menu: cond.menu, stops: cs.map((s) => s.name), full });
+    }
+    const line = (x) => `${x.people}명 ${x.stops.length ? x.stops[0] : "자리 없음"}${x.full.length ? `(${x.full.join("·")} 자리 참)` : ""}`;
+    this.log("ticket", `가상 손님 ${teams.filter((x) => x.stops.length).length}팀: ${teams.map(line).join(" · ")}`);
+    return { teams };
   }
   ticketView(id) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(id))[0];
@@ -679,7 +705,7 @@ export class LiveCore {
     if (!this.ownerOk(shop, key)) return { bad: true };
     const s = this.shopRow(shop), c = this.codeOf(shop), st = this.cpStats()[shop];
     const u = JSON.parse(this.get("undo:" + shop) || "null");
-    return { id: s.id, name: s.name, price: s.price, status: s.status, statusT: s.t, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, fee: FEE, paused: !!this.get("pause:" + shop), prep: this.prepView(shop),
+    return { id: s.id, name: s.name, price: s.price, status: s.status, statusT: s.t, seats: s.seats || 0, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, fee: FEE, paused: !!this.get("pause:" + shop), prep: this.prepView(shop),
       code: c.code, ends: (c.w + 1) * WIN, now: this.now(), clock: this.clock, today: st, coming: st.coming,
       scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && this.now() - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop) };
   }

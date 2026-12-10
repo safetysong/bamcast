@@ -10,14 +10,14 @@ const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
 // 18시 = 사장님 준비 때(사장님 폰에 12시 예보·18시 할인 제안, 시계는 19시), 22시로 넘기면 영업 중
 const CLOCKS = [[18, "18시 · 사장님 준비"], [22, "22시"], [0, "0시 · 막차 전"], [1, "1시 · 막차 뒤"]];
 const PLAN = { y: "할인 올림", n: "오늘 안 함" };
-const S = { snap: null, busy: false, err: "", D: null, rec: false };
+const S = { snap: null, busy: false, err: "", D: null, rec: false, crowd: null };
 // 장면 셋: 숫자는 예보 시험 결과(data.json)와 이 방 기록, 할인 예는 서버와 같은 셈(1인 2,000원 × 2명, 결제의 20%까지)
 const off2 = (amount) => Math.min(2 * 2000, Math.floor((amount * 20) / 1000) * 10);
 const SCENES = [
   { t: (d) => { const [, m, dd] = d.fc.night.split("-").map(Number); return `${m}월 ${dd}일 밤 예보와 실제`; }, see: "서울시 판 「예보 정확도」, 예보가 그 밤 실제와 맞았는지",
     ai: "낮 12시에 그 밤 19~03시 붐빔을 예보하고, 밤에는 1시간마다 다시 예보",
     good: () => { const a = S.D && S.D.night.all; return a ? `붐빈 시간 맞힘 1시간 앞 <b>${a.한시간앞.맞힘}%</b> · 낮 12시 ${a.낮12시.맞힘}% · 지난주 그대로 ${a.지난주.맞힘}%(학습에 안 쓴 가을 ${a.밤}밤)` : "불러오는 중"; } },
-  { t: "심사위원 폰 한 흐름", see: "손님 QR → 코스 → 티켓 → 계산대 QR → 사장님 폰 파랑 · 서울시 판 ▲1 · 자리 상태 → 0시 같이 타기",
+  { t: "심사위원 폰 한 흐름", see: "가상 손님 3팀 → 손님 QR → 코스(자리 찬 가게는 빠짐) → 티켓 → 계산대 QR → 사장님 폰 파랑 · 서울시 판 ▲1 · 자리 상태 → 0시 같이 타기",
     ai: "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 화면은 AI 번역(태국어로 바꾸기)",
     good: (d) => `2명이 3만 원 내면 <b>${num(off2(30000))}원</b> 할인(결제의 20%까지) · 가게는 계산한 팀만 수수료 ${num(d.fee)}원 · 이 방 계산 ${d.cp ? d.cp.used : 0}건` },
   { t: "아침 보고서", see: "서울시 판 「아침 보고서」 첫 줄과 오늘 밤 할 일",
@@ -60,7 +60,7 @@ function roomPage() {
     ${d ? scenes(d) : ""}
     <p class="numh">이 방 지금까지${d ? ` · ${d.prep ? "18시 사장님 준비, 손님 전" : `19시~${d.clock}시`}` : ""}</p>
     <div class="nums">
-      <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>팀</small></p></div>
+      <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>팀${n("fake") ? ` · 가상 ${n("fake")}팀 포함` : ""}</small></p></div>
       <div><p class="l">손님</p><p class="v">${n("people")}<small>명</small></p></div>
       <div><p class="l">계산에 쓴 쿠폰</p><p class="v">${n("used")}<small>장 · 받아 간 ${n("issued")}장</small></p></div>
       <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>
@@ -68,6 +68,7 @@ function roomPage() {
     </div>
     ${mine && d ? modeBox(d) : ""}
     ${mine && d ? `<div class="clk" role="group" aria-label="시연 시각">${CLOCKS.map(([h, t]) => `<button data-act="clock" data-h="${h}" aria-pressed="${h === 18 ? d.prep : !d.prep && d.clock === h}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>${t}</button>`).join("")}</div>` : ""}
+    ${mine && d ? crowdBox(d) : ""}
     <div class="who">
       <div class="vis"><h3>손님 폰</h3><div class="qrb">${qrSvg(visitorUrl(), 220, "손님 주소 QR")}</div>
         <a class="link" href="${esc(visitorUrl())}" target="_blank" rel="noopener">${esc(visitorUrl())}</a>
@@ -104,6 +105,15 @@ function scenes(d) {
   return `<div class="scn"><div class="steps" role="group" aria-label="장면">${SCENES.map(step).join("")}</div>
     <dl class="say"><dt>볼 것</dt><dd>${esc(sc.see)}</dd><dt>AI가 한 일</dt><dd>${esc(sc.ai)}</dd><dt>좋은 점</dt><dd>${sc.good(d)}</dd></dl></div>`;
 }
+// 22시 손님 몰림 장면(처음 보는 발표자 「단추가 없어서 무대에서 제일 불안」): 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음,
+//   손님 폰과 같은 규칙이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로, 심사위원 폰 코스에서도 자리 찬 가게가 빠짐
+function crowdBox(d) {
+  const r = S.crowd;
+  const team = (x) => `<li><b>${x.people}명</b><span>${x.stops.length ? esc(x.stops.join(" → ")) : "자리 없음, 못 보냄"}</span>${x.full.length ? `<em>${esc(x.full.join("·"))} 자리 참${x.menu ? "" : ", 한식 자리가 없어 다른 메뉴로"}</em>` : ""}</li>`;
+  return `<div class="crowd"><div class="ch"><button data-act="crowd" ${S.busy || d.prep ? "disabled" : ""}>가상 손님 3팀 보내기</button>
+    <p>${d.prep ? "18시 준비 때는 영업 전, 22시로 넘긴 뒤 눌러요" : "한식 4·3·2명 팀이 차례로 지금 코스를 받음 · 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로"}</p></div>
+    ${r ? `<ol aria-label="방금 보낸 가상 손님">${r.map(team).join("")}</ol>` : ""}</div>`;
+}
 function playRec() {
   $layer.innerHTML = `<div class="vid" role="dialog" aria-label="녹화본"><video src="/rec/demo.mp4" controls autoplay playsinline></video><button data-act="vclose">닫기</button></div>`;
 }
@@ -121,6 +131,7 @@ function shopRow(s, cp) {
   const u = ownerUrl(s.id, k), p = cp && cp.per[s.id];
   return `<div class="shop"><div class="qrb">${qrSvg(u, 96, s.name + " 사장님 주소 QR")}</div>
     <div><b>${esc(s.name)}</b><p class="st"><i style="background:${DOT[s.status] || "var(--l3)"}"></i>${esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 쿠폰 ${p.used}/${p.issued} 씀 · 남은 ${p.left}장` : ""}</p>
+    ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">오는 중 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 참` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}
     <a href="${esc(u)}" target="_blank" rel="noopener">사장님 화면 열기</a></div></div>`;
 }
 
@@ -173,6 +184,14 @@ document.addEventListener("click", async (e) => {
     else toast(a === "clock" ? "시연 시각 바꿈" : "가상 손님 넣음");
     return render();
   }
+  if (a === "crowd") {
+    S.busy = true; S.err = ""; render();
+    const r = await api("crowd", { admin: mine.admin });
+    S.busy = false;
+    if (!r.ok) S.err = r.data.error || "다시 눌러 주세요";
+    else { S.crowd = r.data.teams; toast(`가상 손님 ${r.data.teams.filter((x) => x.stops.length).length}팀 보냄`); }
+    return render();
+  }
   if (a === "newroom") {
     if (!confirm(`새 방을 열면 ${ROOM}번 방에 들어온 손님·사장님 폰과 끊겨요, 새 방으로 갈까요?`)) return;
     location.href = "/demo";
@@ -184,7 +203,7 @@ document.addEventListener("click", async (e) => {
     const r = await api("reset", { admin: mine.admin });
     S.busy = false;
     if (!r.ok) S.err = r.data.error || "다시 눌러 주세요";
-    else toast("처음 상태로 되돌림");
+    else { S.crowd = null; toast("처음 상태로 되돌림"); }
     render();
   }
 });
