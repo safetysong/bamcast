@@ -576,7 +576,7 @@ async function copyOr(text, key) {
 async function share() {
   const url = `${location.origin}/${ROOM ? "?r=" + ROOM : ""}#t=${S.tk}`;
   try {
-    if (navigator.share) await navigator.share({ title: t("tkTitle"), url });
+    if (navigator.share) await navigator.share({ title: t("tkTitle").replace(/\u200b/g, ""), url });
     else { await navigator.clipboard.writeText(url); S.err = t("linkCopied"); render(); }
   } catch (e) { if (e && e.name !== "AbortError") copyOr(url, "linkCopied"); } // 닫은 것만 조용히, 보내기 안 되면 복사
 }
