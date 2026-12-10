@@ -430,13 +430,13 @@ ok(await city.locator(".rep table:not(.kpi) tbody tr").count() === 8 && await ci
 ok(new RegExp(`구청 제안\\(23시 할인\\) ${want}곳 중 1곳 받음`).test(rep), "보고서에 구청 제안 받음 수");
 ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).position) === "static", "보고서는 페이지 안(폰 서랍처럼 뜨지 않음)");
 const gw0 = await city.evaluate(() => ({ li: [...document.querySelectorAll("#b3 li")].map((x) => x.innerText.replace(/\s+/g, " ")), aim: document.querySelectorAll(".rep .aim").length, wait: !!document.querySelector(".aist") }));
-ok(gw0.li.length === 3 && /^종로·을지로는 평소/.test(gw0.li[0]) && /^잘된 곳 ?\S/.test(gw0.li[1]) && /^걱정되는 곳 ?\S/.test(gw0.li[2]) && gw0.aim === 0 && !gw0.wait, `AI 꺼짐: 보고용 3줄 정해진 문장, AI 표시·기다림 없음 ${JSON.stringify(gw0)}`);
+ok(gw0.li.length === 3 && /^종로·을지로는 실제 인구가 평소/.test(gw0.li[0]) && /^잘된 곳 ?\S/.test(gw0.li[1]) && /^걱정되는 곳 ?\S/.test(gw0.li[2]) && gw0.aim === 0 && !gw0.wait, `AI 꺼짐: 보고용 3줄 정해진 문장, AI 표시·기다림 없음 ${JSON.stringify(gw0)}`);
 // 3줄 복사: 번호 붙은 세 줄이 클립보드에
 await city.context().grantPermissions(["clipboard-read", "clipboard-write"], { origin: BASE });
 await tap(city, '[data-act="copy"]');
 ok(await waitText(city, /복사함/, 3000), "3줄 복사 → 「복사함」");
 const clip = await city.evaluate(() => navigator.clipboard.readText());
-ok(/^1\. 종로·을지로는 평소/.test(clip) && /\n2\. 잘된 곳: \S/.test(clip) && /\n3\. 걱정되는 곳: \S/.test(clip), `복사한 글 세 줄 ${JSON.stringify(clip.slice(0, 80))}`);
+ok(/^1\. 종로·을지로는 실제 인구가 평소/.test(clip) && /\n2\. 잘된 곳: \S/.test(clip) && /\n3\. 걱정되는 곳: \S/.test(clip), `복사한 글 세 줄 ${JSON.stringify(clip.slice(0, 80))}`);
 await look(city, "서울시 판 보고서");
 await shot(city, "27_서울시판_보고서");
 // 서울시 아침 보고서 AI 판단 세 문장(방에 계산 기록이 있을 때): AI가 켜졌을 때 모양을 브라우저 안 가짜 답으로(실제 AI·배포한 곳 안 부름)
@@ -492,7 +492,7 @@ await rp.reload(); // 주소 #report가 남아 보고서 탭이 바로 열림
 await rp.waitForSelector(".rep .b3");
 ok(await r500.then((x) => x.status() === 500).catch(() => false), "AI 오류 답(500)을 받음");
 await rp.waitForSelector(".aist", { state: "detached", timeout: 5000 }).catch(() => {});
-ok(await rp.evaluate(() => document.querySelectorAll(".rep .aim").length === 0 && !document.querySelector(".aist") && /^종로·을지로는 평소/.test(document.querySelector("#b3 li").innerText)), "AI 오류: 정해진 문장 셋, AI 표시·기다림 없음");
+ok(await rp.evaluate(() => document.querySelectorAll(".rep .aim").length === 0 && !document.querySelector(".aist") && /^종로·을지로는 실제 인구가 평소/.test(document.querySelector("#b3 li").innerText)), "AI 오류: 정해진 문장 셋, AI 표시·기다림 없음");
 // 일부러 낸 500은 브라우저가 오류 줄로 남기므로 그 줄만 뺌(다른 오류는 그대로 셈)
 for (let i = errors.length - 1; i >= 0; i--) if (/^서울시 판 AI 보고서: Failed to load resource: .*status of 500/.test(errors[i])) errors.splice(i, 1);
 await rp.context().close();

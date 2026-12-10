@@ -364,7 +364,7 @@ function kpi(d) {
     ["예보 정확도", `붐빈 때 1시간 앞 예보 맞힘(학습에 안 쓴 가을 ${A.밤}밤)`, `${A.한시간앞.맞힘}%`, "붐빈 시간 적중률 80% 이상"],
   ];
   return `<h3>성과 지표 · 기획안 실증 목표와 나란히</h3>
-    <div class="tw"><table class="kpi"><thead><tr><th>지표</th><th>무엇을 셈</th><th>이 시연</th><th>실증 목표(8주)</th></tr></thead>
+    <div class="tw"><table class="kpi"><thead><tr><th>지표</th><th>무엇을 셈</th><th>이 시연</th><th>기획안 실증 목표(8주)</th></tr></thead>
       <tbody>${rows.map(([a, b, c, e, n]) => `<tr><td>${a}</td><td>${esc(b)}</td><td><b>${esc(c)}</b>${n ? `<small>${esc(n)}</small>` : ""}</td><td>${esc(e)}</td></tr>`).join("")}</tbody></table></div>
     <p class="src">이 시연 = 이 방 기록(예보 정확도만 가을 ${A.밤}밤 시험), 대조 상권(신촌·이태원)과 견주기는 실증 때 결제·생활인구 자료로</p>`;
 }
