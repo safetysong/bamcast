@@ -68,11 +68,11 @@ function render() {
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <section class="sec">
     <div class="sech"><b>지금 자리</b><span id="stt">${stLabel(m)}</span></div>
+    ${seatLine(m, c)}
     <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${S.busy ? "disabled" : ""}><i style="background:${col}"></i>${s}</button>`).join("")}</div>
     ${m.undo ? `<button class="undo" data-act="undo" ${S.busy ? "disabled" : ""}>되돌리기 → ${esc(m.undo)}</button>` : ""}
   </section>
   ${P ? "" : `<div class="coming ${c.teams ? "" : "none"}">${c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명${c.fake ? `<small>가상 ${c.fake}팀</small>` : ""}</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 티켓 받음</span>` : `<b>오는 중 없음</b>`}</div>
-  ${!P && c.teams && m.seats ? `<p class="seatl ${c.people >= m.seats ? "full" : ""}">${c.people >= m.seats ? `빈자리 ${m.seats}석이 오는 손님으로 참 · 새 손님은 다른 골목 가게로` : `빈자리 ${m.seats}석 중 ${m.seats - c.people}석 남음`}</p>` : ""}
   <div class="stats">
     <div><p class="l">쓴 쿠폰</p><p class="v">${t.used}<small>장</small></p></div>
     <div><p class="l">낼 수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
@@ -224,6 +224,10 @@ function paintHold() {
 }
 // 시각은 「방금 · N분 전」으로(손님 화면과 같은 방식): 진행판이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
 const agoOf = (at) => { const n = Math.max(0, Math.floor((Date.now() + S.off - at) / 60e3)); return n < 1 ? "방금" : n < 60 ? `${n}분 전` : `${Math.floor(n / 60)}시간 전`; };
+// 빈자리 줄(#43, 3회차 심사 「빈자리 6석이 오는 손님으로 참 위에 여유」): 오는 손님으로 빈자리가 다 차면 상태 단추보다 먼저 「오는 손님으로 빈자리 참」, 단추(사장님이 누른 상태)는 그대로
+const seatLine = (m, c) => (m.prep || !c || !c.teams || !m.seats || m.status === "만석" ? ""
+  : c.people >= m.seats ? `<p class="seatl full"><b>오는 손님으로 빈자리 참</b>${m.seats}석에 ${c.people}명 · 새 손님은 다른 골목 가게로</p>`
+  : `<p class="seatl">빈자리 ${m.seats}석 중 ${m.seats - c.people}석 남음 · 오는 손님 ${c.people}명</p>`);
 const stLabel = (m) => (m.status === "만석" ? "손님 화면에도 만석 · " : "") + (m.statusT ? agoOf(m.statusT) + " 바꿈" : "오늘 기본값");
 // 구청 제안(서울시 판에서 보냄): 답할 것이 있으면 파랑 띠 + 받기·안 받기, 답한 뒤엔 한 줄
 const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
