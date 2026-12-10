@@ -133,6 +133,11 @@ const G = [
   ["치킨 먹을래", 3, "", 0],
   ["4个人吃韩餐，人均2万", 4, "한식", 20000],
   ["3 個人 韓餐", 3, "한식", 0],
+  // #64 직접 눌러 본 시험: 「만·천」 금액(1만5천원 → 1만, 8천원·만원 → 못 알아듣던 것), 술집은 이자카야
+  ["1인 1만5천원", 3, "", 15000], ["1인 1만 5천 원", 3, "", 15000], ["1인 8천원", 3, "", 8000], ["1인 만원", 3, "", 10000],
+  ["혼자 국밥 1인 8천원", 1, "", 8000], ["1인 8000원", 3, "", 8000], ["3만원", 3, "", 30000], ["1인 2.5만", 3, "", 25000],
+  ["二人 8千ウォン", 2, "", 8000], ["그만 원래 한식", 3, "한식", 0], ["천천히 한식", 3, "한식", 0],
+  ["4명 조용한 술집 1인 3만원", 4, "이자카야", 30000], ["술 한잔 둘이", 2, "이자카야", 0], ["a bar for two", 2, "이자카야", 0],
 ];
 // 손님 화면 말로 찾기 칸의 예시 글(i18n.js askPh) 다섯 언어도 AI 없이 4명·한식으로 알아들음
 const ph = JSON.parse(fs.readFileSync(path.join(dir, "../public/app/i18n.js"), "utf8").match(/askPh: (\[.*\]),/)[1]);
@@ -143,6 +148,15 @@ for (const [q, p, m, b] of G) {
   ok(`꺼짐 「${q}」 → ${p}명·${m || "아무거나"}·${b}`, r.fallback && r.reason === "AI 연결 전" && r.people === p && r.menu === m && r.budget === b && r.why === null, r);
 }
 ok("꺼짐: 모델을 한 번도 안 부름", log.length === n0, log.length - n0);
+// #64: 못 맞춰 주는 말은 말없이 버리지 않음(30명 → 10명으로 찾고 over, 채식·할랄 → diet)
+r = await ask({ q: "30명 회식 고기", lang: "ko", people: 3 }, off);
+ok("「30명 회식 고기」: 10명으로 찾고 over 표시", r.people === 10 && r.over === true && r.menu === "고기·구이", r);
+for (const q of ["vegetarian 2 people", "채식 둘이서", "มังสวิรัติ 2 คน", "ハラール 2人", "素食 两个人"]) {
+  r = await ask({ q, lang: "ko", people: 3 }, off);
+  ok(`「${q}」: diet 표시(앱에 정보 없음을 알림)`, r.diet === true && r.people === 2, r);
+}
+r = await ask({ q: "넷이서 한식", lang: "ko", people: 3 }, off);
+ok("보통 말은 over·diet 없음", r.over === false && r.diet === false, r);
 
 // 8) 대역 시험(12/08)에서 무시됐던 말: 안 붐비는·국물·안 매운, 알아들은 것(heard)
 const SH = JSON.parse(fs.readFileSync(path.join(dir, "../public/shops.json"), "utf8")).shops, sh = (id) => SH.find((s) => s.id === id);

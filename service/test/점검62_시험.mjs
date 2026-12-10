@@ -84,7 +84,7 @@ const room = () => { const R = new LiveCore(mk(), () => t); const c = R.call("cl
   const r1 = R.call("pay", "v", { rm: true, ticket: tk.id, hold: p1.hold, amount: 50000 });
   const r2 = R.call("pay", "w", { rm: true, ticket: tk.id, hold: p2.hold, amount: 70000 });
   ok("앞 폰 결제 됨(6,000원)", r1.ok && r1.off === 6000, r1);
-  ok("뒤 폰은 처음 결과 그대로(50,000원·6,000원, 두 번 할인 없음)", r2.ok && r2.again && r2.amount === 50000 && r2.off === 6000 && R.cpStats().na.used === 1, r2);
+  ok("뒤 폰(다른 금액)은 「이미 쓴 쿠폰」, 앞 폰 금액의 성공 화면 아님, 두 번 할인 없음(#64)", !r2.ok && r2.kind === "used" && r2.amount === undefined && R.cpStats().na.used === 1 && R.cpStats().na.off === 6000, r2);
   t += 6 * 60e3;
   ok("5분이 지나도 같은 표로 다시 내면 처음 결과(답이 늦게 닿은 폰)", R.call("pay", "v", { rm: true, ticket: tk.id, hold: p1.hold, amount: 50000 }).again === true);
   ok("다시 찍으면 「이미 씀」", R.call("check", "v", { rm: true, ticket: tk.id, code: R.ownerView("na", K.na).code }).kind === "used");

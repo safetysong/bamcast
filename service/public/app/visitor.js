@@ -172,6 +172,7 @@ async function askGo() {
   if (my !== askSeq) return;
   S.asking = 0;
   const heard = Array.isArray(r.heard) ? r.heard : [];
+  S.askNote = [r.over && "askOver", r.diet && "askDiet"].filter(Boolean); // 못 맞춰 주는 말을 말없이 버리지 않음(#64)
   S.heard = heard; S.heardAI = r.ai === true && heard.length > 0; // AI가 알아들었을 때만 AI 표시(꺼져 있으면 정해진 규칙이 읽은 것이라 표시 없음)
   if (!heard.length) { render(); return; } // 못 알아들으면 조건·코스는 그대로, 「알아들은 조건이 없어요」만
   S.people = r.people; store.set("people", S.people);
@@ -269,7 +270,7 @@ function homeView() {
     <button type="submit" aria-label="${esc(t("askGo"))}" ${S.asking ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></form>
     ${S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
     ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}
-    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}" role="status">${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</p>` : ""}`;
+    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}" role="status">${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</p>${(S.askNote || []).map((k) => `<p class="askst note" role="status">${esc(t(k))}</p>`).join("")}` : ""}`;
   // 조건은 한 줄: 인원 · 메뉴 ▾ · 1인 예산 ▾(누르면 아래 판에서 고름, 칩이 세 줄로 늘어 코스를 밀어내던 것, #63 1·12)
   const dd = `<span class="dd" aria-hidden="true">▾</span>`;
   const conds = `<div class="conds" role="group" aria-label="${esc(t("condAria"))}">
