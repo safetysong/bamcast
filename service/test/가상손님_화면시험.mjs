@@ -64,6 +64,10 @@ const cmOf = (name) => pc.$$eval(".shop", (xs, n) => (xs.find((x) => x.querySele
 ok("진행판 가게 줄: 솥밥 오는 중 6명 · 빈자리 6석 참", (await cmOf("솥밥 골목집")) === "오는 중 6명 · 빈자리 6석 참", await cmOf("솥밥 골목집"));
 ok("진행판 가게 줄: 인쇄골목 8석 중 5석 남음", (await cmOf("인쇄골목 국밥")) === "오는 중 3명 · 빈자리 8석 중 5석 남음", await cmOf("인쇄골목 국밥"));
 ok("진행판 가게 줄: 둘째 가게(떡볶이)는 오는 중 아님, 2차로 올 예정 6명", (await cmOf("골목 떡볶이")) === "2차로 올 예정 6명", await cmOf("골목 떡볶이"));
+// #43 오는 손님으로 빈자리가 다 찬 가게는 상태보다 앞에 「오는 손님으로 빈자리 참」, 사장님이 누른 상태는 뒤에
+const stOf = (name) => pc.$$eval(".shop", (xs, n) => (xs.find((x) => x.querySelector("b")?.innerText === n)?.querySelector(".st")?.innerText || ""), name);
+ok("진행판 상태 줄: 솥밥 「오는 손님으로 빈자리 참 · 사장님 여유」 먼저", (await stOf("솥밥 골목집")).startsWith("오는 손님으로 빈자리 참 · 사장님 여유 · "), await stOf("솥밥 골목집"));
+ok("진행판 상태 줄: 인쇄골목은 그대로 상태만", !(await stOf("인쇄골목 국밥")).includes("오는 손님으로"), await stOf("인쇄골목 국밥"));
 ok("진행판 가게 줄: 카페 2차로 올 예정 3명", (await cmOf("골목 카페")) === "2차로 올 예정 3명", await cmOf("골목 카페"));
 ok("진행판 가로 넘침 없음(1280)", (await wide(pc)) <= 0);
 await shot(pc, "1_진행판_가상손님");
@@ -88,6 +92,15 @@ const v360 = await page({ ...PHONE, viewport: { width: 360, height: 780 } }, "�
 await v360.goto(`${BASE}/?r=${ROOM}`);
 await v360.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
 ok("360 폰 가로 넘침 없음", (await wide(v360)) <= 0);
+// #43 손님 가게 목록: 솥밥은 사장님이 누른 「여유」 대신 「오는 손님으로 빈자리 참」
+await v360.click('[data-act="list"]');
+await v360.waitForSelector('[data-act="shop"]', { timeout: 8000 }).catch(() => {});
+const lsOf = (name) => v360.$$eval('[data-act="shop"]', (xs, n) => (xs.find((x) => x.innerText.includes(n))?.querySelector(".cw .t")?.innerText || ""), name);
+ok("손님 가게 목록: 솥밥 「오는 손님으로 빈자리 참」", (await lsOf("솥밥 골목집")) === "오는 손님으로 빈자리 참", await lsOf("솥밥 골목집"));
+ok("손님 가게 목록: 인쇄골목은 상태 그대로", ["여유", "보통"].includes(await lsOf("인쇄골목 국밥")), await lsOf("인쇄골목 국밥"));
+const lsNames = await v360.$$eval('.sheet [data-act="shop"] .nm', (xs) => xs.map((x) => x.innerText));
+ok("손님 가게 목록: 자리 찬 솥밥은 만석처럼 뒤로(빈자리 있는 가게 다음)", lsNames.indexOf("솥밥 골목집") > lsNames.indexOf("인쇄골목 국밥") && lsNames.indexOf("솥밥 골목집") > 0, lsNames);
+ok("360 가게 목록 가로 넘침 없음", (await wide(v360)) <= 0);
 const en = await page({ ...PHONE, locale: "en-US" }, "손님 영어");
 await en.goto(`${BASE}/?r=${ROOM}`);
 await en.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
@@ -99,13 +112,15 @@ const own = async (id) => { const p = await page(PHONE, "사장님 " + id); awai
 const na = await own("na");
 await na.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
 ok("솥밥 사장님: 오는 중 2팀 · 6명 가상 2팀", /^오는 중 2팀 · 6명\s*가상 2팀/.test(await text(na, ".coming b")), await text(na, ".coming b"));
-ok("솥밥 사장님: 빈자리 다 참", (await text(na, ".seatl.full")) === "빈자리 6석이 오는 손님으로 참 · 새 손님은 다른 골목 가게로", await text(na, ".seatl"));
+ok("솥밥 사장님: 빈자리 다 참(#43 상태 단추보다 먼저)", (await text(na, ".seatl.full")) === "오는 손님으로 빈자리 참 6석에 6명 · 새 손님은 다른 골목 가게로", await text(na, ".seatl"));
+ok("솥밥 사장님: 빈자리 줄이 상태 단추 위", await na.evaluate(() => !!(document.querySelector(".seatl")?.compareDocumentPosition(document.querySelector(".seg")) & Node.DOCUMENT_POSITION_FOLLOWING)));
+ok("솥밥 사장님: 상태 단추 「여유」는 그대로 눌림", (await text(na, '.seg [aria-pressed="true"]')) === "여유", await text(na, '.seg [aria-pressed="true"]'));
 ok("사장님 폰 가로 넘침 없음", (await wide(na)) <= 0);
 await na.evaluate(() => document.querySelector(".coming")?.scrollIntoView({ block: "center" }));
 if (OUT) await na.screenshot({ path: `${OUT}/3_사장님_자리참.png` });
 const da = await own("da");
 await da.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
-ok("인쇄골목 사장님: 8석 중 5석 남음", (await text(da, ".seatl")) === "빈자리 8석 중 5석 남음" && !(await da.$(".seatl.full")), await text(da, ".seatl"));
+ok("인쇄골목 사장님: 8석 중 5석 남음", (await text(da, ".seatl")) === "빈자리 8석 중 5석 남음 · 오는 손님 3명" && !(await da.$(".seatl.full")), await text(da, ".seatl"));
 const ra = await own("ra");
 ok("아무도 안 오는 가게는 빈자리 줄 없음", (await ra.$$(".seatl")).length === 0 && (await text(ra, ".coming b")) === "오는 중 없음", await text(ra, ".coming b"));
 
@@ -127,6 +142,8 @@ ok("빈자리 칸: 인쇄골목 8석 중 3석 · 1팀 오는 중", seatRows[1]?.
 ok("빈자리 칸: 만석 칼국수는 칸 없이 안 보냄", seatRows.some((r) => r.c === "x" && r.t === "골목 칼국수 만석 · 안 보냄" && r.all === 0), seatRows.find((r) => r.t.startsWith("골목 칼국수")));
 ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 빈자리를 몰라 코스에 안 넣음 · 23시 \S+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
 ok("빈자리 칸은 띠 바로 아래(지도보다 위)", await city.evaluate(() => document.querySelector(".band").nextElementSibling?.classList.contains("seats") || document.querySelector(".band ~ .seats")?.getBoundingClientRect().top < document.querySelector(".grid").getBoundingClientRect().top));
+const whyAll = await city.$$eval(".why", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ")).join(" | "));
+ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /골목 가게 8곳 중 여유 \d+ · 오는 손님으로 빈자리 참 1/.test(whyAll), whyAll);
 await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep .sum", { timeout: 8000 }).catch(() => {});
 ok("보고서: 진행판 가상 손님 3팀 포함", (await text(city, ".rep .sum")).startsWith("티켓 3팀 9명(진행판 가상 손님 3팀 포함)"), await text(city, ".rep .sum"));
@@ -137,12 +154,18 @@ ok("참여 가게 · 쿠폰 사용: 0건, 티켓 3팀 중 0팀(가상 포함) ·
 ok("참여 가게 야간 매출: 낸 돈 굵게 · 할인·수수료 둘째 줄 · 기획안 목표", /^참여 가게 야간 매출 쿠폰 손님이 골목 가게에서 낸 돈 0원 할인 0원 · 수수료 0원 대조 상권 같은 업종보다 15% 더$/.test(kp[1] || ""), kp[1]);
 ok("체류 시간 연장 · 외국인 이용: 기획안 목표 그대로", /귀가 안내 3,000건$/.test(kp[2] || "") && /QR 쿠폰 300건 · AI 대화 1만 건$/.test(kp[3] || ""), kp.slice(2, 4));
 ok("예보 정확도 87% · 기획안 목표 80% 이상", /^예보 정확도 .*가을 56밤\) 87% 붐빈 시간 적중률 80% 이상$/.test(kp[4] || ""), kp[4]);
+const repSot = await city.$$eval(".rep .tw tbody tr", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()).find((t) => t.startsWith("솥밥 골목집")) || "");
+ok("보고서 가게마다: 솥밥 끝날 때 자리 「오는 손님으로 빈자리 참 · 사장님 여유」", repSot.startsWith("솥밥 골목집 오는 손님으로 빈자리 참 사장님 여유 "), repSot);
 ok("걱정 문장이 붐빔과 어긋나지 않음", !(await text(city, "#b3")).includes("걱정할 것 없음"), await text(city, "#b3"));
 
 // 손님이 직접 티켓 → 가상 수는 그대로
 await v.click('[data-act="take"]');
 await v.waitForSelector(".tk", { timeout: 8000 });
 await pc.waitForFunction(() => /티켓\s*4팀 · 가상 3팀 포함/.test(document.querySelector(".nums")?.innerText.replace(/\s+/g, " ") || ""), null, { timeout: 8000 }).catch(() => {});
+// #43 티켓: 받을 때 찍어 둔 상태(여유 등)는 빼고 지금 갈 가게에만 「빈자리에서 우리 팀 N명 빼 둠」
+const tkN = ((await text(v, ".tkd")).match(/(\d+)명/) || [])[1];
+ok("티켓: 지금 갈 가게에 「빈자리에서 우리 팀 N명 빼 둠」 하나(N은 티켓 인원)", !!tkN && (await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText))).join("|") === `빈자리에서 우리 팀 ${tkN}명 빼 둠` && !!(await v.$(".st.now .mine")), await v.$$eval(".st .mine", (xs) => xs.map((x) => x.innerText)));
+ok("티켓: 지난 상태 이름표 없음", (await v.$$(".st .cw")).length === 0);
 ok("손님 티켓 뒤 진행판 4팀 · 가상 3팀", /티켓\s*4팀 · 가상 3팀 포함/.test(await text(pc, ".nums")), await text(pc, ".nums"));
 
 // 18시 준비 때는 잠김

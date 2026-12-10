@@ -4,7 +4,7 @@
 // 다섯 언어(한·영·태·일·중): 문구는 i18n.js 표에서, 오른쪽 위 언어 단추, 외국어는 AI 번역이라고 밝히고 가게는 간판 한국어 이름을 함께 보임
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, lvTag, api, connect, readPay, scanner } from "./ui.js";
 import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, thumb, md, wd, hr, hrS } from "./i18n.js";
-import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy } from "./course.js";
+import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy } from "./course.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
@@ -156,7 +156,9 @@ function ago(at) {
   return m < 1 ? t("ago0") : m < 60 ? t("agoM", m) : t("agoH", Math.floor(m / 60));
 }
 const stTag = (status) => lvTag(STATUS_LV[status] || 2, v(status));
-const statusTag = (s) => stTag(s.status) + (s.t ? `<span>${ago(s.t)}</span>` : "");
+// 오는 손님으로 빈자리가 다 찬 가게는 사장님이 누른 「여유」 대신 「오는 손님으로 빈자리 참」(#43)
+const seatTag = (s) => (fullBy(S.snap, s) ? lvTag(4, t("fullBy")) : stTag(s.status));
+const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) ? `<span>${ago(s.t)}</span>` : "");
 // 사장님이 18시에 올린 혜택이면 그 가게가 고른 %, 그 아래 AI가 쓴 혜택 한 줄(이 언어 줄이 숫자 지킴이를 통과했을 때만)
 const rateOf = (s) => s.rate ?? S.snap.rate;
 const pitchTag = (s) => (couponNow(s) && s.pitch?.[L] ? `<span class="pitch"><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}</span>` : "");
@@ -275,13 +277,15 @@ function ticketView() {
   const tk = S.ticket;
   if (!tk) return homeView();
   const next = tk.stops.find((s) => s.coupon && !s.coupon.used);
+  // 티켓을 받을 때 찍어 둔 자리 상태(여유 등)는 지난 값이라 보이지 않음(#43), 지금 갈 가게는 오는 손님으로 세어 빈자리에서 뺐다는 것만(서버 오는 중 셈과 같이 2시간 안)
+  const counted = next && tk.ms && S.snap.now - tk.ms < 2 * 3600e3;
   const row = (s, i) => {
     const c = s.coupon, used = c && c.used, now = next && next.id === s.id;
     const line = !c ? `<p class="s">${t("noCoupon")}</p>`
       : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount - c.off))}</p>`
       : `<p class="s on">${t("deal", won(c.per))} · ${t("cap", c.rate)}</p>`;
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
-      <div class="n">${shopNm(s.name, "nn")}</div><p class="s"><span>${t("walkSt", esc(v(s.menu)), s.walk)}</span>${stTag(s.status)}</p>${line}</div>
+      <div class="n">${shopNm(s.name, "nn")}</div><p class="s"><span>${t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted ? `<span class="mine">${t("seatMe", tk.people)}</span>` : ""}</p>${line}</div>
       ${used ? `<span class="stamp" aria-label="${esc(t("usedAt", c.used))}"><b>${t("stamp")}</b><em>${c.used}</em></span>` : ""}</div>`;
   };
   return top(t("tkTitle"), `<button class="pill" data-act="home">${t("newCourse")}</button>`) + `
@@ -465,9 +469,11 @@ function shopSheet(id) {
   $layer.innerHTML = S.sheet;
 }
 function listSheet() {
-  const rows = [...S.snap.shops].sort((a, b) => (a.status === "만석") - (b.status === "만석") || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
+  // 만석과 오는 손님으로 빈자리가 다 찬 가게는 목록 뒤로(#43)
+  const off = (s) => (s.status === "만석" || fullBy(S.snap, s) ? 1 : 0);
+  const rows = [...S.snap.shops].sort((a, b) => off(a) - off(b) || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
     <span class="thumb">${esc(thumb(s.menu))}</span><span class="b" style="flex:1">${shopNm(s.name)}
-    <span class="meta"><span>${esc(v(s.sig || s.menu))} · ${t("walkStn", s.walk)}</span>${stTag(s.status)}${couponNow(s) ? `<span style="color:var(--moon);font-weight:700">${t("discK")}</span>` : ""}</span></span></button></li>`).join("");
+    <span class="meta"><span class="ds">${esc(v(s.sig || s.menu))} · ${t("walkStn", s.walk)}</span>${seatTag(s)}${couponNow(s) ? `<span style="color:var(--moon);font-weight:700">${t("discK")}</span>` : ""}</span></span></button></li>`).join("");
   S.sheet = `<div class="sheet-bg" data-act="close"></div><div class="sheet" role="dialog" aria-label="${esc(t("listH"))}"><div class="grab"></div><h3>${t("listH")}</h3><ul class="list">${rows}</ul></div>`;
   $layer.innerHTML = S.sheet;
 }

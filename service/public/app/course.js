@@ -15,6 +15,9 @@ export const freeSeats = (d, s) => Math.max(0, (s.seats || 0) - (d?.cp?.per?.[s.
 // 2차 빈자리 = 사장님이 올린 빈자리 − 다른 티켓이 2차로 고른 인원(앞 가게 쿠폰을 아직 안 써서 아직 안 온 팀, 2시간 안)
 //   2차도 자리만큼 나눠 보냄(#41, 3회차 심사 「가상 손님이 모두 2차 골목 떡볶이로 가서 나눔이 깨짐」), 지금 오는 중인 1차 손님이 2차 때 아직 있을 수 있어 그 인원도 뺌
 export const laterSeats = (d, s) => Math.max(0, freeSeats(d, s) - (d?.cp?.per?.[s.id]?.later?.people || 0));
+// 오는 손님으로 빈자리가 다 참(#43, 3회차 심사 「여유가 켜진 채 빈자리 6석 참」): 만석은 아니고 사장님이 올린 빈자리가 있는데 오는 중 인원이 그만큼 참
+//   사장님 상태 단추(여유·보통·만석)는 그대로 두고, 손님·사장님·서울시 판·진행판은 이것을 상태보다 앞에 보임
+export const fullBy = (d, s) => s.status !== "만석" && (s.seats || 0) > 0 && freeSeats(d, s) === 0;
 // d(스냅샷)를 주면 남은 빈자리로(second면 2차 빈자리로), 안 주면 사장님이 올린 빈자리로 봄
 export const fits = (s, { people = 2, budget = 0, quiet = false, mild = false } = {}, d = null, second = false) =>
   s.status !== "만석" && (d ? (second ? laterSeats(d, s) : freeSeats(d, s)) : s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);

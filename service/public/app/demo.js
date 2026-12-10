@@ -4,6 +4,7 @@
 // 진행판(발표자만 봄, 설계서 13장): 장면 셋마다 「볼 것 · AI가 한 일 · 좋은 점」 한 줄씩, 장면을 누르면 서울시 판이 그 탭으로,
 //   「태국어로 바꾸기」는 이 방 손님 폰을 모두 태국어로(다시 누르면 각자 원래 언어로), 「녹화본 틀기」는 /rec/demo.mp4가 있을 때만
 import { ROOM, esc, won, num, store, connect, api, qrSvg } from "./ui.js";
+import { fullBy } from "./course.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
@@ -129,9 +130,9 @@ function rideList(d) {
 function shopRow(s, cp) {
   const k = mine.keys[s.id];
   if (!k) return "";
-  const u = ownerUrl(s.id, k), p = cp && cp.per[s.id];
+  const u = ownerUrl(s.id, k), p = cp && cp.per[s.id], fb = !("plan" in s) && cp && fullBy({ cp }, s); // 오는 손님으로 빈자리 다 참(#43)
   return `<div class="shop"><div class="qrb">${qrSvg(u, 96, s.name + " 사장님 주소 QR")}</div>
-    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${DOT[s.status] || "var(--l3)"}"></i>${esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 쿠폰 ${p.used}/${p.issued} 씀 · 남은 ${p.left}장` : ""}</p>
+    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `오는 손님으로 빈자리 참 · 사장님 ${esc(s.status)}` : esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 쿠폰 ${p.used}/${p.issued} 씀 · 남은 ${p.left}장` : ""}</p>
     ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">오는 중 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 참` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}${p && p.later && p.later.people && !("plan" in s) ? `<p class="cm">2차로 올 예정 ${p.later.people}명</p>` : ""}
     <a href="${esc(u)}" target="_blank" rel="noopener">사장님 화면 열기</a></div></div>`;
 }
