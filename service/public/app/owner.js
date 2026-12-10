@@ -69,7 +69,8 @@ function render() {
   <section class="sec">
     <div class="sech"><b>지금 자리</b><span id="stt">${stLabel(m)}</span></div>
     ${seatLine(m, c)}
-    <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${S.busy ? "disabled" : ""}><i style="background:${col}"></i>${s}</button>`).join("")}</div>
+    ${seatLine(m, c) ? `<p class="segl">가게 안 지금 · 사장님이 누름</p>` : ""}
+    <div class="seg" role="group" aria-label="가게 안 지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${S.busy ? "disabled" : ""}><i style="background:${col}"></i>${s}</button>`).join("")}</div>
     ${m.undo ? `<button class="undo" data-act="undo" ${S.busy ? "disabled" : ""}>되돌리기 → ${esc(m.undo)}</button>` : ""}
   </section>
   ${P ? "" : `<div class="coming ${c.teams ? "" : "none"}">${c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명${c.fake ? `<small>가상 ${c.fake}팀</small>` : ""}</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 티켓 받음</span>` : `<b>오는 중 없음</b>`}</div>
@@ -226,9 +227,10 @@ function paintHold() {
 // 시각은 「방금 · N분 전」으로(손님 화면과 같은 방식): 진행판이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
 const agoOf = (at) => { const n = Math.max(0, Math.floor((Date.now() + S.off - at) / 60e3)); return n < 1 ? "방금" : n < 60 ? `${n}분 전` : `${Math.floor(n / 60)}시간 전`; };
 // 빈자리 줄(#43, 3회차 심사 「빈자리 6석이 오는 손님으로 참 위에 여유」): 오는 손님으로 빈자리가 다 차면 상태 단추보다 먼저 「오는 손님으로 빈자리 참」, 단추(사장님이 누른 상태)는 그대로
+//   #49(4회차 심사 넷 모두 「빈자리 참인데 여유가 눌려 있음, 단추를 다시 눌러야 하나」): 위 줄은 「손님 화면」(오는 손님 몫을 뺀 결과), 아래 단추는 「가게 안 지금 · 사장님이 누름」으로 이름을 나누고, 다 찼을 땐 「누를 것 없음」
 const seatLine = (m, c) => (m.prep || !c || !c.teams || !m.seats || m.status === "만석" ? ""
-  : c.people >= m.seats ? `<p class="seatl full"><b>오는 손님으로 빈자리 참</b>${m.seats}석에 ${c.people}명 · 새 손님은 다른 골목 가게로</p>`
-  : `<p class="seatl">빈자리 ${m.seats}석 중 ${m.seats - c.people}석 남음 · 오는 손님 ${c.people}명</p>`);
+  : c.people >= m.seats ? `<div class="seatl full"><span class="k">손님 화면</span><p><b>오는 손님으로 빈자리 참</b>${m.seats}석에 ${c.people}명 오는 중 · 새 손님은 다른 골목 가게로<em>누를 것 없음</em></p></div>`
+  : `<div class="seatl"><span class="k">손님 화면</span><p><b>${esc(m.status)} · 빈자리 ${m.seats - c.people}석 남음</b>${m.seats}석 중 오는 손님 ${c.people}명 몫을 뺌</p></div>`);
 const stLabel = (m) => (m.status === "만석" ? "손님 화면에도 만석 · " : "") + (m.statusT ? agoOf(m.statusT) + " 바꿈" : "오늘 기본값");
 // 구청 제안(서울시 판에서 보냄): 답할 것이 있으면 파랑 띠 + 받기·안 받기, 답한 뒤엔 한 줄
 const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
