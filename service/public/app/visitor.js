@@ -191,7 +191,7 @@ function ago(at) {
 const stTag = (status) => lvTag(STATUS_LV[status] || 2, v(status));
 // 오는 손님으로 빈자리가 다 찬 가게는 사장님이 누른 「여유」 대신 「오는 손님으로 빈자리 참」(#43)
 const seatTag = (s) => (fullBy(S.snap, s) ? lvTag(4, t("fullBy")) : stTag(s.status));
-const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) ? `<span>${ago(s.t)}</span>` : "");
+const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) ? `<span>${t("setAgo", ago(s.t))}</span>` : "");
 // 사장님이 18시에 올린 혜택이면 그 가게가 고른 %, 그 아래 AI가 쓴 혜택 한 줄(이 언어 줄이 숫자 지킴이를 통과했을 때만)
 const rateOf = (s) => s.rate ?? S.snap.rate;
 const pitchTag = (s) => (couponNow(s) && s.pitch?.[L] ? `<span class="pitch"><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}</span>` : "");
@@ -425,6 +425,7 @@ function myRideView() {
   const close = top(t("shared"), `<button class="pill" data-act="back">${t("close")}</button>`);
   const err = S.err ? `<p class="err">${esc(S.err)}</p>` : "";
   const sub = `<p class="sub">${t("rideSub", esc(r.slot), esc(v(r.dir)), t("genWho")[r.gender] || "")}</p>`;
+  // 위급하면 112: 차 번호 바로 아래(맨 끝에 두면 아래 고정 단추에 반쯤 가려짐, #64 처음 보는 사람 시험)
   const sos = `<a class="sos" href="tel:112">${t("sos")}</a>`;
   if (r.n >= 2) {
     const left = nightMin(r.slot) - nowMin();
@@ -432,6 +433,7 @@ function myRideView() {
   <section class="pane">
     <h2>${t("matchedH", r.n)}</h2>${sub}${left > 0 ? `<p class="sub em">${t("leaveIn", esc(r.slot), left)}</p>` : ""}
     <div class="plate" aria-label="${esc(t("plate"))} ${esc(r.car)}"><small>${t("plate")}</small><b lang="ko">${esc(r.car)}</b></div>
+    <p class="note">${t("checkPlate")}</p>${sos}
     <div class="rows cmp">
       <div><span class="k">${t("pickup")}</span><span class="v">${t("pickupV")}</span></div>
       <div class="hi"><span class="k">${t("fareEach")}</span><span class="v">${won(r.each)}</span></div>
@@ -441,7 +443,7 @@ function myRideView() {
     <p class="note">${t("withWho", r.n - 1)}</p>
     <p class="note">${t("fareNote", dir.km, won(3000))}</p>
     ${r.full ? "" : `<p class="note">${t("oneMore", won(dir.three))}</p>`}
-    <p class="note">${t("checkPlate")}</p>${sos}${err}
+    ${err}
   </section>
   <div class="dock"><button class="cta" data-act="rshare">${t("sendFamily")}</button><button class="ghost" data-act="rcancel" ${S.busy ? "disabled" : ""}>${t("dropped")}</button></div>`;
   }
@@ -462,7 +464,7 @@ function myRideView() {
 }
 
 // 찍을 가게: 티켓에서 아직 안 쓴 첫 쿠폰 가게
-const scanShop = () => { const n = S.ticket?.stops.find((s) => s.coupon && !s.coupon.used); return n ? `<p class="scanshop">${shopNm(n.name)}</p>` : ""; };
+const scanShop = (cls = "") => { const n = S.ticket?.stops.find((s) => s.coupon && !s.coupon.used); return n ? `<p class="scanshop ${cls}">${shopNm(n.name)}</p>` : ""; };
 function scanView() {
   return top(t("scanTitle"), `<button class="pill" data-act="back">${t("close")}</button>`) + `
   <section class="pane">
@@ -482,7 +484,7 @@ const pad = (act, no00) => `<div class="pad">${PAD.map((k) => k === "del"
 function codeView() {
   const ds = S.digits.padEnd(6, " ").split("");
   return top(t("codeTitle"), `<button class="pill" data-act="scan">${t("scanShort")}</button>`) + `
-  <section class="pane">${scanShop()}<h2>${t("codeH")}</h2><p class="sub">${t("codeSub")}</p>
+  <section class="pane">${scanShop("l")}<h2>${t("codeH")}</h2><p class="sub">${t("codeSub")}</p>
     <div class="six" aria-label="${esc(t("codeAria", S.digits))}">${ds.map((c, i) => `<i class="${i === S.digits.length ? "on" : ""}">${c.trim()}</i>`).join("")}</div>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:14px 0 0">${esc(S.err)}</p></section>
   ${pad("dig", true)}<div style="height:24px"></div>`;
@@ -553,15 +555,24 @@ function render() {
 
 // ---------- 폰 「뒤로」(#63 9): 티켓·찍기·번호·금액·귀가 화면과 아래 판을 열 때 기록 하나, 뒤로는 그 화면의 닫기·취소와 같은 일 ----------
 const DEEP = ["ride", "scan", "code", "amount", "result", "checking"];
-let navPushed = false, navSkip = 0;
+//   #64 처음 보는 사람 시험: 코스(home)에서 티켓을 받거나 열면 기록 하나 더(tkPushed), 티켓에서 뒤로 → 코스(앱 밖 빈 화면으로 나가지 않게)
+let navPushed = false, navSkip = 0, tkPushed = false;
 function syncNav() {
   const want = DEEP.includes(S.view) || !!S.sheet;
+  let pop = 0; // 앱 안 단추로 나왔으면 남긴 기록을 걷어 냄(한 번에 go(-n), 그 뒤로는 조용히 넘김)
+  if (!want && navPushed) { navPushed = false; pop++; }
+  if (S.view === "home" && tkPushed) { tkPushed = false; pop++; }
+  if (pop) { S.tkBack = false; navSkip++; history.go(-pop); return; }
+  if (S.tkBack && S.view === "ticket" && !tkPushed) { history.pushState({ bam: 2 }, ""); tkPushed = true; }
+  S.tkBack = false;
   if (want && !navPushed) { history.pushState({ bam: 1 }, ""); navPushed = true; }
-  else if (!want && navPushed) { navPushed = false; navSkip++; history.back(); } // 앱 안 단추로 나왔으면 남긴 기록을 걷어 냄(그 뒤로는 조용히 넘김)
 }
 addEventListener("popstate", () => {
   if (navSkip) { navSkip--; return; }
-  if (!navPushed) return; // 앱이 남긴 기록이 아니면 폰 기본 뒤로
+  if (!navPushed) { // 앱이 남긴 기록이 아니면 폰 기본 뒤로, 티켓 기록이면 코스로
+    if (tkPushed) { tkPushed = false; if (S.view === "ticket") { S.view = "home"; S.err = ""; render(); scrollTo(0, 0); } }
+    return;
+  }
   navPushed = false;
   if (S.sheet) { closeSheet(); return; }
   if (S.view === "result") act("done", {});
@@ -713,7 +724,7 @@ async function take() {
   const r = await api("ticket", { people: S.people, stops: ids, lang: L, prev, rq: reqId(KK, 8) });
   S.busy = false;
   if (!r.ok) { S.err = tErr(r.data.error) || t("tkFail"); return render(); }
-  S.tk = r.data.ticket.id; store.set(TK, S.tk); store.set(MK, S.tk); store.set(KK, null); S.ticket = r.data.ticket; S.pick = null; S.note = ""; S.view = "ticket";
+  S.tk = r.data.ticket.id; store.set(TK, S.tk); store.set(MK, S.tk); store.set(KK, null); S.ticket = r.data.ticket; S.pick = null; S.note = ""; S.view = "ticket"; S.tkBack = true;
   render(); conn.refresh(true); scrollTo(0, 0);
 }
 let camSeq = 0;
@@ -853,7 +864,7 @@ function act(a, ds) {
   else if (a === "close") closeSheet();
   else if (a === "pick") pick(b.dataset.id, +b.dataset.slot);
   else if (a === "take") take();
-  else if (a === "ticket") { S.view = "ticket"; S.err = ""; render(); scrollTo(0, 0); }
+  else if (a === "ticket") { S.tkBack = S.view === "home"; S.view = "ticket"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "home") { S.view = "home"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "scan") { stopCam(); S.view = "scan"; S.err = ""; render(); }
   else if (a === "cam") startCam();
