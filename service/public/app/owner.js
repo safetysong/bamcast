@@ -11,7 +11,7 @@ const $app = document.getElementById("app"), $layer = document.getElementById("l
 const SHOP = (Q.get("s") || "").replace(/[^a-z]/g, "").slice(0, 3);
 const KEY = (Q.get("k") || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12);
 const STATUS = [["여유", "var(--k1)"], ["보통", "var(--k2)"], ["만석", "var(--k4)"]];
-const SHOW_MS = 60e3, CLOSE_S = 20;
+const SHOW_MS = 60e3, CLOSE_S = 60; // 계산 확인 화면 60초(사장님 대역 「밥 푸다 보면 놓쳐」), 닫기 단추와 새 손님이 찍으면 바로 바뀜
 const I = {
   ok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
@@ -108,10 +108,20 @@ function fcBlock(P) {
     <p class="fch">오늘 밤 ${esc(P.area)}<br>${mx.p > 0 ? `${us}보다 최대 ${sign(mx.p)}` : `${us}보다 한산`}</p>
     <p class="fcs">${mx.p > 0 ? `${P.h.filter((h, j) => P.n[j] === mx.p).join("·")}시 가장 많음 · ` : ""}${say}</p>
     <div class="band" role="img" aria-label="${esc(aria)}">${cells}${lab}</div>
+    ${vacLine(P)}
     <p class="lgd" aria-hidden="true">${[[1, "한산"], [2, "평소"], [3, "붐빔"], [4, "매우 붐빔"]].map(([k, x]) => `<span><i class="b lv${k}"></i>${x}</span>`).join("")}</p>
-    <p class="fcl">띠 숫자 = 이 동네 사람 수가 ${us}보다 몇 % 많은지${o ? " · 빈 시각 = 동네엔 사람이 있는데 우리 가게는 보통 비는 시각" : ""}</p>
+    <p class="fcl">띠 숫자 = 이 동네 사람 수가 ${us}보다 몇 % 많은지</p>
     <p class="fcl">${P.src === "rt" ? "자료: 서울 열린데이터광장 실시간 도시데이터 인구(낮 12시 값 × 생활인구 지난 4주 같은 요일 시각별 변화)" : "자료: 서울 열린데이터광장 서울 생활인구"}</p>
   </section>`;
+}
+// 빈 시각의 까닭을 숫자로(띠 색이 모두 「평소」면 왜 비는지 그림으로 안 보임, 사장님 대역): 동네 사람은 평소 이상인데 우리 가게는 보통 빔
+function vacLine(P) {
+  const o = P.offer;
+  if (!o) return "";
+  const ns = o.hours.map((h) => P.n[P.h.indexOf(h)]).filter((x) => x != null);
+  if (!ns.length) return "";
+  const lo = Math.min(...ns), hi = Math.max(...ns), rng = lo === hi ? sign(lo) : `${sign(lo)}~${sign(hi)}`;
+  return `<p class="vacl"><b>빈 시각</b> 동네 사람 ${esc(usualOf(P))}보다 ${rng} · 우리 가게는 보통 빔</p>`;
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)
 function vals(m) {
