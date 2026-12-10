@@ -314,7 +314,7 @@ function cfmView() {
 }
 
 function acc() {
-  const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ...(A.기획안방식 ? [["처음 만든 AI 1시간 앞(기획안에 적은 것)", A.기획안방식, "old"]] : []), ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
+  const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ...(A.기획안방식 ? [["처음 만든 AI 1시간 앞", A.기획안방식, "old"]] : []), ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
   return `<section class="accp">
     <div class="sh"><h3>실제 붐빈 때를 미리 맞힘</h3><p class="unit">학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}) · 10곳이 실제 붐빈 ${num(A.한시간앞.붐빈)}시간 중 · 놓칠수록 낮음</p></div>
