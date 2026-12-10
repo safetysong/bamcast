@@ -92,8 +92,8 @@ function fcNow(m) {
   if (!F || i < 1 || i >= F.h.length) return "";
   const r = F.r[i], n = F.n[i], p = r ?? n;
   if (p == null) return "";
-  const chg = r != null && n != null && Math.abs(r - n) >= 3;
-  return `<p class="fcnow"><b>1시간 뒤 ${F.h[i]}시 동네 손님 평소보다 ${sign(p)}</b><span>${chg ? `AI 예보 ${r > n ? "올림" : "내림"} · 낮 12시엔 ${sign(n)}였음` : r != null ? "AI 1시간 앞 예보" : "AI 낮 12시 예보"}</span></p>`;
+  const chg = r != null && n != null && Math.abs(r - n) >= 3, ai = F.src === "rt" ? "" : "AI "; // 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈(#38)
+  return `<p class="fcnow"><b>1시간 뒤 ${F.h[i]}시 동네 손님 평소보다 ${sign(p)}</b><span>${chg ? `${ai}예보 ${r > n ? "올림" : "내림"} · 낮 12시엔 ${sign(n)}였음` : r != null ? `${ai}1시간 앞 예보` : `${ai}낮 12시 예보`}</span></p>`;
 }
 // 낮 12시 예보: 이 동네 오늘 밤 시각마다 평소 같은 요일 대비, 가장 많은 시각으로 장보기·일손 한마디, 빈 시각(18시 제안 시각)은 띠에 표시
 function fcBlock(P) {
@@ -103,8 +103,9 @@ function fcBlock(P) {
   const us = esc(usualOf(P)); // 평소 금요일(9월 11일) · 평소 금·토 밤(실시간 밤)
   const lab = o ? `<span class="vac" style="grid-column:${P.h.indexOf(o.hours[0]) + 1} / span ${o.hours.length}">빈 시각</span>` : "";
   const aria = "평소 대비 " + P.h.map((h, j) => `${h}시 ${P.n[j] == null ? "자료 없음" : sign(P.n[j])}`).join(", ") + (o ? `, 빈 시각 ${hoursLabel(o.hours)}` : "");
-  return `<section class="fc" aria-label="낮 12시 AI 예보">
-    <p class="fck">낮 12시 AI 예보 · ${esc(dayOf(P.night, P.w))}</p>
+  const fk = `낮 12시 ${P.src === "rt" ? "" : "AI "}예보`; // 실시간 밤은 낮 12시 실제 × 지난 4주 같은 요일 변화라 AI 모델 아님(#38)
+  return `<section class="fc" aria-label="${fk}">
+    <p class="fck">${fk} · ${esc(dayOf(P.night, P.w))}</p>
     <p class="fch">오늘 밤 ${esc(P.area)}<br>${mx.p > 0 ? `${us}보다 최대 ${sign(mx.p)}` : `${us}보다 한산`}</p>
     <p class="fcs">${mx.p > 0 ? `${P.h.filter((h, j) => P.n[j] === mx.p).join("·")}시 가장 많음 · ` : ""}${say}</p>
     <div class="band" role="img" aria-label="${esc(aria)}">${cells}${lab}</div>
@@ -157,7 +158,7 @@ function offerBlock(m) {
     : `<div class="pb"><button class="main" data-act="up" ${dis}>올리기</button></div>
       <div class="pb two"><button data-act="edit" ${dis}>고치기</button><button data-act="skip" ${dis}>오늘은 안 함</button></div>`;
   return `<section class="prop offer" aria-label="18시 할인 제안">
-    <p class="pk">18:00 제안 · 낮 12시 AI 예보로 셈</p>
+    <p class="pk">18:00 제안 · 낮 12시 ${P.src === "rt" ? "" : "AI "}예보로 셈</p>
     <p class="ph">빈 ${hoursLabel(o.hours)}에 1인 ${won(per)} 할인, 손님 ${o.n}팀 받을까요?</p>
     <p class="pw">결제의 ${rate}%까지 · 쿠폰 1장 = 한 팀 · 쓰인 장마다 수수료 ${won(m.fee || 1000)}(가게가 냄, 달마다 모아 청구)</p>
     ${moneyLine(m, per, rate)}

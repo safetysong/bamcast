@@ -22,7 +22,7 @@ const I = {
 const S = {
   snap: null, view: "home", link: "", started: false, busy: false, err: "", note: "",
   people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", budget: 0, quiet: false, soup: false, mild: false, pick: null,
-  q: "", asking: 0, why: null, askErr: "", heard: null, dirty: false,
+  q: "", asking: 0, why: null, askErr: "", heard: null, heardAI: false, dirty: false,
   tk: store.get(TK), ticket: null, pending: null,
   cam: null, camOn: false, digits: "", hold: null, amount: "", result: null,
   rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", rideGender: store.get("rideGender") || "", from: "home",
@@ -33,14 +33,14 @@ const CK = "c." + (ROOM || "live"), HK = "h." + (ROOM || "live"), KEEP_MS = 6 * 
   const c = store.get(CK);
   if (c && Date.now() - c.at < KEEP_MS) {
     S.menu = typeof c.menu === "string" ? c.menu : ""; S.budget = +c.budget || 0; S.quiet = !!c.quiet; S.soup = !!c.soup; S.mild = !!c.mild;
-    S.pick = Array.isArray(c.pick) && c.pick.length ? c.pick : null; S.why = c.why || null; S.heard = Array.isArray(c.heard) ? c.heard : null; S.q = typeof c.q === "string" ? c.q : "";
+    S.pick = Array.isArray(c.pick) && c.pick.length ? c.pick : null; S.why = c.why || null; S.heard = Array.isArray(c.heard) ? c.heard : null; S.heardAI = c.heardAI === true; S.q = typeof c.q === "string" ? c.q : "";
   }
   const h = store.get(HK);
   if (h && h.hold && h.tk && h.tk === S.tk && Date.now() < h.hold.at + HOLD_MS - 5e3) { S.hold = h.hold; S.amount = /^\d{0,7}$/.test(h.amount || "") ? h.amount || "" : ""; S.view = "amount"; }
   else if (h) store.set(HK, null);
 })();
 function keep() {
-  store.set(CK, { at: Date.now(), menu: S.menu, budget: S.budget, quiet: S.quiet, soup: S.soup, mild: S.mild, pick: S.pick, why: S.why, heard: S.heard, q: S.q });
+  store.set(CK, { at: Date.now(), menu: S.menu, budget: S.budget, quiet: S.quiet, soup: S.soup, mild: S.mild, pick: S.pick, why: S.why, heard: S.heard, heardAI: S.heardAI, q: S.q });
   store.set(HK, S.view === "amount" && S.hold ? { hold: S.hold, amount: S.amount, tk: S.tk } : null);
 }
 const foreign = () => L !== "ko";
@@ -140,7 +140,7 @@ async function askGo() {
   if (my !== askSeq) return;
   S.asking = 0;
   const heard = Array.isArray(r.heard) ? r.heard : [];
-  S.heard = heard;
+  S.heard = heard; S.heardAI = r.ai === true && heard.length > 0; // AI가 알아들었을 때만 AI 표시(꺼져 있으면 정해진 규칙이 읽은 것이라 표시 없음)
   if (!heard.length) { render(); return; } // 못 알아들으면 조건·코스는 그대로, 「알아들은 조건이 없어요」만
   S.people = r.people; store.set("people", S.people);
   S.menu = r.menu || ""; S.budget = r.budget || 0;
@@ -221,7 +221,7 @@ function homeView() {
     <button type="submit" aria-label="${esc(t("askGo"))}" ${S.asking ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></form>
     ${S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
     ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}
-    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}" role="status">${S.heard.length ? esc(t("heard", heardText(S.heard))) : esc(t("heardNone"))}</p>` : ""}`;
+    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}" role="status">${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</p>` : ""}`;
   const conds = `<div class="conds" role="group" aria-label="${esc(t("condAria"))}">
     <div class="crow c1"><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}">−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}">+</button></span>
     ${S.budget ? `<button class="chip bud" data-act="nobudget" aria-pressed="true" aria-label="${esc(t("budgetChip", won(S.budget)) + ", " + t("budgetOff"))}">${t("budgetChip", won(S.budget))}<span aria-hidden="true">✕</span></button>` : ""}
@@ -252,7 +252,7 @@ function homeView() {
   <section class="hero">
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}</p>
     <h2>${t("heroH", t("heroHr", nx), esc(v(AREA)), p == null ? "–" : pctText(p))}</h2>
-    <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t("fc1h")}</span>${chg ? `<span class="chg">${t(chg.up ? "fcUp" : "fcDown", sgn(chg.n))}</span>` : ""}</p>
+    <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t(fc.src === "rt" ? "fcRt" : "fc1h")}</span>${chg ? `<span class="chg">${t(chg.up ? "fcUp" : "fcDown", sgn(chg.n))}</span>` : ""}</p>
     <div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div>
     ${rideBand() || `<p class="note">${t("noteLast", stations)}</p>`}
     <details class="how"><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p>`}</details>

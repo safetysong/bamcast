@@ -35,6 +35,8 @@ const lvOf = (p) => (p == null ? { lv: 0, name: "자료 없음" } : level(p));
 const noonOnly = (area) => rtOn() && S.D.night.h.every((_, i) => sumOf(area, "a", i) == null && sumOf(area, "r", i) == null);
 const sg = (p) => (p == null ? "–" : sign(p));
 const usual = () => usualOf(S.snap.fc);
+// 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아니라 지금 인구 × 지난 4주 같은 요일 시각별 변화(src/shape.json)라 「AI」를 붙이지 않음(#38), 9월 11일 다시 보기는 저장된 AI 모델 예보
+const AIp = () => (rtOn() ? "" : "AI ");
 
 // ---------- 지도(동 모양은 한 번만 셈) ----------
 const MW = 620, MH = 430;
@@ -140,7 +142,7 @@ function chartSvg(hi, ni) {
   const two = ai >= 0 ? pair(spots(ai, a[ai], `실제 ${manS(a[ai])}`, [2, 3, 0, 1]), Rs) : { p: null, q: Rs[0] && Rs.reduce((m, o) => (o.n < m.n ? o : m)) };
   const labA = two.p ? draw(two.p) : "", labR = two.q ? draw(two.q) : "";
   const hit = H.map((_, i) => `<rect data-hx="${i}" x="${(x(i) - (X1 - X0) / (n - 1) / 2).toFixed(1)}" y="${Y0}" width="${((X1 - X0) / (n - 1)).toFixed(1)}" height="${Y1 - Y0}" fill="transparent"/>`).join("");
-  return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(A)} 19시~3시 사람 수: ${noon ? "AI 낮 12시 예보" : "실제, AI 1시간 앞 예보, AI 낮 12시 예보"}, 평소">
+  return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(A)} 19시~3시 사람 수: ${noon ? `${AIp()}낮 12시 예보` : `실제, ${AIp()}1시간 앞 예보, ${AIp()}낮 12시 예보`}, 평소">
     ${g}${xl}
     <line x1="${x(hi).toFixed(1)}" x2="${x(hi).toFixed(1)}" y1="${Y0 - 6}" y2="${Y1}" stroke="#9AA0AE" stroke-width="1.5" stroke-dasharray="3 4"/>
     <path d="${line(b, 0, n - 1)}" fill="none" stroke="#8A8F9C" stroke-width="2" stroke-dasharray="6 5"/>
@@ -161,7 +163,7 @@ function tip(i) {
   const rows = [];
   const at = (k) => sumOf(S.area, k, i);
   if (i <= hi && at("a") != null) rows.push(["실제", man(at("a"))]);
-  if (i <= ni && at("r") != null) rows.push(["AI 1시간 앞 예보", man(at("r"))]);
+  if (i <= ni && at("r") != null) rows.push([`${AIp()}1시간 앞 예보`, man(at("r"))]);
   if (at("n") != null && (noonOnly(S.area) || !(i <= ni && at("r") != null) || at("n") !== at("r"))) rows.push(["낮 12시 예보", man(at("n"))]);
   if (at("b") != null) rows.push([usual(), man(at("b"))]);
   if (!rows.length) rows.push(["자료 없음", ""]);
@@ -219,7 +221,7 @@ function today() {
   <section class="band" aria-label="지금 할 일">
     <div class="bt"><p class="k">${isLive(d) ? "지금 할 일" : `${esc(dayOf(d.fc.night, d.fc.w))} 밤 ${d.clock}시로 다시 봄 · 할 일`} · 시범 운영 동네</p>
       <h2>${esc(AREA)}, ${h}시 ${esc(L.name)}<em>${p == null ? "" : `${esc(usual())}보다 ${sign(p)}`}</em></h2>
-      <p class="why">${chg ? `<span class="chg">AI 예보 ${chg.r > chg.n ? "올림" : "내림"} · 낮 12시엔 ${sign(chg.n)}, 밤에 다시 보니 ${sign(chg.r)}</span>` : ""}<span>골목 가게 ${shops.length}곳 중 여유 ${shops.filter((s) => s.status === "여유").length}</span><span>${h}시 할인 여는 가게 ${open}</span><span>막차 ${esc(l0[0])} ${esc(l0[1])}</span></p>
+      <p class="why">${chg ? `<span class="chg">${AIp()}예보 ${chg.r > chg.n ? "올림" : "내림"} · 낮 12시엔 ${sign(chg.n)}, 밤에 다시 보니 ${sign(chg.r)}</span>` : ""}<span>골목 가게 ${shops.length}곳 중 여유 ${shops.filter((s) => s.status === "여유").length}</span><span>${h}시 할인 여는 가게 ${open}</span><span>막차 ${esc(l0[0])} ${esc(l0[1])}</span></p>
       ${old && old.h !== h ? `<p class="old">지난 ${old.h}시 할인 제안: ${old.n}곳 중 ${old.yes}곳 받음${old.no ? `, 안 받음 ${old.no}곳` : ""}${oldWait ? `, 답 없이 제안 끝 ${oldWait}곳` : ""}</p>` : ""}</div>
     ${act}
   </section>
@@ -245,7 +247,7 @@ function today() {
       </div>
       <div class="sh"><h3>${esc(A)} 밤 사람 수</h3><p class="unit">${rtOn() ? `만 명 · 실시간 장소 ${esc(d.fc.abs[A]?.at || A)}` : "만 명 · 생활인구 동 합계"}</p></div>
       <div class="chart" id="chart">${chartSvg(hi, ni)}<div class="ctip" id="ctip" hidden></div></div>
-      <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>AI 낮 12시 예보</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>AI 1시간 앞 예보</span><span><i class="ln n"></i>AI 낮 12시 예보</span>`}<span><i class="ln u"></i>${esc(usual())}</span></p>
+      <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 앞 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보</span>`}<span><i class="ln u"></i>${esc(usual())}</span></p>
       ${dongLine(A, hi)}
       ${rtOn() ? rtAcc(d, hi) : `<p class="acc">붐빈 때 맞힘, 학습에 안 쓴 가을 ${S.D.night.all.밤}밤 · 10곳의 붐빈 때 ${num(S.D.night.all.한시간앞.붐빈)}번 중: 1시간 앞 예보 <b>${S.D.night.all.한시간앞.맞힘}%</b> · 지난주 그대로 ${S.D.night.all.지난주.맞힘}%</p>`}
       <div class="sh ev"><h3>방금 일어난 일</h3></div>
@@ -295,7 +297,7 @@ function cfmView() {
   return `<div class="scrim" data-act="nocfm"></div>
   <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
     <h3 id="dlgt">골목 가게 ${ss.length}곳에 ${h}시 할인 제안</h3>
-    <p class="dwhy"><b>까닭</b>${esc(AREA)} ${h}시 예보 ${esc(usual())}보다 ${sg(p)}(${esc(lvOf(p).name)}), 아래 가게는 ${h}시 할인을 아직 안 열었음</p>
+    <p class="dwhy"><b>까닭</b>${esc(AREA)} ${h}시 ${AIp()}예보 ${esc(usual())}보다 ${sg(p)}(${esc(lvOf(p).name)}), 아래 가게는 ${h}시 할인을 아직 안 열었음</p>
     <div class="tw"><table><thead><tr><th>가게</th><th>지금 자리</th><th>1인 할인</th><th>한 팀 최대</th></tr></thead>
       <tbody>${ss.map((s) => `<tr><td>${esc(s.name)}<small>${esc(s.sig || s.menu)}</small></td><td>${esc(s.status)}</td><td>${won(s.offer)}</td><td>결제의 ${s.rate}%</td></tr>`).join("")}</tbody></table></div>
     <dl class="who">
