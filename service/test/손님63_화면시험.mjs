@@ -165,6 +165,7 @@ const payTo = async (won) => {
   await v.locator('[data-act="pay"]').click();
   return v.waitForSelector(".res.ok", { timeout: 8000 }).then(() => true).catch(() => false);
 };
+ok(await v.locator(".st.now .mine").count() === 1, "손님: 계산 전 지금 갈 가게에 「간다고 알렸어요」", await v.locator(".st.now .s").first().innerText().catch(() => ""));
 ok(await payTo(38000), "손님 계산(38,000원) → 결과 화면");
 const paid = (await snapQ(`&s=${SID}&k=${KEY}`)).myShop.paid[0];
 const un = await post("unpay", ROOM, { shop: SID, key: KEY, code: paid?.code });
@@ -174,6 +175,7 @@ const vt = backT ? await v.innerText(".st .s.vd") : "";
 const toastV = await v.locator(".toast").innerText().catch(() => "");
 ok(backT && (await v.locator(".res.ok").count()) === 0 && /38,000원 계산을 취소했어요/.test(vt) && /다시 찍어/.test(vt), "손님: 결과 화면 → 티켓, 취소 줄", vt);
 ok(/계산을 취소했어요/.test(toastV), "손님: 취소 알림", toastV);
+ok(await v.locator(".st.now .mine").count() === 0, "손님: 취소한 가게에는 「간다고 알렸어요」 안 보임(#64)", await v.locator(".st.now .s").first().innerText().catch(() => ""));
 await v.waitForTimeout(300); // 알림이 다 나타난 뒤 찍음
 await shot(v, "8_계산취소_티켓");
 await clean(v, "계산 취소 뒤 티켓");

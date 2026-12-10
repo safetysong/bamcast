@@ -220,6 +220,21 @@ ok(await until(o, () => /할인 멈춤/.test(document.querySelector(".offnow")?.
 await o.locator('[data-act="pause"][data-on="0"]').click();
 ok(await until(o, () => /할인 1인/.test(document.querySelector(".offnow")?.innerText || "")), "다시 열기는 바로");
 
+// ⑦ #64 처음 보는 사람 시험: 「할인 멈추기」를 누르고 3초 안에 화면을 닫거나 다른 앱으로 가도 누른 대로 감(조용히 취소되지 않음)
+await o.locator('[data-act="pause"][data-on="1"]').click();
+await sleep(500);
+await o.evaluate(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); });
+await sleep(800);
+ok((await own()).myShop.paused, "멈추기 누르고 바로 다른 앱 → 서버 멈춤");
+await post("pause", ROOM, { shop: SHOP, key: R.keys[SHOP], on: false });
+const o2 = await ctx.newPage();
+await o2.goto(`${BASE}/shop?r=${ROOM}&s=${SHOP}&k=${R.keys[SHOP]}`);
+await o2.locator('[data-act="pause"][data-on="1"]').click();
+await sleep(500);
+await o2.close({ runBeforeUnload: true });
+await sleep(800);
+ok((await own()).myShop.paused, "멈추기 누르고 바로 탭 닫기 → 서버 멈춤");
+
 ok(!errors.length, "브라우저 오류 없음", errors);
 await browser.close();
 console.log(`#63 사장님 화면 시험: 통과 ${pass}, 실패 ${fail}`);

@@ -244,11 +244,12 @@ function tip(i) {
 
 // ---------- 화면 ----------
 // 머리줄 오른쪽(#63 점검 7): 어느 밤·몇 시 자료인지 + 이 화면이 판을 받은 시각 + 연결 상태(실시간 연결 / 10초마다 읽는 중 / 연결 끊김)
+//   시연 시각(22시)과 나란히 있어 헷갈리지 않게 「받은 실제 시각」(#64 처음 보는 사람 시험)
 function navR() {
   const d = S.snap;
   if (!d) return "불러오는 중";
   const st = S.down ? `<i class="dot"></i>연결 끊김` : S.link === "live" ? `<i class="dot live"></i>실시간 연결` : `<i class="dot poll"></i>10초마다 읽는 중`;
-  return `<span>${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b></span><span class="lk">받은 시각 ${hms(S.got)} · ${st}</span>`;
+  return `<span>${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b></span><span class="lk">${d.modes && d.modes.lock ? "받은 시각" : "받은 실제 시각"} ${hms(S.got)} · ${st}</span>`;
 }
 function nav() {
   const d = S.snap;

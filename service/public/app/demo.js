@@ -200,6 +200,12 @@ document.addEventListener("keydown", (e) => {
   if (e.key === "f" || e.key === "F" || e.code === "KeyF") { e.preventDefault(); pres(!S.pres); } // 한글 입력 상태면 「ㄹ」로 와서 자리(code)도 봄
   else if (e.key === "Escape" && S.pres) pres(false);
   else if (S.pres && /^[123]$/.test(e.key)) scene(+e.key);
+  // #64 발표 리모컨(클리커)은 →·PageDown·Space로 다음, ←·PageUp으로 앞 장면
+  else if (S.pres && /^(ArrowRight|PageDown| |ArrowLeft|PageUp)$/.test(e.key)) {
+    e.preventDefault();
+    const cur = (S.snap.stage && S.snap.stage.scene) || 1, n = cur + (/^(ArrowLeft|PageUp)$/.test(e.key) ? -1 : 1);
+    if (n >= 1 && n <= SCENES.length && n !== cur) scene(n);
+  }
 });
 // 접힘 칸(설정·사장님 폰)은 판을 다시 그려도 열고 닫은 그대로
 document.addEventListener("toggle", (e) => { if (e.target.matches?.("details.set")) S.set = e.target.open; if (e.target.matches?.("details.own")) S.own = e.target.open; }, true);

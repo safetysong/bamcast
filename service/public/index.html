@@ -46,6 +46,7 @@
 .crow + .crow { margin-top: 8px; }
 .step { display: inline-flex; align-items: center; height: 44px; border-radius: 22px; background: var(--r2); flex: none; }
 .step button { width: 44px; height: 44px; font-size: 22px; font-weight: 700; color: var(--moon); }
+.step button:disabled { opacity: .35; } /* #64 1명·10명 끝에서 더 못 누름이 보이게 */
 .step span { min-width: 44px; text-align: center; font-size: 17px; font-weight: 800; }
 .chip { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r2); font-size: 16px; font-weight: 600; flex: none; color: var(--t2); }
 .chip[aria-pressed="true"] { background: var(--moon); color: #0B1020; font-weight: 800; }

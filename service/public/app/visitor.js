@@ -274,7 +274,7 @@ function homeView() {
   // 조건은 한 줄: 인원 · 메뉴 ▾ · 1인 예산 ▾(누르면 아래 판에서 고름, 칩이 세 줄로 늘어 코스를 밀어내던 것, #63 1·12)
   const dd = `<span class="dd" aria-hidden="true">▾</span>`;
   const conds = `<div class="conds" role="group" aria-label="${esc(t("condAria"))}">
-    <div class="crow c1"><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}">−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}">+</button></span>
+    <div class="crow c1"><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}" ${S.people <= 1 ? "disabled" : ""}>−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}" ${S.people >= 10 ? "disabled" : ""}>+</button></span>
     <button class="chip" data-act="menus" data-m="${esc(S.menu)}" aria-haspopup="dialog" aria-pressed="${!!S.menu}">${S.menu ? esc(v(S.menu)) : t("menuDd")}${dd}</button>
     <button class="chip" data-act="buds" data-b="${S.budget}" aria-haspopup="dialog" aria-pressed="${!!S.budget}">${S.budget ? t("budgetChip", won(S.budget)) : t("budDd")}${dd}</button>
     ${Object.keys(FLAGS).filter((k) => S[k]).map((k) => `<button class="chip bud" data-act="nocond" data-k="${k}" aria-pressed="true" aria-label="${esc(t(FLAGS[k]) + ", " + t("condOff"))}">${t(FLAGS[k])}<span aria-hidden="true">✕</span></button>`).join("")}</div>
@@ -335,6 +335,7 @@ function ticketView() {
   if (!tk) return homeView();
   const next = tk.stops.find((s) => s.coupon && !s.coupon.used);
   // 티켓을 받을 때 찍어 둔 자리 상태(여유 등)는 지난 값이라 보이지 않음(#43), 지금 갈 가게는 「가게에 N명이 간다고 알렸어요」(예약이 아님도 함께, #63 3)
+  // 사장님이 계산을 취소한 가게(voided)는 이미 그 팀이 계산대에 있어 서버도 「오는 중」으로 안 셈, 「간다고 알렸어요」도 안 보임(#64)
   const counted = next && tk.ms && S.snap.now - tk.ms < 2 * 3600e3;
   const urgent = rideUrgent();
   const row = (s, i) => {
@@ -345,7 +346,7 @@ function ticketView() {
       : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))} · <span class="nw">${t("cap", c.rate)}</span></p>`;
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
-      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted ? `<span class="mine">${t("seatMe", tk.people)}</span><span class="nr">${t("notRes")}</span>` : ""}</p>${line}
+      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided ? `<span class="mine">${t("seatMe", tk.people)}</span><span class="nr">${t("notRes")}</span>` : ""}</p>${line}
       ${now ? `<span class="minis"><button class="mini" data-act="route" data-id="${esc(s.id)}">${I.pin}${t("route")}</button>${foreign() ? `<button class="mini" data-act="staff">${t("staffBtn")}</button>` : ""}</span>` : ""}</div>
       ${used ? `<span class="stamp" aria-label="${esc(t("usedAt", c.used))}"><b>${t("stamp")}</b><em>${c.used}</em></span>` : ""}</div>`;
   };
@@ -481,7 +482,7 @@ const pad = (act, no00) => `<div class="pad">${PAD.map((k) => k === "del"
 function codeView() {
   const ds = S.digits.padEnd(6, " ").split("");
   return top(t("codeTitle"), `<button class="pill" data-act="scan">${t("scanShort")}</button>`) + `
-  <section class="pane"><h2>${t("codeH")}</h2><p class="sub">${t("codeSub")}</p>
+  <section class="pane">${scanShop()}<h2>${t("codeH")}</h2><p class="sub">${t("codeSub")}</p>
     <div class="six" aria-label="${esc(t("codeAria", S.digits))}">${ds.map((c, i) => `<i class="${i === S.digits.length ? "on" : ""}">${c.trim()}</i>`).join("")}</div>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:14px 0 0">${esc(S.err)}</p></section>
   ${pad("dig", true)}<div style="height:24px"></div>`;
@@ -493,7 +494,7 @@ function amountView() {
   return top(esc(v(h.shop.name)), `<button class="pill" data-act="back">${t("cancel")}</button>`) + `
   <section class="pane"><p class="sub" style="margin:0">${t("amtAsk")}</p>
     <p class="amt ${a ? "" : "zero"}" id="amt">${won(a)}</p>
-    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : `${t("how1", h.people, won(h.per))}, ${t("cap", h.rate)}`}</p>
+    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : a ? t("amtMin", won(1000)) : `${t("how1", h.people, won(h.per))}, ${t("cap", h.rate)}`}</p>
     <p class="timer" id="timer"></p>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:10px 0 0">${esc(S.err)}</p></section>
   ${pad("amt")}
@@ -688,7 +689,7 @@ function copySheet(text, key) {
 function pick(id, slot) {
   if (S.snap.shops.find((s) => s.id === id)?.status === "만석") return;
   const cur = course().map((s) => s.id), arr = [cur[0], cur[1]];
-  const other = 1 - slot;
+  const other = 1 - slot, swap = arr[other] === id && !!arr[slot];
   if (arr[other] === id) arr[other] = arr[slot];
   arr[slot] = id;
   S.pick = arr.filter(Boolean).filter((x, i, a) => a.indexOf(x) === i);
@@ -698,7 +699,8 @@ function pick(id, slot) {
   const card = document.querySelector(`.stop[data-id="${id}"]`);
   if (card) { card.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); card.classList.add("flash"); }
   const s = S.snap.shops.find((x) => x.id === id);
-  toast(t("picked", S.pick.indexOf(id) + 1, v(s.name)));
+  const nm = (x) => v(S.snap.shops.find((y) => y.id === x)?.name || "");
+  toast(swap && S.pick.length === 2 ? t("swapped", nm(S.pick[0]), nm(S.pick[1])) : t("picked", S.pick.indexOf(id) + 1, v(s.name)));
 }
 
 // ---------- 티켓·찍기·금액 ----------
@@ -757,8 +759,9 @@ function tickTimer() {
 function typeAmount(k) {
   if (k === "del") S.amount = S.amount.slice(0, -1);
   else if ((S.amount + k).replace(/^0+/, "").length <= 7) S.amount = (S.amount + k).replace(/^0+/, "");
-  if (+S.amount > 3000000) S.amount = "3000000";
-  S.err = ""; render();
+  S.err = "";
+  if (+S.amount > 3000000) { S.amount = "3000000"; S.err = t("amtMax", won(3000000)); }
+  render();
 }
 async function pay() {
   const a = +S.amount;

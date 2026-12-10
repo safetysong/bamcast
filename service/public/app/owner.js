@@ -80,6 +80,7 @@ function awakeBtn() {
 const qrBlock = (m) => `<section class="qr" aria-label="계산대 QR">
     <div class="qrbox">${qrHtml}</div>
     <p class="code${Date.now() - S.codeAt < 400 ? " flash" : ""}" aria-label="번호 ${m.code}">${m.code.slice(0, 3)} ${m.code.slice(3)}</p>
+    <p class="qrk">계산대 QR · 손님이 찍거나 이 번호를 넣어요</p>
   </section>`;
 // 지금 자리: 이름 줄 높이 56px 고정, 오른쪽 끝에 되돌리기(10분) 또는 「N분 전 바꿈」, 그 아래 세 단추(자리가 안 움직임)
 //   #49의 「가게 안 지금 · 사장님이 누름」 이름표와 「오늘 기본값」은 뺌: 빈자리 줄이 「오는 중」 칸으로 옮겨 가 단추 묶음은 「내가 누르는 것」 하나로 읽힘(#63 점검 13)

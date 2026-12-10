@@ -73,7 +73,7 @@ city.on("pageerror", (e) => errors.push(`서울시 판: ${e.message}`));
 await city.setViewportSize({ width: 1440, height: 900 });
 await city.goto(`${BASE}/city?r=${ROOM}#today`);
 await city.waitForSelector(".band h2");
-ok(await until(city, () => /받은 시각 \d\d:\d\d:\d\d · (실시간 연결|10초마다 읽는 중)/.test((document.querySelector(".navr")?.innerText || "").replace(/\s+/g, " "))),`머리줄 받은 시각·연결 상태 ${await txt(city, ".navr")}`);
+ok(await until(city, () => /받은 (?:실제 )?시각 \d\d:\d\d:\d\d · (실시간 연결|10초마다 읽는 중)/.test((document.querySelector(".navr")?.innerText || "").replace(/\s+/g, " "))),`머리줄 받은 시각·연결 상태 ${await txt(city, ".navr")}`);
 ok(/^지난 9월 11일\(금\) 밤 자료 · 시연 시각 22시/.test(await txt(city, ".navr")), `머리줄 어느 밤 자료인지 ${await txt(city, ".navr")}`);
 const lvc = await city.evaluate(() => [...document.querySelectorAll(".leg .cw .t, .rank .cw .t")].map((e) => getComputedStyle(e).color));
 ok(lvc.length >= 14 && lvc.every((c) => c === "rgb(17, 19, 24)"), `단계 이름 글자는 글 1 색(상태 색은 막대·점에만) ${[...new Set(lvc)].join(",")}`);
