@@ -166,6 +166,7 @@ const T = {
   ord: [(i, w) => `${i}차 · 걸어서 ${w}분`, (i, w) => `Stop ${i} · ${w} min walk`, (i, w) => `ร้านที่ ${i} · เดิน ${w} นาที`, (i, w) => `${i}軒目 · 徒歩${w}分`, (i, w) => `第${i}站 · 步行${w}分钟`],
   menuPrice: [(m, p) => `${m} · 1인 ${p}`, (m, p) => `${m} · ${p}/person`, (m, p) => `${m} · คนละ ${p}`, (m, p) => `${m} · 1人${p}`, (m, p) => `${m} · 人均${p}`],
   mainOut: [(n, h, lv) => `역 앞 큰길 ${n}곳은 뺐어요 · 빈자리 모름 · ${h} ${lv} 예상`, (n, h, lv) => `Skipped ${n} main-street places by the station · seats unknown · ${h} ${lv} expected`, (n, h, lv) => `ข้ามร้านถนนใหญ่หน้าสถานี ${n} ร้าน · ไม่ทราบที่นั่ง · ${h} คาดว่า${lv}`, (n, h, lv) => `駅前の大通り${n}軒は除外 · 空席不明 · ${h}は${lv}の予報`, (n, h, lv) => `已排除站前大路${n}家 · 空位未知 · ${h}预计${lv}`],
+  fullOut: [(x) => `오는 손님으로 자리 찬 곳은 뺐어요: ${x}`, (x) => `Skipped places already filled by incoming guests: ${x}`, (x) => `ข้ามร้านที่ที่นั่งเต็มแล้วจากแขกที่กำลังมา: ${x}`, (x) => `向かっている客で席が埋まった店は除外: ${x}`, (x) => `已排除被正在前来的客人坐满的店: ${x}`],
   srcFc: ["자료: 서울 열린데이터광장 생활인구·지하철 시간표", "Data: Seoul Open Data Plaza, living population & subway timetable", "ข้อมูล: Seoul Open Data Plaza ประชากรในพื้นที่และตารางรถไฟใต้ดิน", "データ: ソウル・オープンデータ広場 生活人口・地下鉄時刻表", "数据：首尔开放数据广场 生活人口·地铁时刻表"],
   srcRide: ["자료: 서울 열린데이터광장 생활이동·지하철 시간표", "Data: Seoul Open Data Plaza, resident movement & subway timetable", "ข้อมูล: Seoul Open Data Plaza การเดินทางของประชากรและตารางรถไฟใต้ดิน", "データ: ソウル・オープンデータ広場 生活移動・地下鉄時刻表", "数据：首尔开放数据广场 生活移动·地铁时刻表"],
   taxiK: ["배차·요금", "Dispatch & fare", "เรียกรถและค่าโดยสาร", "配車・料金", "派车·车费"],

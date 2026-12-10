@@ -1,0 +1,105 @@
+// 진행판 「가상 손님 3팀 보내기」(src/live.js crowd)와 남은 빈자리(course.js freeSeats) 시험: 앞 팀이 자리를 채우면 다음 팀·손님 폰 코스는 다른 골목 가게로
+//   한식 4·3·2명이 차례로 코스를 받음, 오는 중 인원을 빈자리에서 뺌, 가상 표시(숫자·사장님 화면), 손님 티켓은 가상 아님, 계산·2시간 뒤 다시 남음, 처음 상태로 지움
+// Cloudflare 없이 node:sqlite로 같은 코드를 돌림, 실제 API·배포한 곳은 부르지 않음
+// 실행: node test/가상손님_시험.mjs
+import fs from "node:fs"; import path from "node:path"; import url from "node:url";
+import { DatabaseSync } from "node:sqlite";
+const dir = path.dirname(url.fileURLToPath(import.meta.url));
+const src = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
+  .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
+  .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
+  .replace('import SHOPDATA from "../public/shops_before.json";', 'import SHOPDATA from "../public/shops_before.json" with { type: "json" };')
+  .replace('from "./seoul.js";', 'from "../src/seoul.js";')
+  .replace('import SHAPE from "./shape.json";', 'import SHAPE from "../src/shape.json" with { type: "json" };');
+const tmp = path.join(dir, ".가상손님_시험.mjs"); fs.writeFileSync(tmp, src);
+const { LiveCore, CROWD } = await import(tmp + "?" + Date.now());
+fs.unlinkSync(tmp);
+const { pickCourse, filledBy, freeSeats } = await import("../public/app/course.js");
+
+const mk = () => { const db = new DatabaseSync(":memory:"); return { exec: (q, ...v) => { const st = db.prepare(q); return st.columns().length ? st.all(...v) : (st.run(...v), []); } }; };
+let t = Date.parse("2026-12-18T13:00:10Z"); // 22:00:10 KST
+let fail = 0, pass = 0;
+const ok = (name, c, got) => { if (c) { pass++; } else { fail++; console.log("실패:", name, JSON.stringify(got)?.slice(0, 400)); } };
+
+const R = new LiveCore(mk(), () => t);
+const A = R.call("claim", "a", { rm: true }).admin;
+const snap = () => R.call("snapshot", "v", { rm: true });
+ok("팀 크기 4·3·2", JSON.stringify(CROWD) === "[4,3,2]", CROWD);
+
+// 1 막기
+ok("열쇠 없으면 403", R.call("crowd", "a", { rm: true }).status === 403);
+ok("틀린 열쇠 403", R.call("crowd", "a", { rm: true, admin: "XXXXXXXXXX" }).status === 403);
+const P = new LiveCore(mk(), () => t);
+ok("기본 공용 판은 못 보냄", P.call("crowd", "a", { admin: "x" }).status === 403);
+R.call("clock", "a", { rm: true, admin: A, h: 18 });
+const pr = R.call("crowd", "a", { rm: true, admin: A });
+ok("18시 준비 때는 409", pr.status === 409 && /22시/.test(pr.error), pr);
+ok("준비 때 막히면 티켓 0", snap().cp.tickets === 0);
+R.call("clock", "a", { rm: true, admin: A, h: 22 });
+
+// 2 처음 코스(아무도 안 옴): 솥밥 골목집 → 골목 떡볶이
+const d0 = snap();
+ok("처음 2명 코스 솥밥 골목집 먼저", pickCourse(d0, { people: 2 })[0].name === "솥밥 골목집", pickCourse(d0, { people: 2 }).map((s) => s.name));
+ok("처음엔 자리 찬 곳 없음", filledBy(d0, { people: 2 }).length === 0);
+
+// 3 가상 손님 3팀: 4명 솥밥(6석 → 2석), 3명 인쇄골목 국밥(솥밥 2석이라 못 앉음), 2명 솥밥(2석 → 0석)
+const c1 = R.call("crowd", "a", { rm: true, admin: A });
+const T = c1.teams || [];
+ok("3팀 보냄", T.length === 3 && T.every((x) => x.stops.length), c1);
+ok("1팀 4명 → 솥밥 골목집", T[0]?.people === 4 && T[0].stops[0] === "솥밥 골목집" && !T[0].full.length, T[0]);
+ok("2팀 3명 → 인쇄골목 국밥, 솥밥 자리 참", T[1]?.people === 3 && T[1].stops[0] === "인쇄골목 국밥" && T[1].full.join() === "솥밥 골목집" && T[1].menu === "한식", T[1]);
+ok("3팀 2명 → 솥밥 골목집(남은 2석)", T[2]?.people === 2 && T[2].stops[0] === "솥밥 골목집", T[2]);
+const d1 = snap();
+ok("티켓 3팀 9명 · 가상 3팀", d1.cp.tickets === 3 && d1.cp.people === 9 && d1.cp.fake === 3, d1.cp);
+ok("솥밥 오는 중 2팀 6명(가상 2)", d1.cp.per.na.coming.teams === 2 && d1.cp.per.na.coming.people === 6 && d1.cp.per.na.coming.fake === 2, d1.cp.per.na.coming);
+ok("인쇄골목 오는 중 1팀 3명", d1.cp.per.da.coming.people === 3 && d1.cp.per.da.coming.fake === 1, d1.cp.per.da.coming);
+ok("둘째 가게는 아직 오는 중 아님", d1.cp.per.cha.coming.teams === 0, d1.cp.per.cha.coming);
+const na = d1.shops.find((s) => s.id === "na");
+ok("솥밥 남은 빈자리 0(사장님이 올린 6석 − 오는 6명)", freeSeats(d1, na) === 0 && na.seats === 6 && na.status === "여유", { f: freeSeats(d1, na), na });
+ok("손님 폰 2명 코스에서 솥밥 빠짐", !pickCourse(d1, { people: 2 }).some((s) => s.id === "na"), pickCourse(d1, { people: 2 }).map((s) => s.name));
+ok("손님 폰 한식 2명은 인쇄골목 국밥", pickCourse(d1, { people: 2, menu: "한식" })[0]?.name === "인쇄골목 국밥", pickCourse(d1, { people: 2, menu: "한식" }).map((s) => s.name));
+ok("자리 찬 곳 = 솥밥 골목집", filledBy(d1, { people: 2 }).map((s) => s.name).join() === "솥밥 골목집", filledBy(d1, { people: 2 }).map((s) => s.name));
+ok("1명이면 솥밥도 아직 못 앉음(0석)", filledBy(d1, { people: 1 }).map((s) => s.id).includes("na"));
+const ev = d1.events[0];
+ok("일어난 일 한 줄: 가상 손님 3팀, 자리 참", ev.k === "ticket" && /^가상 손님 3팀: 4명 솥밥 골목집 · 3명 인쇄골목 국밥\(솥밥 골목집 자리 참\) · 2명 솥밥 골목집$/.test(ev.text), ev);
+ok("가상 티켓마다 따로 적지 않음(한 줄만)", d1.events.filter((e) => /^티켓/.test(e.text)).length === 0, d1.events.map((e) => e.text));
+const key = R.keys().na;
+const ow = R.ownerView("na", key);
+ok("사장님 화면: 빈자리 6, 오는 중 6명 가상 2팀", ow.seats === 6 && ow.coming.people === 6 && ow.coming.fake === 2, { seats: ow.seats, c: ow.coming });
+
+// 4 진짜 손님 티켓은 가상이 아님(몸에 fake를 넣어도 무시)
+const rt = R.call("ticket", "b", { rm: true, people: 2, stops: ["da"], lang: "ko", fake: true });
+ok("손님 티켓 받음", rt.ticket && rt.ticket.stops[0].id === "da", rt);
+const d2 = snap();
+ok("티켓 4팀 · 가상은 그대로 3팀", d2.cp.tickets === 4 && d2.cp.fake === 3, d2.cp);
+ok("손님 티켓은 일어난 일에 적힘", /^티켓 2명: 인쇄골목 국밥/.test(d2.events[0].text), d2.events[0]);
+ok("인쇄골목 남은 빈자리 8 − 3 − 2 = 3", freeSeats(d2, d2.shops.find((s) => s.id === "da")) === 3);
+
+// 5 계산하면 오는 중에서 빠짐(자리가 다시 남음): 손님 티켓으로 인쇄골목 계산
+const tk = rt.ticket.id, code = R.codeOf("da").code;
+const ck = R.call("check", "b", { rm: true, ticket: tk, code: "da." + code });
+R.call("pay", "b", { rm: true, ticket: tk, hold: ck.hold, amount: 40000 });
+ok("계산한 팀은 오는 중에서 빠짐", snap().cp.per.da.coming.people === 3, snap().cp.per.da.coming);
+
+// 6 두 번 더 보내면 한식이 다 차고 다른 메뉴로
+R.call("crowd", "a", { rm: true, admin: A });
+const c3 = R.call("crowd", "a", { rm: true, admin: A });
+ok("한식 다 차면 다른 메뉴로 보냄", c3.teams.some((x) => x.menu === "" && x.stops.length && x.full.length), c3.teams);
+ok("다른 메뉴로 간 팀 설명에 한식 자리 참", c3.teams.filter((x) => x.menu === "").every((x) => x.full.length > 0), c3.teams);
+const d3 = snap();
+ok("가상 9팀", d3.cp.fake === 9 && d3.cp.tickets === 10, d3.cp);
+ok("빈자리가 음수로 안 감", d3.shops.every((s) => freeSeats(d3, s) >= 0));
+
+// 7 2시간 지나면 오는 중에서 빠짐
+t += 2 * 3600e3 + 1000;
+ok("2시간 뒤 솥밥 오는 중 없음", snap().cp.per.na.coming.teams === 0);
+ok("2시간 뒤 솥밥 다시 코스에", pickCourse(snap(), { people: 2 })[0].id === "na");
+
+// 8 처음 상태로 → 가상 기록도 지움
+R.call("reset", "a", { rm: true, admin: A });
+const d4 = snap();
+ok("처음 상태로: 티켓 0 · 가상 0", d4.cp.tickets === 0 && d4.cp.fake === 0, d4.cp);
+ok("처음 상태로 뒤 표도 비었음", R.sql.exec("SELECT count(*) AS n FROM tkfake")[0].n === 0);
+
+console.log(`가상 손님 시험: 통과 ${pass} · 실패 ${fail}`);
+process.exit(fail ? 1 : 0);

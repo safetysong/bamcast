@@ -233,7 +233,7 @@ function today() {
     <section class="col">
       <div class="sh"><h3>이 방 지금까지</h3><p class="unit">${ROOM ? `시연 방 ${esc(ROOM)} · ` : ""}${d.prep ? "18시 사장님 준비, 손님 전" : `19시~${d.clock}시`}</p></div>
       <div class="nums">
-        <div><p class="l">티켓</p><p class="v">${cp.tickets}<small>팀</small></p><p class="c">${cp.people}명</p></div>
+        <div><p class="l">티켓</p><p class="v">${cp.tickets}<small>팀</small></p><p class="c">${cp.people}명${cp.fake ? ` · 가상 ${cp.fake}팀 포함` : ""}</p></div>
         <div><p class="l">골목 가게 계산</p><p class="v">${cp.used}<small>건</small></p><p class="c">결제 ${won(cp.amount)}</p></div>
         <div><p class="l">할인해 준 돈</p><p class="v">${num(cp.off)}<small>원</small></p><p class="c">가게가 낸 수수료 ${won(cp.fee)}</p></div>
         <div><p class="l">같이 타기</p><p class="v">${rd.matched}<small>묶음</small></p><p class="c">신청 ${rd.people}명</p></div>
@@ -329,7 +329,7 @@ function report() {
   return `<section class="rep" aria-label="아침 보고서">
     <div class="shh"><div><p class="k">아침 보고서 · 지난밤 정리</p><h2>${esc(AREA)} 골목 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 19시~${d.clock}시</h2></div><button class="pr" data-act="print">인쇄</button></div>
     ${judge(d)}
-    <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b> · 골목 가게 쿠폰 계산 <b>${cp.used}건</b> · 결제 <b>${won(cp.amount)}</b> · 할인해 준 돈 <b>${won(cp.off)}</b> · 가게가 낸 수수료 <b>${won(cp.fee)}</b></p>
+    <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b>${cp.fake ? `(진행판 가상 손님 ${cp.fake}팀 포함)` : ""} · 골목 가게 쿠폰 계산 <b>${cp.used}건</b> · 결제 <b>${won(cp.amount)}</b> · 할인해 준 돈 <b>${won(cp.off)}</b> · 가게가 낸 수수료 <b>${won(cp.fee)}</b></p>
     <h3>다음 밤에 할 일</h3>
     ${tips.length ? `<ol class="tips">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : `<p class="none">할 일 없음</p>`}
     <h3>가게마다</h3>

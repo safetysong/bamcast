@@ -16,7 +16,7 @@ import AI from "./ai.json";
 import SHOPDATA from "../public/shops_before.json";
 import RANK from "../public/rank.js";
 import { collect } from "./seoul.js";
-import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint } from "../public/app/course.js";
+import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint, freeSeats } from "../public/app/course.js";
 import { briefFacts, briefTpl } from "../public/app/brief.js";
 
 const ORGS = Object.keys(AI.org);
@@ -442,9 +442,9 @@ function askFacts(d, cond) {
     조건: { 인원: cond.people + "명", 메뉴: cond.menu || "아무거나", 예산: cond.budget ? "1인 " + cond.budget + "원 이하" : "상관없음",
       ...(cond.quiet ? { 붐빔: "「여유」인 곳만" } : {}), ...(cond.soup ? { 국물: "1차는 국물 요리" } : {}), ...(cond.mild ? { 매운맛: "안 매운 곳만" } : {}) },
     지금: hh(d.clock),
-    코스: cs.map((s, k) => ({ 순서: k + 1 + "차", 메뉴: s.menu, 대표_메뉴: s.sig, 국물: s.soup ? "있음" : "없음", 매운_정도: ["안 매움", "조금 매움", "매움"][s.spicy || 0], 가격: "1인 " + s.price + "원", 걸어서: s.walk + "분", 자리: s.status, 빈자리: s.seats + "석",
+    코스: cs.map((s, k) => ({ 순서: k + 1 + "차", 메뉴: s.menu, 대표_메뉴: s.sig, 국물: s.soup ? "있음" : "없음", 매운_정도: ["안 매움", "조금 매움", "매움"][s.spicy || 0], 가격: "1인 " + s.price + "원", 걸어서: s.walk + "분", 자리: s.status, 빈자리: freeSeats(d, s) + "석",
       지금_할인: couponNow(d, s) ? `1인 ${s.offer}원, 결제의 ${s.rate ?? d.rate}%까지` : "없음" })),
-    조건에_맞는_가게: d.shops.filter((s) => fits(s, cond) && mainOk(s, cond)).length + "곳",
+    조건에_맞는_가게: d.shops.filter((s) => fits(s, cond, d) && mainOk(s, cond)).length + "곳",
     다음_시각_동네_예보: p == null ? "자료 없음" : `${hh(nx)} 평소보다 ${sgn(p)}(${level(p)})`,
     ...(hint ? { 예산을_올리면: `1인 ${hint.budget}원이면 ${hint.n}곳` } : {}),
   };
@@ -502,7 +502,7 @@ async function askRoute(req, env, u) {
   if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
   const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, ...extra });
   // 같은 말·같은 언어·같은 가게 상태면 같은 답(시연 길은 미리 한 번 돌려 두면 바로 나옴)
-  const state = d.shops.map((s) => `${s.id}${s.status}${s.seats}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(",");
+  const state = d.shops.map((s) => `${s.id}${s.status}${freeSeats(d, s)}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(","); // 남은 빈자리(오는 중 인원을 뺀 값)가 바뀌면 새로 고름
   return cached(["ask", d.fc.night, d.clock, state, lang, dflt, q].join("|"), () => run(env, ip,
     async () => { const r = await askAI(env, q, lang, d, dflt); return out(r.cond, r.why, true); },
     (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why })));
@@ -754,7 +754,7 @@ async function handle(req, env, kind) {
 // 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
-const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
+const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = req.headers.get("cf-connecting-ip") || "x";
