@@ -80,7 +80,8 @@ function render() {
   </div>
   <div class="offnow"><p>${m.paused ? "<b>할인 멈춤</b> · 티켓에 담긴 쿠폰은 그대로" : m.offer ? `<b>할인</b> 1인 ${won(m.offer)} · 결제의 ${m.rate}%까지 · ${hoursLabel(m.hours)}` : "<b>할인</b> 오늘 없음"}</p>
     ${m.paused || m.offer ? `<button data-act="pause" data-on="${m.paused ? 0 : 1}" ${S.busy ? "disabled" : ""}>${m.paused ? "다시 열기" : "할인 멈추기"}</button>` : ""}</div>
-  <p class="terms"><b>쿠폰</b> 1장 = 손님 한 팀 · 쓰인 장마다 수수료 ${won(m.fee || 1000)}, 달마다 모아 청구<br>쿠폰 손님 원래 금액 ${won(t.amount)} · 할인 ${won(t.off)} · 받은 돈 ${won(t.amount - t.off)}${m.scan && m.scan.kind === "ok" ? `<br>마지막 계산 ${esc(m.scan.at)} · ${m.scan.people}명 · 받은 돈 ${won(m.scan.amount - m.scan.off)}` : ""}</p>`}`;
+  <p class="money">쿠폰 손님 원래 금액 <b>${won(t.amount)}</b> · 할인 <b>${won(t.off)}</b> · 받은 돈 <b>${won(t.amount - t.off)}</b>${m.scan && m.scan.kind === "ok" ? `<br>마지막 계산 ${esc(m.scan.at)} · ${m.scan.people}명 · 받은 돈 <b>${won(m.scan.amount - m.scan.off)}</b>` : ""}</p>
+  <p class="terms"><b>쿠폰</b> 1장 = 손님 한 팀 · 쓰인 장마다 수수료 ${won(m.fee || 1000)}, 달마다 모아 청구</p>`}`;
   tick(); paintHold();
 }
 

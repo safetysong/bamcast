@@ -227,9 +227,9 @@ function today() {
     ${act}
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-  ${d.prep ? "" : seatBoard(d, h, L)}
-  <div class="grid">
-    <section class="col">
+  <div class="grid${d.prep ? " noseat" : ""}">
+    ${d.prep ? "" : seatBoard(d, h, L)}
+    <section class="col mapc">
       <div class="sh"><h3>1시간 뒤 ${h}시 붐빔 예보</h3><p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "한산 −10% 아래", "평소 수준 ±10%", "붐빔 +10% 넘음", "매우 붐빔 +30% 넘음"][k])).join("")}</p></div>
       <div class="map">${mapSvg(lv)}</div>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === A ? "me" : ""}"><button data-act="area" data-a="${esc(x.a)}" aria-pressed="${x.a === A}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], lvOf(x.p).name)}<span class="p">${sg(x.p)}</span></button></li>`).join("")}</ol>
@@ -238,7 +238,7 @@ function today() {
       : `<p class="unit">평소 = 같은 요일 지난 4주 같은 시각 평균</p>
       <p class="src">자료: 서울 열린데이터광장 서울 생활인구(OA-23016)</p>`}
     </section>
-    <section class="col">
+    <section class="col side">
       <div class="sh"><h3>이 방 지금까지</h3><p class="unit">${ROOM ? `시연 방 ${esc(ROOM)} · ` : ""}${d.prep ? "18시 사장님 준비, 손님 전" : `19시~${d.clock}시`}</p></div>
       <div class="nums">
         <div><p class="l">티켓</p><p class="v">${cp.tickets}<small>팀</small></p><p class="c">${cp.people}명${cp.fake ? ` · 가상 ${cp.fake}팀 포함` : ""}</p></div>
@@ -387,9 +387,9 @@ function report() {
     <div class="shh"><div><p class="k">아침 보고서 · 지난밤 정리</p><h2>${esc(AREA)} 골목 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 19시~${d.clock}시</h2></div><button class="pr" data-act="print">인쇄</button></div>
     ${judge(d)}
     <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b>${cp.fake ? `(진행판 가상 손님 ${cp.fake}팀 포함)` : ""} · 골목 가게 쿠폰 계산 <b>${cp.used}건</b> · 결제 <b>${won(cp.amount)}</b> · 할인해 준 돈 <b>${won(cp.off)}</b> · 가게가 낸 수수료 <b>${won(cp.fee)}</b></p>
-    ${kpi(d)}
     <h3>다음 밤에 할 일</h3>
     ${tips.length ? `<ol class="tips">${tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>` : `<p class="none">할 일 없음</p>`}
+    ${kpi(d)}
     <h3>가게마다</h3>
     <div class="tw"><table><thead><tr><th>가게</th><th>끝날 때 자리</th><th>쿠폰 씀/받음</th><th>결제</th><th>할인해 준 돈</th><th>수수료</th></tr></thead>
       <tbody>${list.map(({ s, p }) => `<tr><td>${esc(s.name)}</td><td>${stCell(d, s)}</td><td>${p.used}/${p.issued}</td><td>${won(p.amount)}</td><td>${won(p.off)}</td><td>${won(p.fee)}</td></tr>`).join("")}</tbody></table></div>
