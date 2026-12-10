@@ -567,7 +567,7 @@ async function share() {
 }
 setInterval(() => { const c = document.getElementById("clk"); if (c) c.textContent = kstClock(S.snap?.clock); }, 1000);
 
-// ---------- 귀가 신청·가상 손님(시험용 방)·취소·보내기 ----------
+// ---------- 귀가 신청·가상 손님(시연 방)·취소·보내기 ----------
 async function rideSend(name, body, after) {
   if (S.busy) return;
   S.busy = true; S.err = ""; render();
