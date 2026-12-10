@@ -43,7 +43,7 @@ fs.unlinkSync(tl); fs.unlinkSync(ti);
 const mk = () => { const db = new DatabaseSync(":memory:"); return { exec: (q, ...v) => { const st = db.prepare(q); return st.columns().length ? st.all(...v) : (st.run(...v), []); } }; };
 let t = Date.parse("2026-12-18T13:00:10Z");
 const cores = { live: new LiveCore(mk(), () => t) };
-const LIVE = { getByName: (n) => { if (!cores[n]) cores[n] = new LiveCore(mk(), () => t); const c = cores[n]; return { call: async (name, ip, b) => c.call(name, ip, b), gate: async () => true }; } };
+const LIVE = { getByName: (n) => { if (!cores[n]) cores[n] = new LiveCore(mk(), () => t); const c = cores[n]; return { call: async (name, ip, b) => c.call(name, ip, b), gate: async () => true, aiTake: async (...a) => c.aiTake(...a) }; } };
 const env = { CLAUDE_API_KEY: "가짜", MODEL: "claude-opus-5-5", EFFORT: "low", LIVE, ASSETS: { fetch: () => new Response("x") } };
 const off = { ...env, AI_OFF: "1" };
 let ipN = 0;

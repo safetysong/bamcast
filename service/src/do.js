@@ -18,15 +18,25 @@ export class Live extends DurableObject {
     if (!this._core) this._core = new LiveCore({ exec: (q, ...v) => this.ctx.storage.sql.exec(q, ...v).toArray() });
     return this._core;
   }
+  // 표가 이미 있는지(한 번도 안 연 방 번호면 없음): 없으면 표를 만들지 않고 「없는 방」(안 연 번호를 훑어 무료 쓰기 한도를 쓰지 못하게, #62)
+  hasDb() {
+    if (this._core) return true;
+    try { return this.ctx.storage.sql.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").toArray().length > 0; } catch { return true; }
+  }
   async fetch(req) {
     if (req.headers.get("Upgrade") !== "websocket") return new Response("웹소켓만 받아요", { status: 426 });
-    if (new URL(req.url).searchParams.get("r") && !this.core.get("room")) { await this.junk(); return new Response("없는 방이에요", { status: 404 }); }
+    // 방 연결은 주소의 r가 4자리일 때만(다른 값이면 기본 판 연결, 엉뚱한 r로 기본 판에 지우기 예약이 걸리던 것 #62)
+    if (/^\d{4}$/.test(new URL(req.url).searchParams.get("r") || "")) {
+      if (!this.hasDb()) return new Response("없는 방이에요", { status: 404 });
+      if (!this.core.get("room")) { await this.junk(); return new Response("없는 방이에요", { status: 404 }); }
+    }
     if (this.ctx.getWebSockets().length >= MAX_SOCKET) return new Response("연결이 너무 많아요", { status: 503 });
     const [client, server] = Object.values(new WebSocketPair());
     this.ctx.acceptWebSocket(server);
     return new Response(null, { status: 101, webSocket: client });
   }
   async call(name, ip, body) {
+    if (body && body.rm && name !== "claim" && !this.hasDb()) return name === "snapshot" ? { noroom: true } : { error: "없는 방이에요(방 번호를 다시 확인해 주세요)", status: 404 };
     const before = this.core.v;
     if (body && body.rm && this.core.get("room")) await this.pack();
     const r = this.core.call(name, ip, body);
@@ -41,6 +51,8 @@ export class Live extends DurableObject {
   async gate(ip) { return this.core.allow("room:" + (ip || "x"), ROOM_LIMIT); }
   // 방이 열린 지 24시간: 연결을 닫고 저장소를 통째로 지움
   async alarm() {
+    // 지킴이: 방이 아닌 저장소(서울 실시간 인구가 쌓인 기본 "live")는 어떤 까닭으로 예약이 걸려도 지우지 않음
+    if (this.hasDb() && !this.core.get("room") && this.core.sql.exec("SELECT 1 FROM rt LIMIT 1").length) return;
     for (const ws of this.ctx.getWebSockets()) { try { ws.close(1000, "room closed"); } catch { /* 이미 닫힘 */ } }
     await this.ctx.storage.deleteAll();
     this._core = null;
@@ -59,6 +71,8 @@ export class Live extends DurableObject {
     }).catch(() => {}).finally(() => { this._packP = null; });
     await this._packP;
   }
+  // AI 부르기 하루 상한(기본 "live"만 부름, 한 저장소라 서버 조각이 여럿이어도 한 번에 셈, 셈은 live.js aiTake)
+  async aiTake(day, room, cap, roomCap) { return this.core.aiTake(day, room, cap, roomCap); }
   // 기본 "live"만 부름(방은 rt가 비어 있음)
   async rtPack(night) { return this.core.rtPack(night); }
   // 예약 실행이 받은 서울 실시간 인구를 넣음(밖에서 부르는 길 없음, LIVE_POST에 없음)
