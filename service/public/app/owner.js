@@ -116,14 +116,14 @@ function fcBlock(P) {
     <p class="fcl">${P.src === "rt" ? "자료: 서울 열린데이터광장 실시간 도시데이터 인구(낮 12시 값 × 생활인구 지난 4주 같은 요일 시각별 변화)" : "자료: 서울 열린데이터광장 서울 생활인구"}</p>
   </section>`;
 }
-// 빈 시각의 까닭을 숫자로(띠 색이 모두 「평소」면 왜 비는지 그림으로 안 보임, 사장님 대역): 동네 사람은 평소 이상인데 우리 가게는 보통 빔
+// 빈 시각의 까닭을 숫자로(띠 색이 모두 「평소」면 왜 비는지 그림으로 안 보임, 사장님 대역): 동네 사람은 평소 이상인데 우리 가게는 대개 빔(「보통」은 자리 단추 이름이라 피함, 4회차 심사)
 function vacLine(P) {
   const o = P.offer;
   if (!o) return "";
   const ns = o.hours.map((h) => P.n[P.h.indexOf(h)]).filter((x) => x != null);
   if (!ns.length) return "";
   const lo = Math.min(...ns), hi = Math.max(...ns), rng = lo === hi ? sign(lo) : `${sign(lo)}~${sign(hi)}`;
-  return `<p class="vacl"><b>우리 가게 빈 시각</b> 동네 사람은 ${esc(usualOf(P))}${hi > 0 ? `보다 ${rng} 많은데` : "만큼인데"} 우리 가게는 보통 빔</p>`; // 빈 시각은 예보가 평소 이상인 시각만(서버 규칙)
+  return `<p class="vacl"><b>우리 가게 빈 시각</b> 동네 사람은 ${esc(usualOf(P))}${hi > 0 ? `보다 ${rng} 많은데` : "만큼인데"} 우리 가게는 대개 빔</p>`; // 빈 시각은 예보가 평소 이상인 시각만(서버 규칙)
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)
 function vals(m) {

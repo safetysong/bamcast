@@ -185,14 +185,15 @@ const untilLast = () => trains()[0].m - nowMin(); // 가장 이른 막차까지 
 const openSlots = () => S.snap.slots.filter((x) => nightMin(x) >= nowMin());
 const dirOf = (gu) => S.snap.dirs.find((d) => d.gu === gu);
 const curDir = () => dirOf(S.rideDir); // 손님이 고르기 전엔 없음(첫 방향을 미리 고르지 않음)
-const fromThree = () => curDir()?.three ?? Math.min(...S.snap.dirs.map((x) => x.three)); // 「1인 N원부터」: 고르기 전엔 가장 싼 방향
+// 같이 타기 1인 값 범위: 고른 방향이면 3명~2명 값, 고르기 전엔 모든 방향의 가장 싼 3명 값~가장 비싼 2명 값(「7,100원부터」만 보이면 실제 묶인 2명 11,110원과 안 맞아 보였음, 4회차 심사)
+const fareSpan = () => { const d = curDir(), ds = S.snap.dirs; return [won(d ? d.three : Math.min(...ds.map((x) => x.three))), won(d ? d.two : Math.max(...ds.map((x) => x.two)))]; };
 const chev = `<span class="chev" aria-hidden="true">›</span>`;
 const lastHead = (u, tr0) => (u > 45 ? t("lastAt", esc(v(tr0.st)), tr0.t) : u > 0 ? t("lastIn", u) : t("lastGone"));
 function rideBand() {
   const r = S.ride, u = untilLast(), first = trains()[0];
   if (r) return `<button class="band on" data-act="ride"><span class="bt"><b>${t("rideOn", esc(r.slot), esc(v(r.dir)))}</b><span>${r.n >= 2 ? t("matched", r.n, won(r.each)) : t("seeking")}</span></span>${chev}</button>`;
   if (!openSlots().length) return "";
-  return `<button class="band ${u > 0 && u <= 45 ? "warn" : ""}" data-act="ride"><span class="bt"><b>${lastHead(u, first)}</b><span>${t("rideFrom", u > 0, won(fromThree()))}</span></span>${chev}</button>`;
+  return `<button class="band ${u > 0 && u <= 45 ? "warn" : ""}" data-act="ride"><span class="bt"><b>${lastHead(u, first)}</b><span>${t("rideFrom", u > 0, ...fareSpan())}</span></span>${chev}</button>`;
 }
 
 // ---------- 그리기 ----------
@@ -303,7 +304,7 @@ function rideRow() {
   const r = S.ride, first = trains()[0];
   if (!r && !openSlots().length) return "";
   const line = r ? (r.n >= 2 ? `<p class="s on">${t("matched", r.n, won(r.each))}</p>` : `<p class="s">${t("seeking")}</p>`)
-    : `<p class="s">${t("rideRowL", esc(v(first.st)), first.t, won(fromThree()))}</p>`;
+    : `<p class="s">${t("rideRowL", esc(v(first.st)), first.t, ...fareSpan())}</p>`;
   return `<button class="st rd" data-act="ride"><span class="k">${t("rideK")}</span><div class="b"><p class="n">${r ? t("rideRowN", esc(r.slot), esc(v(r.dir))) : t("shared")}</p>${line}</div>${chev}</button>`;
 }
 
