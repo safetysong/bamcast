@@ -108,7 +108,11 @@ function onSnap(d) {
     // 티켓을 받은 폰이 새 코스로 바꿈 → 같이 가는 사람 폰도 새 티켓으로 따라감
     if (d.myTicket.gone && /^[A-Z0-9]{8}$/.test(d.myTicket.next || "")) { S.tk = d.myTicket.next; store.set(TK, S.tk); conn.refresh(true); }
     else if (d.myTicket.gone) { S.tk = null; S.ticket = null; store.set(TK, null); if (S.view === "ticket") S.view = "home"; }
-    else S.ticket = d.myTicket;
+    else {
+      S.ticket = d.myTicket;
+      // 할인 확인 화면을 보는 중에 사장님이 그 계산을 취소하면 티켓으로 돌아가 알림(파랑 화면이 남아 「할인 받음」으로 읽히지 않게)
+      if (S.view === "result" && S.result?.kind === "ok" && S.ticket.stops.some((x) => x.name === S.result.shop && x.coupon?.voided)) { S.view = "ticket"; S.result = null; setTimeout(() => toast(t("voidedT")), 0); }
+    }
   }
   if (S.rideId && d.myRide) {
     if (d.myRide.gone) { S.rideId = null; S.ride = null; store.set(RK, null); }
@@ -333,9 +337,10 @@ function ticketView() {
   const urgent = rideUrgent();
   const row = (s, i) => {
     const c = s.coupon, used = c && c.used, now = next && next.id === s.id, w2 = walkFrom(tk.stops, i);
+    // 사장님이 「금액이 달라요」로 계산을 취소함(#63 사장님 5): 쿠폰은 안 쓴 것으로 돌아와 QR을 다시 찍어 맞는 금액을 넣음
     const line = !c ? `<p class="s">${t("noCoupon")}</p>`
       : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount - c.off))}</p>`
-      : `<p class="s on">${t("deal", won(c.per))} · ${t("cap", c.rate)}</p>`;
+      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))} · ${t("cap", c.rate)}</p>`;
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
       <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted ? `<span class="mine">${t("seatMe", tk.people)}</span><span class="nr">${t("notRes")}</span>` : ""}</p>${line}

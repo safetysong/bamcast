@@ -146,6 +146,8 @@ const T = {
   bigH: ["역 앞 큰길 가게", "Main-street places by the station", "ร้านถนนใหญ่หน้าสถานี", "駅前大通りの店", "车站前大路店铺"],
   bigRow: ["빈자리 모름 · 할인 없음", "Seat info unknown · no discount", "ไม่ทราบที่ว่าง · ไม่มีส่วนลด", "空席不明 · 割引なし", "空位未知 · 无优惠"],
   otherDir: ["숙소·다른 동네", "Hotel / other area", "ที่พัก / ย่านอื่น", "宿泊先・ほかの街", "酒店 / 其他地区"],
+  voided: [(a) => `사장님이 ${a} 계산을 취소했어요 · QR을 다시 찍어 맞는 금액을 넣어요`, (a) => `The shop cancelled the ${a} payment · scan the QR again and enter the right amount`, (a) => `ร้านยกเลิกการจ่าย ${a} แล้ว · สแกน QR อีกครั้งแล้วใส่ยอดที่ถูกต้อง`, (a) => `お店が${a}の会計を取り消しました・QRをもう一度読んで正しい金額を入れてください`, (a) => `店家已取消${a}的付款 · 请重新扫码并输入正确金额`],
+  voidedT: ["사장님이 계산을 취소했어요, 다시 찍어 주세요", "The shop cancelled the payment, please scan again", "ร้านยกเลิกการจ่ายแล้ว กรุณาสแกนอีกครั้ง", "お店が会計を取り消しました、もう一度読んでください", "店家已取消付款，请重新扫码"],
   nightBus: ["심야버스", "Night bus", "รถเมล์กลางคืน", "深夜バス", "深夜公交"],
   nightBusV: [(r, m, st) => `${r} · ${st}역 앞 정류장 ${m}m`, (r, m, st) => `${r} · stop ${m} m from ${st} Stn.`, (r, m, st) => `${r} · ป้ายห่างจากสถานี ${st} ${m} ม.`, (r, m, st) => `${r} · ${st}駅前の停留所 ${m}m`, (r, m, st) => `${r} · ${st}站附近车站 ${m}米`],
   taxiApp: ["택시 앱으로 불러요", "Call one with a taxi app", "เรียกผ่านแอปแท็กซี่", "タクシーアプリで呼ぶ", "用打车软件叫车"],
