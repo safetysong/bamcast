@@ -537,10 +537,13 @@ export class LiveCore {
     const rows = this.sql.exec("SELECT shop, count(*) AS n, sum(CASE WHEN used IS NOT NULL THEN 1 ELSE 0 END) AS u, sum(coalesce(amount, 0)) AS a, sum(coalesce(off, 0)) AS o FROM cp GROUP BY shop");
     // 오는 중: 아직 안 쓴 쿠폰 중 그 티켓에서 가장 앞 가게(2시간 안에 받은 것)
     const com = this.sql.exec("SELECT c.shop, count(*) AS teams, sum(c.people) AS people, max(c.t) AS t, sum(CASE WHEN c.ticket IN (SELECT id FROM tkfake) THEN 1 ELSE 0 END) AS fake FROM cp c WHERE c.used IS NULL AND c.t > ? AND NOT EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NULL AND d.ord < c.ord) GROUP BY c.shop", this.now() - 2 * 3600e3);
+    // 2차로 올 예정: 아직 안 쓴 쿠폰 중 그 티켓에 더 앞 가게(안 쓴 쿠폰)가 있는 것(2시간 안), 2차 코스 고르기가 이만큼 빈자리에서 뺌(#41)
+    const lat = this.sql.exec("SELECT c.shop, count(*) AS teams, sum(c.people) AS people FROM cp c WHERE c.used IS NULL AND c.t > ? AND EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NULL AND d.ord < c.ord) GROUP BY c.shop", this.now() - 2 * 3600e3);
     const out = {};
-    for (const s of ALLEY) out[s.id] = { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: QUOTA, coming: { teams: 0, people: 0, fake: 0, t: null } };
+    for (const s of ALLEY) out[s.id] = { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: QUOTA, coming: { teams: 0, people: 0, fake: 0, t: null }, later: { teams: 0, people: 0 } };
     for (const r of rows) Object.assign(out[r.shop], { issued: r.n, used: r.u || 0, fee: (r.u || 0) * FEE, amount: r.a || 0, off: r.o || 0, left: Math.max(0, QUOTA - r.n) });
     for (const r of com) out[r.shop].coming = { teams: r.teams, people: r.people, fake: r.fake || 0, t: this.dt(r.t), at: r.t };
+    for (const r of lat) out[r.shop].later = { teams: r.teams, people: r.people };
     return out;
   }
   cpView() {
@@ -590,10 +593,13 @@ export class LiveCore {
       let cond = { people, menu: CROWD_MENU }, cs = pickCourse(d, cond);
       const full = filledBy(d, cond).map((s) => s.name);
       if (!cs.length) { cond = { people, menu: "" }; cs = pickCourse(d, cond); }
+      // 2차 자리 모자람: 2차 예정 인원을 안 뺐다면 갔을 2차 가게가 지금 2차와 다르면 그 이름(#41)
+      const plain = pickCourse({ ...d, cp: { per: Object.fromEntries(Object.entries(d.cp.per).map(([k, v]) => [k, { ...v, later: { teams: 0, people: 0 } }])) } }, cond);
+      const full2 = cs[0] && plain[1] && plain[0]?.id === cs[0].id && plain[1].id !== cs[1]?.id ? [plain[1].name] : [];
       if (cs.length) this.ticket({ people, stops: cs.map((s) => s.id), lang: "ko" }, true);
-      teams.push({ people, menu: cond.menu, stops: cs.map((s) => s.name), full });
+      teams.push({ people, menu: cond.menu, stops: cs.map((s) => s.name), full, full2 });
     }
-    const line = (x) => `${x.people}명 ${x.stops.length ? x.stops[0] : "자리 없음"}${x.full.length ? `(${x.full.join("·")} 자리 참)` : ""}`;
+    const line = (x) => `${x.people}명 ${x.stops.length ? x.stops.join(" → ") : "자리 없음"}${x.full.length || x.full2.length ? `(${[...x.full.map((n) => n + " 빈자리 모자람"), ...x.full2.map((n) => "2차 " + n + " 빈자리 모자람")].join(", ")})` : ""}`;
     this.log("ticket", `가상 손님 ${teams.filter((x) => x.stops.length).length}팀: ${teams.map(line).join(" · ")}`);
     return { teams };
   }

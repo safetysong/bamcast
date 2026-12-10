@@ -12,9 +12,12 @@ export const score = (d, s) => (s.status === "여유" ? 0 : 100) + (couponNow(d,
 
 // 남은 빈자리 = 사장님이 올린 빈자리 − 이미 티켓을 받고 오는 중인 인원(그 티켓의 다음 가게, 2시간 안), 자리가 차면 다음 팀은 다른 골목 가게로(자리만큼 나눠 보냄)
 export const freeSeats = (d, s) => Math.max(0, (s.seats || 0) - (d?.cp?.per?.[s.id]?.coming?.people || 0));
-// d(스냅샷)를 주면 남은 빈자리로, 안 주면 사장님이 올린 빈자리로 봄
-export const fits = (s, { people = 2, budget = 0, quiet = false, mild = false } = {}, d = null) =>
-  s.status !== "만석" && (d ? freeSeats(d, s) : s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);
+// 2차 빈자리 = 사장님이 올린 빈자리 − 다른 티켓이 2차로 고른 인원(앞 가게 쿠폰을 아직 안 써서 아직 안 온 팀, 2시간 안)
+//   2차도 자리만큼 나눠 보냄(#41, 3회차 심사 「가상 손님이 모두 2차 골목 떡볶이로 가서 나눔이 깨짐」), 지금 오는 중인 1차 손님이 2차 때 아직 있을 수 있어 그 인원도 뺌
+export const laterSeats = (d, s) => Math.max(0, freeSeats(d, s) - (d?.cp?.per?.[s.id]?.later?.people || 0));
+// d(스냅샷)를 주면 남은 빈자리로(second면 2차 빈자리로), 안 주면 사장님이 올린 빈자리로 봄
+export const fits = (s, { people = 2, budget = 0, quiet = false, mild = false } = {}, d = null, second = false) =>
+  s.status !== "만석" && (d ? (second ? laterSeats(d, s) : freeSeats(d, s)) : s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);
 // 오는 손님으로 자리가 찬 골목 가게(만석은 아니고 올린 빈자리는 넉넉했는데 오는 중 인원 때문에 빠진 곳), 손님 폰 「자리 찬 곳은 뺐어요」 한 줄과 가상 손님 설명에 씀
 export const filledBy = (d, cond = {}) => d.shops.filter((s) => s.status !== "만석" && (s.seats || 0) >= (cond.people || 2) && freeSeats(d, s) < (cond.people || 2) && mainOk(s, cond)
   && (!cond.budget || s.price <= cond.budget) && (!cond.quiet || s.status === "여유") && (!cond.mild || !s.spicy));
@@ -26,7 +29,7 @@ export function pickCourse(d, cond = {}) {
   const by = (a, b) => score(d, a) - score(d, b);
   const first = ok.filter((s) => mainOk(s, cond)).sort(by)[0];
   if (!first) return [];
-  const second = ok.filter((s) => s.id !== first.id && s.menu !== first.menu).sort(by)[0];
+  const second = d.shops.filter((s) => s.id !== first.id && s.menu !== first.menu && fits(s, cond, d, true)).sort(by)[0];
   return second ? [first, second] : [first];
 }
 

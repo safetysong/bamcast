@@ -16,7 +16,7 @@ import AI from "./ai.json";
 import SHOPDATA from "../public/shops_before.json";
 import RANK from "../public/rank.js";
 import { collect } from "./seoul.js";
-import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint, freeSeats } from "../public/app/course.js";
+import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint, freeSeats, laterSeats } from "../public/app/course.js";
 import { briefFacts, briefTpl } from "../public/app/brief.js";
 
 const ORGS = Object.keys(AI.org);
@@ -503,7 +503,7 @@ async function askRoute(req, env, u) {
   if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
   const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, ...extra });
   // 같은 말·같은 언어·같은 가게 상태면 같은 답(시연 길은 미리 한 번 돌려 두면 바로 나옴)
-  const state = d.shops.map((s) => `${s.id}${s.status}${freeSeats(d, s)}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(","); // 남은 빈자리(오는 중 인원을 뺀 값)가 바뀌면 새로 고름
+  const state = d.shops.map((s) => `${s.id}${s.status}${freeSeats(d, s)}.${laterSeats(d, s)}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(","); // 남은 빈자리(오는 중 인원을 뺀 값)·2차 빈자리가 바뀌면 새로 고름
   return cached(["ask", d.fc.night, d.clock, state, lang, dflt, q].join("|"), () => run(env, ip,
     async () => { const r = await askAI(env, q, lang, d, dflt); return out(r.cond, r.why, true); },
     (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why })));

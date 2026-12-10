@@ -110,7 +110,7 @@ function scenes(d) {
 //   손님 폰과 같은 규칙이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로, 심사위원 폰 코스에서도 자리 찬 가게가 빠짐
 function crowdBox(d) {
   const r = S.crowd;
-  const team = (x) => `<li><b>${x.people}명</b><span>${x.stops.length ? esc(x.stops.join(" → ")) : "자리 없음, 못 보냄"}</span>${x.full.length ? `<em>${esc(x.full.join("·"))} 자리 참${x.menu ? "" : ", 한식 자리가 없어 다른 메뉴로"}</em>` : ""}</li>`;
+  const team = (x) => `<li><b>${x.people}명</b><span>${x.stops.length ? esc(x.stops.join(" → ")) : "자리 없음, 못 보냄"}</span>${x.full.length ? `<em>${esc(x.full.join("·"))} 빈자리 모자람${x.menu ? "" : ", 한식 자리가 없어 다른 메뉴로"}</em>` : ""}${(x.full2 || []).length ? `<em>2차 ${esc(x.full2.join("·"))} 빈자리 모자람</em>` : ""}</li>`;
   return `<div class="crowd"><div class="ch"><button data-act="crowd" ${S.busy || d.prep ? "disabled" : ""}>가상 손님 3팀 보내기</button>
     <p>${d.prep ? "18시 준비 때는 영업 전, 22시로 넘긴 뒤 눌러요" : "한식 4·3·2명 팀이 차례로 지금 코스를 받음 · 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로"}</p></div>
     ${r ? `<ol aria-label="방금 보낸 가상 손님">${r.map(team).join("")}</ol>` : ""}</div>`;
@@ -132,7 +132,7 @@ function shopRow(s, cp) {
   const u = ownerUrl(s.id, k), p = cp && cp.per[s.id];
   return `<div class="shop"><div class="qrb">${qrSvg(u, 96, s.name + " 사장님 주소 QR")}</div>
     <div><b>${esc(s.name)}</b><p class="st"><i style="background:${DOT[s.status] || "var(--l3)"}"></i>${esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 쿠폰 ${p.used}/${p.issued} 씀 · 남은 ${p.left}장` : ""}</p>
-    ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">오는 중 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 참` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}
+    ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">오는 중 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 참` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}${p && p.later && p.later.people && !("plan" in s) ? `<p class="cm">2차로 올 예정 ${p.later.people}명</p>` : ""}
     <a href="${esc(u)}" target="_blank" rel="noopener">사장님 화면 열기</a></div></div>`;
 }
 
