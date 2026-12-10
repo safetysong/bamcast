@@ -2,7 +2,7 @@
 //   POST /api/shop   사장님(18:00): 오늘 상태(여유·보통·만석)·빈자리 수·혜택 시간·혜택(고르기만) → 그 동 낮 12시 예보를 근거로 안내와 5개 언어 빈자리 글
 //   POST /api/plan   방문객(21:00 관광객, 22:00 청년 넷): 「한식, 넷이서 1인 2만 원」 → 밤 예보 도구로 덜 붐비는 동·시각, 맞춤 추천 순서(public/rank.js), 1회용 QR 쿠폰 혜택, 귀가 길
 //   POST /api/report 서울시(다음 날 9:00): 고른 밤의 상권별 실제 붐빔·예보 적중·손님을 나눌 곳·0~2시 소음·귀가 흐름 → 담당자 보고서
-//   GET  /api/live, POST /api/live/{shop|coupon|scan|ride|fake|cancel|clock|reset} 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
+//   GET  /api/live, POST /api/live/{ride|fake|cancel|clock|reset}(옛 shop·coupon·scan은 12/10 #62에서 뺌) 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
 //   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|status|undo|propose|answer}, 모두 ?r=4자리 방 번호를 붙이면 그 방
 //   POST /api/ask?r=방   손님 말로 찾기(아무 나라 말 → 인원·메뉴·예산, 코스는 규칙, AI는 고른 까닭 한 줄)
 //   POST /api/brief?r=방 서울시 아침 보고서 판단 세 문장(첫 줄·잘된 곳·걱정되는 곳, 숫자는 방 기록·같은 밤 예보에 있는 것만)
@@ -29,9 +29,13 @@ const EVENT_END = 22; // 「불꽃쇼·행사 끝나고」를 물으면 볼 시�
 const WALK_KM = 3; // 「근처」는 길 거리(직선 × 1.3) 3km 안, 걸어서 옮겨 갈 만한 거리
 const TRANSIT_KM = 8; // 지하철로 옮겨 갈 만한 다른 상권은 길 거리 8km 안
 const DAY_LIMIT = 400; // 한 서버 조각(isolate)이 하루에 부르는 AI 횟수 상한
-const IP_LIMIT = 12; // 한 사람(IP)이 10분에 부르는 횟수 상한
+const IP_LIMIT = 12; // 한 사람(IP)이 10분에 부르는 횟수 상한(방 없이)
+const ROOM_AI_LIMIT = 40; // 방 안에서는 방마다 10분에(본선 행사장은 심사위원이 한 와이파이 IP라 IP로 세면 금방 막힘)
+// 하루 전체 상한(공용 저장소 하나에서 셈, 서버 조각·IP를 바꿔도 못 넘음, #62): 전체 300번, 방마다 150번, 넘으면 예시 답
+//   Opus 5.5 한 번이 많아야 약 0.15달러(말로 찾기) → 하루 많아야 약 45달러, 정말 막는 것은 Anthropic 콘솔 쓰기 한도(기획자가 정함)
+const AI_DAY_CAP = 300, AI_ROOM_CAP = 150;
 let day = { d: "", n: 0 };
-const ipHits = new Map();
+const ipHits = new Map(), roomHits = new Map(); // 방 열쇠는 따로(주소 수천 개로 표를 넘쳐도 방 횟수는 안 지워짐)
 
 // ---------- 예보 계산(지난 밤 시험 결과, 서울 생활인구 OA-23016) ----------
 const pct = (v, b) => Math.round((v / b - 1) * 100);
@@ -498,7 +502,7 @@ async function askRoute(req, env, u) {
   if (!q) return json({ error: "찾을 말을 넣어 주세요" }, 400);
   const lang = ASK_LANGS[body.lang] ? body.lang : langOf(q) || "ko";
   const dflt = Number.isInteger(body.people) && body.people >= 1 && body.people <= 10 ? body.people : 2;
-  const ip = req.headers.get("cf-connecting-ip") || "x", room = roomOf(u);
+  const ip = ipOf(req), room = roomOf(u);
   const d = await liveStub(env, room).call("snapshot", ip, { rm: !!room });
   if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
   const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, ...extra });
@@ -506,7 +510,7 @@ async function askRoute(req, env, u) {
   const state = d.shops.map((s) => `${s.id}${s.status}${freeSeats(d, s)}.${laterSeats(d, s)}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(","); // 남은 빈자리(오는 중 인원을 뺀 값)·2차 빈자리가 바뀌면 새로 고름
   return cached(["ask", d.fc.night, d.clock, state, lang, dflt, q].join("|"), () => run(env, ip,
     async () => { const r = await askAI(env, q, lang, d, dflt); return out(r.cond, r.why, true); },
-    (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why })));
+    (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why }), room));
 }
 
 // ---------- 아침 보고서 판단 문장(서울시 판): 사실 칸(public/app/brief.js)만 보고 AI가 세 문장, 숫자 지킴이를 통과한 문장만 씀 ----------
@@ -531,14 +535,14 @@ async function briefAI(env, facts) {
 const sha = async (t) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))].map((x) => x.toString(16).padStart(2, "0")).join("");
 async function briefRoute(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
-  const ip = req.headers.get("cf-connecting-ip") || "x", room = roomOf(u);
+  const ip = ipOf(req), room = roomOf(u);
   const d = await liveStub(env, room).call("snapshot", ip, { rm: !!room });
   if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
   const facts = briefFacts(d), tpl = briefTpl(d), fk = JSON.stringify(facts);
   // 문장마다: AI 문장이 숫자 지킴이를 통과했으면 그것, 아니면 정해진 문장(ai 칸에 AI가 쓴 문장 이름만)
   const out = (x) => ({ ...Object.fromEntries(BRIEF_KEYS.map((k) => [k, x?.[k] || tpl[k]])), ai: BRIEF_KEYS.filter((k) => x?.[k]) });
   // 같은 사실이면 같은 답(사실 칸이 길어 열쇠는 해시)
-  return cached("brief|" + (await sha(fk)), () => run(env, ip, async () => out(await briefAI(env, facts)), (why) => ({ ...out(null), fallback: true, reason: why })));
+  return cached("brief|" + (await sha(fk)), () => run(env, ip, async () => out(await briefAI(env, facts)), (why) => ({ ...out(null), fallback: true, reason: why }), room));
 }
 
 // ---------- 사장님 18시 혜택 문구: 손님 코스 카드의 할인 줄 아래 한 줄, 다섯 언어(설계서 11장) ----------
@@ -569,7 +573,7 @@ async function offerRoute(req, env, u) {
   try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "잘못된 요청" }, 400);
   const shop = String(body.shop || "").replace(/[^a-z]/g, "").slice(0, 3), key = String(body.key || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12);
-  const ip = req.headers.get("cf-connecting-ip") || "x", room = roomOf(u), stub = liveStub(env, room);
+  const ip = ipOf(req), room = roomOf(u), stub = liveStub(env, room);
   const f = await stub.call("offerFacts", ip, { shop, key, rm: !!room });
   if (f.error) return json({ error: f.error }, f.status || 400);
   const none = (why) => ({ pitch: null, ai: [], fallback: true, reason: why });
@@ -577,7 +581,7 @@ async function offerRoute(req, env, u) {
   const out = await cachedObj("offer|" + (await sha(JSON.stringify(f.facts))), () => run(env, ip, async () => {
     const p = await offerAI(env, f.facts);
     return p ? { pitch: p, ai: Object.keys(p) } : none("숫자 지킴이");
-  }, none));
+  }, none, room));
   // 통과한 문구만 초안으로(정해진 답일 때는 앞서 만든 초안을 지우지 않음, 같은 가게·같은 밤이면 사실 칸이 같아 그 초안도 맞음)
   if (out.pitch) await stub.call("planDraft", ip, { shop, key, rm: !!room, pitch: out.pitch });
   return json(out);
@@ -692,13 +696,28 @@ function reportFallback(x, why) {
 }
 
 // ---------- 지킴이 ----------
-function allow(ip) {
-  const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+// IP 열쇠: IPv6는 앞 64비트(한 집·한 폰이 받는 묶음)로 셈, 끝자리만 바꿔 「새 사람」이 되지 못하게(#62)
+function ipKey(ip) {
+  ip = String(ip || "x");
+  if (!ip.includes(":")) return ip;
+  const v4 = ip.split(":").pop();
+  if (/^\d{1,3}(\.\d{1,3}){3}$/.test(v4)) return v4; // ::ffff:1.2.3.4 꼴은 안의 IPv4로
+  const [a, b] = ip.toLowerCase().split("::"), A = a ? a.split(":") : [], B = b ? b.split(":") : [];
+  const full = b === undefined ? A : [...A, ...Array(Math.max(0, 8 - A.length - B.length)).fill("0"), ...B];
+  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
+const ipOf = (req) => ipKey(req.headers.get("cf-connecting-ip") || "x");
+const kstDay = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+function allow(ip, room) {
+  const today = kstDay();
   if (day.d !== today) day = { d: today, n: 0 };
   if (day.n >= DAY_LIMIT) return "오늘 AI 사용 한도를 넘었어요";
-  const now = Date.now(), h = (ipHits.get(ip) || []).filter((t) => now - t < 600e3);
-  if (h.length >= IP_LIMIT) return "잠시 뒤에 다시 눌러 주세요";
-  h.push(now); ipHits.set(ip, h); day.n++;
+  const M = room ? roomHits : ipHits, k = room || ip, lim = room ? ROOM_AI_LIMIT : IP_LIMIT;
+  const now = Date.now(), h = (M.get(k) || []).filter((t) => now - t < 600e3);
+  if (h.length >= lim) return "잠시 뒤에 다시 눌러 주세요";
+  h.push(now); M.delete(k); M.set(k, h); day.n++;
+  // 너무 많아지면 통째로 비우지 않고 오래된 것부터 뺌(비우면 모두의 횟수가 처음부터라 한도를 피해 감)
+  if (M.size > 5000) for (const [x, v] of M) { if (M.size <= 4000) break; if (!v.length || now - v[v.length - 1] >= 600e3 || M.size > 4500) M.delete(x); }
   return null;
 }
 const json = (o, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -718,19 +737,26 @@ async function cachedObj(keyText, make) {
   }
   return out;
 }
-// AI를 부르거나(열쇠·한도·오류를 살펴) 예시 답으로 감
-async function run(env, ip, call, fallback) {
+// AI를 부르거나(열쇠·한도·오류를 살펴) 예시 답으로 감, room은 4자리 방 번호(없으면 기본 판)
+async function run(env, ip, call, fallback, room = null) {
   if (!apiKey(env)) return fallback("AI 연결 전");
-  const stop = allow(ip);
+  const stop = allow(ip, room);
   if (stop) return fallback(stop);
+  // 하루 전체 상한: 공용 저장소가 안 되면 부르지 않음(상한을 못 세면 막는 쪽)
+  let ok = false;
+  try { ok = !env.LIVE || (await liveStub(env).aiTake(kstDay(), room, AI_DAY_CAP, AI_ROOM_CAP)); } catch { ok = false; }
+  if (!ok) return fallback("오늘 AI 사용 한도를 넘었어요");
   try { return { ...(await call()), model: env.MODEL || "claude-opus-5-5" }; } catch (e) { return fallback("AI 호출이 잠시 안 됨"); }
 }
 
+// 옛 시연판(before.html, 진행판 아래 「옛 시연판」 고리)의 세 주소: AI를 부르지 않고 계산 결과로 만든 예시 답만(본선은 새 앱, 열쇠 없이 한 번에 여러 번 부르는 길을 닫음 #62)
+//   OLD_AI="1"을 둔 때만 예전처럼 AI(node 시험 가짜AI가 씀, 배포 wrangler.toml에는 없음)
 async function handle(req, env, kind) {
   let body;
   try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
   if (!body || typeof body !== "object") return json({ error: "잘못된 요청" }, 400);
-  const ip = req.headers.get("cf-connecting-ip") || "x";
+  const ip = ipOf(req);
+  const oldRun = (call, fallback) => (env.OLD_AI === "1" ? run(env, ip, call, fallback) : fallback("옛 시연판"));
   if (kind === "plan") {
     const q = String(body.q || "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
     if (!q) return json({ error: "질문을 넣어 주세요" }, 400);
@@ -739,30 +765,32 @@ async function handle(req, env, kind) {
       const m = await liveStub(env).call("shopMap", ip, {});
       ctx = { now: m.clock, owner: OWNER, live: m.shops }; key = "live:" + liveKey(m.shops);
     }
-    return cached(["plan", DEMO, ctx.now, key, q].join("|"), () => run(env, ip, () => plan(env, q, ctx), (why) => planFallback(q, why, ctx)));
+    return cached(["plan", DEMO, ctx.now, key, q].join("|"), () => oldRun(() => plan(env, q, ctx), (why) => planFallback(q, why, ctx)));
   }
   if (kind === "shop") {
     const x = shopInput(body);
     if (!x) return json({ error: "오늘 상태·빈자리 수·혜택 시간·혜택을 골라 주세요" }, 400);
-    return cached("shop|" + JSON.stringify(x), async () => ({ ...(await run(env, ip, () => once(env, SHOP_SYSTEM, x, 2500), (why) => shopFallback(x, why))), input: x }));
+    return cached("shop|" + JSON.stringify(x), async () => ({ ...(await oldRun(() => once(env, SHOP_SYSTEM, x, 2500), (why) => shopFallback(x, why))), input: x }));
   }
   const x = reportInput(String(body.night || ""));
   if (!x) return json({ error: "그 밤 자료가 없어요" }, 400);
-  return cached("report|" + JSON.stringify(x), async () => ({ ...(await run(env, ip, () => once(env, REPORT_SYSTEM, x, 4000), (why) => reportFallback(x, why))), input: x }));
+  return cached("report|" + JSON.stringify(x), async () => ({ ...(await oldRun(() => once(env, REPORT_SYSTEM, x, 4000), (why) => reportFallback(x, why))), input: x }));
 }
 
 // ---------- 공용 저장소(본선 MVP): 고르는 값만 받아 Durable Object로 넘김 ----------
 // 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
-const LIVE_POST = ["shop", "coupon", "scan", "ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
+// 옛 MVP 쓰기(shop·coupon·scan)는 뺌: 사장님 열쇠 없이 가게 상태를 바꾸고 쿠폰을 쓸 수 있었음, 지금 화면은 부르지 않음(#62)
+const LIVE_POST = ["ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "check", "pay", "status", "undo", "propose", "answer", "stage", "plan", "pause"];
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
-  const ip = req.headers.get("cf-connecting-ip") || "x";
+  const ip = ipOf(req);
   const room = roomOf(u);
   // 바뀜 알림 연결(웹소켓): 판 번호만 받고 바뀌면 화면이 GET으로 새 판을 읽음
   if (u.pathname === "/api/live/ws") {
     if (req.method !== "GET" || req.headers.get("Upgrade") !== "websocket") return json({ error: "웹소켓만 받아요" }, 426);
+    if (u.searchParams.has("r") && !room) return json({ error: "없는 방이에요" }, 404);
     return liveStub(env, room).fetch(req);
   }
   if (req.method === "GET") {
@@ -798,8 +826,8 @@ async function live(req, env, u) {
   let body;
   try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "잘못된 요청" }, 400);
-  // 처음 상태로 되돌리기: 기본 판은 운영 비밀번호(ADMIN_PIN 비밀 값)를 둔 경우 그 값이 맞을 때만, 방은 진행판 열쇠(admin)를 저장소가 확인
-  if (!room && name === "reset" && env.ADMIN_PIN && body.pin !== env.ADMIN_PIN) return json({ error: "운영 비밀번호가 달라요" }, 403);
+  // 처음 상태로 되돌리기·시각 바꾸기: 기본 판은 운영 비밀번호(ADMIN_PIN 비밀 값)가 있고 맞을 때만(없으면 막음, #62), 방은 진행판 열쇠(admin)를 저장소가 확인
+  if (!room && (name === "reset" || name === "clock") && (!env.ADMIN_PIN || body.pin !== env.ADMIN_PIN)) return json({ error: "운영 비밀번호가 달라요" }, 403);
   const r = await liveStub(env, room).call(name, ip, { ...body, rm: !!room });
   const { status, ...out } = r;
   return json(out, status || 200);
@@ -831,4 +859,4 @@ export default {
   },
 };
 
-export { lookup, findDest, guessPlanInput, planFallback, shopInput, reportInput, ownerOf, MENUS, askGuess, askFacts, whyOk, OFFER_MAX };
+export { lookup, findDest, guessPlanInput, planFallback, shopInput, reportInput, ownerOf, MENUS, askGuess, askFacts, whyOk, OFFER_MAX, ipKey };

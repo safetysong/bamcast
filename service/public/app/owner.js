@@ -17,7 +17,7 @@ const I = {
   no: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>',
   bang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v9"/><path d="M12 19.2v.1"/></svg>',
 };
-const S = { me: null, link: "", baseN: null, off: 0, err: "", busy: false, lock: null, res: null, resLeft: 0, gone: null,
+const S = { me: null, link: "", lastMs: null, off: 0, err: "", busy: false, lock: null, res: null, resLeft: 0, gone: null,
   hold: null, edit: null, redo: false, tr: false, asked: false, wait: false, pitch: null };
 const PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30], HOLD_MS = 3000;
 
@@ -33,9 +33,10 @@ function onSnap(d) {
   if (!m || m.bad) return gone("가게 주소가 맞지 않아요", "시연 진행판에서 받은 사장님 주소로 다시 열어 주세요");
   S.gone = null; S.off = m.now - Date.now(); S.me = m;
   if (d.fc) S.fc = d.fc;
-  const n = m.scan?.n || 0;
-  if (S.baseN === null) S.baseN = n;
-  else if (n > S.baseN) { S.baseN = n; if (m.now - m.scan.ms < SHOW_MS) showScan(m.scan); }
+  // 새로 찍힘은 찍힌 때(ms)로 알아봄: 진행판 「처음 상태로」가 찍힌 수(n)를 0부터 다시 세도 다음 찍힘을 놓치지 않음(12/10 #62)
+  const ms = m.scan?.ms || 0;
+  if (S.lastMs === null) S.lastMs = ms;
+  else if (ms > S.lastMs) { S.lastMs = ms; if (m.now - ms < SHOW_MS) showScan(m.scan); }
   render();
   // 번호가 바뀌는 순간 새로 읽음(판 번호는 그대로라 짧은 답만 옴)
   clearTimeout(nextT);
@@ -193,7 +194,9 @@ async function ask(m) {
   render();
 }
 // 누른 뒤 3초 되돌리기: 그사이 「되돌리기」를 누르면 아무것도 안 보냄
-let holdT = 0, holdI = 0;
+let holdT = 0, holdI = 0, lineQ = Promise.resolve();
+// 3초가 끝난 것은 줄 세워 누른 차례대로 보냄, 다른 단추 요청이 아직 가는 중이면 끝난 뒤(그냥 버려지지 않게)
+const later = (name, body) => { lineQ = lineQ.then(async () => { while (S.busy) await new Promise((r) => setTimeout(r, 300)); await send(name, body); }); };
 function hold(kind, name, body, label) {
   clearTimeout(holdT); clearInterval(holdI);
   S.hold = { kind, name, body, label, end: Date.now() + HOLD_MS }; S.err = "";
@@ -202,7 +205,7 @@ function hold(kind, name, body, label) {
     clearInterval(holdI); S.hold = null;
     if (!h) return;
     if (h.kind === "plan") { S.edit = null; S.redo = false; }
-    send(h.name, h.body);
+    later(h.name, h.body);
   }, HOLD_MS);
   holdI = setInterval(paintHold, 200);
   render();
@@ -247,6 +250,7 @@ function propBlock(m) {
     ${H ? holdUi(H) : `<div class="pb"><button class="main" data-act="ans" data-y="1" ${S.busy || S.hold ? "disabled" : ""}>받기</button><button data-act="ans" data-y="0" ${S.busy || S.hold ? "disabled" : ""}>안 받기</button></div>`}
   </section>`;
 }
+let pullAt = 0;
 function tick() {
   const m = S.me, bar = document.getElementById("bar"), tx = document.getElementById("tmrt");
   if (!m) return;
@@ -255,6 +259,8 @@ function tick() {
   if (pt && m.prop) pt.textContent = agoOf(m.prop.at);
   if (!bar) return;
   const left = Math.max(0, m.ends - (Date.now() + S.off));
+  // 번호 바뀔 때가 지났는데 새로 못 읽었으면(한 번 읽기 실패) 2초마다 다시 읽음, 옛 QR이 화면에 남지 않게
+  if (!left && conn && Date.now() - pullAt > 2000) { pullAt = Date.now(); conn.refresh(); }
   bar.style.width = (left / 300).toFixed(1) + "%";
   tx.textContent = `${Math.ceil(left / 1000)}초 뒤 번호 바뀜`;
 }

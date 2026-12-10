@@ -42,7 +42,7 @@ const mk = () => { const db = new DatabaseSync(":memory:"); return { exec: (q, .
 let t = Date.parse("2026-12-18T09:00:10Z"); // 18:00:10 KST
 const cores = {};
 const core = (n) => (cores[n] ||= new LiveCore(mk(), () => t));
-const LIVE = { getByName: (n) => { const c = core(n); return { call: async (name, ip, b) => c.call(name, ip, b), gate: async () => true }; } };
+const LIVE = { getByName: (n) => { const c = core(n); return { call: async (name, ip, b) => c.call(name, ip, b), gate: async () => true, aiTake: async (...a) => c.aiTake(...a) }; } };
 const env = { CLAUDE_API_KEY: "가짜", MODEL: "claude-opus-5-5", EFFORT: "low", LIVE, ASSETS: { fetch: () => new Response("x") } };
 const off = { ...env, AI_OFF: "1" };
 let ipN = 0;

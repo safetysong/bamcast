@@ -94,7 +94,10 @@ ok("사장님 폰: 파랑 화면 값(8,000원, 결제 78,000원, 4명)", o.scan.
 ok("사장님 오늘: 1장 사용, 수수료 1,000원", o.today.used === 1 && o.today.fee === FEE && o.today.left === QUOTA - 1, o.today);
 ok("여유는 더 가볍게 안 바뀜(되돌리기 없음)", o.status === "여유" && o.scan.step === null && o.undo === null, o);
 ok("오는 중이 2차(이자카야)로 넘어감", R.ownerView("na", K.na).coming.teams === 0 && R.ownerView("aa", K.aa).coming.teams === 1);
-ok("같은 표로 두 번 못 냄", R.call("pay", "v", { rm: true, ticket: T.id, hold, amount: 78000 }).status === 409);
+// 같은 표로 다시 보냄(답이 끊겨 다시 누름): 처음 결과 그대로, 할인은 한 번만(#62)
+r = R.call("pay", "v", { rm: true, ticket: T.id, hold, amount: 99000 });
+ok("같은 표로 다시 내면 처음 결과 그대로(78,000원·8,000원, 다시 셈 안 함)", r.ok && r.again && r.off === 8000 && r.amount === 78000, r);
+ok("다시 내도 사용 1장·사장님 화면 n 1 그대로", R.ownerView("na", K.na).today.used === 1 && R.ownerView("na", K.na).scan.n === 1);
 r = R.call("check", "v", { rm: true, ticket: T.id, code: R.ownerView("na", K.na).code });
 ok("이미 쓴 쿠폰 다시 찍음: used, 22:00", r.ok === false && r.kind === "used" && r.usedAt === "22:00", r);
 ok("사장님 폰에 이미 씀 뜸(n 2)", R.ownerView("na", K.na).scan.kind === "used" && R.ownerView("na", K.na).scan.n === 2);

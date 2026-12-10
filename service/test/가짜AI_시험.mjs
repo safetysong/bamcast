@@ -35,7 +35,7 @@ globalThis.__FakeAnthropic = class { constructor(o) { this.key = o.apiKey; this.
   return { stop_reason: "end_turn", content: [{ type: "text", text: x.상권별 ? "## 가짜 보고서 " + x.상권별.length + "줄" : "## 가짜 빈자리 글 " + x.오늘_상태 + " " + x.올린_빈자리 }] };
 } } }; } };
 const M = await import(tmp), W = M.default;
-const env = { CLAUDE_API_KEY: "가짜", MODEL: "claude-opus-5-5", EFFORT: "low", ASSETS: { fetch: () => new Response("x") } };
+const env = { CLAUDE_API_KEY: "가짜", MODEL: "claude-opus-5-5", EFFORT: "low", OLD_AI: "1", ASSETS: { fetch: () => new Response("x") } };
 const noKey = { ...env, CLAUDE_API_KEY: undefined };
 const post = (p, b, e = env, ip = "1.1.1.1") => W.fetch(new Request("https://x" + p, { method: "POST", body: JSON.stringify(b), headers: { "cf-connecting-ip": ip } }), e).then((r) => r.json());
 let fail = 0; const ok = (n, c, d) => { console.log((c ? "통과 " : "실패 ") + n + (c ? "" : " → " + JSON.stringify(d).slice(0, 500))); if (!c) fail++; };
@@ -51,6 +51,12 @@ ok("상태: CLAUDE_API_KEY를 읽고 시연 밤 9/5", st.night === "2026-09-05" 
   ok("끄기: AI_OFF=1이면 상태 ai:false", so.ai === false, so);
   const ro = await (await W.fetch(new Request("https://x/api/plan", { method: "POST", headers: { "content-type": "application/json", "cf-connecting-ip": "9.9.9.1" }, body: JSON.stringify({ q: "끄기 시험 질문", now: 21 }) }), off)).json();
   ok("끄기: AI_OFF=1이면 모델을 안 부르고 예시 답", log.length === n0 && ro.fallback, ro);
+}
+{ // 옛 시연판 세 주소는 OLD_AI 없으면(배포 그대로) 열쇠가 있어도 모델을 안 부르고 예시 답(#62)
+  const dep = { ...env, OLD_AI: undefined }, n0 = log.length;
+  const a = await post("/api/plan", { q: "옛 판 질문", now: 22 }, dep, "9.9.9.2");
+  const b = await post("/api/shop", { status: "여유", seats: 3, hours: [22], offer: 2000 }, dep, "9.9.9.2");
+  ok("옛 시연판: 배포 설정이면 AI 안 부름(plan·shop 예시 답 「옛 시연판」)", log.length === n0 && a.fallback === "옛 시연판" && (b.error || b.fallback === "옛 시연판"), { a: a.fallback, b });
 }
 // 방문객 비서(22:00 청년 넷)
 let r = await post("/api/plan", { q: YOUTH, now: 22, owner: OWNER });

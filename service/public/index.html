@@ -178,6 +178,12 @@
 .pad button:active { background: var(--r2); }
 .pad .fn { font-size: 18px; color: var(--t2); }
 .timer { font-size: 15px; color: var(--t3); margin-top: 6px; }
+/* 키 작은 폰(아이폰 SE 사파리 약 553px·안드로이드 360×640): 금액·번호 키 맨 아랫줄(00·0·지우기)이 고정 단추에 가리지 않게 키를 줄임(12/10 #62) */
+@media (max-height: 700px) { .pad button { height: clamp(44px, 7.4dvh, 60px); } .prev { min-height: 0; } }
+/* 계산대 QR로 들어왔는데 이 브라우저에 티켓이 없을 때: 머리줄 바로 아래 안내(아래에 두면 고정 단추에 가림, 12/10 #62) */
+.alert { margin: 4px 16px 12px; padding: 14px 16px; border-radius: 14px; background: rgba(255,107,107,.14); color: #FFC9C9; }
+.alert b { display: block; font-size: 18px; font-weight: 800; }
+.alert p { margin-top: 4px; font-size: 16px; line-height: 1.45; }
 
 /* ---------- 결과 ---------- */
 .res { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: auto; }
@@ -237,6 +243,10 @@
 .top h1 { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; }
 html:not([lang="ko"]) .top h1 { font-size: 20px; }
 .top .tr { flex: none; }
+/* 제목은 낱말 가운데서 부서지지 않게(가장 긴 낱말 폭 아래로 안 줄임), 오른쪽 단추가 다 안 들어가면 단추 줄이 둘째 줄 오른쪽으로(360px 영어·태국어 + 내 티켓, 12/10 #62) */
+.top { flex-wrap: wrap; }
+.top h1 { flex: 1 1 0; min-width: min-content; }
+.top .tr { margin-left: auto; }
 .pill.lang { padding: 0 12px; gap: 5px; font-weight: 700; }
 .pill.lang .ait { font-size: 15px; font-weight: 800; line-height: 1; padding: 1px 3px; border-radius: 5px; border: 1.5px solid currentColor; }
 .ko { display: block; font-size: 15px; font-weight: 600; color: var(--t3); letter-spacing: 0; margin-top: 1px; }

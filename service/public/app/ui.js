@@ -2,7 +2,9 @@
 // - 방: 주소의 ?r=4자리면 그 방(시연 진행판이 연 방), 없으면 기본 공용 판
 // - 바뀜 알림: 웹소켓으로 판 번호(v)만 받고, 바뀌면 GET /api/live 로 새 판을 읽음, 끊기면 10초마다 읽기
 // - 로그인 없음, 위치는 보내지 않음, 티켓 번호는 이 폰에만 둠
-const PING_MS = 25e3, POLL_MS = 10e3, WAIT_MAX = 30e3, DEBOUNCE_MS = 120;
+const PING_MS = 25e3, POLL_MS = 10e3, WAIT_MAX = 30e3, DEBOUNCE_MS = 120, TIMEOUT_MS = 10e3, AWAY_MS = 10e3;
+// 요청마다 10초 시계: 답이 안 오면 끊어 「확인 중」에 멈춰 있지 않게(와이파이가 잠깐 끊긴 폰, 12/10 #62 폰 검토)
+const timed = (o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), TIMEOUT_MS); return [{ ...o, signal: c.signal }, () => clearTimeout(t)]; };
 
 export const Q = new URLSearchParams(location.search);
 export const ROOM = /^\d{4}$/.test(Q.get("r") || "") ? Q.get("r") : null;
@@ -44,19 +46,22 @@ export const lvTag = (lv, text) => `<span class="cw lv${lv}">${bars()}<span clas
 // ---------- 쓰기 ----------
 // keepalive: 화면을 닫는 순간 보내는 요청도 끝까지 가게(사장님 3초 되돌리기 중 닫기)
 export async function api(name, body = {}, keepalive = false) {
+  const [o, done] = timed({ method: "POST", keepalive, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
   try {
-    const r = await fetch("/api/live/" + name + withRoom(), { method: "POST", keepalive, headers: { "content-type": "application/json" }, body: JSON.stringify(body) });
-    const data = await r.json().catch(() => ({}));
+    const r = await fetch("/api/live/" + name + withRoom(), o);
+    const data = await r.json().catch(() => null);
+    // 답을 다 못 읽음(10초에 끊김 등): 성공으로 보지 않음(빈 답을 성공으로 받아 화면이 멈추지 않게)
+    if (!data) return { ok: false, status: r.ok ? 0 : r.status, data: { error: "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" } };
     return { ok: r.ok && !data.error, status: r.status, data };
   } catch {
     return { ok: false, status: 0, data: { error: "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" } };
-  }
+  } finally { done(); }
 }
 
 // ---------- 같이 보기 ----------
 // opts.params(): 판과 함께 받을 내 값 {t: 티켓, s: 가게, k: 가게 열쇠}, opts.onSnap(판), opts.onLink("live"|"poll"|"off")
 export function connect(opts) {
-  let snap = null, lastKey = "", ws = null, pingT = 0, pollT = 0, retryT = 0, wait = 1e3, timer = 0, busy = false, again = false, closed = false;
+  let snap = null, lastKey = "", ws = null, pollT = 0, retryT = 0, wait = 1e3, timer = 0, busy = false, again = false, closed = false, hiddenAt = 0;
   const link = (s) => opts.onLink && opts.onLink(s);
   const params = () => { const p = (opts.params && opts.params()) || {}; return { t: p.t || "", s: p.s || "", k: p.k || "", ride: p.ride || "" }; };
 
@@ -68,12 +73,15 @@ export function connect(opts) {
       const q = new URLSearchParams();
       if (snap && !force && key === lastKey && !snap.noroom) q.set("v", snap.v);
       for (const k of ["t", "s", "k", "ride"]) if (p[k]) q.set(k, p[k]);
-      const r = await fetch("/api/live" + withRoom(q), { cache: "no-store" });
-      if (r.ok) {
-        const d = await r.json();
-        if (d.same) { if (d.myShop && snap) { snap = { ...snap, myShop: d.myShop }; opts.onSnap(snap); } }
-        else { snap = d; lastKey = key; opts.onSnap(d); }
-      }
+      const [o, done] = timed({ cache: "no-store" });
+      try {
+        const r = await fetch("/api/live" + withRoom(q), o);
+        if (r.ok) {
+          const d = await r.json();
+          if (d.same) { if (d.myShop && snap) { snap = { ...snap, myShop: d.myShop }; opts.onSnap(snap); } }
+          else { snap = d; lastKey = key; opts.onSnap(d); }
+        }
+      } finally { done(); }
     } catch { /* 다음 알림이나 읽기에서 다시 */ }
     busy = false;
     if (again) { again = false; load(); }
@@ -87,6 +95,13 @@ export function connect(opts) {
   }
   function stopPoll() { clearInterval(pollT); pollT = 0; }
 
+  // 열려 있다고 나오지만 답이 없는 연결(아이폰 잠금 뒤 등): 닫고 바로 새로 엶, 그사이는 10초 읽기
+  function drop(s) {
+    if (ws !== s) return;
+    ws = null; clearInterval(s._ping);
+    try { s.close(); } catch { /* 이미 닫힘 */ }
+    startPoll(); wait = 1e3; open();
+  }
   function open() {
     if (closed || document.hidden || (ws && ws.readyState <= 1)) return;
     clearTimeout(retryT);
@@ -94,16 +109,22 @@ export function connect(opts) {
     try { s = new WebSocket((location.protocol === "https:" ? "wss://" : "ws://") + location.host + "/api/live/ws" + withRoom()); } catch { startPoll(); return; }
     ws = s;
     s.onopen = () => {
-      wait = 1e3; stopPoll(); link("live"); load();
-      clearInterval(pingT);
-      pingT = setInterval(() => { if (s.readyState === 1) s.send("ping"); }, PING_MS);
+      wait = 1e3; stopPoll(); link("live"); load(); s._last = Date.now();
+      clearInterval(s._ping);
+      // 25초마다 ping, 서버가 바로 pong으로 답함(do.js), 두 번 넘게 아무 답이 없으면 죽은 연결로 보고 새로 엶
+      s._ping = setInterval(() => {
+        if (s.readyState !== 1) return;
+        if (Date.now() - s._last > PING_MS * 2 + 5e3) return drop(s);
+        s.send("ping");
+      }, PING_MS);
     };
     s.onmessage = (e) => {
+      s._last = Date.now();
       if (e.data === "pong") return;
       try { const m = JSON.parse(e.data); if (!snap || m.v !== snap.v) soon(); } catch { /* 모르는 알림 */ }
     };
     s.onclose = () => {
-      clearInterval(pingT);
+      clearInterval(s._ping);
       if (ws !== s || closed) return;
       ws = null; startPoll();
       if (!document.hidden) { retryT = setTimeout(open, wait); wait = Math.min(wait * 2, WAIT_MAX); }
@@ -112,8 +133,10 @@ export function connect(opts) {
   }
 
   function onVis() {
-    if (document.hidden) { stopPoll(); clearTimeout(retryT); return; }
+    if (document.hidden) { hiddenAt = Date.now(); stopPoll(); clearTimeout(retryT); return; }
     load();
+    // 10초 넘게 숨어 있었으면(잠금·다른 앱) 열려 있다고 나와도 새로 엶(그사이 놓친 알림이 없게)
+    if (ws && ws.readyState === 1 && hiddenAt && Date.now() - hiddenAt > AWAY_MS) return drop(ws);
     if (!ws || ws.readyState > 1) { startPoll(); wait = 1e3; open(); }
   }
   document.addEventListener("visibilitychange", onVis);
@@ -131,8 +154,8 @@ export function connect(opts) {
     close() {
       closed = true; link("off"); clearInterval(rtT);
       document.removeEventListener("visibilitychange", onVis);
-      stopPoll(); clearInterval(pingT); clearTimeout(retryT); clearTimeout(timer);
-      if (ws) { const s = ws; ws = null; try { s.close(); } catch { /* 이미 닫힘 */ } }
+      stopPoll(); clearTimeout(retryT); clearTimeout(timer);
+      if (ws) { const s = ws; ws = null; clearInterval(s._ping); try { s.close(); } catch { /* 이미 닫힘 */ } }
     },
   };
 }
