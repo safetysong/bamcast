@@ -79,6 +79,38 @@
 .mainout .nw { white-space: nowrap; }
 .mainout.full b { color: var(--t1); font-weight: 700; }
 .mainout { margin-top: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--ln); font-size: 15px; color: var(--t2); line-height: 1.5; }
+/* 골목 지도(구성안 B): 실제 을지로3가 길·건물(오픈스트리트맵) 위에 붐빔 띠·가게 상태·코스 */
+.amap { margin-top: 14px; border-radius: 16px; overflow: hidden; background: var(--r1); border: 1px solid var(--ln); }
+.amap .mh { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 14px; border: 0; font-size: 15px; line-height: 1.5; color: var(--t2); }
+.amap .sw { width: 22px; height: 8px; border-radius: 4px; flex: none; margin-top: 7px; background: var(--t3); }
+.amap .sw.b1, .amap .band.b1 { background: var(--c1); stroke: var(--c1); } .amap .sw.b2, .amap .band.b2 { background: var(--c2); stroke: var(--c2); }
+.amap .sw.b3, .amap .band.b3 { background: var(--c3); stroke: var(--c3); } .amap .sw.b4, .amap .band.b4 { background: var(--c4); stroke: var(--c4); }
+.amap .mw { position: relative; }
+.amap svg { display: block; width: 100%; height: auto; }
+.amap .bg { fill: #0F1528; } .amap .bld { fill: #1C2440; }
+.amap .al, .amap .big, .amap .band, .amap .rt { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.amap .al { stroke: #3D4870; stroke-width: 2.2; } .amap .big { stroke: #4A5578; stroke-width: 7; }
+.amap .band { stroke: var(--t3); stroke-width: 10; stroke-opacity: .5; }
+.amap .rt { stroke: var(--moon); stroke-width: 5.5; stroke-dasharray: 0.1 8; }
+.amap .sq { fill: #B9BED0; stroke: #0F1528; stroke-width: 2; }
+.amap .dt, .amap .nb { stroke: #0F1528; stroke-width: 2; } .amap .nb { stroke-width: 2.5; }
+.amap .dt.k1, .amap .nb.k1 { fill: var(--c1); } .amap .dt.k2, .amap .nb.k2 { fill: var(--c2); } .amap .nb.k4 { fill: var(--c3); }
+.amap .x { fill: none; stroke: var(--c3); stroke-width: 3; stroke-linecap: round; }
+.amap .ring { fill: #0F1528; stroke: var(--c3); stroke-width: 3; }
+.amap .tip { stroke: #0F1528; stroke-width: 2; stroke-linejoin: round; }
+.amap .tip.k1 { fill: var(--c1); } .amap .tip.k2 { fill: var(--c2); } .amap .tip.k4 { fill: var(--c3); }
+.amap .stn { fill: #fff; stroke: #3A4BD6; stroke-width: 3; }
+.amap .hl { font-size: 16px; font-weight: 700; fill: var(--t2); stroke: #0F1528; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
+.amap .hl.sta { fill: var(--t1); font-weight: 800; }
+.amap .num { font-size: 16px; font-weight: 800; fill: #0B1020; }
+.amap .osm { position: absolute; left: 0; bottom: 0; font-size: 15px; line-height: 1.2; color: var(--t2); background: rgba(11,16,32,.78); padding: 3px 8px; border-top-right-radius: 8px; text-decoration: none; }
+.amap .mlg { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px 10px; font-size: 15px; color: var(--t2); }
+.amap .mlg span { display: inline-flex; align-items: center; gap: 5px; }
+.amap .mlg i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.amap .mlg .k1 { background: var(--c1); } .amap .mlg .k2 { background: var(--c2); } .amap .mlg .kx { color: var(--c3); font-weight: 800; }
+.amap .mlg .kr { box-sizing: border-box; border: 3px solid var(--c3); }
+.amap .mlg .ksq { border-radius: 2px; background: #B9BED0; }
+.amap .mlg .kln { width: 18px; height: 0; border-radius: 0; border-top: 4px dotted var(--moon); }
 .why { margin-top: 14px; font-size: 16px; color: var(--t2); line-height: 1.5; }
 .why b { color: var(--t1); }
 .more { margin-top: 6px; }
