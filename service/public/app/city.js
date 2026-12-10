@@ -244,7 +244,7 @@ function today() {
         <div><p class="l">티켓</p><p class="v">${cp.tickets}<small>팀</small></p><p class="c">${cp.people}명${cp.fake ? ` · 가상 ${cp.fake}팀 포함` : ""}</p></div>
         <div><p class="l">골목 가게 계산</p><p class="v">${cp.used}<small>건</small></p><p class="c">결제 ${won(cp.amount)}</p></div>
         <div><p class="l">할인해 준 돈</p><p class="v">${num(cp.off)}<small>원</small></p><p class="c">가게가 낸 수수료 ${won(cp.fee)}</p></div>
-        <div><p class="l">같이 타기</p><p class="v">${rd.matched}<small>묶음</small></p><p class="c">신청 ${rd.people}명</p></div>
+        <div><p class="l">같이 타기</p><p class="v">${rd.matched}<small>묶음</small></p><p class="c">묶인 ${rd.people - rd.waiting}명 · 짝 기다림 ${rd.waiting}명</p></div>
       </div>
       <div class="sh"><h3>${esc(A)} 밤 사람 수</h3><p class="unit">${rtOn() ? `만 명 · 실시간 장소 ${esc(d.fc.abs[A]?.at || A)}` : "만 명 · 생활인구 동 합계"}</p></div>
       <div class="chart" id="chart">${chartSvg(hi, ni)}<div class="ctip" id="ctip" hidden></div></div>
@@ -315,8 +315,9 @@ function cfmView() {
   </section>`;
 }
 
-// 행사 밤 1시간 앞 성적(analysis/고도화/결과12_고도화.md 7절, analysis/결과11_행사일정_매시간.md): 핼러윈은 가을 확인 밤 안, 불꽃축제·이태원은 방법 고른 밤
-const EVT = { 밤: "10월 31일(토) 핼러윈", 붐빈: 33, 지금: 28, 처음: 24, 고른밤: "9월 5일 불꽃축제 합정, 10월 4일 이태원 행사", 고른붐빈: 15, 고른맞힘: 15 };
+// 행사 밤 1시간 앞 성적: 핼러윈 이틀(10월 30·31일) × 이태원1동·서교동·합정동 붐빈 33시간(analysis/고도화/실험.py HW, 결과12_고도화.md 7절, 가을 확인 밤 안)
+// 기획안 5쪽 「행사 2곳 붐빈 18시간 100%」는 핼러윈 서교동 10월 31일 9시간 + K-Wave 이태원1동 10월 4일 9시간(만들기/v53 eventnights), 지금 AI(섞음_최종)로 다시 세도 18 모두·헛경보 0(12/10 4회차 심사 뒤 바로잡음)
+const EVT = { 밤: "핼러윈 이틀(10월 30·31일)", 곳: "이태원·서교동·합정 세 곳", 붐빈: 33, 지금: 28, 처음: 24, 기획곳: "핼러윈 서교동 10월 31일, K-Wave 이태원 10월 4일", 기획붐빈: 18, 기획지금: 18 };
 function acc() {
   const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ...(A.기획안방식 ? [["처음 만든 AI 1시간 앞", A.기획안방식, "old"]] : []), ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
@@ -327,9 +328,9 @@ function acc() {
     <div class="bars">${rows.map(([t, v, c]) => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${v.맞은비율}%"></i></div><p class="bv">${v.맞은비율}%</p></div>`).join("")}</div>
     ${A.기획안방식 ? `<p class="plan"><b>처음 만든 AI에서 고친 점</b> AI가 사람 수 대신 늘고 주는 비율을 배우고, 1시간 앞은 지금 인구와 섞음 · 같은 가을 ${A.밤}밤에서 ${A.기획안방식.맞힘}% → ${A.한시간앞.맞힘}%</p>
     <p class="plan2">기획안에 적은 77%는 처음 만든 AI로 112밤(8월 10일~11월 29일)을 잰 값 · 가을 ${A.밤}밤은 방법을 고를 때 쓰지 않고 남겨 둔 밤 · 다시 보는 밤(9월 11일 등) 예보도 그 주 앞 밤 자료로만 배운 값, 미래 자료 안 씀</p>` : ""}
-    <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · 실제 붐빈 ${EVT.붐빈}시간 중 1시간 앞 맞힌 시간</p></div>
+    <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · ${EVT.곳}이 실제 붐빈 ${EVT.붐빈}시간 중 1시간 앞 맞힌 시간</p></div>
     <div class="bars">${[["AI 1시간 앞 다시 예보", EVT.지금, "ink"], ["처음 만든 AI 1시간 앞", EVT.처음, "old"]].map(([t, v, c]) => `<div class="br"><p class="bn">${t} · ${v}시간</p><div class="bk"><i class="${c}" style="width:${Math.round((v / EVT.붐빈) * 100)}%"></i></div><p class="bv">${Math.round((v / EVT.붐빈) * 100)}%</p></div>`).join("")}</div>
-    <p class="plan2 evn">기획안에 적은 행사 밤 100%는 방법을 고를 때 쓴 두 밤(${EVT.고른밤}) 붐빈 ${EVT.고른붐빈}시간, 지금 AI도 ${EVT.고른맞힘}시간 모두 맞힘</p>
+    <p class="plan2 evn">기획안 5쪽 행사 2곳(${EVT.기획곳}) 붐빈 ${EVT.기획붐빈}시간은 처음 만든 AI(기획안 100%)도 지금 AI도 ${EVT.기획지금}시간 모두 맞힘 · 10월 4일은 방법을 고를 때 쓴 밤</p>
     <p class="src">${esc(S.D.night.src)}</p>
   </section>`;
 }
@@ -368,8 +369,8 @@ function kpi(d) {
   const rows = [
     // 지표 이름·목표는 기획안 8장 표 그대로(3회차 심사 12/10: 화면 목표가 기획안과 달랐음, 85%·할인권 5,000장·옮긴 비율 30%는 기획안에 없던 숫자)
     ["참여 가게 · 쿠폰 사용", "골목 가게 계산에 쓴 쿠폰", `${cp.used}건`, "가게 100곳 · 쿠폰 사용 1,000건", cp.tickets ? `티켓 ${cp.tickets}팀 중 ${cp.went}팀 계산 · ${pct(cp.went, cp.tickets)}${cp.fake ? ` · 가상 ${cp.fake}팀 포함` : ""}` : "티켓 없음"],
-    ["참여 가게 야간 매출", "쿠폰 손님이 골목 가게에서 낸 돈", won(cp.amount), "대조 상권 같은 업종보다 15% 더", `할인 ${won(cp.off)} · 수수료 ${won(cp.fee)}`],
-    ["체류 시간 연장", "막차 같이 타기 신청 · 묶음", `${rd.people}명 · ${rd.matched}묶음`, "귀가 안내 3,000건"],
+    ["참여 가게 야간 매출", "쿠폰 손님 결제 금액(할인 전)", won(cp.amount), "대조 상권 같은 업종보다 15% 더", `할인 ${won(cp.off)} · 수수료 ${won(cp.fee)}`],
+    ["체류 시간 연장", "막차 같이 타기 신청 · 묶인 사람", `${rd.people}명 · ${rd.people - rd.waiting}명`, "귀가 안내 3,000건"],
     ["외국인 이용", "외국어로 받은 티켓", `${cp.foreign}팀`, "QR 쿠폰 300건 · AI 대화 1만 건"],
     ["예보 정확도", `붐빈 때 1시간 앞 예보 맞힘(학습에 안 쓴 가을 ${A.밤}밤)`, `${A.한시간앞.맞힘}%`, "붐빈 시간 적중률 80% 이상"],
   ];
