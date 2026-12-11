@@ -195,10 +195,9 @@ const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) ? `<span>${t("s
 // 사장님이 18시에 올린 혜택이면 그 가게가 고른 %, 그 아래 AI가 쓴 혜택 한 줄(이 언어 줄이 숫자 지킴이를 통과했을 때만)
 const rateOf = (s) => s.rate ?? S.snap.rate;
 // 1인 할인을 다 받는 1인 결제 금액(할인 = 인원×1인 금액과 결제×비율 중 작은 값이라 1인 금액 ÷ 비율, 12/11 기획자 지시)
-const minWon = (per, rate) => won(Math.ceil((per * 100) / (rate || 20) / 10) * 10);
 const pitchTag = (s) => (couponNow(s) && s.pitch?.[L] ? `<span class="pitch"><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}</span>` : "");
 const dealTag = (s) => (couponNow(s)
-  ? `<span class="deal">${t("deal", won(s.offer))}</span><span class="capl">${t("cap", minWon(s.offer, rateOf(s)))}</span>${pitchTag(s)}`
+  ? `<span class="deal">${t("deal", rateOf(s))}</span><span class="capl">${t("cap", won(s.offer))}</span>${pitchTag(s)}`
   : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`);
 // ±10% 안은 「평소와 비슷해요 · +6%」(단계 「평소 수준」과 같은 말), 그 밖은 많아요·적어요
 const pctText = (p) => (p > 10 ? t("pctUp", p) : p < -10 ? t("pctDown", -p) : t("pctSame") + (p ? ` · ${p > 0 ? "+" : ""}${p}%` : ""));
@@ -345,7 +344,7 @@ function ticketView() {
     // 사장님이 「금액이 달라요」로 계산을 취소함(#63 사장님 5): 쿠폰은 안 쓴 것으로 돌아와 QR을 다시 찍어 맞는 금액을 넣음
     const line = !c ? `<p class="s">${t("noCoupon")}</p>`
       : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount - c.off))}</p>`
-      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))}</p><p class="s capl">${t("cap", minWon(c.per, c.rate))}</p>`;
+      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", c.rate)}</p><p class="s capl">${t("cap", won(c.per))}</p>`;
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
       <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided ? `<span class="mine">${t("seatMe", tk.people)}</span>` : ""}</p>${line}
@@ -494,11 +493,11 @@ function codeView() {
 
 function amountView() {
   const h = S.hold, a = +S.amount || 0, off = a >= 1000 ? discount(h.people, h.per, a, h.rate) : 0;
-  const how = off && off === h.people * h.per ? t("how1", h.people, won(h.per)) : t("capHow", h.rate, won(off), minWon(h.per, h.rate));
+  const how = off && off === h.people * h.per ? t("how1", h.people, won(h.per)) : t("capHow", h.rate);
   return top(esc(v(h.shop.name)), `<button class="pill" data-act="back">${t("cancel")}</button>`) + `
   <section class="pane"><p class="sub" style="margin:0">${t("amtAsk")}</p>
     <p class="amt ${a ? "" : "zero"}" id="amt">${won(a)}</p>
-    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : a && a < 1000 ? t("amtMin", won(1000)) : `${t("how1", h.people, won(h.per))} · ${t("cap", minWon(h.per, h.rate))}`}</p>
+    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : a && a < 1000 ? t("amtMin", won(1000)) : `${t("deal", h.rate)} · ${t("cap", won(h.per))}`}</p>
     <p class="timer" id="timer"></p>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:10px 0 0">${esc(S.err)}</p></section>
   ${pad("amt")}
@@ -518,7 +517,7 @@ function nextBtns(paidName) {
 function resultView() {
   const r = S.result;
   if (r.kind === "ok") {
-    const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("capHow", r.rate, won(r.off), minWon(r.per, r.rate));
+    const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("capHow", r.rate);
     return `<div class="res ok" role="dialog" aria-label="${esc(t("okL"))}"><div class="in"><div class="resbody">
       <span class="mark">${I.ok}</span><p class="resl">${t("okL")} · ${esc(v(r.shop))}</p><p class="respk">${t("payK")}</p><p class="resbig">${won(r.amount - r.off)}</p>
       <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock(S.snap?.clock)}</p>
@@ -634,7 +633,7 @@ function shopSheet(id, fromTicket = false) {
       <div><span class="k">${t("menuK")}</span><span class="v">${t("menuPrice", esc(v(s.menu)), won(s.price))}</span></div>${s.sig ? `
       <div><span class="k">${t("sigK")}</span><span class="v">${esc(v(s.sig))}<br>${[s.soup ? t("cSoup") : "", t("sp" + (s.spicy || 0))].filter(Boolean).join(" · ")}</span></div>` : ""}
       <div><span class="k">${t("fromStn", esc(v(NEAR_STN)))}</span><span class="v">${t("walkV", s.walk)}</span></div>
-      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("deal", won(s.offer))}<br><small>${t("cap", minWon(s.offer, rateOf(s)))}</small><br>${hoursText(s.hours)}` : t("none")}</span></div>${s.offer && s.pitch?.[L] ? `
+      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("deal", rateOf(s))}<span class="capl">${t("cap", won(s.offer))}</span><span class="capl">${hoursText(s.hours)}</span>` : t("none")}</span></div>${s.offer && s.pitch?.[L] ? `
       <div class="pl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></div>` : ""}
       ${s.offer && s.status !== "만석" ? `<div><span class="k">${t("leftK")}</span><span class="v">${t("leftV", left, S.snap.quota)}</span></div>` : ""}
     </div>
@@ -648,7 +647,7 @@ function listSheet() {
   const off = (s) => (s.status === "만석" || fullBy(S.snap, s) ? 1 : 0);
   const rows = [...S.snap.shops].sort((a, b) => off(a) - off(b) || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
     ${foodPic(s.menu)}<span class="b" style="flex:1">${shopNm(s.name)}
-    <span class="meta"><span class="ds">${t("listRow", esc(v(s.sig || s.menu)), won(s.price), s.walk)}</span>${seatTag(s)}${couponNow(s) ? `<span class="lo">${t("deal", won(s.offer))}</span>` : ""}</span></span></button></li>`).join("");
+    <span class="meta"><span class="ds">${t("listRow", esc(v(s.sig || s.menu)), won(s.price), s.walk)}</span>${seatTag(s)}${couponNow(s) ? `<span class="lo">${t("deal", rateOf(s))}</span>` : ""}</span></span></button></li>`).join("");
   const big = (S.snap.main || []).map((s) => `<li class="bigr"><span class="b" style="flex:1">${shopNm(s.name)}<span class="meta"><span class="ds">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</span><span>${t("bigRow")}</span></span></span></li>`).join("");
   openSheet(sheetHtml(t("listH"), t("listH"), `<ul class="list">${rows}</ul>${big ? `<p class="lab">${t("bigH")}</p><ul class="list">${big}</ul>` : ""}`));
 }

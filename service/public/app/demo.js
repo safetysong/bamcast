@@ -73,7 +73,7 @@ function roomPage() {
   <section class="room">
     <div class="lc">
       <div class="rhead"><p class="rno">방 번호<b>${esc(ROOM)}</b></p>
-        <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 할인은 1인 최대 금액, 1인 결제가 적으면 결제 금액의 ${d.rate}%까지` : "불러오는 중"}</p>
+        <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 할인은 결제 금액의 ${d.rate}%(1인 최대 금액은 가게마다)` : "불러오는 중"}</p>
         <div class="rbtn"><a href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}${S.rec ? `<button data-act="rec">녹화본 틀기</button>` : `<span class="norec">녹화본 없음</span>`}</div></div>
       ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
       ${d ? scenes(d) : ""}

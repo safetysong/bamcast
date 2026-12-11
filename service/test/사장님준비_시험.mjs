@@ -173,7 +173,7 @@ ok("올리기: 1인 3,000원·결제 30%·21~23시", r.myShop && r.myShop.prep.p
 let na = R.shopRow("na");
 ok("올리기: 손님 가게 줄 할인 3,000원·30%·plan y", na.offer === 3000 && na.rate === 30 && na.plan === "y" && na.hours.join() === "21,22,23", na);
 ok("올리기: 문구 = 서버 초안(보낸 글 무시)", na.pitch?.ko && na.pitch.ko === JSON.parse(R.get("pd:na")).ko && !/가짜/.test(JSON.stringify(na.pitch)), na.pitch);
-ok("올리기: 기록 한 줄", R.call("snapshot", "v", { rm: true }).events.some((e) => e.k === "plan" && /솥밥 골목집 오늘 할인 올림: 1인 3,000원, 결제의 30% 넘지 않게, 21:00부터 3시간, 10장/.test(e.text)), R.call("snapshot", "v", { rm: true }).events.slice(0, 3));
+ok("올리기: 기록 한 줄", R.call("snapshot", "v", { rm: true }).events.some((e) => e.k === "plan" && /솥밥 골목집 오늘 할인 등록: 결제 금액의 30%\(1인 최대 3,000원\), 21:00부터 3시간, 10장/.test(e.text)), R.call("snapshot", "v", { rm: true }).events.slice(0, 3));
 // 준비 때 자리 상태를 바꿔도 할인이 덮이지 않음(바꾼 칸만 씀)
 r = R.call("status", "o", { rm: true, shop: "na", key: K.na, status: "보통" });
 na = R.shopRow("na");

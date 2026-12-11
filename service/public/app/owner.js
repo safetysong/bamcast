@@ -64,7 +64,7 @@ function render() {
   if (!P && qrFor !== m.code) { if (qrFor) S.codeAt = Date.now(); qrFor = m.code; qrHtml = qrSvg(payUrl(SHOP, m.code), 220, `손님이 찍는 계산대 QR, 번호 ${m.code}`); }
   $app.innerHTML = `
   <header class="top"><h1>${esc(m.name)}</h1>${P ? `<span class="when">18:00 준비</span>` : awakeBtn()}</header>
-  ${!P && S.noLock ? `<p class="lockno">이 폰은 화면 켜 두기가 안 돼요, 폰 설정에서 자동 잠금을 꺼 주세요</p>` : ""}
+  ${!P && S.noLock ? `<p class="lockno">폰 설정에서 자동 잠금을 꺼 주세요</p>` : ""}
   ${P ? offerBlock(m) + fcBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
   ${P ? "" : comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
@@ -128,7 +128,7 @@ function todayBlock(m) {
 function offNow(m) {
   const H = S.hold && S.hold.kind === "pause" ? S.hold : null, dis = S.busy || S.hold ? "disabled" : "";
   if (H) return `<div class="offnow" role="status"><p><b>${esc(H.label)}</b> · <span id="holdt"></span><i class="hb" aria-hidden="true"><i id="holdbar"></i></i></p><button data-act="unhold">되돌리기</button></div>`;
-  const txt = m.paused ? "<b>할인 잠시 중지</b> · 이미 받은 쿠폰은 그대로 쓸 수 있어요" : m.offer ? `<b>할인</b> 1인 최대 ${won(m.offer)} <span class="nw">(1인 ${minW(m.offer, m.rate)} 이상 결제 시),</span> <span class="nw">${hrsT(m.hours)}</span>` : "<b>할인</b> 오늘 없음";
+  const txt = m.paused ? "<b>할인 잠시 중지</b> · 이미 받은 쿠폰은 그대로 쓸 수 있어요" : m.offer ? `<b>할인</b> 결제 금액의 ${m.rate}% <span class="nw">(1인 최대 ${won(m.offer)}),</span> <span class="nw">${hrsT(m.hours)}</span>` : "<b>할인</b> 오늘 없음";
   return `<div class="offnow"><p>${txt}</p>${m.paused || m.offer ? `<button data-act="pause" data-on="${m.paused ? 0 : 1}" ${dis}>${m.paused ? "할인 다시 시작" : "할인 잠시 중지"}</button>` : ""}</div>`;
 }
 const propDone = (m) => (m.prop && m.prop.ans ? `<p class="propdone">구청 제안 ${m.prop.ans === "y" ? `받음 · ${m.prop.h}시 할인 시작` : "안 받음"}</p>` : "");
@@ -158,8 +158,6 @@ function paintDock() {
   $app.style.paddingBottom = $dock.offsetHeight ? $dock.offsetHeight + 12 + "px" : "";
 }
 // 구청 제안(서울시 판에서 보냄): 할인은 가게 몫이라고 밝힘(5회차 심사 보는 사람: 「구청 제안」이라 구청이 보태는 줄 앎), 낮에 정한 규칙대로(#46)
-// 1인 할인을 다 받는 1인 결제 금액(손님 화면 minWon과 같은 셈, 12/11 기획자 지시)
-const minW = (per, rate) => won(Math.ceil((per * 100) / (rate || 20) / 10) * 10);
 const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
 function propSheet(m) {
   const p = m.prop;
@@ -186,7 +184,7 @@ function fullSheet(m) {
 const LV_T = { 1: "한산(평소보다 10% 넘게 적음)", 2: "평소(위아래 10% 안)", 3: "붐빔(10% 넘게 많음)", 4: "매우 붐빔(30% 넘게 많음)" };
 function fcBlock(P) {
   const o = P.offer, mx = P.max, us = esc(usualOf(P)); // 평소 금요일(9월 11일) · 평소 금·토 밤(실시간 밤)
-  const head = mx.p > 10 ? `오늘 밤 ${us}보다 붐벼요, 재료·일손을 넉넉히 준비하세요` : mx.p >= -10 ? `오늘 밤은 ${us}와 비슷해요, 재료·일손은 평소대로` : `오늘 밤 ${us}보다 한산해요, 재료·일손을 줄여도 돼요`;
+  const head = mx.p > 10 ? `오늘 밤 ${us}보다 붐벼요, 재료·일손을 넉넉히 준비하세요` : mx.p >= -10 ? `오늘 밤은 ${us} 수준이에요, 재료·일손은 평소대로` : `오늘 밤 ${us}보다 한산해요, 재료·일손을 줄여도 돼요`;
   const top = P.h.filter((h, j) => P.n[j] === mx.p).join("·");
   const vs = P.n.filter((x) => x != null), lo = Math.min(0, ...vs), hi = Math.max(1, ...vs);
   const bh = (p) => Math.round(6 + ((p - lo) / (hi - lo || 1)) * 34);
@@ -232,21 +230,21 @@ function moneyLine(m, per, rate) {
 function offerBlock(m) {
   const P = m.prep, o = P.offer, H = S.hold && S.hold.kind === "plan" ? S.hold : null;
   if (P.plan && !S.redo && !H) {
-    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 등록함</b>${hrsT(n.hours)} · 1인 최대 ${won(n.per)} (1인 ${minW(n.per, n.rate)} 이상 결제 시) · 쿠폰 ${n.n}장` : `<b>오늘은 할인 안 함</b>`;
+    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 등록함</b>${hrsT(n.hours)} · 결제 금액의 ${n.rate}% 할인 (1인 최대 ${won(n.per)}) · 쿠폰 ${n.n}장` : `<b>오늘은 할인 안 함</b>`;
     return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy || S.hold ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
   }
   if (!o) return `<p class="nooffer">오늘 할인 제안 없음</p>`;
   const { per, rate } = vals(m), dis = S.busy || S.hold ? "disabled" : "";
   const chips = (k, list, cur, f) => `<div class="row" role="group" aria-label="${k}">${list.map((x) => `<button data-act="pick" data-k="${k}" data-x="${x}" aria-pressed="${cur === x}" ${dis}>${f(x)}</button>`).join("")}</div>`;
   const act = H ? holdUi(H)
-    : S.edit ? `<div class="chips"><p class="cl">1인 할인 금액</p>${chips("per", PLAN_PER, per, won)}<p class="cl">할인 한도 (결제 금액의 몇 %까지)</p>${chips("rate", PLAN_RATE, rate, (x) => x + "%")}
-        <p class="pw">1인 ${minW(per, rate)} 이상 결제하면 1인 ${won(per)} 전부 할인, 그보다 적으면 결제 금액의 ${rate}% · 쿠폰 ${o.n}장(1장에 한 팀) · 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p></div>
+    : S.edit ? `<div class="chips"><p class="cl">할인율 (결제 금액의 몇 %)</p>${chips("rate", PLAN_RATE, rate, (x) => x + "%")}<p class="cl">1인 최대 할인</p>${chips("per", PLAN_PER, per, won)}
+        <p class="pw">결제 금액의 ${rate}%를 할인하되 1인 ${won(per)}까지 · 쿠폰 ${o.n}장(1장에 한 팀) · 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p></div>
       <div class="pb two"><button class="main" data-act="up" ${dis}>이대로 등록</button><button data-act="noedit" ${dis}>닫기</button></div>`
     : `<div class="pb"><button class="main" data-act="up" ${dis}>할인 등록</button></div>
       <div class="pb two"><button data-act="edit" ${dis}>고치기</button><button data-act="skip" ${dis}>오늘은 안 함</button></div>`;
   return `<section class="prop offer" aria-label="18시 할인 제안">
     <p class="ph">${hrsT(o.hours)}에 할인할까요?</p>
-    <dl class="ofl"><div><dt>할인</dt><dd>1인 최대 ${won(per)} <span class="nw">(1인 ${minW(per, rate)} 이상 결제 시)</span></dd></div>
+    <dl class="ofl"><div><dt>할인</dt><dd>결제 금액의 ${rate}% <span class="nw">(1인 최대 ${won(per)})</span></dd></div>
       ${m.price ? `<div><dt>예</dt><dd>${moneyLine(m, per, rate)}</dd></div>` : ""}
       <div><dt>까닭</dt><dd>${whyLine(P)}</dd></div>
       <div><dt>손님 화면</dt><dd>한국어·영어·태국어·일본어·중국어로 보여요</dd></div></dl>
@@ -262,7 +260,7 @@ function preview(m, per, rate) {
   return `<section class="pv" aria-label="손님 화면 미리 보기"><p class="pvh">손님 화면 미리 보기</p>
     <div class="lcs" role="group" aria-label="손님 말">${LANGS.map(([c, x]) => `<button class="lc" data-act="pl" data-l="${c}" lang="${c}" aria-pressed="${l === c}">${x}</button>`).join("")}</div>
     <div class="vc"><div class="vr" lang="${l}"><b class="vn">${esc(nm)}</b>${nm !== m.name ? `<span class="vk" lang="ko">${esc(m.name)}</span>` : ""}
-      <span class="vd">${esc(tIn(l, "deal")(wonIn(l, per)))}</span><span class="vcap">${esc(tIn(l, "cap")(wonIn(l, Math.ceil((per * 100) / (rate || 20) / 10) * 10)))}</span>${line}</div></div></section>`;
+      <span class="vd">${esc(tIn(l, "deal")(rate))}</span><span class="vcap">${esc(tIn(l, "cap")(wonIn(l, per)))}</span>${line}</div></div></section>`;
 }
 // 혜택 문구는 준비 때 한 번만 부탁(서버가 AI로 만들고 숫자 지킴이를 거친 것만 저장, AI가 꺼져 있으면 문구 없이 할인 줄만)
 async function ask(m) {
@@ -385,7 +383,7 @@ function paintRes() {
   if (r.kind === "ok") {
     // 큰 숫자는 하나: 손님 폰 「낼 돈」과 같은 숫자를 「받으세요」로(#63 점검 1), 인원은 늘 보이고 20%에 걸리면 셈을 한 줄로(점검 2)
     const capped = r.off !== r.people * r.per;
-    const how = capped ? `<span class="nw">1인 ${minW(r.per, r.rate)}이 안 돼</span> <span class="nw">결제 금액의 ${r.rate}%인 ${won(r.off)} 할인</span>` : `${r.people}명 × ${won(r.per)}`;
+    const how = capped ? `결제 금액의 ${r.rate}%` : `1인 최대 ${won(r.per)} × ${r.people}명`;
     const fix = r.cp && !r.voided && Date.now() + S.off - r.ms <= (m?.fixMs || 6e5);
     $layer.innerHTML = `<div class="res ok" role="alertdialog" aria-label="할인해 주세요"><div class="in"><div class="resbody">
       <span class="mark">${I.ok}</span><p class="resl">쿠폰 맞음, 할인해 주세요</p>

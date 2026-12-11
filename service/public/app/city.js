@@ -426,8 +426,8 @@ function cfmView() {
   <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
     <h3 id="dlgt">구청 제안: 골목 가게 ${ss.length}곳에 ${h}시 할인</h3>
     <p class="dwhy"><b>까닭</b>${esc(AREA)} ${h}시 ${AIp()}예보 ${esc(usual())}보다 ${sg(p)}(${esc(lvOf(p).name)}), 아래 가게는 ${h}시 할인을 아직 안 열었음</p>
-    <div class="tw"><table><thead><tr><th>가게</th><th>지금 자리</th><th>1인 최대 할인</th><th>조건</th></tr></thead>
-      <tbody>${ss.map((s) => `<tr><td>${esc(s.name)}<small>${esc(s.sig || s.menu)}</small></td><td>${stCell(d, s)}</td><td>${won(s.offer)}</td><td>1인 ${won(Math.ceil((s.offer * 100) / (s.rate || 20) / 10) * 10)} 이상 결제 시</td></tr>`).join("")}</tbody></table></div>
+    <div class="tw"><table><thead><tr><th>가게</th><th>지금 자리</th><th>할인율</th><th>1인 최대</th></tr></thead>
+      <tbody>${ss.map((s) => `<tr><td>${esc(s.name)}<small>${esc(s.sig || s.menu)}</small></td><td>${stCell(d, s)}</td><td>결제 금액의 ${s.rate}%</td><td>${won(s.offer)}</td></tr>`).join("")}</tbody></table></div>
     <dl class="who">
       <div><dt>할인</dt><dd>가게가 손님 계산에서 깎아 줌</dd></div>
       <div><dt>수수료</dt><dd>쿠폰 1장(손님 한 팀)이 쓰일 때마다 ${won(d.fee)}, 가게가 냄</dd></div>

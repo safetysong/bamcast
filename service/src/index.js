@@ -474,7 +474,7 @@ function askFacts(d, cond) {
       ...(cond.quiet ? { 붐빔: "「여유」인 곳만" } : {}), ...(cond.soup ? { 국물: "1차는 국물 요리" } : {}), ...(cond.mild ? { 매운맛: "안 매운 곳만" } : {}) },
     지금: hh(d.clock),
     코스: cs.map((s, k) => ({ 순서: k + 1 + "차", 메뉴: s.menu, 대표_메뉴: s.sig, 국물: s.soup ? "있음" : "없음", 매운_정도: ["안 매움", "조금 매움", "매움"][s.spicy || 0], 가격: "1인 " + s.price + "원", 역에서_걸어서: s.walk + "분", 자리: s.status, 빈자리: freeSeats(d, s) + "석",
-      지금_할인: couponNow(d, s) ? `1인 최대 ${s.offer}원(1인 ${Math.ceil((s.offer * 100) / (s.rate ?? d.rate) / 10) * 10}원 이상 결제 시)` : "없음" })),
+      지금_할인: couponNow(d, s) ? `결제 금액의 ${s.rate ?? d.rate}% 할인(1인 최대 ${s.offer}원)` : "없음" })),
     조건에_맞는_가게: d.shops.filter((s) => fits(s, cond, d) && mainOk(s, cond)).length + "곳",
     다음_시각_동네_예보: p == null ? "자료 없음" : `${hh(nx)} 평소보다 ${sgn(p)}(${level(p)})`,
     ...(hint ? { 예산을_올리면: `1인 ${hint.budget}원이면 ${hint.n}곳` } : {}),

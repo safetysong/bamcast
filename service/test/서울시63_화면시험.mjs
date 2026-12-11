@@ -78,10 +78,10 @@ ok(/^지난 9월 11일\(금\) 밤 자료 · 시연 시각 22시/.test(await txt(
 const lvc = await city.evaluate(() => [...document.querySelectorAll(".leg .cw .t, .rank .cw .t")].map((e) => getComputedStyle(e).color));
 ok(lvc.length >= 14 && lvc.every((c) => c === "rgb(17, 19, 24)"), `단계 이름 글자는 글 1 색(상태 색은 막대·점에만) ${[...new Set(lvc)].join(",")}`);
 ok((await txt(city, ".lnote")) === "단계는 평소 대비 기준, 서울시 실시간 혼잡도(여유·보통·약간 붐빔·붐빔, 사람 수 기준)와 다름", `범례 끝 한 줄 ${await txt(city, ".lnote")}`);
-// 예보와 실제 그림(#63 점검 17): 제목이 해석 문장, 눈금 0·5·10·15·20, 세로축 위 「만 명」, 1시간 앞 예보 범위 띠
-ok(/^종로·을지로 22시 실제 [\d.]+만 명, 평소 금요일보다 \+\d+%$/.test(await txt(city, ".sh.ch h3")) && /1시간 앞 예보\(\+\d+%\)(와 거의 같음|보다 실제가 \d+%p (많음|적음))$/.test(await txt(city, ".sh.ch .sub")), `그림 제목 해석 문장 ${await txt(city, ".sh.ch")}`);
+// 예보와 실제 그림(#63 점검 17): 제목이 해석 문장, 눈금 0·5·10·15·20, 세로축 위 「만 명」, 1시간 전 예보 범위 띠
+ok(/^종로·을지로 22시 실제 [\d.]+만 명, 평소 금요일보다 \+\d+%$/.test(await txt(city, ".sh.ch h3")) && /1시간 전 예보\(\+\d+%\)(와 거의 같음|보다 실제가 \d+%p (많음|적음))$/.test(await txt(city, ".sh.ch .sub")), `그림 제목 해석 문장 ${await txt(city, ".sh.ch")}`);
 const ax = await city.$$eval("#chart svg text", (xs) => xs.map((x) => x.textContent));
-ok(["0", "5", "10", "15", "20"].every((v) => ax.includes(v)) && ax.includes("만 명") && await city.locator("#chart .eband").count() === 1 && /옅은 띠: 1시간 앞 예보 평균 오차 ±[\d.]+%/.test(await txt(city, ".chleg")), `눈금 0~20·만 명·범위 띠 ${ax.join(",")}`);
+ok(["0", "5", "10", "15", "20"].every((v) => ax.includes(v)) && ax.includes("만 명") && await city.locator("#chart .eband").count() === 1 && /옅은 띠: 1시간 전 예보 평균 오차 ±[\d.]+%/.test(await txt(city, ".chleg")), `눈금 0~20·만 명·범위 띠 ${ax.join(",")}`);
 
 // 3) 손님 계산 하나 → 서울시 판 숫자 ▲와 빛남, 방금 일어난 일에 시각
 const post = async (name, body) => (await fetch(`${BASE}/api/live/${name}?r=${ROOM}`, { method: "POST", body: JSON.stringify(body) })).json();
@@ -104,7 +104,7 @@ ok(await until(city, () => document.querySelectorAll(".nums .up").length >= 2), 
 const up = await city.evaluate(() => [...document.querySelectorAll(".nums > div")].map((d) => ({ l: d.querySelector(".l")?.textContent, up: d.querySelector(".up")?.textContent || "", hot: d.classList.contains("hot"), anim: getComputedStyle(d).animationName })));
 ok(up.find((x) => x.l === "골목 가게로 간 비율")?.up === "▲1팀" && up.find((x) => x.l === "골목 가게 쿠폰 계산")?.up === "▲1장" && up.find((x) => x.l === "할인해 준 돈")?.up.startsWith("▲"), `▲1팀 · ▲1장 · 할인 ▲ ${JSON.stringify(up)}`);
 ok(await city.evaluate(() => [...document.querySelectorAll(".nums > div")].every((d) => { const c = d.getBoundingClientRect(), u = d.querySelector(".up")?.getBoundingClientRect(); return !u || u.right <= c.right + 0.5; })), "▲가 옆 칸으로 넘치지 않음(1440)");
-ok(up.filter((x) => x.hot).every((x) => x.anim === "hot") && up.some((x) => x.hot) && !up.find((x) => x.l === "같이 타기")?.hot, `오른 칸만 0.3초 빛남 ${JSON.stringify(up)}`);
+ok(up.filter((x) => x.hot).every((x) => x.anim === "hot") && up.some((x) => x.hot) && !up.find((x) => x.l === "택시 합승")?.hot, `오른 칸만 0.3초 빛남 ${JSON.stringify(up)}`);
 ok(/골목 가게로 간 비율 100 ?% ?▲1팀 코스 받은 1팀\(2명\) 중 1팀 계산/.test(await txt(city, ".nums")), `골목으로 간 비율 100% · 코스 받은 1팀 중 1팀 ${await txt(city, ".nums")}`);
 const ev = await city.$$eval(".evs li", (xs) => xs.map((x) => ({ t: x.querySelector("b")?.textContent, ag: x.querySelector(".ag")?.textContent })));
 ok(ev.length >= 1 && ev.length <= 3 && ev.every((e) => /^22:\d\d$/.test(e.t) && /전$|방금/.test(e.ag)), `방금 일어난 일: 시연 시계 시각 22:MM + 「N분 전」, 3줄 안 ${JSON.stringify(ev)}`);
@@ -140,10 +140,10 @@ await city.click('[data-act="tab"][data-t="report"]');
 await city.waitForSelector(".rep .adv li");
 // #64: AI 꺼짐(내 컴퓨터 서버)이면 「AI 문장은 AI 표시」 대신 「문장은 정해진 틀」
 ok(/숫자는 AI 예보와 그 밤 실제로 셈, 문장은 정해진 틀/.test(await txt(city, ".rep .meta")) && !/AI 문장은/.test(await txt(city, ".rep .meta")), `보고서 머리줄: AI 꺼짐이면 정해진 틀 ${await txt(city, ".rep .meta")}`);
-ok(/^종로·을지로 22시 실제 인구 평소 금요일보다 \+\d+%\(붐빔, 이 밤 가장 높음\), 코스를 받은 5팀 중 2팀\(40%\)이 골목 가게에서 계산, 22시 1시간 앞 예보는 실제와 \d+%p 차이\(예보 \+\d+%, 실제 \+\d+%\)$/.test(await txt(city, "#b3 .lead")), `보고서 첫 줄 ${await txt(city, "#b3 .lead")}`);
+ok(/^종로·을지로 22시 실제 인구 평소 금요일보다 \+\d+%\(붐빔, 이 밤 가장 높음\), 코스를 받은 5팀 중 2팀\(40%\)이 골목 가게에서 계산, 22시 1시간 전 예보는 실제와 \d+%p 차이\(예보 \+\d+%, 실제 \+\d+%\)$/.test(await txt(city, "#b3 .lead")), `보고서 첫 줄 ${await txt(city, "#b3 .lead")}`);
 const adv = await city.$$eval(".adv li", (xs) => xs.map((x) => ({ tg: x.querySelector(".tg")?.textContent, src: x.querySelector("small")?.textContent || "", t: x.querySelector("p")?.firstChild?.textContent || "" })));
 ok(adv.length === 3 && adv.map((x) => x.tg).join() === "심야버스,행사 분산,소음", `건의 세 줄 ${JSON.stringify(adv.map((x) => x.tg))}`);
-ok(/^새벽 1시대 종로·을지로에서 은평구 약 130명, 동대문구 약 120명 귀가 예보 → /.test(adv[0]?.t) && /^같이 타기 신청 \d+명\(시연용\) · 서울 생활이동\(OA-22300\)/.test(adv[0]?.src), `건의 ① 심야버스 ${JSON.stringify(adv[0])}`);
+ok(/^새벽 1시대 종로·을지로에서 은평구 약 130명, 동대문구 약 120명 귀가 예보 → /.test(adv[0]?.t) && /^택시 합승 신청 \d+명\(시연용\) · 서울 생활이동\(OA-22300\)/.test(adv[0]?.src), `건의 ① 심야버스 ${JSON.stringify(adv[0])}`);
 ok(/^다음 금요일 .+ 대비: 지난밤 이 시각 평소보다 최대 \+\d+%, 가장 붐빈 .+ \d+시 \+\d+%일 때 같은 시각 .+은 [+-]\d+% → 그 시각 골목 가게 8곳에 미리 할인 제안$/.test(adv[1]?.t) && /OA-23016/.test(adv[1]?.src), `건의 ② 행사 분산 ${JSON.stringify(adv[1])}`);
 ok(/^0~2시 평소보다 10% 넘게 붐빈 (칸 \d+칸\(.+\) → 그 동 골목에는 늦은 밤 보내는 인원 줄임|동 없음 → 늦은 밤 보내는 인원 그대로)$/.test(adv[2]?.t) && /OA-23016/.test(adv[2]?.src), `건의 ③ 소음 ${JSON.stringify(adv[2])}`);
 const api = await (await fetch(`${BASE}/api/advice?night=2026-09-11`)).json();
