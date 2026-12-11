@@ -41,16 +41,16 @@ const rtOn = () => S.snap.fc.src === "rt";
 const night = () => S.D.night.nights[S.snap.fc.night];
 const sumOf = (area, key, i) => rtOn() ? (S.snap.fc.abs[area]?.[key]?.[i] ?? null) : S.D.org[area].codes.reduce((t, c) => t + night()[c][key][i], 0);
 const pctOf = (area, key, i) => { const v = sumOf(area, key, i), b = sumOf(area, "b", i); return v == null || !b ? null : Math.round((v / b - 1) * 100); };
-// 지도·순위·띠의 예보: 1시간 앞, 없으면 낮 12시 예보(지금 실제 밤에 아직 안 온 시각)
+// 지도·순위·띠의 예보: 1시간 전, 없으면 낮 12시 예보(지금 실제 밤에 아직 안 온 시각)
 const fcOf = (area, i) => pctOf(area, "r", i) ?? pctOf(area, "n", i);
 const lvOf = (p) => (p == null ? { lv: 0, name: "자료 없음" } : level(p));
-// 지금 실제 낮: 이 밤 실제·1시간 앞이 아직 없고 낮 12시 예보만 있음 → 그림은 낮 12시 예보 선을 밤 전체에 그림
+// 지금 실제 낮: 이 밤 실제·1시간 전이 아직 없고 낮 12시 예보만 있음 → 그림은 낮 12시 예보 선을 밤 전체에 그림
 const noonOnly = (area) => rtOn() && S.D.night.h.every((_, i) => sumOf(area, "a", i) == null && sumOf(area, "r", i) == null);
 const sg = (p) => (p == null ? "–" : sign(p));
 const usual = () => usualOf(S.snap.fc);
 // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아니라 지금 인구 × 지난 4주 같은 요일 시각별 변화(src/shape.json)라 「AI」를 붙이지 않음(#38), 9월 11일 다시 보기는 저장된 AI 모델 예보
 const AIp = () => (rtOn() ? "" : "AI ");
-// 1시간 앞 예보의 평균 오차(예보 그림의 옅은 띠, #63 점검 17): data.json에 든 학습에 안 쓴 가을 밤(첫밤부터)의 그 동네 동 합 |예보 ÷ 실제 − 1| 평균, 지어낸 범위 아님
+// 1시간 전 예보의 평균 오차(예보 그림의 옅은 띠, #63 점검 17): data.json에 든 학습에 안 쓴 가을 밤(첫밤부터)의 그 동네 동 합 |예보 ÷ 실제 − 1| 평균, 지어낸 범위 아님
 const ERR = {};
 function errOf(area) {
   if (area in ERR) return ERR[area];
@@ -124,7 +124,7 @@ function chartSvg(hi, ni) {
   const all = [...a.slice(0, hi + 1), ...b, ...r.slice(0, ni + 1), ...nn.slice(0, ni + 1)].filter((v) => v != null);
   if (!all.length) return `<p class="none">${esc(A)} 실시간 인구 자료가 아직 없음</p>`;
   const ai = lastOf(a, hi), ri = noon ? (r[hi] != null ? hi : -1) : lastOf(r, ni), bi = lastOf(b, n - 1);
-  // 옅은 띠: 1시간 앞 예보 ± 가을 밤 평균 오차(9월 11일처럼 저장된 AI 예보 밤만, 실시간 밤 예보는 AI 모델이 아니라 오차 자료 없음)
+  // 옅은 띠: 1시간 전 예보 ± 가을 밤 평균 오차(9월 11일처럼 저장된 AI 예보 밤만, 실시간 밤 예보는 AI 모델이 아니라 오차 자료 없음)
   const eb = !noon && !rtOn() ? errOf(A) : null;
   const mx = Math.max(...all, ...(eb ? r.slice(0, ni + 1).filter((v) => v != null).map((v) => v * (1 + eb.e)) : []));
   // 눈금: 0부터 1·2·5 단위로 4~5칸(예 0·5·10·15·20만 명, 작은 번화가는 0·0.2·0.4…), 홀수 눈금(1·3·5…)이 생기지 않게(#63 점검 17)
@@ -198,7 +198,7 @@ function chartSvg(hi, ni) {
     return `<polygon class="eband" points="${[...up, ...dn].join(" ")}" fill="#3A4BD6" fill-opacity="0.16"/>`;
   })() : "";
   const hit = H.map((_, i) => `<rect data-hx="${i}" x="${(x(i) - (X1 - X0) / (n - 1) / 2).toFixed(1)}" y="${Y0}" width="${((X1 - X0) / (n - 1)).toFixed(1)}" height="${Y1 - Y0}" fill="transparent"/>`).join("");
-  return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(A)} 19시~3시 사람 수: ${noon ? `${AIp()}낮 12시 예보` : `실제, ${AIp()}1시간 앞 예보, ${AIp()}낮 12시 예보`}, 평소">
+  return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(A)} 19시~3시 사람 수: ${noon ? `${AIp()}낮 12시 예보` : `실제, ${AIp()}1시간 전 예보, ${AIp()}낮 12시 예보`}, 평소">
     ${g}${xl}
     ${band}
     <line x1="${x(hi).toFixed(1)}" x2="${x(hi).toFixed(1)}" y1="${Y0 - 6}" y2="${Y1}" stroke="#9AA0AE" stroke-width="1.5" stroke-dasharray="3 4"/>
@@ -213,7 +213,7 @@ function chartSvg(hi, ni) {
     ${labA}
     ${hit}</svg>`;
 }
-// 그림 제목은 해석 문장(#63 점검 17): 「22시 실제 9.5만 명, 평소 금요일보다 +18%」 + 「1시간 앞 예보(+19%)와 거의 같음」(차이 3%p 아래)
+// 그림 제목은 해석 문장(#63 점검 17): 「22시 실제 9.5만 명, 평소 금요일보다 +18%」 + 「1시간 전 예보(+19%)와 거의 같음」(차이 3%p 아래)
 function chartHead(A, hi) {
   const H = S.D.night.h;
   if (noonOnly(A)) return { t: `${esc(A)} 오늘 밤 사람 수 · ${AIp()}낮 12시 예보`, s: "실제 인구는 19시부터 들어옴" };
@@ -223,7 +223,7 @@ function chartHead(A, hi) {
   const t = `${esc(A)} ${H[ai]}시 실제 ${ppl(v)}${pa == null ? "" : `, ${esc(usual())}보다 ${sign(pa)}`}`;
   if (pa == null || pr == null) return { t, s: "" };
   const df = Math.abs(pr - pa);
-  return { t, s: df <= 3 ? `${AIp()}1시간 앞 예보(${sign(pr)})와 거의 같음` : `${AIp()}1시간 앞 예보(${sign(pr)})보다 실제가 ${df}%p ${pa > pr ? "많음" : "적음"}` };
+  return { t, s: df <= 3 ? `${AIp()}1시간 전 예보(${sign(pr)})와 거의 같음` : `${AIp()}1시간 전 예보(${sign(pr)})보다 실제가 ${df}%p ${pa > pr ? "많음" : "적음"}` };
 }
 function tip(i) {
   const box = document.getElementById("ctip");
@@ -233,7 +233,7 @@ function tip(i) {
   const rows = [];
   const at = (k) => sumOf(S.area, k, i);
   if (i <= hi && at("a") != null) rows.push(["실제", man(at("a"))]);
-  if (i <= ni && at("r") != null) rows.push([`${AIp()}1시간 앞 예보`, man(at("r"))]);
+  if (i <= ni && at("r") != null) rows.push([`${AIp()}1시간 전 예보`, man(at("r"))]);
   if (at("n") != null && (noonOnly(S.area) || !(i <= ni && at("r") != null) || at("n") !== at("r"))) rows.push(["낮 12시 예보", man(at("n"))]);
   if (at("b") != null) rows.push([usual(), man(at("b"))]);
   if (!rows.length) rows.push(["자료 없음", ""]);
@@ -303,10 +303,10 @@ function today() {
   // 띠 셋째 칸 「무엇을」(#63 점검 6): 발표 PC는 지금 단추, 다른 PC는 「지금 사람이 할 일 없음」과 규칙대로 자동인 일, +30% 넘으면 안전 관리 연락
   //   시연 말(「이 방」「진행 PC」)은 「시연: 발표 PC에서 보냄」 한 마디로
   const safe = p != null && p > 30 ? `${h}시 평소보다 ${sign(p)}, 구청 안전 담당에 인파 예보 알림` : "";
-  const none = (t, dm = "") => `<div class="sent"><b>${safe ? "안전 관리 연락" : "지금 사람이 할 일 없음"}</b><span>${safe || t}</span>${dm && !safe ? `<span>${dm}</span>` : ""}</div>`;
+  const none = (t, dm = "") => `<div class="sent"><b>${safe ? "안전 관리 연락" : "지금 직접 할 일은 없어요"}</b><span>${safe || t}</span>${dm && !safe ? `<span>${dm}</span>` : ""}</div>`;
   let act = "";
   if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄(낮에 정한 규칙대로)${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
-  else if (want && few) act = none(p == null ? `${h}시 예보 자료 없음, 할인 제안 안 함` : `${h}시 동네 사람이 평소보다 적어 할인 제안 안 함`);
+  else if (want && few) act = none(p == null ? `${h}시 예보 자료 없음, 할인 제안 안 함` : `${h}시 이 동네 유동인구가 평소보다 적어 할인 제안 안 함`);
   else if (want && mine) act = `<div class="pgo"><button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>구청 제안: 골목 가게 ${want}곳에 ${h}시 할인</button><span>${safe ? `안전 관리 연락: ${safe}` : "운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음"}</span></div>`;
   // 진행판 열쇠가 없는 화면(다른 PC·심사위원): 구청이 할 일은 보이되 단추는 방을 연 PC에만(방 번호가 무대 화면에 보여 아무나 보내지 않게)
   else if (want) act = none(`골목 가게 ${want}곳 ${h}시 할인 제안은 규칙대로 자동`, "시연: 발표 PC에서 보냄");
@@ -352,8 +352,8 @@ function today() {
       <div class="nums">
         <div class="${hot("went")}"><p class="l">골목 가게로 간 비율</p><p class="v">${wr == null ? "–" : `${wr}<small>%</small>`}${up("went", (n) => `${n}팀`)}</p><p class="c">${cp.tickets ? `코스 받은 ${cp.tickets}팀(${cp.people}명) 중 ${cp.went}팀 계산` : "코스 받은 팀 없음"}${cp.fake ? ` · 가상 ${cp.fake}팀 포함` : ""}</p>${barP(wr)}</div>
         <div class="${hot("used")}"><p class="l">골목 가게 쿠폰 계산</p><p class="v">${cp.used}<small>장</small>${up("used", (n) => `${n}장`)}</p><p class="c">${shopsN}곳 ${num(shopsN * quota)}장 중 · 결제 ${won(cp.amount)}</p>${barP(shopsN * quota ? (cp.used / (shopsN * quota)) * 100 : 0)}</div>
-        <div class="${hot("off")}"><p class="l">할인해 준 돈</p><p class="v">${num(cp.off)}<small>원</small>${up("off", (n) => won(n))}</p><p class="c">${cp.amount ? `결제의 ${Math.round((cp.off / cp.amount) * 100)}%` : "결제 없음"} · 가게가 낸 수수료 ${won(cp.fee)}</p></div>
-        <div class="${hot("ride")}"><p class="l">같이 타기</p><p class="v">${rd.matched}<small>묶음</small>${up("ride", (n) => `${n}명`)}</p><p class="c">신청 ${rd.people}명 중 ${rd.people - rd.waiting}명 묶임</p></div>
+        <div class="${hot("off")}"><p class="l">할인해 준 돈</p><p class="v">${num(cp.off)}<small>원</small>${up("off", (n) => won(n))}</p><p class="c">${cp.amount ? `결제 금액의 ${Math.round((cp.off / cp.amount) * 100)}%` : "결제 없음"} · 가게가 낸 수수료 ${won(cp.fee)}</p></div>
+        <div class="${hot("ride")}"><p class="l">택시 합승</p><p class="v">${rd.matched}<small>건 매칭</small>${up("ride", (n) => `${n}명`)}</p><p class="c">신청 ${rd.people}명 중 ${rd.people - rd.waiting}명 매칭</p></div>
       </div>
     </div>
     <div class="evw"><div class="sh"><h3>방금 일어난 일</h3></div>
@@ -368,16 +368,16 @@ function today() {
       <div class="map">${mapSvg(lv)}</div>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === A ? "me" : ""}"><button data-act="area" data-a="${esc(x.a)}" aria-pressed="${x.a === A}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], lvOf(x.p).name)}<span class="p">${sg(x.p)}</span></button></li>`).join("")}</ol>
       ${rtOn() ? `<p class="unit">평소 = 서울 실시간 인구 지난 ${d.fc.days}밤 같은 시각 평균(${esc(usual())})</p>
-      <p class="src">자료: 서울 열린데이터광장 실시간 도시데이터 인구, 1시간 앞 = 그 시각 인구 × 생활인구(OA-23016) 지난 4주 같은 요일 시각별 변화</p>`
+      <p class="src">자료: 서울 열린데이터광장 실시간 도시데이터 인구, 1시간 전 예보: 그 시각 인구 × 생활인구(OA-23016) 지난 4주 같은 요일 시각별 변화</p>`
       : `<p class="unit">평소 = 같은 요일 지난 4주 같은 시각 평균</p>
       <p class="src">자료: 서울 열린데이터광장 서울 생활인구(OA-23016)</p>`}
     </section>
     <section class="col side">
       <div class="sh ch"><h3>${ch.t}</h3>${ch.s ? `<p class="sub">${ch.s}</p>` : ""}</div>
       <div class="chart" id="chart">${chartSvg(hi, ni)}<div class="ctip" id="ctip" hidden></div></div>
-      <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 앞 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보</span>`}<span><i class="ln u"></i>${esc(usual())}</span>${eb ? `<span><i class="bd"></i>옅은 띠: 1시간 앞 예보 평균 오차 ±${(eb.e * 100).toFixed(1)}%(${ebN})</span>` : ""}</p>
+      <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 전 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보</span>`}<span><i class="ln u"></i>${esc(usual())}</span>${eb ? `<span><i class="bd"></i>옅은 띠: 1시간 전 예보 평균 오차 ±${(eb.e * 100).toFixed(1)}%(${ebN})</span>` : ""}</p>
       ${dongLine(A, hi)}
-      ${rtOn() ? rtAcc(d, hi) : `<p class="acc">붐빈 때 맞힘, 학습에 안 쓴 가을 ${S.D.night.all.밤}밤 · 10곳의 붐빈 때 ${num(S.D.night.all.한시간앞.붐빈)}번 중: 1시간 앞 예보 <b>${S.D.night.all.한시간앞.맞힘}%</b> · 지난주 그대로 ${S.D.night.all.지난주.맞힘}%<br>이 밤 예보도 주마다 그 앞 밤 자료로만 다시 배운 AI가 냄, 이 밤 자료는 배우지 않음</p>`}
+      ${rtOn() ? rtAcc(d, hi) : `<p class="acc">붐비는 시간 적중률, 학습에 안 쓴 가을 ${S.D.night.all.밤}밤 · 10곳이 붐빈 ${num(S.D.night.all.한시간앞.붐빈)}번 중: 1시간 전 예보 <b>${S.D.night.all.한시간앞.맞힘}%</b> · 지난주 그대로 ${S.D.night.all.지난주.맞힘}%<br>이 밤 예보도 주마다 그 앞 밤 자료로만 다시 배운 AI가 냄, 이 밤 자료는 배우지 않음</p>`}
     </section>
   </div>`;
 }
@@ -385,7 +385,7 @@ function today() {
 //   외부 전문가 심사(12/10) 「숫자 띠 + 할인 쿠폰이라 공고 예시와 같은 앱으로 읽힘, 자리만큼 나눠 보냄은 작은 글자뿐」 → 빈자리 칸에 오는 손님을 채워 그림으로
 //   빈자리 = 사장님이 알린 자리(seats), 오는 손님 = 티켓 받고 아직 계산 전인 인원(코스 고르기 freeSeats와 같은 셈)
 // 표의 자리 칸: 오는 손님으로 빈자리가 다 찬 가게는 그것을 먼저, 사장님이 누른 상태는 작게(#43)
-const stCell = (d, s) => (fullBy(d, s) ? `오는 손님으로 빈자리 참<small>사장님이 누른 것 ${esc(s.status)}</small>` : esc(s.status));
+const stCell = (d, s) => (fullBy(d, s) ? `오는 손님으로 곧 만석<small>사장님이 누른 것 ${esc(s.status)}</small>` : esc(s.status));
 function seatBoard(d, h, L) {
   const per = d.cp.per || {};
   const rows = d.shops.map((s) => {
@@ -416,7 +416,7 @@ function dongLine(area, hi) {
 function rtAcc(d, hi) {
   const f = d.fc, js = f.h.map((_, i) => i).filter((i) => i <= hi && f.a[i] != null);
   const g = (k) => { const xs = js.filter((i) => f[k][i] != null).map((i) => Math.abs(f.a[i] - f[k][i])); return xs.length ? (xs.reduce((t, x) => t + x, 0) / xs.length).toFixed(1) : "–"; };
-  return js.length ? `<p class="acc">이 밤 예보가 빗나간 폭(19시~${f.h[js.at(-1)]}시 ${js.length}시각 평균, 평소 대비 % 차이): 1시간 앞 예보 <b>${g("r")}%p</b> · 낮 12시 예보 ${g("n")}%p · 작을수록 잘 맞음, 하룻밤 값이라 흔들려 여러 밤 성적은 「예보 정확도」</p>`
+  return js.length ? `<p class="acc">이 밤 예보가 빗나간 폭(19시~${f.h[js.at(-1)]}시 ${js.length}시각 평균, 평소 대비 % 차이): 1시간 전 예보 <b>${g("r")}%p</b> · 낮 12시 예보 ${g("n")}%p · 작을수록 잘 맞음, 하룻밤 값이라 흔들려 여러 밤 성적은 「예보 정확도」</p>`
     : `<p class="acc">이 밤 실제 인구는 19시부터 들어옴, 지금은 낮 12시 예보만 있음</p>`;
 }
 // 제안 확인 창: 어느 가게에·얼마를·누가 내는지·까닭을 보고 보내기 또는 취소
@@ -426,34 +426,34 @@ function cfmView() {
   <section class="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt">
     <h3 id="dlgt">구청 제안: 골목 가게 ${ss.length}곳에 ${h}시 할인</h3>
     <p class="dwhy"><b>까닭</b>${esc(AREA)} ${h}시 ${AIp()}예보 ${esc(usual())}보다 ${sg(p)}(${esc(lvOf(p).name)}), 아래 가게는 ${h}시 할인을 아직 안 열었음</p>
-    <div class="tw"><table><thead><tr><th>가게</th><th>지금 자리</th><th>1인 할인</th><th>한 팀 최대</th></tr></thead>
-      <tbody>${ss.map((s) => `<tr><td>${esc(s.name)}<small>${esc(s.sig || s.menu)}</small></td><td>${stCell(d, s)}</td><td>${won(s.offer)}</td><td>결제의 ${s.rate}%</td></tr>`).join("")}</tbody></table></div>
+    <div class="tw"><table><thead><tr><th>가게</th><th>지금 자리</th><th>1인 최대 할인</th><th>조건</th></tr></thead>
+      <tbody>${ss.map((s) => `<tr><td>${esc(s.name)}<small>${esc(s.sig || s.menu)}</small></td><td>${stCell(d, s)}</td><td>${won(s.offer)}</td><td>1인 ${won(Math.ceil((s.offer * 100) / (s.rate || 20) / 10) * 10)} 이상 결제 시</td></tr>`).join("")}</tbody></table></div>
     <dl class="who">
       <div><dt>할인</dt><dd>가게가 손님 계산에서 깎아 줌</dd></div>
       <div><dt>수수료</dt><dd>쿠폰 1장(손님 한 팀)이 쓰일 때마다 ${won(d.fee)}, 가게가 냄</dd></div>
       <div><dt>구청이 낼 돈</dt><dd>0원</dd></div>
       <div><dt>답</dt><dd>사장님이 「받기」를 누른 가게만 ${h}시 할인을 엶, ${h}시까지 답 없으면 제안 끝, 안 받아도 불이익 없음</dd></div>
-      <div><dt>보내는 때</dt><dd>운영 땐 구청·상인회가 낮에 정한 규칙(1시간 뒤 동네 사람이 평소보다 많음)대로 밤에 저절로 감, 구청 담당자는 밤에 일하지 않음, 시연은 이 단추로 보냄</dd></div>
+      <div><dt>보내는 때</dt><dd>운영 땐 구청·상인회가 낮에 정한 규칙(1시간 뒤 이 동네 유동인구가 평소보다 많을 때)대로 밤에 저절로 감, 구청 담당자는 밤에 일하지 않음, 시연은 이 단추로 보냄</dd></div>
       <div><dt>가게 고르기</dt><dd>그 시각 할인을 안 연 골목 가게 모두, 구청이 가게를 골라 넣거나 빼지 않음</dd></div>
     </dl>
     <div class="dbtn"><button class="no" data-act="nocfm">취소</button><button class="yes" data-act="send" ${S.busy ? "disabled" : ""}>${S.busy ? "보내는 중" : `${ss.length}곳에 보내기`}</button></div>
   </section>`;
 }
 
-// 행사 밤 1시간 앞 성적: 핼러윈 이틀(10월 30·31일) × 이태원1동·서교동·합정동 붐빈 33시간(analysis/고도화/실험.py HW, 결과12_고도화.md 7절, 가을 확인 밤 안)
+// 행사 밤 1시간 전 성적: 핼러윈 이틀(10월 30·31일) × 이태원1동·서교동·합정동 붐빈 33시간(analysis/고도화/실험.py HW, 결과12_고도화.md 7절, 가을 확인 밤 안)
 // 기획안 5쪽 「행사 2곳 붐빈 18시간 100%」는 핼러윈 서교동 10월 31일 9시간 + K-Wave 이태원1동 10월 4일 9시간(만들기/v53 eventnights), 지금 AI(섞음_최종)로 다시 세도 18 모두·헛경보 0(12/10 4회차 심사 뒤 바로잡음)
 const EVT = { 밤: "핼러윈 이틀(10월 30·31일)", 곳: "이태원·서교동·합정 세 곳", 붐빈: 33, 지금: 28, 처음: 24, 기획곳: "핼러윈 서교동 10월 31일, K-Wave 이태원 10월 4일", 기획붐빈: 18, 기획지금: 18 };
 // 예보 정확도(#63 점검 9): 맨 위 결론 한 줄과 큰 숫자 둘(시범 운영 목표 「붐빈 시간 적중률 80% 이상, 크게 빗나간 시간 1% 이하」와 나란히) → 막대
 //   개발 이력(처음 만든 AI·처음 공개한 77%)은 「자세히」 접힘 안으로, 서울시가 이미 내는 12시간 인구 예측을 먼저 인정하고 차이를 말함
 function acc() {
-  const A = S.D.night.all, rows = [["AI 1시간 앞 다시 예보", A.한시간앞, "ink"], ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
+  const A = S.D.night.all, rows = [["AI 1시간 전 다시 예보", A.한시간앞, "ink"], ["AI 낮 12시 예보", A.낮12시, "ink2"], ["지난주 같은 시각 그대로", A.지난주, "base"]];
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
   const ten = (v) => `${v % 10 ? "약 " : ""}${Math.round(v / 10)}`; // #64: 87%를 「10번 중 9번」이라 하면 90%로 읽힘, 딱 안 떨어지면 「약」
   const bar = (t, v, c, w = v, u = "%") => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${Math.min(100, w)}%"></i></div><p class="bv">${v}${u}</p></div>`;
   const wide = rows.filter(([, v]) => v.크게빗나감 != null), wmax = Math.max(...wide.map(([, v]) => v.크게빗나감), 1);
   return `<section class="accp">
     <p class="k">예보 정확도 · 학습에 안 쓴 가을 ${A.밤}밤(${f(A.첫밤)}~${f(A.끝밤)}), 서울 번화가 10곳</p>
-    <h2 class="al">1시간 앞 예보는 실제 붐빈 시간 10번 중 ${ten(A.한시간앞.맞힘)}번(${A.한시간앞.맞힘}%) 맞힘, 지난주 그대로 보기는 ${ten(A.지난주.맞힘)}번(${A.지난주.맞힘}%)</h2>
+    <h2 class="al">1시간 전 예보는 실제 붐빈 시간 10번 중 ${ten(A.한시간앞.맞힘)}번(${A.한시간앞.맞힘}%) 맞힘, 지난주 그대로 보기는 ${ten(A.지난주.맞힘)}번(${A.지난주.맞힘}%)</h2>
     <p class="wk">AI는 주마다 그 앞 밤 자료로만 다시 배움(미래 자료 안 씀), 다시 보는 밤(9월 11일 등)도 그 밤은 배우지 않은 예보</p>
     <div class="big2">
       <div><p class="v">${A.한시간앞.맞힘}<small>%</small></p><p class="l">붐빈 시간 맞힘</p><p class="c">시범 운영 목표 80% 이상</p></div>
@@ -466,12 +466,12 @@ function acc() {
     <div class="bars">${rows.map(([t, v, c]) => bar(t, v.맞은비율, c)).join("")}</div>
     ${wide.length ? `<div class="sh"><h3>크게 빗나간 시간</h3><p class="unit">예보가 실제와 10% 넘게 틀린 시간 · 적을수록 좋음</p></div>
     <div class="bars">${wide.map(([t, v, c]) => bar(t, v.크게빗나감, c, (v.크게빗나감 / wmax) * 100)).join("")}</div>` : ""}
-    <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · ${EVT.곳}이 실제 붐빈 ${EVT.붐빈}시간 중 1시간 앞 맞힌 시간</p></div>
-    <div class="bars">${bar(`AI 1시간 앞 다시 예보 · ${EVT.지금}시간`, Math.round((EVT.지금 / EVT.붐빈) * 100), "ink")}</div>
+    <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · ${EVT.곳}이 실제 붐빈 ${EVT.붐빈}시간 중 1시간 전 맞힌 시간</p></div>
+    <div class="bars">${bar(`AI 1시간 전 다시 예보 · ${EVT.지금}시간`, Math.round((EVT.지금 / EVT.붐빈) * 100), "ink")}</div>
     ${A.기획안방식 ? `<details class="more"${S.more ? " open" : ""}><summary>자세히: 처음 만든 AI와 견줌</summary>
-      <p class="plan"><b>처음 만든 AI에서 고친 점</b> AI가 사람 수 대신 늘고 주는 비율을 배우고, 1시간 앞은 지금 인구와 섞음 · 같은 가을 ${A.밤}밤에서 ${A.기획안방식.맞힘}% → ${A.한시간앞.맞힘}%</p>
+      <p class="plan"><b>처음 만든 AI에서 고친 점</b> AI가 사람 수 대신 늘고 주는 비율을 배우고, 1시간 전은 지금 인구와 섞음 · 같은 가을 ${A.밤}밤에서 ${A.기획안방식.맞힘}% → ${A.한시간앞.맞힘}%</p>
       <p class="plan2">처음 공개한 77%는 처음 만든 AI로 112밤(8월 10일~11월 29일)을 잰 값 · 가을 ${A.밤}밤은 방법을 고를 때 쓰지 않고 남겨 둔 밤 · 다시 보는 밤(9월 11일 등) 예보도 그 주 앞 밤 자료로만 배운 값, 미래 자료 안 씀</p>
-      <div class="bars">${bar("처음 만든 AI 1시간 앞 · 붐빈 때 맞힘", A.기획안방식.맞힘, "old")}${bar("처음 만든 AI 1시간 앞 · 「붐빔」 맞음", A.기획안방식.맞은비율, "old")}${bar(`처음 만든 AI 1시간 앞 · ${EVT.처음}시간`, Math.round((EVT.처음 / EVT.붐빈) * 100), "old")}</div>
+      <div class="bars">${bar("처음 만든 AI 1시간 전 · 붐비는 시간 적중률", A.기획안방식.맞힘, "old")}${bar("처음 만든 AI 1시간 전 · 「붐빔」 맞음", A.기획안방식.맞은비율, "old")}${bar(`처음 만든 AI 1시간 전 · ${EVT.처음}시간`, Math.round((EVT.처음 / EVT.붐빈) * 100), "old")}</div>
       <p class="plan2 evn">처음 공개한 행사 2곳(${EVT.기획곳}) 붐빈 ${EVT.기획붐빈}시간은 처음 만든 AI(100%)도 지금 AI도 ${EVT.기획지금}시간 모두 맞힘 · 10월 4일은 방법을 고를 때 쓴 밤</p>
     </details>` : ""}
     <p class="seoul">서울 실시간 도시데이터도 12시간 인구 예측을 냄, 밤예보 AI는 그 예측을 골목 가게 빈자리·쿠폰·귀가로 잇는 것이 다름, 서울시 예측과 견주기는 12월 8일부터 모으는 값으로</p>
@@ -519,7 +519,7 @@ function judge(d) {
     <div class="k3">
       <div><p class="l">골목 가게로 간 비율</p><p class="v">${w == null ? "–" : `${w}<small>%</small>`}</p><p class="c">${cp.tickets ? `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀 계산` : "코스 받은 팀 없음"}</p>${barP(w)}</div>
       <div><p class="l">골목 쿠폰 결제</p><p class="v">${num(cp.amount)}<small>원</small></p><p class="c">계산 ${cp.used}건 · 할인 ${won(cp.off)} · 수수료 ${won(cp.fee)}</p></div>
-      <div><p class="l">1시간 앞 예보와 실제 차이 · 19~${d.clock}시 평균</p><p class="v">${gapOf(fc, "r")}<small>%p</small></p><p class="c">낮 12시 예보는 ${gapOf(fc, "n")}%p · 평소 대비 %의 차이</p></div>
+      <div><p class="l">1시간 전 예보와 실제 차이 · 19~${d.clock}시 평균</p><p class="v">${gapOf(fc, "r")}<small>%p</small></p><p class="c">낮 12시 예보는 ${gapOf(fc, "n")}%p · 평소 대비 %의 차이</p></div>
     </div>
     <div class="gw">${say("good", "잘된 곳")}${say("worry", "걱정되는 곳")}</div>
   </div>`;
@@ -533,9 +533,9 @@ function kpi(d) {
     // 지표 이름·목표는 기획안 8장 표 그대로(3회차 심사 12/10: 화면 목표가 기획안과 달랐음, 85%·할인권 5,000장·옮긴 비율 30%는 기획안에 없던 숫자)
     ["참여 가게 · 쿠폰 사용", "골목 가게 계산에 쓴 쿠폰", `${cp.used}건`, "가게 100곳 · 쿠폰 사용 1,000건", cp.tickets ? `티켓 ${cp.tickets}팀 중 ${cp.went}팀 계산 · ${pct(cp.went, cp.tickets)}${cp.fake ? ` · 가상 ${cp.fake}팀 포함` : ""}` : "티켓 없음"],
     ["참여 가게 야간 매출", "쿠폰 손님 결제 금액(할인 전)", won(cp.amount), "대조 상권 같은 업종보다 15% 더", `할인 ${won(cp.off)} · 수수료 ${won(cp.fee)}`],
-    ["체류 시간 연장", "막차 같이 타기 신청 · 묶인 사람", `${rd.people}명 · ${rd.people - rd.waiting}명`, "귀가 안내 3,000건"],
+    ["체류 시간 연장", "막차 전 택시 합승 신청 · 매칭된 사람", `${rd.people}명 · ${rd.people - rd.waiting}명`, "귀가 안내 3,000건"],
     ["외국인 이용", "외국어로 받은 티켓", `${cp.foreign}팀`, "QR 쿠폰 300건 · AI 대화 1만 건"],
-    ["예보 정확도", `붐빈 때 1시간 앞 예보 맞힘 · 크게 빗나간 시간(학습에 안 쓴 가을 ${A.밤}밤)`, `${A.한시간앞.맞힘}%${A.한시간앞.크게빗나감 != null ? ` · ${A.한시간앞.크게빗나감}%` : ""}`, "붐빈 시간 적중률 80% 이상, 크게 빗나간 시간 1% 이하"],
+    ["예보 정확도", `붐비는 시간 1시간 전 예보 적중률 · 크게 빗나간 시간(학습에 안 쓴 가을 ${A.밤}밤)`, `${A.한시간앞.맞힘}%${A.한시간앞.크게빗나감 != null ? ` · ${A.한시간앞.크게빗나감}%` : ""}`, "붐빈 시간 적중률 80% 이상, 크게 빗나간 시간 1% 이하"],
   ];
   return `<h3>성과 지표 · 시범 운영 목표(8주)와 나란히</h3>
     <div class="tw"><table class="kpi"><thead><tr><th>지표</th><th>무엇을 셈</th><th>오늘 밤(시연용)</th><th>시범 운영 목표(8주)</th></tr></thead>
@@ -560,7 +560,7 @@ function advice(d) {
   const fc = d.fc, rows = [], N = S.D.night.nights, day = dayOf(fc.night, fc.w);
   const bw = N[X.bus.night]?.w, bus = X.bus.list.slice(0, 2).map((x) => `${esc(x.도착)} 약 ${num(Math.round(x.예보 / 10) * 10)}명`).join(", ");
   if (bus) rows.push(["심야버스", `새벽 1시대 ${esc(AREA)}에서 ${bus} 귀가 예보 → 반딧불이 버스·심야버스 배차 근거로 넘김`,
-    `같이 타기 신청 ${d.rides.people}명(시연용) · 서울 생활이동(OA-22300)으로 배운 귀가 예보 AI, ${esc(bw ? dayOf(X.bus.night, bw) : X.bus.night)} 밤${X.bus.night !== fc.night ? " 기준" : ""}`]);
+    `택시 합승 신청 ${d.rides.people}명(시연용) · 서울 생활이동(OA-22300)으로 배운 귀가 예보 AI, ${esc(bw ? dayOf(X.bus.night, bw) : X.bus.night)} 밤${X.bus.night !== fc.night ? " 기준" : ""}`]);
   const busy = fc.h.filter((_, i) => fc.a[i] != null && fc.a[i] > 10), me = X.areas?.find((x) => x.상권 === AREA);
   if (busy.length) {
     const mx = Math.max(...fc.h.map((_, i) => fc.a[i] ?? -1e9));
@@ -576,14 +576,14 @@ function advice(d) {
   } else rows.push(["소음", "0~2시 동마다 붐빔은 동마다 나눈 생활인구 밤(9월 11일 다시 보기)에서 셈", "서울 실시간 도시데이터는 번화가마다 장소 하나라 동마다 못 나눔"]);
   return `<ol class="adv">${rows.map(([k, t, s]) => `<li><i class="tg">${k}</i><p>${t}<small>${s}</small></p></li>`).join("")}</ol>`;
 }
-// 상권별 집계(#63 점검 16, 기획안 4-3 「매주 월요일 상권별 보고서」): 번화가 10곳 그 밤 가장 붐빈 동·시각과 1시간 앞 맞힘(서버 reportInput과 같은 셈)
+// 상권별 집계(#63 점검 16, 기획안 4-3 「매주 월요일 상권별 보고서」): 번화가 10곳 그 밤 가장 붐빈 동·시각과 1시간 전 맞힘(서버 reportInput과 같은 셈)
 function tenAreas() {
   const X = S.adv && S.adv.key === S.snap.fc.night ? S.adv.data : null;
   if (!X) return "";
   if (!X.areas) return `<h3>번화가 10곳</h3><p class="none">번화가 10곳 표는 동마다 나눈 생활인구 밤(9월 11일 다시 보기)에서 보임, 서울 실시간 도시데이터는 번화가마다 장소 하나</p>`;
   return `<h3>번화가 10곳 · 그 밤 19시~3시</h3>
     <ol class="ten">${X.areas.map((x) => `<li${x.상권 === AREA ? ' class="me"' : ""}><b>${esc(x.상권)}</b><span>${esc(x.가장.동)} ${x.가장.시각}시 ${sign(x.가장.p)}</span><span class="h">${x.붐빈 ? `맞힘 ${x.맞힘}/${x.붐빈}` : "붐빈 칸 없음"}</span></li>`).join("")}</ol>
-    <p class="src">가운데 = 평소 대비 가장 붐빈 동과 시각, 오른쪽 = 평소보다 10% 넘게 붐빈 칸(동 하나 × 1시간) 중 1시간 앞 예보가 맞힌 칸 · 매주 월요일엔 같은 틀로 한 주(금·토) 합계</p>`;
+    <p class="src">가운데 = 평소 대비 가장 붐빈 동과 시각, 오른쪽 = 평소보다 10% 넘게 붐빈 칸(동 하나 × 1시간) 중 1시간 전 예보가 맞힌 칸 · 매주 월요일엔 같은 틀로 한 주(금·토) 합계</p>`;
 }
 // 아침 보고서 = 지난밤 정리(19시~시연 시각까지 이 방 기록), A4 한 장(#63 점검 10)
 function report() {
@@ -595,7 +595,7 @@ function report() {
   const miss = list.filter(({ p }) => staleOf(p) > 0);
   if (miss.length) tips.push(["상인회", `쿠폰 받고 2시간 넘게 안 쓴 팀이 있는 가게 ${miss.length}곳(${miss.map(({ s }) => s.name).join(", ")}) → 가는 길·자리 안내 확인`]);
   if (pr && pr.no) tips.push(["구청", `구청 제안 안 받은 가게 ${pr.no}곳 → 까닭 여쭘`]);
-  if (rd.waiting) tips.push(["구청", `같이 타기에서 짝을 못 찾은 신청 ${rd.waiting}건 → 같은 방향 출발 시각 묶음 다시 봄`]);
+  if (rd.waiting) tips.push(["구청", `택시 합승 매칭 안 된 신청 ${rd.waiting}건 → 같은 방향 출발 시각을 다시 맞춰 봄`]);
   const full = list.filter(({ s }) => s.status === "만석").map(({ s }) => s.name);
   if (full.length) tips.push(["상인회", `끝날 때 만석이던 가게 ${full.join(", ")} → 다음 밤 알릴 빈자리 수 사장님과 다시 정함`]);
   tips.push(["자동", "다음 밤 18시 사장님 준비 뒤 붐빔 예보와 골목 가게 빈자리로 코스·할인 제안을 다시 셈"]);
@@ -619,9 +619,9 @@ function report() {
     <div class="tw"><table class="shops"><thead><tr><th>가게</th><th>끝날 때 자리</th><th>쿠폰 씀/받음</th><th>결제</th><th>할인해 준 돈</th><th>수수료</th></tr></thead>
       <tbody>${list.map(({ s, p }) => `<tr${keep.has(s.id) ? "" : ' class="pz"'}><td>${esc(s.name)}</td><td>${stCell(d, s)}</td><td>${p.used}/${p.issued}</td><td>${won(p.amount)}</td><td>${won(p.off)}</td><td>${won(p.fee)}</td></tr>`).join("")}</tbody></table></div>
     <p class="po">인쇄본은 잘된 가게·걱정 가게만, 가게 ${list.length}곳 표는 화면에</p>
-    <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b>${cp.fake ? `(진행판 가상 손님 ${cp.fake}팀 포함)` : ""} · 같이 타기 신청 <b>${rd.people}명</b>, 묶음 <b>${rd.matched}</b>, 짝 못 찾음 <b>${rd.waiting}</b>${pr ? ` · 구청 제안(${pr.h}시 할인) <b>${pr.n}곳 중 ${pr.yes}곳 받음</b>` : " · 구청 제안 없음"}</p>
-    <p class="src">오늘 밤 숫자는 시연용 예시 기록(티켓·쿠폰 계산·같이 타기·구청 제안)으로만 셈, 예보·실제는 ${esc(dayOf(d.fc.night, d.fc.w))} 밤 ${rtOn() ? "서울 실시간 도시데이터 인구" : "서울 생활인구"}</p>
-    <p class="src">쓰는 서울 열린데이터 4종: 생활인구(OA-23016) 붐빔 예보, 생활이동(OA-22300) 같이 타기·귀가 예보, 지하철 첫차·막차(OA-15492) 막차, 실시간 도시데이터(OA-21285) 지금 실제</p>
+    <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b>${cp.fake ? `(진행판 가상 손님 ${cp.fake}팀 포함)` : ""} · 택시 합승 신청 <b>${rd.people}명</b>, 매칭 <b>${rd.matched}건</b>, 매칭 안 됨 <b>${rd.waiting}건</b>${pr ? ` · 구청 제안(${pr.h}시 할인) <b>${pr.n}곳 중 ${pr.yes}곳 받음</b>` : " · 구청 제안 없음"}</p>
+    <p class="src">오늘 밤 숫자는 시연용 예시 기록(티켓·쿠폰 계산·택시 합승·구청 제안)으로만 셈, 예보·실제는 ${esc(dayOf(d.fc.night, d.fc.w))} 밤 ${rtOn() ? "서울 실시간 도시데이터 인구" : "서울 생활인구"}</p>
+    <p class="src">쓰는 서울 열린데이터 4종: 생활인구(OA-23016) 붐빔 예보, 생활이동(OA-22300) 택시 합승·귀가 예보, 지하철 첫차·막차(OA-15492) 막차, 실시간 도시데이터(OA-21285) 지금 실제</p>
   </section>`;
 }
 

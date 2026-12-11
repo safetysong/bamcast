@@ -64,11 +64,11 @@ function render() {
   if (!P && qrFor !== m.code) { if (qrFor) S.codeAt = Date.now(); qrFor = m.code; qrHtml = qrSvg(payUrl(SHOP, m.code), 220, `손님이 찍는 계산대 QR, 번호 ${m.code}`); }
   $app.innerHTML = `
   <header class="top"><h1>${esc(m.name)}</h1>${P ? `<span class="when">18:00 준비</span>` : awakeBtn()}</header>
-  ${!P && S.noLock ? `<p class="lockno">화면 켜 두기 안 됨, 폰 설정에서 자동 잠금 끄기</p>` : ""}
+  ${!P && S.noLock ? `<p class="lockno">이 폰은 화면 켜 두기가 안 돼요, 폰 설정에서 자동 잠금을 꺼 주세요</p>` : ""}
   ${P ? offerBlock(m) + fcBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
   ${P ? "" : comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
-    + `<p class="terms"><b>쿠폰</b> 1장 = 손님 한 팀, 쓰인 장마다 수수료 ${won(m.fee || 1000)}(가게가 냄), 달마다 모아 청구</p>`}`;
+    + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}`;
   paintDock(); paintHold(); tick();
 }
 // 머리줄 단추 하나로 화면 켜 두기와 소리(브라우저는 한 번 누른 뒤에만 소리를 냄, #63 점검 7·16)
@@ -98,8 +98,8 @@ const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "");
 function comingBlock(m) {
   const c = m.coming, f = m.full, full = m.status === "만석", fill = !full && m.seats > 0 && c.people >= m.seats;
   const l1 = c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명${c.fake ? `<small>가상 ${c.fake}팀</small>` : ""}</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 쿠폰 받음</span>` : `<b>오는 중 없음</b>`;
-  const l2 = full ? `만석이라 추천에서 빠짐${f ? (f.due ? `, ${esc(f.at)}부터` : `, ${esc(f.ask)}에 다시 물음`) : ""}`
-    : fill ? "오는 손님으로 자리 참, 새 손님은 다른 가게로"
+  const l2 = full ? `만석이라 추천에서 빠져 있어요${f ? (f.due ? `, ${esc(f.at)}부터` : `, ${esc(f.ask)}에 다시 물어요`) : ""}`
+    : fill ? "오는 손님으로 곧 만석, 새 손님은 다른 가게로 안내해요"
     : `새 손님 받을 빈자리 ${Math.max(0, m.seats - c.people)}석(${m.seats}석 중)`;
   return `<div class="coming${c.teams ? "" : " none"}"><p class="c1">${l1}</p><p class="seatl${full || fill ? " full" : ""}">${l2}</p></div>`;
 }
@@ -119,7 +119,7 @@ function todayBlock(m) {
       <div><p class="l">할인</p><p class="v">${num(t.off)}<small>원</small></p></div>
       <div><p class="l">수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
     </div>
-    <p class="cpl">쿠폰 ${m.quota}장: 계산 ${t.used}, 받고 안 씀 ${Math.max(0, t.issued - t.used)}, 남음 ${t.left}</p>
+    <p class="cpl">쿠폰 ${m.quota}장 중 사용 ${t.used} · 받고 아직 안 씀 ${Math.max(0, t.issued - t.used)} · 남음 ${t.left}</p>
     ${rows.length ? `<button class="more" data-act="list" aria-expanded="${S.list}">${S.list ? "오늘 계산 접기" : `오늘 계산 보기 · ${paid.length}건`}</button>` : ""}
     ${list}
   </section>`;
@@ -128,10 +128,10 @@ function todayBlock(m) {
 function offNow(m) {
   const H = S.hold && S.hold.kind === "pause" ? S.hold : null, dis = S.busy || S.hold ? "disabled" : "";
   if (H) return `<div class="offnow" role="status"><p><b>${esc(H.label)}</b> · <span id="holdt"></span><i class="hb" aria-hidden="true"><i id="holdbar"></i></i></p><button data-act="unhold">되돌리기</button></div>`;
-  const txt = m.paused ? "<b>할인 멈춤</b> · 티켓에 담긴 쿠폰은 그대로" : m.offer ? `<b>할인</b> 1인 ${won(m.offer)}, <span class="nw">결제의 ${m.rate}% 넘지 않게,</span> <span class="nw">${hrsT(m.hours)}</span>` : "<b>할인</b> 오늘 없음";
-  return `<div class="offnow"><p>${txt}</p>${m.paused || m.offer ? `<button data-act="pause" data-on="${m.paused ? 0 : 1}" ${dis}>${m.paused ? "다시 열기" : "할인 멈추기"}</button>` : ""}</div>`;
+  const txt = m.paused ? "<b>할인 잠시 중지</b> · 이미 받은 쿠폰은 그대로 쓸 수 있어요" : m.offer ? `<b>할인</b> 1인 최대 ${won(m.offer)} <span class="nw">(1인 ${minW(m.offer, m.rate)} 이상 결제 시),</span> <span class="nw">${hrsT(m.hours)}</span>` : "<b>할인</b> 오늘 없음";
+  return `<div class="offnow"><p>${txt}</p>${m.paused || m.offer ? `<button data-act="pause" data-on="${m.paused ? 0 : 1}" ${dis}>${m.paused ? "할인 다시 시작" : "할인 잠시 중지"}</button>` : ""}</div>`;
 }
-const propDone = (m) => (m.prop && m.prop.ans ? `<p class="propdone">구청 제안 ${m.prop.ans === "y" ? `받음 · ${m.prop.h}시 할인 열림` : "안 받음"}</p>` : "");
+const propDone = (m) => (m.prop && m.prop.ans ? `<p class="propdone">구청 제안 ${m.prop.ans === "y" ? `받음 · ${m.prop.h}시 할인 시작` : "안 받음"}</p>` : "");
 // 밤(영업 중): 다음 시각 동네 예보 한 줄은 오늘 합계 아래(지금 할 일이 아니라서, #63 점검 10), 밤에 1시간마다 다시 예보한 값이 낮 12시 예보와 3%p 넘게 다르면 바뀐 것을 함께(손님 첫 화면·서울시 판과 같은 규칙)
 function fcNow(m) {
   const F = S.fc, i = F ? F.h.indexOf(m.clock) + 1 : 0;
@@ -139,7 +139,7 @@ function fcNow(m) {
   const r = F.r[i], n = F.n[i], p = r ?? n;
   if (p == null) return "";
   const chg = r != null && n != null && Math.abs(r - n) >= 3, ai = F.src === "rt" ? "" : "AI "; // 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈(#38)
-  return `<div class="fcnow"><p><b>1시간 뒤 ${F.h[i]}시 동네 사람 평소보다 ${sign(p)}</b></p><p>${chg ? `낮 12시 ${ai}예보(${sign(n)})보다 ${r > n ? "늘어남" : "줄어듦"}` : r != null ? `1시간 앞 ${ai}예보` : `낮 12시 ${ai}예보`}</p></div>`;
+  return `<div class="fcnow"><p><b>1시간 뒤 ${F.h[i]}시 이 동네 유동인구 평소보다 ${sign(p)}</b></p><p>${chg ? `낮 12시 ${ai}예보(${sign(n)})보다 ${r > n ? "늘었어요" : "줄었어요"}` : r != null ? `1시간 전 ${ai}예보` : `낮 12시 ${ai}예보`}</p></div>`;
 }
 
 // ---------- 아래에서 올라오는 판(가끔 오는 물음 하나, 위 칸 자리를 밀지 않음) ----------
@@ -158,6 +158,8 @@ function paintDock() {
   $app.style.paddingBottom = $dock.offsetHeight ? $dock.offsetHeight + 12 + "px" : "";
 }
 // 구청 제안(서울시 판에서 보냄): 할인은 가게 몫이라고 밝힘(5회차 심사 보는 사람: 「구청 제안」이라 구청이 보태는 줄 앎), 낮에 정한 규칙대로(#46)
+// 1인 할인을 다 받는 1인 결제 금액(손님 화면 minWon과 같은 셈, 12/11 기획자 지시)
+const minW = (per, rate) => won(Math.ceil((per * 100) / (rate || 20) / 10) * 10);
 const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
 function propSheet(m) {
   const p = m.prop;
@@ -166,7 +168,7 @@ function propSheet(m) {
   return `<section class="prop" aria-label="구청 제안">
     <p class="pk"><span>구청 제안 · 낮에 정한 규칙대로</span> <span id="ptt"></span></p>
     <p class="ph">${p.h}시도 골목 할인 열까요?</p>
-    <p class="pw">이 동네 ${p.h}시 ${pctT(p.pct)}${p.offer ? `, 할인은 가게가 냄 1인 ${won(p.offer)}` : ""}</p>
+    <p class="pw">이 동네 ${p.h}시 유동인구 ${pctT(p.pct)}${p.offer ? ` · 할인 1인 최대 ${won(p.offer)}은 가게 부담이에요` : ""}</p>
     ${H ? holdUi(H) : `<div class="pb"><button class="main" data-act="ans" data-y="1" ${dis}>받기</button><button data-act="ans" data-y="0" ${dis}>안 받기</button></div>`}
   </section>`;
 }
@@ -175,8 +177,8 @@ function fullSheet(m) {
   const f = m.full;
   if (!f || !f.due || m.status !== "만석") return "";
   const dis = S.busy ? "disabled" : "";
-  return `<section class="ask" aria-label="만석 다시 묻기"><p class="ah">아직 만석인가요?</p><p class="aw">${esc(f.at)}에 만석으로 바꿈, 그동안 추천에서 빠짐</p>
-    <div class="ab"><button data-act="still" ${dis}>아직 만석</button><button data-act="free" ${dis}>자리 남 → 보통</button></div></section>`;
+  return `<section class="ask" aria-label="만석 다시 묻기"><p class="ah">아직 만석인가요?</p><p class="aw">${esc(f.at)}에 만석으로 바꾼 뒤 추천에서 빠져 있어요</p>
+    <div class="ab"><button data-act="still" ${dis}>아직 만석</button><button data-act="free" ${dis}>자리 생김 → 보통</button></div></section>`;
 }
 
 // ---------- 18시 준비 ----------
@@ -184,7 +186,7 @@ function fullSheet(m) {
 const LV_T = { 1: "한산(평소보다 10% 넘게 적음)", 2: "평소(위아래 10% 안)", 3: "붐빔(10% 넘게 많음)", 4: "매우 붐빔(30% 넘게 많음)" };
 function fcBlock(P) {
   const o = P.offer, mx = P.max, us = esc(usualOf(P)); // 평소 금요일(9월 11일) · 평소 금·토 밤(실시간 밤)
-  const head = mx.p > 10 ? `오늘 밤 ${us}보다 많음, 재료·일손 넉넉히` : mx.p >= -10 ? `오늘 밤 ${us}만큼, 재료·일손 평소대로` : `오늘 밤 ${us}보다 한산, 재료·일손 줄여도 됨`;
+  const head = mx.p > 10 ? `오늘 밤 ${us}보다 붐벼요, 재료·일손을 넉넉히 준비하세요` : mx.p >= -10 ? `오늘 밤은 ${us}와 비슷해요, 재료·일손은 평소대로` : `오늘 밤 ${us}보다 한산해요, 재료·일손을 줄여도 돼요`;
   const top = P.h.filter((h, j) => P.n[j] === mx.p).join("·");
   const vs = P.n.filter((x) => x != null), lo = Math.min(0, ...vs), hi = Math.max(1, ...vs);
   const bh = (p) => Math.round(6 + ((p - lo) / (hi - lo || 1)) * 34);
@@ -196,10 +198,10 @@ function fcBlock(P) {
   return `<section class="fc" aria-label="${fk}">
     <p class="fck">${fk} · ${esc(dayOf(P.night, P.w))}</p>
     <p class="fch">${head}</p>
-    <p class="fcs">${esc(P.area)} ${mx.p > 0 ? `최대 ${sign(mx.p)}` : `가장 많은 때 ${sign(mx.p)}`}, ${top}시</p>
+    <p class="fcs">${esc(P.area)} 가장 많을 때 ${sign(mx.p)} (${top}시)</p>
     <div class="band" role="img" aria-label="${esc(aria)}">${cells}${lab}</div>
     <p class="lgd" aria-hidden="true">${used.map((k) => `<span><i class="b lv${k}"></i>${LV_T[k]}</span>`).join("")}</p>
-    <p class="fcl">띠 숫자 = 이 동네 사람 수가 ${us}보다 몇 % 많은지</p>
+    <p class="fcl">띠 숫자: 이 동네 유동인구가 ${us}보다 몇 % 많은지</p>
     <p class="fcl">${P.src === "rt" ? "자료: 서울 열린데이터광장 실시간 도시데이터 인구(낮 12시 값 × 생활인구 지난 4주 같은 요일 시각별 변화)" : "자료: 서울 열린데이터광장 서울 생활인구"}</p>
   </section>`;
 }
@@ -207,7 +209,7 @@ function fcBlock(P) {
 //   #63 점검 8: 카드 첫 줄로 올림(첫 화면 안), 범위 대신 가장 큰 숫자 하나
 function whyLine(P) {
   const o = P.offer, ns = o.hours.map((h) => P.n[P.h.indexOf(h)]).filter((x) => x != null), hi = ns.length ? Math.max(...ns) : 0;
-  return `<b>낮 12시 ${P.src === "rt" ? "" : "AI "}예보</b> 동네 사람 ${esc(usualOf(P))}${hi > 0 ? `보다 최대 ${sign(hi)}` : "만큼"}, 우리 가게는 이 시각 대개 빔`; // 빈 시각은 예보가 평소 이상인 시각만(서버 규칙)
+  return `이 시각 우리 가게는 보통 비어요 (낮 12시 ${P.src === "rt" ? "" : "AI "}예보: 이 동네 유동인구 ${esc(usualOf(P))}${hi > 0 ? `보다 최대 ${sign(hi)}` : "만큼"})`; // 빈 시각은 예보가 평소 이상인 시각만(서버 규칙)
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)
 function vals(m) {
@@ -224,28 +226,30 @@ const holdUi = (H) => `<div class="hold" role="status"><p>${esc(H.label)} · <sp
 function moneyLine(m, per, rate) {
   if (!m.price) return "";
   const bill = m.price * 4;
-  return `<p class="pm">4명 ${won(bill)} 팀이면 <span class="nw">할인 ${won(discount(4, per, bill, rate))},</span> <span class="nw">수수료 ${won(m.fee || 1000)}</span></p>`;
+  return `4명이 ${won(bill)} 먹으면 <span class="nw">${won(discount(4, per, bill, rate))} 할인,</span> <span class="nw">수수료 ${won(m.fee || 1000)}</span>`;
 }
 // 18시 제안: 화면에서 유일한 색 칸, 까닭 · 질문 · 돈 · 단추 네 줄(규칙은 「고치기」를 열면), 고른 뒤엔 한 줄 + 바꾸기
 function offerBlock(m) {
   const P = m.prep, o = P.offer, H = S.hold && S.hold.kind === "plan" ? S.hold : null;
   if (P.plan && !S.redo && !H) {
-    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 올림</b>${hrsT(n.hours)}, 1인 ${won(n.per)}, 결제의 ${n.rate}% 넘지 않게, 쿠폰 ${n.n}장` : `<b>오늘은 할인 안 함</b>`;
+    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 등록함</b>${hrsT(n.hours)} · 1인 최대 ${won(n.per)} (1인 ${minW(n.per, n.rate)} 이상 결제 시) · 쿠폰 ${n.n}장` : `<b>오늘은 할인 안 함</b>`;
     return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy || S.hold ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
   }
   if (!o) return `<p class="nooffer">오늘 할인 제안 없음</p>`;
   const { per, rate } = vals(m), dis = S.busy || S.hold ? "disabled" : "";
   const chips = (k, list, cur, f) => `<div class="row" role="group" aria-label="${k}">${list.map((x) => `<button data-act="pick" data-k="${k}" data-x="${x}" aria-pressed="${cur === x}" ${dis}>${f(x)}</button>`).join("")}</div>`;
   const act = H ? holdUi(H)
-    : S.edit ? `<div class="chips"><p class="cl">1인 금액</p>${chips("per", PLAN_PER, per, won)}<p class="cl">결제의 몇 % 넘지 않게</p>${chips("rate", PLAN_RATE, rate, (x) => x + "%")}
-        <p class="pw">결제의 ${rate}% 넘지 않게, 쿠폰 ${o.n}장(1장 = 한 팀), 쓰인 장마다 수수료 ${won(m.fee || 1000)}(가게가 냄, 달마다 모아 청구)</p></div>
-      <div class="pb two"><button class="main" data-act="up" ${dis}>이대로 올리기</button><button data-act="noedit" ${dis}>닫기</button></div>`
-    : `<div class="pb"><button class="main" data-act="up" ${dis}>올리기</button></div>
+    : S.edit ? `<div class="chips"><p class="cl">1인 할인 금액</p>${chips("per", PLAN_PER, per, won)}<p class="cl">할인 한도 (결제 금액의 몇 %까지)</p>${chips("rate", PLAN_RATE, rate, (x) => x + "%")}
+        <p class="pw">1인 ${minW(per, rate)} 이상 결제하면 1인 ${won(per)} 전부 할인, 그보다 적으면 결제 금액의 ${rate}% · 쿠폰 ${o.n}장(1장에 한 팀) · 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p></div>
+      <div class="pb two"><button class="main" data-act="up" ${dis}>이대로 등록</button><button data-act="noedit" ${dis}>닫기</button></div>`
+    : `<div class="pb"><button class="main" data-act="up" ${dis}>할인 등록</button></div>
       <div class="pb two"><button data-act="edit" ${dis}>고치기</button><button data-act="skip" ${dis}>오늘은 안 함</button></div>`;
   return `<section class="prop offer" aria-label="18시 할인 제안">
-    <p class="pk">${whyLine(P)}</p>
-    <p class="ph">${hrsT(o.hours)}, 1인 ${won(per)} 할인 올릴까요? <span class="fl">외국어 4개 함께</span></p>
-    ${moneyLine(m, per, rate)}
+    <p class="ph">${hrsT(o.hours)}에 할인할까요?</p>
+    <dl class="ofl"><div><dt>할인</dt><dd>1인 최대 ${won(per)} <span class="nw">(1인 ${minW(per, rate)} 이상 결제 시)</span></dd></div>
+      ${m.price ? `<div><dt>예</dt><dd>${moneyLine(m, per, rate)}</dd></div>` : ""}
+      <div><dt>까닭</dt><dd>${whyLine(P)}</dd></div>
+      <div><dt>손님 화면</dt><dd>한국어·영어·태국어·일본어·중국어로 보여요</dd></div></dl>
     ${act}
   </section>${preview(m, per, rate)}`;
 }
@@ -258,7 +262,7 @@ function preview(m, per, rate) {
   return `<section class="pv" aria-label="손님 화면 미리 보기"><p class="pvh">손님 화면 미리 보기</p>
     <div class="lcs" role="group" aria-label="손님 말">${LANGS.map(([c, x]) => `<button class="lc" data-act="pl" data-l="${c}" lang="${c}" aria-pressed="${l === c}">${x}</button>`).join("")}</div>
     <div class="vc"><div class="vr" lang="${l}"><b class="vn">${esc(nm)}</b>${nm !== m.name ? `<span class="vk" lang="ko">${esc(m.name)}</span>` : ""}
-      <span class="vd">${esc(tIn(l, "deal")(wonIn(l, per)))}<small>${esc(tIn(l, "cap")(rate))}</small></span>${line}</div></div></section>`;
+      <span class="vd">${esc(tIn(l, "deal")(wonIn(l, per)))}</span><span class="vcap">${esc(tIn(l, "cap")(wonIn(l, Math.ceil((per * 100) / (rate || 20) / 10) * 10)))}</span>${line}</div></div></section>`;
 }
 // 혜택 문구는 준비 때 한 번만 부탁(서버가 AI로 만들고 숫자 지킴이를 거친 것만 저장, AI가 꺼져 있으면 문구 없이 할인 줄만)
 async function ask(m) {
@@ -381,7 +385,7 @@ function paintRes() {
   if (r.kind === "ok") {
     // 큰 숫자는 하나: 손님 폰 「낼 돈」과 같은 숫자를 「받으세요」로(#63 점검 1), 인원은 늘 보이고 20%에 걸리면 셈을 한 줄로(점검 2)
     const capped = r.off !== r.people * r.per;
-    const how = capped ? `<span class="nw">${r.people}명 × ${won(r.per)} = ${won(r.people * r.per)},</span> <span class="nw">${won(r.amount)}의 ${r.rate}%인 ${won(r.off)}까지</span>` : `${r.people}명 × ${won(r.per)}`;
+    const how = capped ? `<span class="nw">1인 ${minW(r.per, r.rate)}이 안 돼</span> <span class="nw">결제 금액의 ${r.rate}%인 ${won(r.off)} 할인</span>` : `${r.people}명 × ${won(r.per)}`;
     const fix = r.cp && !r.voided && Date.now() + S.off - r.ms <= (m?.fixMs || 6e5);
     $layer.innerHTML = `<div class="res ok" role="alertdialog" aria-label="할인해 주세요"><div class="in"><div class="resbody">
       <span class="mark">${I.ok}</span><p class="resl">쿠폰 맞음, 할인해 주세요</p>
@@ -479,10 +483,10 @@ document.addEventListener("click", (e) => {
   else if (a === "still") send("status", { status: "만석" });
   else if (a === "free") send("status", { status: "보통" });
   else if (a === "undo") send("undo", {});
-  else if (a === "pause") { if (b.dataset.on === "1") hold("pause", "pause", { on: true }, "할인 멈추는 중"); else send("pause", { on: false }); }
+  else if (a === "pause") { if (b.dataset.on === "1") hold("pause", "pause", { on: true }, "할인 중지하는 중"); else send("pause", { on: false }); }
   else if (a === "ans") hold("prop", "answer", { yes: b.dataset.y === "1" }, b.dataset.y === "1" ? "받는 중" : "안 받음");
   else if (a === "unhold") unhold();
-  else if (a === "up" && S.me.prep) hold("plan", "plan", { yes: true, ...vals(S.me) }, "올리는 중");
+  else if (a === "up" && S.me.prep) hold("plan", "plan", { yes: true, ...vals(S.me) }, "등록하는 중");
   else if (a === "skip") hold("plan", "plan", { yes: false }, "오늘은 안 함");
   else if (a === "edit" && S.me.prep) { S.edit = { ...vals(S.me) }; render(); }
   else if (a === "noedit") { S.edit = null; render(); }

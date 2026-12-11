@@ -1,6 +1,6 @@
 // 시연 진행판(발표자 화면, 진행하는 사람이 PC로 봄, 「시험용 방」은 개발 도구처럼 읽힌다는 2회차 심사로 이름 바꿈 #39): 방을 열면 손님 주소 1개 + 골목 가게 8곳 사장님 주소(QR)를 줌
 // 방마다 따로 판이라 여러 사람이 동시에 시험해도 안 섞임, 24시간 뒤 저절로 지워짐, 사장님 열쇠는 방을 연 이 기기에만 둠
-// 방을 연 기기만: 시연 시각(18시·22시·0시·1시) 바꾸기, 같이 타기 묶음에 가상 손님 한 명 넣기(혼자 시험할 때 묶임 화면을 보려고)
+// 방을 연 기기만: 시연 시각(18시·22시·0시·1시) 바꾸기, 택시 합승에 가상 손님 한 명 넣기(혼자 시험할 때 매칭 완료 화면을 보려고)
 // 진행판(발표자만 봄, 설계서 13장): 장면 셋마다 「볼 것 · AI가 한 일 · 좋은 점」 한 줄씩, 장면을 누르면 서울시 판이 그 탭으로,
 //   「태국어로 바꾸기」는 이 방 손님 폰을 모두 태국어로(다시 누르면 각자 원래 언어로), 「녹화본 틀기」는 /rec/demo.mp4가 있을 때만(없으면 회색 「녹화본 없음」, #63 점검 22)
 // #63 점검(12/10 밤): 손님 QR은 오른쪽에 늘 크게(사장님 QR 8개는 접힌 칸 안, 가게 열쇠가 들어 있어 객석에서 찍지 않게),
@@ -25,10 +25,10 @@ const rt = (d) => d.fc.src === "rt";
 const SCENES = [
   { t: (d) => `${md(d.fc.night)} 밤 예보와 실제`,
     // 장면 1은 서울시 판 「오늘 밤」의 그 밤 예보와 실제 그림으로 감(#63 점검 8, 예전엔 「예보 정확도」 탭이라 제목과 어긋남)
-    see: "서울시 판 「오늘 밤」 그림, 1시간 앞 예보와 그 밤 실제",
+    see: "서울시 판 「오늘 밤」 그림, 1시간 전 예보와 그 밤 실제",
     // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈, 발표자가 「AI가 한 일」로 잘못 말하지 않게(#38)
     ai: (d) => rt(d) ? "실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈 · AI 모델 예보와 맞힘 성적은 9월 11일 다시 보기" : "낮 12시에 그 밤 19~03시 붐빔을 예보하고, 밤에는 1시간마다 다시 예보",
-    good: () => { const a = S.D && S.D.night.all; return a ? { n: `${a.한시간앞.맞힘}%`, t: `붐빈 시간 맞힘, 1시간 앞 예보(학습에 안 쓴 가을 ${a.밤}밤)`, s: `낮 12시 예보 ${a.낮12시.맞힘}%, 지난주 그대로 ${a.지난주.맞힘}%` } : null; },
+    good: () => { const a = S.D && S.D.night.all; return a ? { n: `${a.한시간앞.맞힘}%`, t: `붐빈 시간 맞힘, 1시간 전 예보(학습에 안 쓴 가을 ${a.밤}밤)`, s: `낮 12시 예보 ${a.낮12시.맞힘}%, 지난주 그대로 ${a.지난주.맞힘}%` } : null; },
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 판 「오늘 밤」 열기</a>`] },
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·수수료(할인 규칙은 발표자 말로)
   { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 폰·서울시 판이 바로 바뀜",
@@ -36,7 +36,7 @@ const SCENES = [
     // #64: 큰 숫자 옆 제목이 숫자 이름이 아니라 방법 문장이라 따로 놂 → 장면 1·3처럼 제목은 숫자 이름, 방법은 아래 작은 줄
     good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 계산 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 수수료 ${won(d.cp.fee)}` }),
     acts: (d) => [crowdBox(d), `<p class="act tx">오른쪽 QR을 내 폰으로 찍기 → 코스 받고 계산대 QR</p>`,
-      `<button class="act" data-act="sclock" data-h="0" aria-pressed="${!d.prep && d.clock === 0}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>0시로 · 막차 전 같이 타기</button>`] },
+      `<button class="act" data-act="sclock" data-h="0" aria-pressed="${!d.prep && d.clock === 0}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>0시로 · 막차 전 택시 합승</button>`] },
   // 장면 3: AI가 꺼져 있으면 첫 줄은 정해진 틀이라 「AI가 한 일」을 사실대로(#63 「AI 켜면 채워짐」)
   { t: () => "아침 보고서", see: "서울시 판 「아침 보고서」 첫 줄과 서울시 건의",
     ai: () => S.ai ? "그 밤 예보와 실제를 견줘 판단 첫 줄을 씀, 할 일은 오늘 밤 기록에서 뽑음" : "보고서 숫자는 AI 예보와 그 밤 실제를 견줘 셈, 판단 첫 줄은 정해진 틀로 씀",
@@ -73,7 +73,7 @@ function roomPage() {
   <section class="room">
     <div class="lc">
       <div class="rhead"><p class="rno">방 번호<b>${esc(ROOM)}</b></p>
-        <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 할인은 결제의 ${d.rate}% 넘지 않게` : "불러오는 중"}</p>
+        <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 할인은 1인 최대 금액, 1인 결제가 적으면 결제 금액의 ${d.rate}%까지` : "불러오는 중"}</p>
         <div class="rbtn"><a href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}${S.rec ? `<button data-act="rec">녹화본 틀기</button>` : `<span class="norec">녹화본 없음</span>`}</div></div>
       ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
       ${d ? scenes(d) : ""}
@@ -149,20 +149,20 @@ function crowdBox(d) {
 function playRec() {
   $layer.innerHTML = `<div class="vid" role="dialog" aria-label="녹화본"><video src="/rec/demo.mp4" controls autoplay playsinline></video><button data-act="vclose">닫기</button></div>`;
 }
-// 같이 타기 묶음(성별은 안 보임): 방향 · 출발편 · 몇 명, 3명 안 찬 묶음에 가상 손님 넣기
+// 택시 합승(성별은 안 보임): 방향 · 출발편 · 몇 명, 3명 안 찬 합승에 가상 손님 넣기
 function rideList(d) {
   const g = d.rides.groups;
-  return `<div class="rides"><div class="rh"><h3>같이 타기</h3><p>신청 ${d.rides.people}명 · 함께 탈 차 ${d.rides.matched}대 · 혼자 기다림 ${d.rides.waiting}명 · 성별끼리 따로 묶음(성별은 안 보임)</p></div>
-    ${g.length ? `<ul>${g.map((x) => `<li><b>${esc(x.dir)} · ${esc(x.slot)}</b><span>${x.n}명${x.fake ? `(가상 손님 ${x.fake}명 포함)` : ""} · ${x.n >= 2 ? "묶임" : "기다림"} · ${esc(x.t)} 신청</span>
+  return `<div class="rides"><div class="rh"><h3>택시 합승</h3><p>신청 ${d.rides.people}명 · 매칭 ${d.rides.matched}건 · 매칭 기다림 ${d.rides.waiting}명 · 같은 성별끼리만 매칭(성별은 안 보임)</p></div>
+    ${g.length ? `<ul>${g.map((x) => `<li><b>${esc(x.dir)} · ${esc(x.slot)}</b><span>${x.n}명${x.fake ? `(가상 손님 ${x.fake}명 포함)` : ""} · ${x.n >= 2 ? "매칭 완료" : "기다림"} · ${esc(x.t)} 신청</span>
       ${mine && x.n < 3 && x.n > x.fake ? `<button data-act="fake" data-g="${esc(x.g)}" ${S.busy ? "disabled" : ""}>가상 손님 한 명</button>` : ""}</li>`).join("")}</ul>`
-      : `<p class="none">아직 신청 없음, 손님 폰 첫 화면 막차 띠나 티켓의 「귀가」 줄에서 같이 타기를 눌러 보세요</p>`}</div>`;
+      : `<p class="none">아직 신청 없음, 손님 폰 첫 화면 막차 띠나 티켓의 「귀가」 줄에서 택시 합승을 눌러 보세요</p>`}</div>`;
 }
 function shopRow(s, cp) {
   const k = mine.keys[s.id];
   if (!k) return "";
   const u = ownerUrl(s.id, k), p = cp && cp.per[s.id], fb = !("plan" in s) && cp && fullBy({ cp }, s); // 오는 손님으로 빈자리 다 참(#43)
   return `<div class="shop"><div class="qrb">${qrSvg(u, 96, s.name + " 사장님 주소 QR")}</div>
-    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `오는 손님으로 빈자리 참 · 사장님이 누른 것 ${esc(s.status)}` : esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 받은 쿠폰 ${p.issued}장 중 ${p.used}장 씀 · 남은 ${p.left}장` : ""}</p>
+    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `오는 손님으로 곧 만석 · 사장님이 누른 것 ${esc(s.status)}` : esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 받은 쿠폰 ${p.issued}장 중 ${p.used}장 씀 · 남은 ${p.left}장` : ""}</p>
     ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">오는 중 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 참` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}${p && p.later && p.later.people && !("plan" in s) ? `<p class="cm">2차로 올 예정 ${p.later.people}명</p>` : ""}
     <a href="${esc(u)}" target="_blank" rel="noopener">사장님 화면 열기</a></div></div>`;
 }

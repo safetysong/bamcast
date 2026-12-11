@@ -1,5 +1,5 @@
 // 손님 앱(어두운 판): ① 갈 곳(동네 예보 + 코스) → 오늘 밤 티켓 → 계산할 때 계산대 QR 찍기 → 결제 금액 → ✓ 할인 / ✕ 이미 씀 / ! 다른 가게
-//   ⑥ 집에 가는 길(첫 화면 아래 귀가 띠, 티켓 귀가 칸) → 출발편 잡기 → ⑦ 묶였어요(같은 방향·같은 성별 2~3명, 차 번호는 시연용 예시)
+//   ⑥ 집에 가는 길(첫 화면 아래 귀가 띠, 티켓 귀가 칸) → 출발편 잡기 → ⑦ 합승 매칭 완료(같은 방향·같은 성별 2~3명, 차 번호는 시연용 예시)
 // 로그인 없음, 티켓·귀가 신청 번호는 이 폰에만, 카메라는 「카메라 켜기」를 누를 때만 켬, 귀가는 방향·성별만 보내고 내리면 지움
 // 다섯 언어(한·영·태·일·중): 문구는 i18n.js 표에서, 오른쪽 위 언어 단추, 외국어는 AI 번역이라고 밝히고 가게는 간판 한국어 이름을 함께 보임
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, lvTag, api, connect, readPay, scanner } from "./ui.js";
@@ -194,9 +194,11 @@ const seatTag = (s) => (fullBy(S.snap, s) ? lvTag(4, t("fullBy")) : stTag(s.stat
 const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) ? `<span>${t("setAgo", ago(s.t))}</span>` : "");
 // 사장님이 18시에 올린 혜택이면 그 가게가 고른 %, 그 아래 AI가 쓴 혜택 한 줄(이 언어 줄이 숫자 지킴이를 통과했을 때만)
 const rateOf = (s) => s.rate ?? S.snap.rate;
+// 1인 할인을 다 받는 1인 결제 금액(할인 = 인원×1인 금액과 결제×비율 중 작은 값이라 1인 금액 ÷ 비율, 12/11 기획자 지시)
+const minWon = (per, rate) => won(Math.ceil((per * 100) / (rate || 20) / 10) * 10);
 const pitchTag = (s) => (couponNow(s) && s.pitch?.[L] ? `<span class="pitch"><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}</span>` : "");
 const dealTag = (s) => (couponNow(s)
-  ? `<span class="deal">${t("deal", won(s.offer))}<small>${t("cap", rateOf(s))}</small></span>${pitchTag(s)}`
+  ? `<span class="deal">${t("deal", won(s.offer))}</span><span class="capl">${t("cap", minWon(s.offer, rateOf(s)))}</span>${pitchTag(s)}`
   : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`);
 // ±10% 안은 「평소와 비슷해요 · +6%」(단계 「평소 수준」과 같은 말), 그 밖은 많아요·적어요
 const pctText = (p) => (p > 10 ? t("pctUp", p) : p < -10 ? t("pctDown", -p) : t("pctSame") + (p ? ` · ${p > 0 ? "+" : ""}${p}%` : ""));
@@ -218,7 +220,7 @@ const untilLast = () => trains()[0].m - nowMin(); // 가장 이른 막차까지 
 const openSlots = () => S.snap.slots.filter((x) => nightMin(x) >= nowMin());
 const dirOf = (gu) => S.snap.dirs.find((d) => d.gu === gu);
 const curDir = () => dirOf(S.rideDir); // 손님이 고르기 전엔 없음(첫 방향을 미리 고르지 않음)
-// 같이 타기 1인 값 범위: 고른 방향이면 3명~2명 값, 고르기 전엔 모든 방향의 가장 싼 3명 값~가장 비싼 2명 값(「7,100원부터」만 보이면 실제 묶인 2명 11,110원과 안 맞아 보였음, 4회차 심사)
+// 택시 합승 1인 값 범위: 고른 방향이면 3명~2명 값, 고르기 전엔 모든 방향의 가장 싼 3명 값~가장 비싼 2명 값(「7,100원부터」만 보이면 실제 묶인 2명 11,110원과 안 맞아 보였음, 4회차 심사)
 const fareSpan = () => { const d = curDir(), ds = S.snap.dirs; return [won(d ? d.three : Math.min(...ds.map((x) => x.three))), won(d ? d.two : Math.max(...ds.map((x) => x.two)))]; };
 const chev = `<span class="chev" aria-hidden="true">›</span>`;
 const lastHead = (u, tr0) => (u > 45 ? t("lastAt", esc(v(tr0.st)), tr0.t) : u > 0 ? t("lastIn", u) : t("lastGone"));
@@ -226,7 +228,7 @@ function rideBand() {
   const r = S.ride, u = untilLast(), first = trains()[0];
   if (r) return `<button class="band on" data-act="ride"><span class="bt"><b>${t("rideOn", esc(r.slot), esc(v(r.dir)))}</b><span>${r.n >= 2 ? t("matched", r.n, won(r.each)) : t("seeking")}</span></span>${chev}</button>`;
   if (!openSlots().length) return "";
-  // 외국어(관광객)는 집 방향 같이 타기보다 숙소 가는 길이 먼저(#63 5)
+  // 외국어(관광객)는 집 방향 택시 합승보다 숙소 가는 길이 먼저(#63 5)
   return `<button class="band ${u > 0 && u <= 45 ? "warn" : ""}" data-act="ride"><span class="bt"><b>${lastHead(u, first)}</b><span>${foreign() ? t("rideFromF") : t("rideFrom", u > 0, ...fareSpan())}</span></span>${chev}</button>`;
 }
 // ---------- 그리기 ----------
@@ -238,7 +240,7 @@ function top(title, right) {
 }
 const linkPill = () => `<span class="pill"><i class="dot ${S.link}" id="dot"></i>${S.snap ? S.snap.clock + ":00" : ""}</span>`;
 
-// 막차가 45분 안에 오거나 같이 타기를 신청했으면 띠를 화면 맨 위로(그 밖에는 코스 아래)
+// 막차가 45분 안에 오거나 택시 합승을 신청했으면 띠를 화면 맨 위로(그 밖에는 코스 아래)
 const rideUrgent = () => !!S.ride || (openSlots().length > 0 && untilLast() > 0 && untilLast() <= 45);
 // 다음 시각 동네 예보 단계(첫 화면 제목·골목 지도 붐빔 띠)
 function nextFc() {
@@ -252,9 +254,9 @@ const walkFrom = (stops, i) => (i ? walkMin(stops[0].id, stops[i].id) : null);
 function homeView() {
   const d = S.snap, fc = d.fc, h = d.clock, { nx, hi, p, lvl } = nextFc();
   const [, mo, da] = fc.night.split("-").map(Number);
-  // 예보 바뀜: 맨 위 시각의 1시간 앞 다시 예보가 낮 12시 예보와 3%p 넘게 다르면 「낮 12시 예보(+7%)보다 더 붐빌 듯」(서울시 판·사장님 화면과 같은 규칙)
+  // 예보 바뀜: 맨 위 시각의 1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다르면 「낮 12시 예보(+7%)보다 더 붐빌 듯」(서울시 판·사장님 화면과 같은 규칙)
   const chg = fc.r[hi] != null && fc.n[hi] != null && Math.abs(fc.r[hi] - fc.n[hi]) >= 3 ? { up: fc.r[hi] > fc.n[hi], n: fc.n[hi] } : null;
-  // 막대: 다음 시각까지는 맨 위 제목과 같은 1시간 앞 예보, 그 뒤는 낮 12시 예보(같은 시각 숫자가 두 곳에서 다르지 않게)
+  // 막대: 다음 시각까지는 맨 위 제목과 같은 1시간 전 예보, 그 뒤는 낮 12시 예보(같은 시각 숫자가 두 곳에서 다르지 않게)
   const from = fc.h.indexOf(h), upto = Math.max(hi, from);
   // 낮 12시 예보 칸은 점선 테두리 + 띠 아래 한 줄(흐리게 하면 「안 중요한 칸」으로 읽혀 바꿈, #63 6)
   const oldAt = fc.h.slice(from).findIndex((x, i) => from + i > upto), mixed = oldAt > 0;
@@ -343,10 +345,10 @@ function ticketView() {
     // 사장님이 「금액이 달라요」로 계산을 취소함(#63 사장님 5): 쿠폰은 안 쓴 것으로 돌아와 QR을 다시 찍어 맞는 금액을 넣음
     const line = !c ? `<p class="s">${t("noCoupon")}</p>`
       : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount - c.off))}</p>`
-      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))} · <span class="nw">${t("cap", c.rate)}</span></p>`;
+      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", won(c.per))}</p><p class="s capl">${t("cap", minWon(c.per, c.rate))}</p>`;
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
-      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided ? `<span class="mine">${t("seatMe", tk.people)}</span><span class="nr">${t("notRes")}</span>` : ""}</p>${line}
+      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided ? `<span class="mine">${t("seatMe", tk.people)}</span>` : ""}</p>${line}
       ${now ? `<span class="minis"><button class="mini" data-act="route" data-id="${esc(s.id)}">${I.pin}${t("route")}</button>${foreign() ? `<button class="mini" data-act="staff">${t("staffBtn")}</button>` : ""}</span>` : ""}</div>
       ${used ? `<span class="stamp" aria-label="${esc(t("usedAt", c.used))}"><b>${t("stamp")}</b><em>${c.used}</em></span>` : ""}</div>`;
   };
@@ -386,9 +388,9 @@ function rideView() {
   const nb = NBUS[NEAR_STN];
   // 「숙소·다른 동네」: 외국 손님은 숙소 가는 길이 먼저라 맨 앞, 한국어는 집 방향 넷 다음 맨 끝(「그 밖」은 끝이 익숙함)
   const otherChip = `<button class="chip dirc" data-act="rdir" data-v="@other" aria-pressed="${other}">${t("otherDir")}</button>`;
-  const dirs = `<p class="lab">${t("homeDir")}</p><div class="opts">${foreign() ? otherChip : ""}${d.dirs.map((x) => `<button class="chip dirc" data-act="rdir" data-v="${esc(x.gu)}" aria-pressed="${x.gu === dir?.gu}">${esc(v(x.gu))}<small>${won(x.three)}~</small></button>`).join("")}${foreign() ? "" : otherChip}</div>`;
+  const dirs = `<p class="lab">${t("homeDir")}</p><div class="opts">${foreign() ? otherChip : ""}${d.dirs.map((x) => `<button class="chip dirc" data-act="rdir" data-v="${esc(x.gu)}" aria-pressed="${x.gu === dir?.gu}">${esc(v(x.gu))}<small>${t("fromEach", won(x.three))}</small></button>`).join("")}${foreign() ? "" : otherChip}</div>`;
   const head = `<h2>${lastHead(u, tr[0])}</h2><p class="sub">${tr.map((x) => `${esc(v(x.st))} ${x.t}`).join(" · ")}${u > 0 ? "" : t("passed")}</p>`;
-  // 숙소·다른 동네: 같이 타기 방향이 아니라 지하철 막차 · 실제 심야버스 노선 · 혼자 택시만(#63 5)
+  // 숙소·다른 동네: 택시 합승 방향이 아니라 지하철 막차 · 실제 심야버스 노선 · 혼자 택시만(#63 5)
   if (other) return close + `
   <section class="pane">${head}${dirs}
     <div class="rows cmp">${subway}
@@ -418,7 +420,7 @@ function rideView() {
     <p class="fine">${t("privacy")}</p></div>`;
 }
 
-// ⑦ 묶였어요 / 같은 방향 찾는 중
+// ⑦ 합승 매칭 완료 / 같은 방향 찾는 중
 function myRideView() {
   const r = S.ride, dir = dirOf(r.dir) || S.snap.dirs[0], tr = trains();
   const due = tr[0].m - 15 - nowMin() > 0 ? minText(tr[0].m - 15) : "";
@@ -492,11 +494,11 @@ function codeView() {
 
 function amountView() {
   const h = S.hold, a = +S.amount || 0, off = a >= 1000 ? discount(h.people, h.per, a, h.rate) : 0;
-  const how = off && off === h.people * h.per ? t("how1", h.people, won(h.per)) : t("capHow", h.people, won(h.per), won(h.people * h.per), h.rate, won(off));
+  const how = off && off === h.people * h.per ? t("how1", h.people, won(h.per)) : t("capHow", h.rate, won(off), minWon(h.per, h.rate));
   return top(esc(v(h.shop.name)), `<button class="pill" data-act="back">${t("cancel")}</button>`) + `
   <section class="pane"><p class="sub" style="margin:0">${t("amtAsk")}</p>
     <p class="amt ${a ? "" : "zero"}" id="amt">${won(a)}</p>
-    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : a && a < 1000 ? t("amtMin", won(1000)) : `${t("how1", h.people, won(h.per))}, ${t("cap", h.rate)}`}</p>
+    <p class="prev" id="prev">${off ? t("prevOff", won(off), how, won(a - off)) : a && a < 1000 ? t("amtMin", won(1000)) : `${t("how1", h.people, won(h.per))} · ${t("cap", minWon(h.per, h.rate))}`}</p>
     <p class="timer" id="timer"></p>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:10px 0 0">${esc(S.err)}</p></section>
   ${pad("amt")}
@@ -516,7 +518,7 @@ function nextBtns(paidName) {
 function resultView() {
   const r = S.result;
   if (r.kind === "ok") {
-    const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("capHow", r.people, won(r.per), won(r.people * r.per), r.rate, won(r.off));
+    const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("capHow", r.rate, won(r.off), minWon(r.per, r.rate));
     return `<div class="res ok" role="dialog" aria-label="${esc(t("okL"))}"><div class="in"><div class="resbody">
       <span class="mark">${I.ok}</span><p class="resl">${t("okL")} · ${esc(v(r.shop))}</p><p class="respk">${t("payK")}</p><p class="resbig">${won(r.amount - r.off)}</p>
       <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock(S.snap?.clock)}</p>
@@ -632,7 +634,7 @@ function shopSheet(id, fromTicket = false) {
       <div><span class="k">${t("menuK")}</span><span class="v">${t("menuPrice", esc(v(s.menu)), won(s.price))}</span></div>${s.sig ? `
       <div><span class="k">${t("sigK")}</span><span class="v">${esc(v(s.sig))}<br>${[s.soup ? t("cSoup") : "", t("sp" + (s.spicy || 0))].filter(Boolean).join(" · ")}</span></div>` : ""}
       <div><span class="k">${t("fromStn", esc(v(NEAR_STN)))}</span><span class="v">${t("walkV", s.walk)}</span></div>
-      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("each1", won(s.offer))} · ${t("cap", rateOf(s))}<br>${hoursText(s.hours)}` : t("none")}</span></div>${s.offer && s.pitch?.[L] ? `
+      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("deal", won(s.offer))}<br><small>${t("cap", minWon(s.offer, rateOf(s)))}</small><br>${hoursText(s.hours)}` : t("none")}</span></div>${s.offer && s.pitch?.[L] ? `
       <div class="pl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></div>` : ""}
       ${s.offer && s.status !== "만석" ? `<div><span class="k">${t("leftK")}</span><span class="v">${t("leftV", left, S.snap.quota)}</span></div>` : ""}
     </div>
