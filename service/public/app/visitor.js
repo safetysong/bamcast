@@ -18,6 +18,12 @@ const I = {
   bang: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v9"/><path d="M12 19.2v.1"/></svg>',
   globe: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/></svg>',
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  walk: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="13" cy="4.5" r="2"/><path d="M9 21l2.5-6.5L14 17v4M8 11l3-3.5 3 2 3 1.5M11.5 14.5L13 9"/></svg>',
+  right: '<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
+  phone: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  ticket: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8a2 2 0 0 0 2-2h14a2 2 0 0 0 2 2v8a2 2 0 0 0-2 2H5a2 2 0 0 0-2-2z"/><path d="M9 6v12" stroke-dasharray="2 2"/></svg>',
+  bowl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1.5 1-1.5 1-3M12 7c0-1.5 1-1.5 1-3M16 7c0-1.5 1-1.5 1-3"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
 };
 // 가게 그림: 메뉴마다 선 그림(사진이 없는 시연용 예시 가게라 그림으로, 글 이름은 옆에 있어 읽기 도구에는 숨김)
@@ -428,24 +434,24 @@ function myRideView() {
   // 위급하면 112: 차 번호 바로 아래(맨 끝에 두면 아래 고정 단추에 반쯤 가려짐, #64 처음 보는 사람 시험)
   const sos = `<a class="sos" href="tel:112">${t("sos")}</a>`;
   if (r.n >= 2) {
-    const left = nightMin(r.slot) - nowMin();
+    // #69 기획자 고름 나: 맨 위 매칭 한 줄 → 차 번호(안전 먼저) → 돈 한 줄 크게 → 아이콘 줄 셋, 아래 112 단추를 늘 보이게
+    const left = nightMin(r.slot) - nowMin(), g = t("genWho")[r.gender] || "";
+    const irow = (ic, b, sp) => `<div class="ir"><span class="ic">${ic}</span><span class="tx"><b>${b}</b>${sp ? `<span>${sp}</span>` : ""}</span></div>`;
     return close + `
-  <section class="pane">
-    <h2>${t("matchedH", r.n)}</h2>${left > 0 ? `<p class="sub">${t("rideSub2", esc(v(r.dir)), t("genWho")[r.gender] || "")}</p><p class="sub em">${t("leaveIn", esc(r.slot), left)}</p>` : sub}
+  <section class="pane ride2">
+    <p class="mh">${I.check}${t("matchedG", r.n, g)}</p>
     <div class="plate" aria-label="${esc(t("plate"))} ${esc(r.car)}"><small>${t("plate")}</small><b lang="ko">${esc(r.car)}</b></div>
-    <p class="note">${t("checkPlate")}</p>${sos}
-    <div class="rows cmp">
-      <div><span class="k">${t("pickup")}</span><span class="v">${t("pickupV")}</span></div>
-      <div class="hi"><span class="k">${t("fareEach")}</span><span class="v">${won(r.each)}</span></div>
-      <div><span class="k">${t("vsAlone", won(r.alone))}</span><span class="v">${t("less", won(r.alone - r.each))}</span></div>
-      <div><span class="k">${t("taxiK")}</span><span class="v">${t("taxiV")}</span></div>
+    <p class="pnote"><b>${t("checkB")}</b><br>${t("demoCar")}</p>
+    <h2 class="save">${t("bigSave", won(r.each), won(r.alone - r.each))}</h2>
+    <div class="irs">
+      ${irow(I.clock, t("leaveAt", esc(r.slot)), left > 0 ? t("minLeft", left) : "")}
+      ${irow(I.pin, t("pickupV"), t("dirK", esc(v(r.dir))))}
+      ${irow(I.ticket, t("fareSplit", won(r.alone), r.n), t("feeAdd", won(3000)))}
     </div>
-    <p class="note">${t("withWho", r.n - 1)}</p>
-    <p class="note">${t("fareNote", dir.km, won(3000))}</p>
     ${r.full ? "" : `<p class="note">${t("oneMore", won(dir.three))}</p>`}
     ${err}
   </section>
-  <div class="dock"><button class="cta" data-act="rshare">${t("sendFamily")}</button><button class="ghost" data-act="rcancel" ${S.busy ? "disabled" : ""}>${t("dropped")}</button></div>`;
+  <div class="dock"><div class="dock2"><a class="sos2" href="tel:112" aria-label="${esc(t("sos"))}">112</a><button class="cta" data-act="rshare">${t("sendFamily")}</button></div><button class="ghost" data-act="rcancel" ${S.busy ? "disabled" : ""}>${t("dropped")}</button></div>`;
   }
   const wait = due ? tr[0].m - 15 - nowMin() : 0;
   return close + `
@@ -503,12 +509,13 @@ function amountView() {
   <div class="dock"><button class="cta" data-act="pay" ${a >= 1000 && !S.busy ? "" : "disabled"}>${S.busy ? t("checking") : off ? t("getOff", won(off)) : t("getOff0")}</button></div>`;
 }
 
-// 할인 확인 뒤 다음 할 일(#63 10): 다음 가게가 있으면 「다음: 2차 ○○ · 걸어서 4분」, 없고 귀가 출발편이 남았으면 「집에 가는 길 보기」, 아래 글 단추 「티켓 보기」
+// 할인 확인 뒤 다음 할 일(#63 10, #69 A 영수증형): 다음 가게가 있으면 다음 가게 한 줄 + 큰 단추 「2차 길 보기」 + 글 단추 「티켓 보기」, 없고 귀가 출발편이 남았으면 「집에 가는 길 보기」
 function nextBtns(paidName) {
   const st = S.ticket?.stops || [], nx = st.find((s) => s.coupon && !s.coupon.used), paid = st.find((s) => s.name === paidName);
   if (nx) {
-    const w = (paid && walkMin(paid.id, nx.id)) || nx.walk;
-    return `<button class="resbtn" data-act="done" data-to="next">${t("nextGo", st.indexOf(nx) + 1, esc(v(nx.name)), w)}</button><button class="resbtn2" data-act="done">${t("seeTicket")}</button>`;
+    const w = (paid && walkMin(paid.id, nx.id)) || nx.walk, i = st.indexOf(nx) + 1;
+    return `<div class="resnx"><button class="nxrow" data-act="done" data-to="next"><span class="ic">${I.walk}</span><span class="tx"><b>${t("nextRow", i, esc(v(nx.name)))}</b><span>${t("walkV", w)}</span></span>${I.right}</button></div>
+      <button class="resbtn" data-act="done" data-to="route" data-id="${esc(nx.id)}">${t("routeTo", i)}</button><button class="resbtn2" data-act="done">${t("seeTicket")}</button>`;
   }
   if (S.snap && openSlots().length) return `<button class="resbtn" data-act="done">${t("toTicket")}</button><button class="resbtn2" data-act="done" data-to="ride">${t("homeGo")}</button>`;
   return `<button class="resbtn" data-act="done">${t("toTicket")}</button>`;
@@ -516,11 +523,19 @@ function nextBtns(paidName) {
 function resultView() {
   const r = S.result;
   if (r.kind === "ok") {
-    const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("capHow", r.rate);
-    return `<div class="res ok" role="dialog" aria-label="${esc(t("okL"))}"><div class="in"><div class="resbody">
-      <span class="mark">${I.ok}</span><p class="resl">${t("okL")} · ${esc(v(r.shop))}</p><p class="respk">${t("payK")}</p><p class="resbig">${won(r.amount - r.off)}</p>
-      <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock(S.snap?.clock)}</p><p class="clockl">${t("clockL")}</p>
-      <p class="resnote">${how}<br>${t("sameOnOwner")}</p></div>
+    // #69 기획자 고름 A 영수증형: 「n원 할인 받았어요」 한 줄 크게, 움직이는 시계 칩(캡처 막기), 영수증 세 줄, 사장님 폰 같은 금액 한 줄
+    const how = r.off === r.people * r.per ? t("howR", r.people, won(r.per)) : t("capHow", r.rate);
+    return `<div class="res ok rcpt" role="dialog" aria-label="${esc(t("okL"))}"><div class="in">
+      <div class="rhd"><b>${t("okHead")}</b><span>${esc(v(r.shop))}</span></div>
+      <div class="resbody">
+      <span class="mark">${I.ok}</span><p class="resbig">${t("gotOff", won(r.off))}</p>
+      <p class="clock"><i aria-hidden="true"></i>${t("nowK")} <span id="clk">${kstClock(S.snap?.clock)}</span></p><p class="clockl">${t("clockL2")}</p>
+      <div class="rcard">
+        <p><span>${t("billK")}</span><b>${won(r.amount)}</b></p>
+        <p><span>${t("cpOffK")} <small>(${how})</small></span><b class="minus">−${won(r.off)}</b></p>
+        <p class="tot"><span>${t("payK")}</span><b>${won(r.amount - r.off)}</b></p>
+      </div>
+      <p class="resnote">${I.phone}${t("sameAmtOwner")}</p></div>
       ${nextBtns(r.shop)}</div></div>`;
   }
   if (r.kind === "used") {
@@ -627,15 +642,19 @@ function shopSheet(id, fromTicket = false) {
   const left = S.snap.cp?.per?.[s.id]?.left ?? 0;
   const cur = course().map((x) => x.id);
   const btn = (i) => (cur[i] === s.id ? `<button disabled>${t("isStop", i + 1)}</button>` : `<button ${i ? "" : 'class="pri"'} data-act="pick" data-id="${s.id}" data-slot="${i}">${t("add", i + 1)}</button>`);
-  const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}<p class="meta">${foodPic(s.menu)}${statusTag(s)}</p>
-    <div class="rows">
-      <div><span class="k">${t("menuK")}</span><span class="v">${t("menuPrice", esc(v(s.menu)), won(s.price))}</span></div>${s.sig ? `
-      <div><span class="k">${t("sigK")}</span><span class="v">${esc(v(s.sig))}<br>${[s.soup ? t("cSoup") : "", t("sp" + (s.spicy || 0))].filter(Boolean).join(" · ")}</span></div>` : ""}
-      <div><span class="k">${t("fromStn", esc(v(NEAR_STN)))}</span><span class="v">${t("walkV", s.walk)}</span></div>
-      <div><span class="k">${t("discK")}</span><span class="v">${s.offer ? `${t("deal", rateOf(s))}<span class="capl">${t("cap", won(s.offer))}</span><span class="capl">${hoursText(s.hours)}</span>` : t("none")}</span></div>${s.offer && s.pitch?.[L] ? `
-      <div class="pl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></div>` : ""}
-      ${s.offer && s.status !== "만석" ? `<div><span class="k">${t("leftK")}</span><span class="v">${t("leftV", left, S.snap.quota)}</span></div>` : ""}
-    </div>
+  // #69 기획자 고름 나: 맨 위 자리 상태·남은 쿠폰 한 줄 → 할인 한 줄 크게 → 아이콘 줄(메뉴·걸어서·할인 시각) → 단추
+  const irow = (ic, b, sp) => `<div class="ir"><span class="ic">${ic}</span><span class="tx"><b>${b}</b>${sp ? `<span>${sp}</span>` : ""}</span></div>`;
+  const deal = !!s.offer, n = S.ticket?.people || S.people;
+  const taste = [s.sig && s.sig !== s.menu ? v(s.menu) : "", s.soup ? t("cSoup") : "", t("sp" + (s.spicy || 0))].filter(Boolean).map(esc).join(", ");
+  const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}
+    <div class="sd"><p class="sdtop"><span class="meta">${statusTag(s)}</span>${deal && s.status !== "만석" ? `<span class="cpl">${t("cpLeft", left)}</span>` : ""}</p>
+    ${deal ? `<p class="sdbig">${t("teamMax", n, won(n * s.offer))}</p><p class="sdsub">${t("dealSub", rateOf(s), won(s.offer))}</p>${s.pitch?.[L] ? `<p class="sdpl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></p>` : ""}`
+      : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`}
+    <div class="irs">
+      ${irow(I.bowl || foodPic(s.menu), t("menuPrice", esc(v(s.sig || s.menu)), won(s.price)), taste)}
+      ${irow(I.walk, t("walkV", s.walk), t("fromStn", esc(v(NEAR_STN))))}
+      ${deal ? irow(I.clock, t("hoursOff", hoursText(s.hours)), t("noRes")) : ""}
+    </div></div>
     ${fromTicket ? "" : s.status === "만석" ? `<p class="nodeal">${t("fullNo")}</p>` : `<div class="two">${btn(0)}${btn(1)}</div>`}
     <button class="ghost wide" data-act="route" data-id="${s.id}">${I.pin}${t("route")}</button>
     <p class="note">${t("notResL")}</p>`;
@@ -888,6 +907,7 @@ function act(a, ds) {
   else if (a === "done") {
     S.result = null; S.err = "";
     if (b.dataset.to === "ride" && S.snap) { S.from = S.ticket ? "ticket" : "home"; S.view = "ride"; render(); scrollTo(0, 0); return; }
+    if (b.dataset.to === "route" && b.dataset.id) { S.view = S.ticket ? "ticket" : "home"; render(); scrollTo(0, 0); routeSheet(b.dataset.id); return; }
     S.view = S.ticket ? "ticket" : "home"; render();
     // 「다음: 2차 …」: 티켓의 지금 갈 가게 줄로
     const nowRow = b.dataset.to === "next" && document.querySelector(".st.now");
