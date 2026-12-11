@@ -3,7 +3,7 @@
 //   ② 파랑 결제 화면: 큰 숫자는 받을 돈 하나, 할인 줄, 인원, 20%에 걸리면 셈 한 줄(점검 1·2), 「다음 손님」(점검 6)
 //   ③ 오늘 계산 목록: 세 칸·쿠폰 10장 줄·펼치면 계산마다 한 줄(점검 4)
 //   ④ 「금액이 달라요」로 계산 취소: 묻고 → 취소 → 쿠폰은 안 쓴 것·수수료 빠짐 → 손님이 같은 표로 다시 넣으면 다시 파랑(점검 5)
-//   ⑤ 만석 다시 묻기: 방 시계 30분 뒤 아래 판 「아직 만석인가요?」, 「아직 만석」·「자리 남 → 보통」(점검 12)
+//   ⑤ 만석 다시 묻기: 방 시계 30분 뒤 아래 판 「아직 만석인가요?」, 「아직 만석」·「자리 생김 → 보통」(점검 12)
 //   ⑥ 할인 멈추기도 3초 되돌리기(점검 16), 누르는 곳 56px, 15px 아래 글 없음, 가로 넘침 없음, 색 채운 단추 하나
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/사장님63_화면시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
 // 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
@@ -82,7 +82,7 @@ ok(await until(o, () => document.body.dataset.snd === "on"), "누르면 소리 �
 ok(/소리 켜 둠/.test(await txt(o, '[data-act="wake"]')), "단추 글 「…소리 켜 둠」", await txt(o, '[data-act="wake"]'));
 // 화면 켜 두기가 안 되는 브라우저(머리 없는 크롬)면 다음 길을 한 줄로(점검 16)
 const lockOk = await o.evaluate(async () => { try { const s = await navigator.wakeLock?.request("screen"); s?.release(); return !!s; } catch { return false; } });
-ok(lockOk || /폰 설정에서 자동 잠금 끄기/.test(await txt(o, ".lockno")), "화면 켜 두기 안 되면 「폰 설정에서 자동 잠금 끄기」", await txt(o, ".lockno"));
+ok(lockOk || /폰 설정에서 자동 잠금을 꺼 주세요/.test(await txt(o, ".lockno")), "화면 켜 두기 안 되면 「폰 설정에서 자동 잠금 끄기」", await txt(o, ".lockno"));
 // QR 아래 번호 36px(점검 11), 세 단추가 QR 칸 바로 아래(점검 3)
 ok(await o.evaluate(() => parseFloat(getComputedStyle(document.querySelector(".code")).fontSize) >= 36 && document.querySelector(".code").getBoundingClientRect().top > document.querySelector(".qrbox svg").getBoundingClientRect().bottom - 1), "번호 36px, QR 아래");
 const segTop = await o.evaluate(() => Math.round(document.querySelector(".seg").getBoundingClientRect().top + scrollY));
@@ -107,7 +107,7 @@ const blue = await txt(o, ".res.ok");
 const won = (n) => n.toLocaleString("ko-KR") + "원";
 ok(new RegExp(`${won(AMT - off)} 받으세요`).test(blue) && blue.includes(`${won(AMT)}에서 ${won(off)} 할인`) && /4명 팀/.test(blue), "파랑: 받을 돈 하나 크게, 할인 줄, 4명 팀", blue);
 const capped = off < 4 * per;
-ok(capped ? blue.includes(`4명 × ${won(per)} = ${won(4 * per)}, ${won(AMT)}의 ${rate}%인 ${won(off)}까지`) : blue.includes(`4명 × ${won(per)}`), "파랑: 셈 한 줄", blue);
+ok(capped ? blue.includes(`결제 금액의 ${rate}%`) : blue.includes(`1인 최대 ${won(per)} × 4명`), "파랑: 셈 한 줄", blue);
 ok(await o.evaluate(() => { const b = document.querySelector(".respay b"); return parseFloat(getComputedStyle(b).fontSize) >= 48 && [...document.querySelectorAll(".res.ok *")].every((e) => e === b || e.contains(b) || parseFloat(getComputedStyle(e).fontSize) < parseFloat(getComputedStyle(b).fontSize)); }), "큰 숫자는 받을 돈 하나");
 ok(/^다음 손님 · \d+초$/.test(await txt(o, "#rclose")), "단추 「다음 손님 · N초」", await txt(o, "#rclose"));
 ok(/^\d\d:\d\d 계산, 오늘 쿠폰 1장, 수수료 1,000원/.test(await txt(o, ".res.ok .resline")), "아랫줄 「HH:MM 계산, 오늘 쿠폰 1장, 수수료 1,000원」", await txt(o, ".res.ok .resline"));
@@ -136,7 +136,7 @@ await until(o, () => !document.querySelector(".res"));
 
 // ③ 오늘 계산
 ok(/쿠폰 손님 1 ?팀/.test(await txt(o, ".stats")) && (await txt(o, ".stats")).includes(won(off).replace("원", "")) && /수수료 1,000 ?원/.test(await txt(o, ".stats")), "세 칸 쿠폰 손님·할인·수수료", await txt(o, ".stats"));
-ok(/^쿠폰 10장: 계산 1, 받고 안 씀 0, 남음 9$/.test(await txt(o, ".cpl")), "쿠폰 10장 줄", await txt(o, ".cpl"));
+ok(/^쿠폰 10장 중 사용 1 · 오는 중 0 · 남음 9$/.test(await txt(o, ".cpl")), "쿠폰 10장 줄", await txt(o, ".cpl"));
 ok((await txt(o, '[data-act="list"]')) === "오늘 계산 보기 · 1건" && await o.locator(".paid").count() === 0, "목록은 접혀 있음 「오늘 계산 보기 · 1건」", await txt(o, '[data-act="list"]'));
 await o.locator('[data-act="list"]').click();
 ok(await o.locator(".paid li").count() === 1, "펼치면 계산 한 줄");
@@ -166,7 +166,7 @@ await shot(o, "5_사장님_취소함");
 await o.locator("#rclose").click();
 await until(o, () => !document.querySelector(".res"));
 ok(/^\d\d:\d\d 4명 /.test(await txt(o, ".paid li.vo")) && (await txt(o, ".paid li.vo")).includes(`${won(AMT)} 계산 취소함`) && await o.locator(".paid .fix").count() === 0, "목록 줄이 「계산 취소함」으로, 고치기 단추 없음", await txt(o, ".paid"));
-ok(/쿠폰 손님 0 ?팀/.test(await txt(o, ".stats")) && /^쿠폰 10장: 계산 0, 받고 안 씀 1, 남음 9$/.test(await txt(o, ".cpl")), "세 칸·쿠폰 줄 되돌아감", [await txt(o, ".stats"), await txt(o, ".cpl")]);
+ok(/쿠폰 손님 0 ?팀/.test(await txt(o, ".stats")) && /^쿠폰 10장 중 사용 0 · 오는 중 1 · 남음 9$/.test(await txt(o, ".cpl")), "세 칸·쿠폰 줄 되돌아감", [await txt(o, ".stats"), await txt(o, ".cpl")]);
 ok(await o.evaluate(() => !document.querySelector(".paid li.vo").matches(".vd") && getComputedStyle(document.querySelector(".paid li.vo")).backgroundColor === "rgba(0, 0, 0, 0)"), "취소 줄에 다른 칸 색이 안 묻음");
 // 손님이 같은 표로 맞는 금액을 다시 넣음 → 다시 파랑
 const AMT2 = 30000, off2 = Math.min(4 * per, Math.floor(AMT2 * rate / 100));
@@ -175,22 +175,22 @@ ok(!py2.error, "같은 표로 다시 계산", py2);
 ok(await o.waitForSelector(".res.ok", { timeout: 15000 }).then(() => true).catch(() => false) && (await txt(o, ".res.ok")).includes(`${won(AMT2 - off2)} 받으세요`), "다시 파랑", await txt(o, ".res.ok"));
 await o.locator("#rclose").click();
 await until(o, () => !document.querySelector(".res"));
-ok((await own()).myShop.today.used === 1 && /^쿠폰 10장: 계산 1, 받고 안 씀 0, 남음 9$/.test(await txt(o, ".cpl")), "다시 계산 1", await txt(o, ".cpl"));
+ok((await own()).myShop.today.used === 1 && /^쿠폰 10장 중 사용 1 · 오는 중 0 · 남음 9$/.test(await txt(o, ".cpl")), "다시 계산 1", await txt(o, ".cpl"));
 // 남의 가게 열쇠로는 취소 못 함
 const bad = await post("unpay", ROOM, { shop: SHOP, key: R.keys.cha, code: (await own()).myShop.paid[0]?.code });
 ok(!!bad.error, "다른 가게 열쇠로 취소 막음", bad);
 
-// ⑤ 만석 → 방 시계 23시(30분 넘음) → 「아직 만석인가요?」 → 아직 만석 → 0시 → 자리 남 → 보통
+// ⑤ 만석 → 방 시계 23시(30분 넘음) → 「아직 만석인가요?」 → 아직 만석 → 0시 → 자리 생김 → 보통
 await o.locator('.seg [data-s="만석"]').click();
 await o.waitForSelector('.seg .sel:has-text("만석")');
 ok(segTop === await o.evaluate(() => Math.round(document.querySelector(".seg").getBoundingClientRect().top + scrollY)), "만석을 눌러도 세 단추 자리 그대로");
 ok(/^되돌리기 → (여유|보통)$/.test(await txt(o, '.sech [data-act="undo"]')), "되돌리기는 제목 줄 오른쪽", await txt(o, '.sech [data-act="undo"]'));
-ok(/^만석이라 추천에서 빠짐, \d\d:\d\d에 다시 물음$/.test(await txt(o, ".seatl")), "만석 줄: 다시 물을 시각", await txt(o, ".seatl"));
+ok(/^만석이라 추천에서 빠져 있어요, \d\d:\d\d에 다시 물어요$/.test(await txt(o, ".seatl")), "만석 줄: 다시 물을 시각", await txt(o, ".seatl"));
 ok(await o.locator(".ask").count() === 0, "바로는 안 물음");
 await look(o, "만석 누름");
 await post("clock", ROOM, { admin: R.admin, h: 23 });
 ok(await o.waitForSelector("#dock .ask", { timeout: 10000 }).then(() => true).catch(() => false), "23시 → 아래 판 「아직 만석인가요?」");
-ok(/^아직 만석인가요\? \d\d:\d\d에 만석으로 바꿈, 그동안 추천에서 빠짐/.test(await txt(o, ".ask")), "판 글", await txt(o, ".ask"));
+ok(/^아직 만석인가요\? \d\d:\d\d에 만석으로 바꾼 뒤 추천에서 빠져 있어요/.test(await txt(o, ".ask")), "판 글", await txt(o, ".ask"));
 ok(segTop === await o.evaluate(() => Math.round(document.querySelector(".seg").getBoundingClientRect().top + scrollY)), "판이 떠도 세 단추 자리 그대로");
 await o.waitForFunction(() => document.getAnimations().every((a) => a.playState !== "running"), null, { timeout: 3000 }).catch(() => {}); // #64: 판이 올라오는 중에 재면 단추 높이가 55.x로 잡힘
 await look(o, "아직 만석 묻기");
@@ -203,22 +203,22 @@ ok(f1.status === "만석" && f1.full && !f1.full.due && f1.full.ask !== at0.ask,
 await post("clock", ROOM, { admin: R.admin, h: 0 });
 ok(await o.waitForSelector("#dock .ask", { timeout: 10000 }).then(() => true).catch(() => false), "다시 30분 넘음 → 또 물음");
 await o.locator('.ask [data-act="free"]').click();
-ok(await until(o, () => !document.querySelector(".ask") && document.querySelector(".seg .sel")?.textContent.includes("보통")), "「자리 남 → 보통」 → 보통, 판 닫힘");
+ok(await until(o, () => !document.querySelector(".ask") && document.querySelector(".seg .sel")?.textContent.includes("보통")), "「자리 생김 → 보통」 → 보통, 판 닫힘");
 ok((await own()).myShop.status === "보통" && (await own()).myShop.full === null, "서버: 보통, 다시 물을 것 없음", (await own()).myShop.full);
 await post("clock", ROOM, { admin: R.admin, h: 22 });
-await until(o, () => /할인 1인/.test(document.body.innerText));
+await until(o, () => /할인 결제 금액의/.test(document.body.innerText));
 
 // ⑥ 할인 멈추기: 3초 되돌리기(그사이 누르면 안 보냄) → 다시 멈추기 → 3초 뒤 멈춤
 await o.locator('[data-act="pause"][data-on="1"]').click();
-ok(/할인 멈추는 중/.test(await txt(o, ".offnow")) && await o.locator('.offnow [data-act="unhold"]').count() === 1, "멈추기 → 「할인 멈추는 중」·되돌리기", await txt(o, ".offnow"));
+ok(/할인 중지하는 중/.test(await txt(o, ".offnow")) && await o.locator('.offnow [data-act="unhold"]').count() === 1, "멈추기 → 「할인 멈추는 중」·되돌리기", await txt(o, ".offnow"));
 await look(o, "할인 멈추는 중");
 await o.locator('.offnow [data-act="unhold"]').click();
 await sleep(3500);
 ok((await own()).myShop.paused === false || !(await own()).myShop.paused, "되돌리기 → 안 멈춤");
 await o.locator('[data-act="pause"][data-on="1"]').click();
-ok(await until(o, () => /할인 멈춤/.test(document.querySelector(".offnow")?.innerText || ""), null, 8000) && (await own()).myShop.paused, "3초 뒤 멈춤");
+ok(await until(o, () => /할인 잠시 중지 · 이미 받은/.test(document.querySelector(".offnow")?.innerText || ""), null, 8000) && (await own()).myShop.paused, "3초 뒤 멈춤");
 await o.locator('[data-act="pause"][data-on="0"]').click();
-ok(await until(o, () => /할인 1인/.test(document.querySelector(".offnow")?.innerText || "")), "다시 열기는 바로");
+ok(await until(o, () => /할인 결제 금액의/.test(document.querySelector(".offnow")?.innerText || "")), "다시 열기는 바로");
 
 // ⑦ #64 처음 보는 사람 시험: 「할인 멈추기」를 누르고 3초 안에 화면을 닫거나 다른 앱으로 가도 누른 대로 감(조용히 취소되지 않음)
 await o.locator('[data-act="pause"][data-on="1"]').click();

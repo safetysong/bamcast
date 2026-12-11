@@ -110,7 +110,12 @@
 /* 18시 제안: 까닭 · 질문 · 돈 · 단추 */
 .offer .pk { display: block; font-size: 18px; font-weight: 600; line-height: 1.45; }
 .offer .pk b { font-weight: 800; margin-right: 4px; }
-.offer .ph { margin-top: 8px; }
+.offer .ph { margin-top: 0; }
+/* 18시 제안 세 줄: 이름(할인·예·까닭) 칸과 내용 칸을 나눠 한눈에(12/11 기획자 지시) */
+.ofl { margin-top: 10px; }
+.ofl div { display: grid; grid-template-columns: 72px 1fr; gap: 8px; padding: 8px 0; border-top: 1px solid rgba(255,255,255,.3); }
+.ofl dt { font-size: 16px; font-weight: 700; opacity: .85; line-height: 1.5; }
+.ofl dd { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.45; }
 .offer .fl { display: inline-block; vertical-align: 3px; margin-left: 2px; padding: 0 8px; border: 1.5px solid rgba(255,255,255,.85); border-radius: 8px; font-size: 17px; font-weight: 800; line-height: 28px; letter-spacing: 0; white-space: nowrap; }
 .when { font-size: 17px; font-weight: 700; color: var(--l2); white-space: nowrap; }
 /* 18시 준비: 낮 12시 예보(판단 먼저) + 19~3시 띠(막대 높이 = %, 빈 시각 표시) */
@@ -149,6 +154,7 @@
 .vk { display: block; font-size: 16px; color: var(--t3); }
 .vd { display: inline-flex; flex-wrap: wrap; align-items: center; max-width: 100%; min-height: 32px; padding: 3px 10px; line-height: 1.3; border-radius: 16px; background: var(--moon); color: #0B1020; font-size: 17px; font-weight: 800; margin-top: 8px; }
 .vd small { font-size: 16px; font-weight: 600; margin-left: 6px; }
+.vcap { display: block; margin-top: 4px; font-size: 16px; font-weight: 700; color: #F2F3F7; }
 .pt { display: grid; grid-template-columns: auto 1fr; align-items: start; gap: 8px; margin-top: 6px; font-size: 17px; line-height: 1.45; color: var(--t2); }
 .pt .aim { display: inline-block; margin-top: 1px; padding: 0 6px; border: 1px solid var(--moon2); border-radius: 6px; color: var(--moon2); font-size: 15px; font-weight: 800; line-height: 20px; }
 .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ln); border-top-color: var(--moon); animation: spin .8s linear infinite; flex: none; }

@@ -87,7 +87,7 @@ ok("어젯밤 22시 실제 = 넣은 값", f1.abs["종로·을지로"].a[3] === e
 ok("어젯밤 22시 평소 = 같은 요일 묶음 평균(손으로 셈)", Math.abs(f1.abs["종로·을지로"].b[3] - e22.b) <= 1 && f1.days === e22.days, [f1.abs["종로·을지로"].b[3], e22.b, f1.days, e22.days]);
 ok("어젯밤 22시 % = 실제 ÷ 평소", f1.a[3] === Math.round((e22.a / Math.round(e22.b) - 1) * 100), [f1.a[3], e22.a / e22.b]);
 const q = SHAPE.r["종로·을지로"][dowOf(yday)], e21 = exp("종로·을지로", 21);
-ok("어젯밤 22시 1시간 앞 = 21시 실제 × 비율", f1.abs["종로·을지로"].r[3] === Math.round(e21.a * q["21"]), [f1.abs["종로·을지로"].r[3], e21.a * q["21"]]);
+ok("어젯밤 22시 1시간 전 = 21시 실제 × 비율", f1.abs["종로·을지로"].r[3] === Math.round(e21.a * q["21"]), [f1.abs["종로·을지로"].r[3], e21.a * q["21"]]);
 ok("진행판 줄: 받은 시각·평소 몇 밤", (await say()).includes("마지막으로 받은 시각 03:30") && (await say()).includes(`평소 = 지난 ${e22.days}밤`), await say());
 await shot(pc, "1_진행판_어젯밤");
 
@@ -98,13 +98,13 @@ const [, ym, yd] = yday.split("-").map(Number), yw = "일월화수목금토"[dow
 const nav = await city.$eval(".navr", (e) => e.innerText);
 ok("서울시 판 머리: 어젯밤 다시 보기", nav.includes(`어젯밤 ${ym}월 ${yd}일(${yw}) 다시 보기 · 실시간 인구`) && nav.includes("시연 시각 22시"), nav);
 const band = await city.$eval(".band h2", (e) => e.innerText), us = wkOf(yday) ? "평소 금·토 밤" : "평소 일~목 밤";
-ok("서울시 판 띠: 23시 1시간 앞 %와 평소 묶음", band.includes(`23시`) && band.includes(`${us}보다 ${f1.r[4] > 0 ? "+" : ""}${f1.r[4]}%`), band);
+ok("서울시 판 띠: 23시 1시간 전 %와 평소 묶음", band.includes(`23시`) && band.includes(`${us}보다 ${f1.r[4] > 0 ? "+" : ""}${f1.r[4]}%`), band);
 ok("순위 10곳 모두 %", (await city.$$eval(".rank .p", (xs) => xs.map((x) => x.innerText))).filter((t) => /%$/.test(t)).length === 10);
 ok("출처: 실시간 도시데이터", (await city.$eval(".col .src", (e) => e.innerText)).includes("실시간 도시데이터"));
 ok("그림 아래: 이 밤 예보가 빗나간 폭", (await city.$eval(".acc", (e) => e.innerText)).startsWith("이 밤 예보가 빗나간 폭"), await city.$eval(".acc", (e) => e.innerText));
 // #38 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈: 범례·확인 창·진행판에 「AI」를 붙이지 않음
 const leg = await city.$eval(".chleg", (e) => e.innerText);
-ok("실시간 밤: 그림 범례에 AI 없음(AI 모델 예보 아님)", !/AI/.test(leg) && /1시간 앞 예보/.test(leg) && /낮 12시 예보/.test(leg), leg);
+ok("실시간 밤: 그림 범례에 AI 없음(AI 모델 예보 아님)", !/AI/.test(leg) && /1시간 전 예보/.test(leg) && /낮 12시 예보/.test(leg), leg);
 ok("실시간 밤: 진행판 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("AI 모델이 아니라 지난 4주 같은 요일 변화로 셈"), await pc.$eval(".say", (e) => e.innerText));
 // #63 이름표에 시각을 붙임(「22시 실제 7.4만」 「23시 예보 7.5만」), 그림 위 한 줄(.ann)은 따로
 const labs = (await city.$$eval("svg[aria-label*='사람 수'] text:not(.ann)", (ts) => ts.map((t) => t.textContent))).filter((t) => /^(\d+시 실제|\d+시 예보|평소)/.test(t));
@@ -239,7 +239,7 @@ ok("되돌림: 9월 11일 밤엔 서울시 지금 단계 안 붙임", !(await ci
 ok("되돌림: 서울시 판 탭 「다시 보는 밤」", (await city.$eval('[data-act="tab"][data-t="today"]', (e) => e.innerText)) === "다시 보는 밤");
 ok("되돌림: 손님 시연 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)).startsWith("시연 · 지난 9월 11일"));
 ok("되돌림: 9월 11일은 저장된 AI 모델 예보라 손님 「AI 예보」", (await vis.$eval(".hero .fcrow", (e) => e.innerText)).includes("AI 예보"), await vis.$eval(".hero .fcrow", (e) => e.innerText));
-ok("되돌림: 서울시 판 범례 「AI 1시간 앞 예보」", (await city.$eval(".chleg", (e) => e.innerText).catch(() => "")).includes("AI 1시간 앞 예보"), await city.$eval(".chleg", (e) => e.innerText).catch(() => "없음"));
+ok("되돌림: 서울시 판 범례 「AI 1시간 전 예보」", (await city.$eval(".chleg", (e) => e.innerText).catch(() => "")).includes("AI 1시간 전 예보"), await city.$eval(".chleg", (e) => e.innerText).catch(() => "없음"));
 ok("되돌림: 진행판 장면 1 「AI가 한 일」 예보", (await pc.$eval(".say", (e) => e.innerText)).includes("낮 12시에 그 밤 19~03시 붐빔을 예보하고"), await pc.$eval(".say", (e) => e.innerText));
 
 await browser.close();

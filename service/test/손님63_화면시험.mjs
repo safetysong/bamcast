@@ -105,7 +105,7 @@ const href = await v.getAttribute(".sheet a.cta", "href").catch(() => "");
 ok(/^https:\/\/map\.kakao\.com\/link\/to\//.test(href || ""), "길 보기: 골목 지도 + 카카오맵 걷는 길", href);
 const rh = await v.evaluate(() => ({ mh: document.querySelector(".sheet .amap .mh")?.innerText.replace(/\s+/g, " ").trim(), nt: document.querySelector(".sheet .amap + .note")?.innerText }));
 ok(/^역 앞 큰길 · \d+시 .+ 예상$/.test(rh.mh || "") && /^길은 실제 을지로 골목, 가게 자리는 시연용 예시예요$/.test(rh.nt || ""), "#64 길 보기: 분홍 띠 줄은 큰길 붐빔, 실제 골목·예시 자리 줄은 지도 아래", rh);
-ok(await v.evaluate(() => { const e = document.querySelector(".st .s.on .nw"); return !!e && getComputedStyle(e).whiteSpace === "nowrap" && /넘지 않게$/.test(e.textContent); }), "#64 티켓 할인 줄: 「결제의 20% 넘지 않게」 한 덩어리");
+ok(await v.evaluate(() => { const e = document.querySelector(".st .s.capl"); return !!e && /^1인 최대 [\d,]+원 · \d+명이면 최대 [\d,]+원$/.test(e.textContent); }), "#64 티켓 할인 줄: 「1인 최대 2,000원」 따로 한 줄");
 await shot(v, "4_길보기");
 await v.goBack();
 await sleep(400);

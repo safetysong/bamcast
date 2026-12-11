@@ -37,7 +37,7 @@ const ALLEY = SHOPDATA.shops.filter((s) => s.street === "골목");
 // 역 앞 큰길 가게(참여 안 함, 빈자리를 올리지 않음): 손님 코스 위 「큰길 N곳은 뺐어요」 한 줄에만 씀
 const MAIN = SHOPDATA.shops.filter((s) => s.street === "큰길").map((s) => ({ name: s.name, menu: s.menu, price: s.price, walk: s.walk }));
 // 방문객 첫 화면 예보 한 줄: 시연 상권 동들을 합친 밤 예보(평소 같은 요일 대비 %), 기본은 행사 없는 보통 금요일 밤 9/11 다시 보기
-//   (21~23시 실제 +17·+18·+17%, 1시간 앞 예보 +15·+19·+17%로 맞힘, 낮 12시 예보 +8·+9·+7%와 지난주 그대로는 평소로 놓침)
+//   (21~23시 실제 +17·+18·+17%, 1시간 전 예보 +15·+19·+17%로 맞힘, 낮 12시 예보 +8·+9·+7%와 지난주 그대로는 평소로 놓침)
 export const FC_NIGHT = "2026-09-11";
 const pctRow = (v, key) => AI.night.h.map((_, i) => {
   const codes = AI.orgCodes[AREA], b = codes.reduce((t, c) => t + v[c].b[i], 0);
@@ -45,7 +45,7 @@ const pctRow = (v, key) => AI.night.h.map((_, i) => {
 });
 function areaFc(night) {
   const id = AI.night.nights[night] ? night : FC_NIGHT, v = AI.night.nights[id];
-  // n: 낮 12시 예보, r: 1시간 앞 다시 예보, a: 실제(지난 밤이라 있음)
+  // n: 낮 12시 예보, r: 1시간 전 다시 예보, a: 실제(지난 밤이라 있음)
   return { night: id, w: v.w, tag: v.tag || "", h: AI.night.h, n: pctRow(v, "n"), r: pctRow(v, "r"), a: pctRow(v, "a"), last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율 };
 }
 const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seats: s.seats || 0, offer: s.offer || 0, hours: s.hours || [] }]));
@@ -261,10 +261,10 @@ export class LiveCore {
   get mode() { const m = this.get("mode"); return MODES.includes(m) ? m : "replay"; }
   // 지금 실제 = 지금 한국 시각의 밤(새벽 0~5시는 전날 밤), 어젯밤 = 그 하루 전
   rtNight(m = this.mode) { const k = nightOf(kstT(this.now())); return m === "live" ? k.night : addDay(k.night, -1); }
-  // 번화가마다 19~3시 사람 수(만 명 아닌 명): a 실제(그 시 받은 값들 평균), b 평소, n 낮 12시 예보, r 1시간 앞 예보
+  // 번화가마다 19~3시 사람 수(만 명 아닌 명): a 실제(그 시 받은 값들 평균), b 평소, n 낮 12시 예보, r 1시간 전 예보
   //   여러 장소인 번화가(홍대·합정 3곳)는 장소마다 셈해 더함, 한 곳이라도 없는 시각은 null
   //   평소 = 그 밤 앞 4주 안의 밤들 같은 시각 평균, 같은 요일 묶음(금·토 밤 / 그 밖)이 2밤 넘으면 그것만(rtAreas와 같은 규칙)
-  //   1시간 앞 = 한 시각 앞 실제 × 지난 4주 같은 요일 그 시각 변화 비율(SHAPE), 낮 12시 예보 = 12시 실제 × 12시부터 비율을 차례로 곱함
+  //   1시간 전 = 한 시각 앞 실제 × 지난 4주 같은 요일 그 시각 변화 비율(SHAPE), 낮 12시 예보 = 12시 실제 × 12시부터 비율을 차례로 곱함
   rtPack(night) {
     if (!/^\d{4}-\d\d-\d\d$/.test(String(night))) return null;
     const key = night + "|" + (+this.get("rtv") || 0);
@@ -441,13 +441,13 @@ export class LiveCore {
   // 방문객: 귀가 묶기 신청(동의한 사람만), 같은 방향·출발편·성별의 덜 찬 묶음에 먼저 들어감
   //   rq: 폰이 만든 신청 번호(답이 끊겨 다시 눌러도 같은 번호라 나와 나를 묶지 않음, #62), 기록 줄에는 방향을 남기지 않음(귀가 줄을 지운 뒤에도 남는 기록)
   ride({ dir, slot, gender, consent, rq }) {
-    if (consent !== true) return { error: "방향·성별을 묶기에만 쓰는 데 동의해 주세요", status: 400 };
+    if (consent !== true) return { error: "방향·성별을 합승 매칭에만 쓰는 데 동의해 주세요", status: 400 };
     if (!DIRS.some((d) => d.gu === dir) || !SLOTS.includes(slot) || !GENDERS.includes(gender)) return { error: "방향·출발 시각·성별을 골라 주세요", status: 400 };
     const key = typeof rq === "string" && RID.test(rq) ? rq : null;
     if (key) { const was = this.rideView(key); if (!was.gone) return { ride: was }; }
     const id = this.join(dir, slot, gender, 0, key || undefined);
     const r = this.rideView(id);
-    this.log("ride", r.n >= 2 ? `귀가 ${slot} 출발 묶음 ${r.n}명` : `귀가 ${slot} 출발 신청(같은 방향 기다림)`);
+    this.log("ride", r.n >= 2 ? `귀가 ${slot} 출발 합승 매칭 ${r.n}명` : `귀가 ${slot} 출발 신청(같은 방향 기다림)`);
     return { ride: r };
   }
   join(dir, slot, gender, fake, id = rnd(10)) {
@@ -463,16 +463,16 @@ export class LiveCore {
     if (g !== undefined) {
       if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 넣어요", status: 403 };
       const m = this.sql.exec("SELECT id FROM ride WHERE grp=? AND fake=0 LIMIT 1", String(g))[0];
-      if (!m) return { error: "없는 묶음이에요", status: 404 };
+      if (!m) return { error: "없는 합승이에요", status: 404 };
       id = m.id;
     }
     const me = this.rideView(id);
     if (me.gone) return { error: "귀가 신청을 먼저 해 주세요", status: 400 };
-    if (me.full) return { error: "이미 3명이 묶였어요", status: 409 };
+    if (me.full) return { error: "이미 3명이 모두 모였어요", status: 409 };
     const r = this.sql.exec("SELECT grp FROM ride WHERE id=?", id)[0];
     this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t, exp) VALUES (?, ?, ?, ?, ?, 1, ?, ?)", rnd(10), me.dir, me.slot, me.gender, r.grp, this.now(), Math.min(rideExp(this.now(), me.slot), this.now() + RIDE_MAX));
     const v = this.rideView(id);
-    this.log("ride", `귀가 ${v.slot} 출발 묶음 ${v.n}명(가상 신청자 포함)`);
+    this.log("ride", `귀가 ${v.slot} 출발 합승 매칭 ${v.n}명(가상 신청자 포함)`);
     // 진행판에는 손님 신청 번호를 돌려주지 않음(그 번호로 손님 신청을 지울 수 있어서)
     return g !== undefined ? { group: { g: String(g), n: v.n, full: v.full } } : { ride: v };
   }
@@ -799,12 +799,12 @@ export class LiveCore {
   // 밤 화면: 오늘 할인 멈추기·다시 열기(멈춰도 손님 티켓에 이미 담긴 쿠폰은 그대로 쓰고, 새 티켓에만 안 담김)
   pause({ shop, key, on }) {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
-    if (typeof on !== "boolean") return { error: "멈추기·다시 열기 중에 골라 주세요", status: 400 };
+    if (typeof on !== "boolean") return { error: "할인 잠시 중지·다시 시작 중에 골라 주세요", status: 400 };
     if (this.get("prep")) return { error: "18시 준비 때는 위 제안에서 골라요", status: 409 };
     const s = this.shopRow(shop), p = JSON.parse(this.get("pause:" + shop) || "null");
     if (on) {
       if (p) return { myShop: this.ownerView(shop, key) };
-      if (!s.offer) return { error: "멈출 할인이 없어요", status: 409 };
+      if (!s.offer) return { error: "중지할 할인이 없어요", status: 409 };
       this.set("pause:" + shop, JSON.stringify({ offer: s.offer, hours: s.hours }));
       this.putShop(shop, { offer: 0, hours: [] });
       this.log("shop", `${s.name} 오늘 할인 멈춤`);
@@ -914,7 +914,7 @@ export class LiveCore {
   plan({ shop, key, yes, per, rate }) {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
     if (!this.get("prep")) return { error: "오늘 할인은 18시 준비 때 골라요", status: 409 };
-    if (typeof yes !== "boolean") return { error: "올리기·오늘은 안 함 중에 골라 주세요", status: 400 };
+    if (typeof yes !== "boolean") return { error: "할인 등록·오늘은 안 함 중에 골라 주세요", status: 400 };
     const s = this.shopRow(shop);
     if (!yes) {
       this.putShop(shop, { offer: 0, hours: [] });
@@ -925,12 +925,12 @@ export class LiveCore {
     }
     const o = this.offerFor(shop);
     if (!o) return { error: "오늘은 할인할 빈 시각이 없어요", status: 409 };
-    if (!PLAN_PER.includes(per) || !PLAN_RATE.includes(rate)) return { error: "1인 금액(1,000·2,000·3,000원)과 결제 %(10·20·30)를 골라 주세요", status: 400 };
+    if (!PLAN_PER.includes(per) || !PLAN_RATE.includes(rate)) return { error: "할인율(10·20·30%)과 1인 최대 할인(1,000·2,000·3,000원)을 골라 주세요", status: 400 };
     this.putShop(shop, { offer: per, hours: o.hours });
     this.set("rate:" + shop, rate); this.set("plan:" + shop, "y");
     const pd = this.get("pd:" + shop);
     if (pd) this.set("pitch:" + shop, pd); else this.sql.exec("DELETE FROM meta WHERE k=?", "pitch:" + shop);
-    this.log("plan", `${s.name} 오늘 할인 올림: 1인 ${won(per)}, 결제의 ${rate}% 넘지 않게, ${hh(o.hours[0])}부터 ${o.hours.length}시간, ${QUOTA}장`);
+    this.log("plan", `${s.name} 오늘 할인 등록: 결제 금액의 ${rate}%(1인 최대 ${won(per)}), ${hh(o.hours[0])}부터 ${o.hours.length}시간, ${QUOTA}장`);
     return { myShop: this.ownerView(shop, key) };
   }
   // 입구(/api/offer)만: AI가 혜택 문구를 쓸 사실 칸(할인 숫자는 넣지 않음, 고치기로 바뀌어도 문구가 맞게)
