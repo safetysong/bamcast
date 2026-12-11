@@ -275,6 +275,9 @@ export class LiveCore {
     for (const r of this.sql.exec("SELECT place, h, avg((mn + mx) / 2.0) AS m FROM rt WHERE night=? GROUP BY place, h", night)) cur[r.place + "|" + r.h] = r.m;
     for (const r of this.sql.exec("SELECT place, h, night, wk, avg((mn + mx) / 2.0) AS m FROM rt WHERE night < ? AND night >= ? GROUP BY place, h, night", night, addDay(night, -PAST))) (past[r.place + "|" + r.h] ||= []).push(r);
     const got = this.sql.exec("SELECT max(t) AS t FROM rt WHERE night=?", night)[0];
+    // 장소마다 이 밤 마지막으로 받은 서울시 혼잡도(여유·보통·약간 붐빔·붐빔), 방은 rt가 비어 있어 여기서 같이 넘김(서울시 판 참고 한 줄, 12/11)
+    const lastLv = {};
+    for (const r of this.sql.exec("SELECT place, t, lvl FROM rt WHERE night=? AND lvl IS NOT NULL ORDER BY t DESC", night)) lastLv[r.place] ||= { t: r.t, lvl: r.lvl };
     const rd = (v) => (v == null ? null : Math.round(v));
     const areas = {};
     for (const [area, ps] of Object.entries(PLACES)) {
@@ -287,7 +290,7 @@ export class LiveCore {
       const a12 = A(12);
       const N = (h) => { if (a12 == null) return null; let v = a12; for (const k of SEQ.slice(0, SEQ.indexOf(h))) { if (q(k) == null) return null; v *= q(k); } return v; };
       const R = (h) => { const p = SEQ[SEQ.indexOf(h) - 1], v = A(p); return v == null || q(p) == null ? null : v * q(p); };
-      areas[area] = { a: H.map((h) => rd(A(h))), b: H.map((h) => rd(B(h))), n: H.map((h) => rd(N(h))), r: H.map((h) => rd(R(h))), days: use.size, same: same.size >= 2 };
+      areas[area] = { a: H.map((h) => rd(A(h))), b: H.map((h) => rd(B(h))), n: H.map((h) => rd(N(h))), r: H.map((h) => rd(R(h))), days: use.size, same: same.size >= 2, lv: lastLv[ps[0]] || null };
     }
     const p = { night, w: WD[dow], got: got && got.t ? got.t.slice(11) : null, areas };
     (this.packCache ||= new Map()).set(key, p);
@@ -311,7 +314,7 @@ export class LiveCore {
       return { ...areaFc(null), src: "replay", mode: m, want, short };
     }
     return { night: p.night, w: p.w, tag: "", h: H, ...f, last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, src: "rt", mode: m, days: z.days, same: z.same, got: p.got, have,
-      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r, at: (PLACES[k] || []).join(", ") }])) };
+      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r, lv: v.lv || null, at: (PLACES[k] || []).join(", ") }])) };
   }
   // 진행판: 밤 시계 고르기(그 방을 연 진행판만, 기본 공용 판은 늘 9월 11일), 지금 실제는 19~3시에 시연 시각이 실제 시각을 따라감
   setMode({ admin, mode }) {
