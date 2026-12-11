@@ -259,6 +259,8 @@ function nav() {
 }
 
 // 지금 실제 밤인지(아니면 9월 11일·어젯밤 다시 보기): 구청 주무관 대역이 큰 탭 「오늘 밤」·「지금 할 일」을 보고 오늘인 줄 앎(12/10)
+// 서울시 실시간 도시데이터 혼잡도(그 장소 지금 사람 수 기준 4단계)를 참고로(12/11 기획자 지시): 지금 실제 밤에만, 받은 자료가 있을 때만
+const seoulLv = (d, A) => { const x = isLive(d) && (d.live?.areas || []).find((r) => r.area === A && r.lvl); return x ? ` · 참고 서울시 지금 ${esc(A)} <b>${esc(x.lvl)}</b>(${esc(String(x.t).slice(11, 16))})` : ""; };
 const isLive = (d) => d.fc.src === "rt" && d.fc.mode === "live";
 // 어느 밤을 보는지(밤 시계 셋): 9월 11일 다시 보기 · 어젯밤 다시 보기 · 지금 실제, 실시간 자료가 모자라 9월 11일로 보일 때도 밝힘
 function nightLabel(fc) {
@@ -361,7 +363,7 @@ function today() {
     ${d.prep ? "" : seatBoard(d, h, L)}
     <section class="col mapc">
       <div class="sh"><h3>1시간 뒤 ${h}시 붐빔 예보</h3><p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "한산 −10% 아래", "평소 수준 ±10%", "붐빔 +10% 넘음", "매우 붐빔 +30% 넘음"][k])).join("")}</p></div>
-      <p class="lnote">단계는 평소 대비 기준, 서울 실시간 도시데이터 혼잡도(사람 수 기준)와 다름</p>
+      <p class="lnote">단계는 평소 대비 기준, 서울시 실시간 혼잡도(여유·보통·약간 붐빔·붐빔, 사람 수 기준)와 다름${seoulLv(d, A)}</p>
       <div class="map">${mapSvg(lv)}</div>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === A ? "me" : ""}"><button data-act="area" data-a="${esc(x.a)}" aria-pressed="${x.a === A}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], lvOf(x.p).name)}<span class="p">${sg(x.p)}</span></button></li>`).join("")}</ol>
       ${rtOn() ? `<p class="unit">평소 = 서울 실시간 인구 지난 ${d.fc.days}밤 같은 시각 평균(${esc(usual())})</p>
