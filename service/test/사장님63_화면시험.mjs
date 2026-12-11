@@ -136,7 +136,7 @@ await until(o, () => !document.querySelector(".res"));
 
 // ③ 오늘 계산
 ok(/쿠폰 손님 1 ?팀/.test(await txt(o, ".stats")) && (await txt(o, ".stats")).includes(won(off).replace("원", "")) && /수수료 1,000 ?원/.test(await txt(o, ".stats")), "세 칸 쿠폰 손님·할인·수수료", await txt(o, ".stats"));
-ok(/^쿠폰 10장 중 사용 1 · 받고 아직 안 씀 0 · 남음 9$/.test(await txt(o, ".cpl")), "쿠폰 10장 줄", await txt(o, ".cpl"));
+ok(/^쿠폰 10장 중 사용 1 · 오는 중 0 · 남음 9$/.test(await txt(o, ".cpl")), "쿠폰 10장 줄", await txt(o, ".cpl"));
 ok((await txt(o, '[data-act="list"]')) === "오늘 계산 보기 · 1건" && await o.locator(".paid").count() === 0, "목록은 접혀 있음 「오늘 계산 보기 · 1건」", await txt(o, '[data-act="list"]'));
 await o.locator('[data-act="list"]').click();
 ok(await o.locator(".paid li").count() === 1, "펼치면 계산 한 줄");
@@ -166,7 +166,7 @@ await shot(o, "5_사장님_취소함");
 await o.locator("#rclose").click();
 await until(o, () => !document.querySelector(".res"));
 ok(/^\d\d:\d\d 4명 /.test(await txt(o, ".paid li.vo")) && (await txt(o, ".paid li.vo")).includes(`${won(AMT)} 계산 취소함`) && await o.locator(".paid .fix").count() === 0, "목록 줄이 「계산 취소함」으로, 고치기 단추 없음", await txt(o, ".paid"));
-ok(/쿠폰 손님 0 ?팀/.test(await txt(o, ".stats")) && /^쿠폰 10장 중 사용 0 · 받고 아직 안 씀 1 · 남음 9$/.test(await txt(o, ".cpl")), "세 칸·쿠폰 줄 되돌아감", [await txt(o, ".stats"), await txt(o, ".cpl")]);
+ok(/쿠폰 손님 0 ?팀/.test(await txt(o, ".stats")) && /^쿠폰 10장 중 사용 0 · 오는 중 1 · 남음 9$/.test(await txt(o, ".cpl")), "세 칸·쿠폰 줄 되돌아감", [await txt(o, ".stats"), await txt(o, ".cpl")]);
 ok(await o.evaluate(() => !document.querySelector(".paid li.vo").matches(".vd") && getComputedStyle(document.querySelector(".paid li.vo")).backgroundColor === "rgba(0, 0, 0, 0)"), "취소 줄에 다른 칸 색이 안 묻음");
 // 손님이 같은 표로 맞는 금액을 다시 넣음 → 다시 파랑
 const AMT2 = 30000, off2 = Math.min(4 * per, Math.floor(AMT2 * rate / 100));
@@ -175,7 +175,7 @@ ok(!py2.error, "같은 표로 다시 계산", py2);
 ok(await o.waitForSelector(".res.ok", { timeout: 15000 }).then(() => true).catch(() => false) && (await txt(o, ".res.ok")).includes(`${won(AMT2 - off2)} 받으세요`), "다시 파랑", await txt(o, ".res.ok"));
 await o.locator("#rclose").click();
 await until(o, () => !document.querySelector(".res"));
-ok((await own()).myShop.today.used === 1 && /^쿠폰 10장 중 사용 1 · 받고 아직 안 씀 0 · 남음 9$/.test(await txt(o, ".cpl")), "다시 계산 1", await txt(o, ".cpl"));
+ok((await own()).myShop.today.used === 1 && /^쿠폰 10장 중 사용 1 · 오는 중 0 · 남음 9$/.test(await txt(o, ".cpl")), "다시 계산 1", await txt(o, ".cpl"));
 // 남의 가게 열쇠로는 취소 못 함
 const bad = await post("unpay", ROOM, { shop: SHOP, key: R.keys.cha, code: (await own()).myShop.paid[0]?.code });
 ok(!!bad.error, "다른 가게 열쇠로 취소 막음", bad);

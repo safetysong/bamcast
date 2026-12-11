@@ -138,7 +138,7 @@ await shot(o, "7_사장님_할인확인");
 await look(o, "사장님 할인 확인");
 await tap(o, '[data-act="rclose"]');
 ok(/쿠폰 손님\s*1\s*팀/.test(await o.innerText(".stats")), "사장님 쿠폰 손님 1팀");
-ok(/쿠폰 10장 중 사용 1 · 받고 아직 안 씀 0 · 남음 \d/.test(await o.innerText(".cpl")), "사장님 쿠폰 10장 줄");
+ok(/쿠폰 10장 중 사용 1 · 오는 중 0 · 남음 \d/.test(await o.innerText(".cpl")), "사장님 쿠폰 10장 줄");
 
 // 5) 같은 가게 다시 → ✕
 await tap(v, '[data-act="done"]');
@@ -280,7 +280,7 @@ ok(await r1.locator('[data-act="rdir"][aria-pressed="true"]').count() === 0 && a
 ok(/0:25까지 합승할 사람을 찾고/.test(await textOf(r1)), "막차 15분 전(0:25, 종로3가 0:40)까지 같이 탈 사람을 찾음");
 ok((await r1.locator('[data-act="rslot"]').count()) === 3, "0시엔 출발 시각 셋");
 const dirW = await r1.$$eval('[data-act="rdir"] small', (a) => a.map((x) => x.textContent));
-ok(dirW.length >= 2 && dirW.some((x) => x.endsWith(`${band0}원부터`)) && Math.min(...dirW.map((x) => +x.replace(/^1인 /, "").replace(/\D/g, ""))) === +String(band0).replace(/\D/g, ""), `첫 화면 「1인 ${band0}원부터」 = 방향 단추 중 가장 싼 값 ${JSON.stringify(dirW)}`);
+ok(dirW.length >= 2 && dirW.some((x) => x.endsWith(`${band0}원`)) && dirW.every((x) => x.startsWith("3명이면 1인 ")) && Math.min(...dirW.map((x) => +x.replace(/^3명이면 1인 /, "").replace(/\D/g, ""))) === +String(band0).replace(/\D/g, ""), `첫 화면 「1인 ${band0}원부터」 = 방향 단추 중 가장 싼 값 ${JSON.stringify(dirW)}`);
 ok(+String(band1).replace(/\D/g, "") === Math.max(...(await r1.evaluate(async (r) => (await (await fetch(`/api/live?r=${r}`)).json()).dirs.map((x) => x.two), ROOM))), `첫 화면 「~${band1}원」 = 방향 중 가장 비싼 2명 값`);
 await tap(r1, '[data-act="rdir"]');
 ok(await r1.locator(".rows.cmp").count() === 1, "방향 고르면 요금 비교 나옴");
@@ -944,7 +944,7 @@ ok(await pw.evaluate(() => new Set([...document.querySelectorAll(".band .b")].ma
 }
 ok(await pw.evaluate(() => [...document.querySelectorAll(".band .pp")].every((e) => e.getBoundingClientRect().width <= e.parentElement.getBoundingClientRect().width + 0.5)), "띠 % 숫자가 칸 안에");
 // 띠 색이 모두 「평소」라 왜 비는지 안 보임(사장님 대역 12/10): 빈 시각 까닭은 18시 카드 첫 줄로, 범위 대신 숫자 하나(#63 점검 8)
-const vacT = (await pw.innerText(".prop.offer .ofl div:nth-last-child(2) dd").catch(() => "")).replace(/\s+/g, " ").trim();
+const vacT = (await pw.evaluate(() => [...document.querySelectorAll(".prop.offer .ofl div")].find((d) => d.querySelector("dt")?.textContent === "이유")?.querySelector("dd")?.innerText || "")).replace(/\s+/g, " ").trim();
 ok(/^이 시각 우리 가게는 보통 비어요 \(낮 12시 AI 예보: 이 동네 유동인구 평소 금요일보다 최대 \+\d+%\)$/.test(vacT), `빈 시각 까닭 한 줄: ${vacT}`);
 await pw.setViewportSize({ width: 360, height: 780 });
 await pw.waitForTimeout(200);

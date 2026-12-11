@@ -119,7 +119,7 @@ function todayBlock(m) {
       <div><p class="l">할인</p><p class="v">${num(t.off)}<small>원</small></p></div>
       <div><p class="l">수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
     </div>
-    <p class="cpl">쿠폰 ${m.quota}장 중 사용 ${t.used} · 받고 아직 안 씀 ${Math.max(0, t.issued - t.used)} · 남음 ${t.left}</p>
+    <p class="cpl">쿠폰 ${m.quota}장 중 사용 ${t.used} · 오는 중 ${Math.max(0, t.issued - t.used)} · 남음 ${t.left}</p>
     ${rows.length ? `<button class="more" data-act="list" aria-expanded="${S.list}">${S.list ? "오늘 계산 접기" : `오늘 계산 보기 · ${paid.length}건`}</button>` : ""}
     ${list}
   </section>`;
@@ -224,7 +224,7 @@ const holdUi = (H) => `<div class="hold" role="status"><p>${esc(H.label)} · <sp
 function moneyLine(m, per, rate) {
   if (!m.price) return "";
   const bill = m.price * 4;
-  return `4명이 ${won(bill)} 먹으면 <span class="nw">${won(discount(4, per, bill, rate))} 할인,</span> <span class="nw">수수료 ${won(m.fee || 1000)}</span>`;
+  return `4명이 ${won(bill)} 먹으면 <span class="nw">${won(discount(4, per, bill, rate))} 할인,</span> <span class="nw">수수료 ${won(m.fee || 1000)}(가게 부담)</span>`;
 }
 // 18시 제안: 화면에서 유일한 색 칸, 까닭 · 질문 · 돈 · 단추 네 줄(규칙은 「고치기」를 열면), 고른 뒤엔 한 줄 + 바꾸기
 function offerBlock(m) {
@@ -246,7 +246,8 @@ function offerBlock(m) {
     <p class="ph">${hrsT(o.hours)}에 할인할까요?</p>
     <dl class="ofl"><div><dt>할인</dt><dd>결제 금액의 ${rate}% <span class="nw">(1인 최대 ${won(per)})</span></dd></div>
       ${m.price ? `<div><dt>예</dt><dd>${moneyLine(m, per, rate)}</dd></div>` : ""}
-      <div><dt>까닭</dt><dd>${whyLine(P)}</dd></div>
+      <div><dt>이유</dt><dd>${whyLine(P)}</dd></div>
+      <div><dt>쿠폰</dt><dd>${o.n}장(1장에 한 팀) · ${hrsT(o.hours).split("~")[1]}에 저절로 끝나요</dd></div>
       <div><dt>손님 화면</dt><dd>한국어·영어·태국어·일본어·중국어로 보여요</dd></div></dl>
     ${act}
   </section>${preview(m, per, rate)}`;
