@@ -519,20 +519,20 @@ function resultView() {
     const how = r.off === r.people * r.per ? t("how1", r.people, won(r.per)) : t("capHow", r.rate);
     return `<div class="res ok" role="dialog" aria-label="${esc(t("okL"))}"><div class="in"><div class="resbody">
       <span class="mark">${I.ok}</span><p class="resl">${t("okL")} · ${esc(v(r.shop))}</p><p class="respk">${t("payK")}</p><p class="resbig">${won(r.amount - r.off)}</p>
-      <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock(S.snap?.clock)}</p>
+      <p class="resshop">${t("beforeOff", won(r.amount), won(r.off))}</p><p class="clock" id="clk">${kstClock(S.snap?.clock)}</p><p class="clockl">${t("clockL")}</p>
       <p class="resnote">${how}<br>${t("sameOnOwner")}</p></div>
       ${nextBtns(r.shop)}</div></div>`;
   }
   if (r.kind === "used") {
     return `<div class="res used" role="dialog" aria-label="${esc(t("usedAria"))}"><div class="in"><div class="resbody">
       <span class="mark">${I.no}</span><p class="resl">${esc(v(r.shop || ""))}</p><p class="resbig">${t("usedBig")}</p>
-      <p class="clock" id="clk">${kstClock(S.snap?.clock)}</p><p class="resnote">${t("usedNote", esc(r.usedAt))}</p></div>
+      <p class="clock" id="clk">${kstClock(S.snap?.clock)}</p><p class="clockl">${t("clockL")}</p><p class="resnote">${t("usedNote", esc(r.usedAt))}</p></div>
       <button class="resbtn" data-act="done">${t("toTicket")}</button></div></div>`;
   }
   const mine = (r.mine || [])[0];
   return `<div class="res other" role="dialog" aria-label="${esc(t("otherAria"))}"><div class="in"><div class="resbody">
     <span class="mark">${I.bang}</span><p class="resl">${esc(v(r.shop || ""))}</p><p class="resbig">${t("otherBig")}</p>
-    <p class="clock" id="clk">${kstClock(S.snap?.clock)}</p><p class="resnote">${mine ? t("otherNote", esc(v(mine))) : t("otherNone")}</p></div>
+    <p class="clock" id="clk">${kstClock(S.snap?.clock)}</p><p class="clockl">${t("clockL")}</p><p class="resnote">${mine ? t("otherNote", esc(v(mine))) : t("otherNone")}</p></div>
     <button class="resbtn" data-act="done">${t("toTicket")}</button></div></div>`;
 }
 
