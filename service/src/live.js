@@ -804,7 +804,7 @@ export class LiveCore {
     const s = this.shopRow(shop), p = JSON.parse(this.get("pause:" + shop) || "null");
     if (on) {
       if (p) return { myShop: this.ownerView(shop, key) };
-      if (!s.offer) return { error: "멈출 할인이 없어요", status: 409 };
+      if (!s.offer) return { error: "중지할 할인이 없어요", status: 409 };
       this.set("pause:" + shop, JSON.stringify({ offer: s.offer, hours: s.hours }));
       this.putShop(shop, { offer: 0, hours: [] });
       this.log("shop", `${s.name} 오늘 할인 멈춤`);
@@ -925,7 +925,7 @@ export class LiveCore {
     }
     const o = this.offerFor(shop);
     if (!o) return { error: "오늘은 할인할 빈 시각이 없어요", status: 409 };
-    if (!PLAN_PER.includes(per) || !PLAN_RATE.includes(rate)) return { error: "1인 금액(1,000·2,000·3,000원)과 결제 %(10·20·30)를 골라 주세요", status: 400 };
+    if (!PLAN_PER.includes(per) || !PLAN_RATE.includes(rate)) return { error: "할인율(10·20·30%)과 1인 최대 할인(1,000·2,000·3,000원)을 골라 주세요", status: 400 };
     this.putShop(shop, { offer: per, hours: o.hours });
     this.set("rate:" + shop, rate); this.set("plan:" + shop, "y");
     const pd = this.get("pd:" + shop);

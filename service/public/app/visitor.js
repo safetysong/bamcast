@@ -194,7 +194,6 @@ const seatTag = (s) => (fullBy(S.snap, s) ? lvTag(4, t("fullBy")) : stTag(s.stat
 const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) ? `<span>${t("setAgo", ago(s.t))}</span>` : "");
 // 사장님이 18시에 올린 혜택이면 그 가게가 고른 %, 그 아래 AI가 쓴 혜택 한 줄(이 언어 줄이 숫자 지킴이를 통과했을 때만)
 const rateOf = (s) => s.rate ?? S.snap.rate;
-// 1인 할인을 다 받는 1인 결제 금액(할인 = 인원×1인 금액과 결제×비율 중 작은 값이라 1인 금액 ÷ 비율, 12/11 기획자 지시)
 const pitchTag = (s) => (couponNow(s) && s.pitch?.[L] ? `<span class="pitch"><span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(s.pitch[L])}</span>` : "");
 const dealTag = (s) => (couponNow(s)
   ? `<span class="deal">${t("deal", rateOf(s))}</span><span class="capl">${t("cap", won(s.offer))}</span>${pitchTag(s)}`
