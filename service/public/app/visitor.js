@@ -661,7 +661,7 @@ function shopSheet(id, fromTicket = false) {
   // #70: 맨 위 큰 음식 사진·예시 사진 출처 → 사장님 한마디 → 장점 표 → 대표 메뉴(사진·한 줄·값) → 그 아래 자리·할인(카카오맵 장소 상세·캐치테이블처럼)
   const lo = LOOK[s.id], cr = lo && CREDIT[lo.cr];
   const credit = cr ? `<p class="crd">${t("photoEx")}: ${esc(cr.by)} · ${esc(cr.site)} · <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.lic)}</a></p>` : "";
-  const menus = lo?.menus?.length ? `<p class="sgh">${t("sigH")}</p><ul class="mns">${lo.menus.map((m) => `<li>${m.pic ? `<span class="fp mph" style="background-image:url(/img/${m.pic}.jpg)" aria-hidden="true"></span>` : foodPic(s.menu)}<b>${esc(lk(m.n))}</b><span class="md">${esc(lk(m.d))}</span><em>${won(m.p)}</em></li>`).join("")}</ul>` : "";
+  const menus = lo?.menus?.length ? `<p class="sgh">${t("sigH")}</p><ul class="mns">${lo.menus.map((m) => `<li>${m.pic ? `<span class="fp mph" style="background-image:url(/img/${m.pic}.jpg)" aria-hidden="true"></span>` : foodPic(s.menu)}<b>${esc(lk(m.n))}${foreign() ? `<span class="ko" lang="ko">${esc(m.n[0])}</span>` : ""}</b><span class="md">${esc(lk(m.d))}</span><em>${won(m.p)}</em></li>`).join("")}</ul>` : "";
   const look = lo ? `${photo(s.id, "hph", v(s.sig || s.menu))}${credit}<p class="sone">${oneLine(s.id)}</p><p class="stags">${tagRow(s.id)}</p>${menus}` : "";
   const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}${look}
     <div class="sd"><p class="sdtop"><span class="meta">${statusTag(s)}</span>${deal && s.status !== "만석" ? `<span class="cpl">${t("cpLeft", left)}</span>` : ""}</p>

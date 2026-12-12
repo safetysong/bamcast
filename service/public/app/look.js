@@ -60,7 +60,7 @@ export const LOOK = {
   },
   cha: {
     pic: "cha", cr: "suohros",
-    one: ["쫄깃한 쌀떡에 달지 않은 매콤 소스, 튀김은 바로 튀겨요", "Chewy rice cakes in a spicy, not-too-sweet sauce, fritters fried to order", "ต็อกข้าวเหนียวนุ่มในซอสเผ็ดไม่หวาน ของทอดทอดสดๆ", "もちもちの米トッポッキに甘すぎない辛いソース、天ぷらは揚げたて", "Q弹米糕配不甜的辣酱，炸物现炸"],
+    one: ["쫄깃한 쌀떡에 고추장 소스가 진하고, 튀김은 바로 튀겨요", "Chewy rice cakes in a rich gochujang sauce, fritters fried to order", "ต็อกข้าวเหนียวนุ่มในซอสโคชูจังเข้มข้น ของทอดทอดสดๆ", "もちもちの米トッポッキに濃いコチュジャンソース、天ぷらは揚げたて", "Q弹米糕配浓郁辣酱，炸物现炸"],
     tags: [["포장 가능", "Takeout", "สั่งกลับบ้านได้", "テイクアウト可", "可外带"], ["가볍게 한 끼", "Light meal", "มื้อเบาๆ", "軽く一食", "简单吃一顿"]],
     menus: [
       { pic: "cha", n: ["떡볶이·튀김", "Tteokbokki and fritters", "ต็อกบกกีและของทอด", "トッポッキと天ぷら", "炒年糕和炸物"], d: ["튀김을 소스에 찍어 드세요", "Dip the fritters in the sauce", "จิ้มของทอดกับซอส", "天ぷらをソースにつけて", "炸物蘸酱吃"], p: 9000 },
