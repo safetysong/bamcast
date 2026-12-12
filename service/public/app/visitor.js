@@ -446,7 +446,7 @@ function myRideView() {
     <div class="irs">
       ${irow(I.clock, t("leaveAt", esc(r.slot)), left > 0 ? t("minLeft", left) : "")}
       ${irow(I.pin, t("pickupV"), t("dirK", esc(v(r.dir))))}
-      ${irow(I.ticket, t("fareSplit", won(r.alone), r.n), t("feeAdd", won(3000)))}
+      ${irow(I.ticket, t("fareSplit", won(r.alone), dir.km, r.n), t("feeAdd", won(3000)))}
     </div>
     ${r.full ? "" : `<p class="note">${t("oneMore", won(dir.three))}</p>`}
     ${err}
@@ -528,7 +528,7 @@ function resultView() {
     return `<div class="res ok rcpt" role="dialog" aria-label="${esc(t("okL"))}"><div class="in">
       <div class="rhd"><b>${t("okHead")}</b><span>${esc(v(r.shop))}</span></div>
       <div class="resbody">
-      <span class="mark">${I.ok}</span><p class="resbig">${t("gotOff", won(r.off))}</p>
+      <span class="mark">${I.ok}</span><p class="resbig">${t("gotOff2", won(r.off))}</p>
       <p class="clock"><i aria-hidden="true"></i>${t("nowK")} <span id="clk">${kstClock(S.snap?.clock)}</span></p><p class="clockl">${t("clockL2")}</p>
       <div class="rcard">
         <p><span>${t("billK")}</span><b>${won(r.amount)}</b></p>
@@ -648,7 +648,7 @@ function shopSheet(id, fromTicket = false) {
   const taste = [s.sig && s.sig !== s.menu ? v(s.menu) : "", s.soup ? t("cSoup") : "", t("sp" + (s.spicy || 0))].filter(Boolean).map(esc).join(", ");
   const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}
     <div class="sd"><p class="sdtop"><span class="meta">${statusTag(s)}</span>${deal && s.status !== "만석" ? `<span class="cpl">${t("cpLeft", left)}</span>` : ""}</p>
-    ${deal ? `<p class="sdbig">${t("teamMax", n, won(n * s.offer))}</p><p class="sdsub">${t("dealSub", rateOf(s), won(s.offer))}</p>${s.pitch?.[L] ? `<p class="sdpl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></p>` : ""}`
+    ${deal ? `<p class="sdbig">${t("teamOff", n, won(n * s.offer))}</p><p class="sdsub">${t("dealSub", rateOf(s), won(s.offer))}</p>${s.pitch?.[L] ? `<p class="sdpl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></p>` : ""}`
       : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`}
     <div class="irs">
       ${irow(I.bowl || foodPic(s.menu), t("menuPrice", esc(v(s.sig || s.menu)), won(s.price)), taste)}

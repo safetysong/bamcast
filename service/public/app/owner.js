@@ -209,7 +209,7 @@ function fcBlock(P) {
 // 빈 시각의 까닭을 숫자 하나로(띠 색이 모두 「평소」면 왜 비는지 그림으로 안 보임): 동네 사람은 평소 이상인데 우리 가게는 대개 빔, #69 아이콘 줄 아래 작은 줄
 function whySub(P) {
   const o = P.offer, ns = o.hours.map((h) => P.n[P.h.indexOf(h)]).filter((x) => x != null), hi = ns.length ? Math.max(...ns) : 0;
-  return `낮 12시 ${P.src === "rt" ? "" : "AI "}예보: 이 동네 유동인구가 ${esc(usualOf(P))}${hi > 0 ? `보다 최대 ${sign(hi)} 많아요` : "만큼이에요"}`;
+  return `낮 12시 ${P.src === "rt" ? "" : "AI "}예보: 이 동네 유동인구가 ${esc(usualOf(P))}${hi > 0 ? `보다 최대 ${hi}% 많아요` : "만큼이에요"}`;
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)
 function vals(m) {
