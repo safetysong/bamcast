@@ -109,7 +109,7 @@ ok(new RegExp(`${won(AMT - off)} 받으세요`).test(blue) && new RegExp(`결제
 const capped = off < 4 * per;
 ok(capped ? blue.includes(`결제 금액의 ${rate}%`) : blue.includes(`1인 최대 ${won(per)} × 4명`), "파랑: 셈 한 줄", blue);
 ok(await o.evaluate(() => { const b = document.querySelector(".respay b"); return parseFloat(getComputedStyle(b).fontSize) >= 48 && [...document.querySelectorAll(".res.ok *")].every((e) => e === b || e.contains(b) || parseFloat(getComputedStyle(e).fontSize) < parseFloat(getComputedStyle(b).fontSize)); }), "큰 숫자는 받을 돈 하나");
-ok(/^다음 손님 \d+초$/.test(await txt(o, "#rclose")), "단추 「다음 손님 N초」", await txt(o, "#rclose"));
+ok(/^다음 손님 \d+초 뒤 저절로$/.test(await txt(o, "#rclose")), "단추 「다음 손님 N초 뒤 저절로」", await txt(o, "#rclose"));
 ok(/\d\d:\d\d 계산$/.test(await txt(o, ".res.ok .rhd")) && /남은 쿠폰 \d+장/.test(await txt(o, ".res.ok .rchips")) && /수수료 1,000원\(가게 부담\)/.test(await txt(o, ".res.ok .rchips")), "#69 영수증 머리 「HH:MM 계산」, 칩 「남은 쿠폰 N장」「수수료 1,000원(가게 부담)」", await txt(o, ".res.ok .rhd") + " / " + await txt(o, ".res.ok .rchips"));
 ok(await o.locator(".res.ok .resfix").count() === 1, "파랑에 「금액이 달라요」");
 ok(await o.evaluate(() => getComputedStyle(document.querySelector(".res.ok")).animationName === "none"), "사장님 파랑 뒤 무늬는 멈춤(점검 6)", await o.evaluate(() => getComputedStyle(document.querySelector(".res.ok")).animationName));

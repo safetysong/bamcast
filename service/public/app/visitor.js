@@ -451,7 +451,7 @@ function myRideView() {
     ${r.full ? "" : `<p class="note">${t("oneMore", won(dir.three))}</p>`}
     ${err}
   </section>
-  <div class="dock"><div class="dock2"><a class="sos2" href="tel:112" aria-label="${esc(t("sos"))}">112</a><button class="cta" data-act="rshare">${t("sendFamily")}</button></div><button class="ghost" data-act="rcancel" ${S.busy ? "disabled" : ""}>${t("dropped")}</button></div>`;
+  <div class="dock"><div class="dock2"><a class="sos2" href="tel:112" aria-label="${esc(t("sos"))}">${t("sosBtn")}</a><button class="cta" data-act="rshare">${t("sendFamily")}</button></div><button class="ghost" data-act="rcancel" ${S.busy ? "disabled" : ""}>${t("dropped")}</button></div>`;
   }
   const wait = due ? tr[0].m - 15 - nowMin() : 0;
   return close + `
@@ -653,7 +653,7 @@ function shopSheet(id, fromTicket = false) {
     <div class="irs">
       ${irow(I.bowl || foodPic(s.menu), t("menuPrice", esc(v(s.sig || s.menu)), won(s.price)), taste)}
       ${irow(I.walk, t("walkV", s.walk), t("fromStn", esc(v(NEAR_STN))))}
-      ${deal ? irow(I.clock, t("hoursOff", hoursText(s.hours)), t("noRes")) : ""}
+      ${deal ? irow(I.clock, t("hoursOff", hoursText(s.hours)), "") : ""}
     </div></div>
     ${fromTicket ? "" : s.status === "만석" ? `<p class="nodeal">${t("fullNo")}</p>` : `<div class="two">${btn(0)}${btn(1)}</div>`}
     <button class="ghost wide" data-act="route" data-id="${s.id}">${I.pin}${t("route")}</button>

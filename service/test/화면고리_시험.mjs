@@ -944,8 +944,8 @@ ok(await pw.evaluate(() => new Set([...document.querySelectorAll(".band .b")].ma
 }
 ok(await pw.evaluate(() => [...document.querySelectorAll(".band .pp")].every((e) => e.getBoundingClientRect().width <= e.parentElement.getBoundingClientRect().width + 0.5)), "띠 % 숫자가 칸 안에");
 // 띠 색이 모두 「평소」라 왜 비는지 안 보임(사장님 대역 12/10): 빈 시각 까닭은 18시 카드 첫 줄로, 범위 대신 숫자 하나(#63 점검 8)
-const vacT = (await pw.evaluate(() => [...document.querySelectorAll(".prop.offer .ir")].map((d) => d.innerText).find((x) => x.startsWith("이 시각")) || "")).replace(/\s+/g, " ").trim();
-ok(/^이 시각 우리 가게는 보통 비어요 낮 12시 AI 예보: 이 동네 유동인구가 평소 금요일보다 최대 \d+% 많아요$/.test(vacT), `빈 시각 까닭 한 줄(#69 아이콘 줄): ${vacT}`);
+const vacT = (await pw.evaluate(() => [...document.querySelectorAll(".prop.offer .ir")].map((d) => d.innerText).find((x) => x.startsWith("동네는")) || "")).replace(/\s+/g, " ").trim();
+ok(/^동네는 평소 금요일보다 최대 \d+% 붐비는데, 우리 가게는 보통 비어요 낮 12시 AI 예보, 아래 띠에서 시각별로 봐요$/.test(vacT), `빈 시각 까닭 한 줄(#69 아이콘 줄): ${vacT}`);
 await pw.setViewportSize({ width: 360, height: 780 });
 await pw.waitForTimeout(200);
 ok(await pw.evaluate(() => { const c = [...document.querySelectorAll(".band .pp")].map((e) => e.getBoundingClientRect()); return c.every((r, i) => !i || r.left >= c[i - 1].right + 4); }), "360px에서도 띠 숫자끼리 안 붙음");
@@ -956,7 +956,7 @@ await shot(pw, "52_사장님_18시_문구기다림");
 ok(await pw.waitForSelector(".pt .aim", { timeout: 6000 }).then(() => true).catch(() => false), "문구 옴 → AI 표시");
 const ph = (await pw.innerText(".prop.offer")).replace(/\s+/g, " ");
 // #63 점검 8·9: 카드는 까닭 · 질문(단추와 같은 말 「올리기」) · 돈 · 단추 네 줄, 규칙은 「고치기」 안으로, 「가게가 받는 돈」 뺌
-ok(/4명 68,000원이면 8,000원 할인 수수료 1,000원\(가게 부담\)/.test(ph) && /21시~밤 12시, 결제 금액의 20% 할인할까요\? 1인 최대 2,000원/.test(ph) && /쿠폰 10장 밤 12시에 저절로 끝나요/.test(ph) && !/가게가 받는 돈/.test(ph), `18시 제안 ${ph}`);
+ok(/4명 68,000원이면 8,000원 할인 쓰인 쿠폰 1장에 수수료 1,000원\(가게 부담\)/.test(ph) && /21시~밤 12시, 결제 금액의 20% 할인할까요\? 1인 최대 2,000원/.test(ph) && /쿠폰 10장 밤 12시에 저절로 끝나요/.test(ph) && !/가게가 받는 돈/.test(ph), `18시 제안 ${ph}`);
 ok((await pw.innerText(".vc")).includes(PITCH.ko) && /결제 금액의 20% 할인/.test(await pw.innerText(".vc")) && /1인 최대 2,000원/.test(await pw.innerText(".vc")), "미리 보기: 손님 카드 할인 줄 + AI 문구");
 ok(await pw.locator(".prop.offer").count() === 1 && await pw.locator(".prop").count() === 1, "색 칸은 18시 제안 하나");
 const tapH = await pw.evaluate(() => [...document.querySelectorAll(".prop.offer button, .pv button")].map((b) => Math.round(b.getBoundingClientRect().height)));

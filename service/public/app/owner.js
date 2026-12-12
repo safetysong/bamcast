@@ -209,7 +209,7 @@ function fcBlock(P) {
 // 빈 시각의 까닭을 숫자 하나로(띠 색이 모두 「평소」면 왜 비는지 그림으로 안 보임): 동네 사람은 평소 이상인데 우리 가게는 대개 빔, #69 아이콘 줄 아래 작은 줄
 function whySub(P) {
   const o = P.offer, ns = o.hours.map((h) => P.n[P.h.indexOf(h)]).filter((x) => x != null), hi = ns.length ? Math.max(...ns) : 0;
-  return `낮 12시 ${P.src === "rt" ? "" : "AI "}예보: 이 동네 유동인구가 ${esc(usualOf(P))}${hi > 0 ? `보다 최대 ${hi}% 많아요` : "만큼이에요"}`;
+  return hi > 0 ? `동네는 ${esc(usualOf(P))}보다 최대 ${hi}% 붐비는데, 우리 가게는 보통 비어요` : `동네는 ${esc(usualOf(P))}만큼인데, 우리 가게는 보통 비어요`;
 }
 // 지금 고른 값(고치기 중이면 그 값, 올린 뒤 바꾸기면 올린 값, 아니면 제안 값)
 function vals(m) {
@@ -245,9 +245,9 @@ function offerBlock(m) {
     <p class="ph">${hrsT(o.hours)},<br>결제 금액의 ${rate}% 할인할까요?</p>
     <p class="psub">1인 최대 ${won(per)}</p>
     <div class="irs">
-      ${bill ? irow(I.users, `4명 ${won(bill)}이면 ${won(discount(4, per, bill, rate))} 할인`, `수수료 ${won(m.fee || 1000)}(가게 부담)`) : ""}
+      ${bill ? irow(I.users, `4명 ${won(bill)}이면 ${won(discount(4, per, bill, rate))} 할인`, `쓰인 쿠폰 1장에 수수료 ${won(m.fee || 1000)}(가게 부담)`) : ""}
       ${irow(I.tk, `쿠폰 ${o.n}장`, `${hrsT(o.hours).split("~")[1]}에 저절로 끝나요`)}
-      ${irow(I.spark, "이 시각 우리 가게는 보통 비어요", whySub(P))}
+      ${irow(I.spark, whySub(P), `낮 12시 ${P.src === "rt" ? "" : "AI "}예보, 아래 띠에서 시각별로 봐요`)}
     </div>
     ${act}
   </section>${preview(m, per, rate)}`;
@@ -369,7 +369,7 @@ function showScan(r, sound = true) {
   if (sound && S.cx && !S.busy) { S.cx = null; paintCx(); }
   paintRes();
   clearInterval(resT);
-  resT = setInterval(() => { S.resLeft--; if (S.resLeft <= 0) closeRes(); else { const b = document.getElementById("rclose"); if (b) b.innerHTML = `다음 손님 <span class="sec">${S.resLeft}초</span>`; } }, 1000);
+  resT = setInterval(() => { S.resLeft--; if (S.resLeft <= 0) closeRes(); else { const b = document.getElementById("rclose"); if (b) b.innerHTML = `다음 손님 <span class="sec">${S.resLeft}초 뒤 저절로</span>`; } }, 1000);
   if (!sound) return;
   ding(r.kind === "ok" ? 1 : 2);
   try { navigator.vibrate && navigator.vibrate(r.kind === "ok" ? 200 : [120, 80, 120]); } catch { /* 진동 없음 */ }
@@ -380,7 +380,7 @@ function paintRes() {
   const r = S.res, m = S.me;
   if (!r) { $layer.innerHTML = ""; return; }
   // 「닫기」는 다음에 무엇이 되는지 말하지 않음 → 「다음 손님」(#63 점검 6)
-  const close = `<button class="resclose" data-act="rclose" id="rclose">다음 손님 <span class="sec">${S.resLeft}초</span></button>`;
+  const close = `<button class="resclose" data-act="rclose" id="rclose">다음 손님 <span class="sec">${S.resLeft}초 뒤 저절로</span></button>`;
   if (r.kind === "ok") {
     // #69 기획자 고름 A 영수증형: 맨 위 「쿠폰 확인됨 · n명 팀」, 큰 숫자는 받을 돈 하나, 그 아래 영수증 세 줄(결제 금액 − 쿠폰 할인 = 받을 돈), 남은 쿠폰·수수료는 칩
     const capped = r.off !== r.people * r.per;
