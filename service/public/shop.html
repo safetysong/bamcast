@@ -188,6 +188,37 @@
 .resfix { flex: none; height: 56px; padding: 0 16px; border-radius: 14px; border: 1.5px solid rgba(255,255,255,.85); font-size: 18px; font-weight: 800; color: #fff; }
 .resclose { flex: 1; height: 56px; border-radius: 14px; font-size: 18px; font-weight: 800; background: #fff; color: #3A4BD6; }
 .used .resclose { color: var(--used); } .other .resclose, .void .resclose { background: var(--l1); color: #fff; }
+/* #69 기획자 고름 A 영수증형(계산 확인): 밝은 바탕, 초록 확인 동그라미, 큰 숫자는 받을 돈 하나, 영수증 세 줄, 칩 둘, 아래 「다음 손님」 큰 단추 + 「금액이 달라요」 */
+.res.ok.rcpt { background: var(--lbg); color: var(--l1); }
+.res.ok.rcpt:before { display: none; }
+.rcpt .rhd { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 16px 20px 0; min-height: 60px; }
+.rcpt .rhd b { font-size: 21px; font-weight: 800; }
+.rcpt .rhd > span { font-size: 18px; font-weight: 700; color: var(--l2); white-space: nowrap; }
+.rcpt .resbody { padding: 22px 20px 0; }
+.rcpt .mark { width: 64px; height: 64px; background: var(--k1); color: #fff; }
+.rcpt .mark svg { width: 36px; height: 36px; }
+.rcpt .resl { font-size: 20px; color: #146E69; margin-top: 12px; }
+.rcpt .respay { display: block; margin-top: 4px; font-size: 32px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; }
+.rcpt .respay b { font-size: 48px; }
+.rcpt .respay span { font-size: 32px; }
+.rcard { width: 100%; margin-top: 22px; background: #fff; border: 1px solid var(--lln); border-radius: 16px; padding: 4px 18px; text-align: left; }
+.rcard p { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 13px 0; font-size: 19px; }
+.rcard p + p { border-top: 1px solid var(--lln); }
+.rcard span { color: var(--l2); font-weight: 600; }
+.rcard small { font-size: 17px; }
+.rcard b { font-weight: 800; white-space: nowrap; }
+.rcard .minus { color: var(--ink); }
+.rcard .tot span { color: var(--l1); font-weight: 800; }
+.rcard .tot b { font-size: 26px; }
+.rchips { width: 100%; display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.rchips span { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px; border-radius: 20px; background: #fff; border: 1px solid var(--lln); font-size: 17px; font-weight: 700; color: var(--l2); }
+.rchips svg { width: 20px; height: 20px; }
+.rstep { width: 100%; margin-top: 14px; font-size: 18px; font-weight: 700; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.rcpt .resundo { margin-top: 0; height: 48px; border-color: var(--ink); color: var(--ink); background: #fff; }
+.resbtn.col { flex-direction: column; }
+.rcpt .resclose { flex: none; height: 60px; background: var(--ink); color: #fff; font-size: 19px; }
+.resclose .sec { font-weight: 600; opacity: .8; margin-left: 6px; }
+.rcpt .resfix { height: 56px; width: 100%; background: #fff; border-color: var(--lln); color: var(--l1); }
 /* 계산 취소 물음(파랑 화면 위로 뜸) */
 .cxbg { position: fixed; inset: 0; z-index: 40; background: rgba(17,19,24,.55); animation: fade .18s ease; }
 .cx { position: fixed; left: 0; right: 0; bottom: 0; z-index: 41; max-width: 480px; margin: 0 auto; background: #fff; color: var(--l1); border-radius: 22px 22px 0 0; padding: 22px 20px calc(20px + var(--safe-b)); animation: up .22s cubic-bezier(.2,.8,.2,1); }
@@ -201,6 +232,24 @@
 .gone { padding: 80px 24px; text-align: center; }
 .gone h2 { font-size: 26px; font-weight: 800; }
 .gone p { margin-top: 10px; color: var(--l2); }
+/* #69 18시 제안 나: 흰 카드 + 아이콘 줄, 단추만 파랑(기획자 12/12 지시) */
+.prop.offer.wh { background: #fff; color: var(--l1); border: 2px solid var(--ink); }
+.offer.wh .olab { font-size: 16px; font-weight: 800; color: var(--ink); }
+.offer.wh .ph { margin-top: 6px; }
+.offer.wh .psub { margin-top: 4px; font-size: 18px; font-weight: 700; color: var(--l2); }
+.offer.wh .irs { margin-top: 10px; border-top: 1px solid var(--lln); padding-top: 4px; }
+.offer.wh .ir { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; }
+.offer.wh .ir .ic { width: 40px; height: 40px; flex: none; border-radius: 12px; background: var(--inkbg); color: var(--ink); display: grid; place-items: center; }
+.offer.wh .ir .ic svg { width: 22px; height: 22px; }
+.offer.wh .ir .tx { flex: 1; min-width: 0; }
+.offer.wh .ir .tx b { display: block; font-size: 18px; font-weight: 800; line-height: 1.4; }
+.offer.wh .ir .tx span { display: block; font-size: 17px; font-weight: 600; color: var(--l2); line-height: 1.45; margin-top: 2px; }
+.offer.wh .pb button { border-color: var(--ink); color: var(--ink); background: #fff; }
+.offer.wh .pb .main { background: var(--ink); color: #fff; border-color: var(--ink); }
+.offer.wh .row button { border-color: var(--ink); color: var(--ink); }
+.offer.wh .row button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.offer.wh .pw { color: var(--l2); }
+.offer.wh .hb { background: var(--inkbg); } .offer.wh .hb i { background: var(--ink); }
 </style>
 </head>
 <body class="light">
