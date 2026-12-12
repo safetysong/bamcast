@@ -44,8 +44,9 @@ const v = await page(PHONE, "손님");
 await v.goto(`${BASE}/?r=${ROOM}`);
 await v.waitForSelector('[data-act="take"]');
 await sleep(300);
-const c1 = await box(v, ".course .stop"), d1 = await box(v, ".dock");
-ok(c1 && d1 && c1.bottom <= d1.top, "390×844: 1차 카드가 첫 화면에 다 보임", { c1, d1 });
+// #70(기획자 12/12 가게 사진·맛·장점으로 어필): 카드 맨 위 음식 사진으로 카드가 길어져, 첫 화면 기준을 「카드 전체」에서 「사진·이름·사장님 한마디」로 바꿈
+const c1 = await box(v, ".course .stop .one"), d1 = await box(v, ".dock");
+ok(c1 && d1 && c1.bottom <= d1.top, "390×844: 1차 사진·이름·사장님 한마디가 첫 화면에 보임", { c1, d1 });
 await clean(v, "첫 화면");
 await shot(v, "1_첫화면_390");
 for (const [w, h] of [[360, 640], [375, 667]]) {
@@ -53,8 +54,9 @@ for (const [w, h] of [[360, 640], [375, 667]]) {
   await s.goto(`${BASE}/?r=${ROOM}`);
   await s.waitForSelector('[data-act="take"]');
   await sleep(300);
-  const nm = await box(s, ".course .stop .nm"), dk = await box(s, ".dock");
-  ok(nm && dk && nm.bottom <= dk.top + 2, `${w}×${h}: 1차 가게 이름이 첫 화면에 보임`, { nm, dk });
+  // #70: 작은 폰은 1차 음식 사진과 순서 띠(「1차 · 역에서 걸어서 n분」)가 첫 화면에 보이면 됨(이름은 한 번 밀면 보임)
+  const nm = await box(s, ".course .stop .ord"), dk = await box(s, ".dock");
+  ok(nm && dk && nm.bottom <= dk.top + 2, `${w}×${h}: 1차 음식 사진·순서 띠가 첫 화면에 보임`, { nm, dk });
   ok(await s.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${w}: 가로 넘침 없음`);
   await shot(s, `1_첫화면_${w}`);
   await s.context().close();
