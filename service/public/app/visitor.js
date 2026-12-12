@@ -6,6 +6,7 @@ import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, lvTag, api, con
 import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, thumb, md, wd, hr, hrS } from "./i18n.js";
 import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy } from "./course.js";
 import { alleyMap, walkMin } from "./alleymap.js";
+import { LOOK, CREDIT } from "./look.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
@@ -37,6 +38,14 @@ const FOOD = {
   카페: sv('<path d="M6 12h16v8a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z"/><path d="M22 14h2a3 3 0 0 1 0 6h-2"/><path d="M11 4c0 2 2 2 2 4M16 4c0 2 2 2 2 4"/>'),
 };
 const foodPic = (menu) => `<span class="thumb" aria-hidden="true">${FOOD[menu] || `<b>${esc(thumb(menu))}</b>`}</span>`;
+// #70 가게 자랑(기획자 12/12 지시): 음식 사진·사장님 한마디·장점 표는 look.js(5개 언어 배열)
+const lk = (a) => (a ? a[Math.max(0, LANGS.findIndex((x) => x[0] === L))] || a[0] : "");
+const photo = (id, cls, alt) => {
+  const p = LOOK[id]?.pic;
+  return p ? `<span class="fp ${cls}" role="img" aria-label="${esc(alt)}" style="background-image:url(/img/${p}.jpg)"></span>` : "";
+};
+const oneLine = (id, cls = "one") => (LOOK[id] ? `<span class="${cls}"><b class="olab">${t("ownerSays")}</b>${esc(lk(LOOK[id].one))}</span>` : "");
+const tagRow = (id) => (LOOK[id]?.tags?.length ? `<span class="tags">${LOOK[id].tags.map((x) => `<span>${esc(lk(x))}</span>`).join("")}</span>` : "");
 // 진짜 가게 자리(위도·경도, 시연용 예시)는 가게 판 「길 보기」에서만 쓰니 처음 길 보기를 열 때 한 번 받음
 let LL = null;
 const loadLL = () => LL || (LL = fetch("/shops.json").then((r) => r.json()).then((j) => Object.fromEntries(j.shops.map((s) => [s.id, s.ll]))).catch(() => { LL = null; return {}; }));
@@ -287,9 +296,12 @@ function homeView() {
   </div>`;
   const stop = (s, i) => {
     const w2 = walkFrom(cs, i);
-    return `<li><button class="stop" data-act="shop" data-id="${s.id}" data-slot="${i}">
-      ${foodPic(s.menu)}
-      <span class="b"><span class="ord">${w2 ? t("ord2", i + 1, w2) : t("ord", i + 1, s.walk)}</span>${shopNm(s.name)}
+    const ord = `<span class="ord">${w2 ? t("ord2", i + 1, w2) : t("ord", i + 1, s.walk)}</span>`;
+    // #70: 사진이 있는 가게는 맨 위 음식 사진(순서는 사진 위 띠) → 이름 → 사장님 한마디 → 장점 표 → 메뉴·값·자리 → 할인
+    const pic = photo(s.id, "cph", v(s.sig || s.menu));
+    return `<li><button class="stop${pic ? " pc" : ""}" data-act="shop" data-id="${s.id}" data-slot="${i}">
+      ${pic ? `<span class="cpw">${pic}${ord}</span>` : foodPic(s.menu)}
+      <span class="b">${pic ? "" : ord}${shopNm(s.name)}${oneLine(s.id)}${tagRow(s.id)}
       <span class="meta"><span>${t("menuPrice", esc(v(s.sig || s.menu)), won(s.price))}</span>${statusTag(s)}</span>${dealTag(s)}</span></button></li>`;
   };
   const why = aiWhy(cs), hint = cs.length ? null : budgetHint(d, cond());
@@ -646,7 +658,12 @@ function shopSheet(id, fromTicket = false) {
   const irow = (ic, b, sp) => `<div class="ir"><span class="ic">${ic}</span><span class="tx"><b>${b}</b>${sp ? `<span>${sp}</span>` : ""}</span></div>`;
   const deal = !!s.offer, n = S.ticket?.people || S.people;
   const taste = [s.sig && s.sig !== s.menu ? v(s.menu) : "", s.soup ? t("cSoup") : "", t("sp" + (s.spicy || 0))].filter(Boolean).map(esc).join(", ");
-  const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}
+  // #70: 맨 위 큰 음식 사진·예시 사진 출처 → 사장님 한마디 → 장점 표 → 대표 메뉴(사진·한 줄·값) → 그 아래 자리·할인(카카오맵 장소 상세·캐치테이블처럼)
+  const lo = LOOK[s.id], cr = lo && CREDIT[lo.cr];
+  const credit = cr ? `<p class="crd">${t("photoEx")}: ${esc(cr.by)} · ${esc(cr.site)} · <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.lic)}</a></p>` : "";
+  const menus = lo?.menus?.length ? `<p class="sgh">${t("sigH")}</p><ul class="mns">${lo.menus.map((m) => `<li>${m.pic ? `<span class="fp mph" style="background-image:url(/img/${m.pic}.jpg)" aria-hidden="true"></span>` : foodPic(s.menu)}<b>${esc(lk(m.n))}</b><span class="md">${esc(lk(m.d))}</span><em>${won(m.p)}</em></li>`).join("")}</ul>` : "";
+  const look = lo ? `${photo(s.id, "hph", v(s.sig || s.menu))}${credit}<p class="sone">${oneLine(s.id)}</p><p class="stags">${tagRow(s.id)}</p>${menus}` : "";
+  const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}${look}
     <div class="sd"><p class="sdtop"><span class="meta">${statusTag(s)}</span>${deal && s.status !== "만석" ? `<span class="cpl">${t("cpLeft", left)}</span>` : ""}</p>
     ${deal ? `<p class="sdbig">${t("teamOff", n, won(n * s.offer))}</p><p class="sdsub">${t("dealSub", rateOf(s), won(s.offer))}</p>${s.pitch?.[L] ? `<p class="sdpl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></p>` : ""}`
       : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`}
@@ -655,16 +672,16 @@ function shopSheet(id, fromTicket = false) {
       ${irow(I.walk, t("walkV", s.walk), t("fromStn", esc(v(NEAR_STN))))}
       ${deal ? irow(I.clock, t("hoursOff", hoursText(s.hours)), "") : ""}
     </div></div>
-    ${fromTicket ? "" : s.status === "만석" ? `<p class="nodeal">${t("fullNo")}</p>` : `<div class="two">${btn(0)}${btn(1)}</div>`}
     <button class="ghost wide" data-act="route" data-id="${s.id}">${I.pin}${t("route")}</button>
-    <p class="note">${t("notResL")}</p>`;
+    <p class="note">${t("notResL")}</p>
+    ${fromTicket ? "" : s.status === "만석" ? `<p class="nodeal">${t("fullNo")}</p>` : `<div class="two stk">${btn(0)}${btn(1)}</div>`}`;
   openSheet(sheetHtml(v(s.name), esc(v(s.name)), body));
 }
 function listSheet() {
   // 만석과 오는 손님으로 빈자리가 다 찬 가게는 목록 뒤로(#43), 줄마다 「메뉴 · 1인 값 · 걸어서 n분」 + 자리·할인(#63 7), 맨 아래 큰길 가게는 회색 줄로(#63 19)
   const off = (s) => (s.status === "만석" || fullBy(S.snap, s) ? 1 : 0);
   const rows = [...S.snap.shops].sort((a, b) => off(a) - off(b) || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
-    ${foodPic(s.menu)}<span class="b" style="flex:1">${shopNm(s.name)}
+    ${photo(s.id, "lph", v(s.sig || s.menu)) || foodPic(s.menu)}<span class="b" style="flex:1">${shopNm(s.name)}${oneLine(s.id, "one1")}
     <span class="meta"><span class="ds">${t("listRow", esc(v(s.sig || s.menu)), won(s.price), s.walk)}</span>${seatTag(s)}${couponNow(s) ? `<span class="lo">${t("deal", rateOf(s))} (${t("cap", won(s.offer))})</span>` : ""}</span></span></button></li>`).join("");
   const big = (S.snap.main || []).map((s) => `<li class="bigr"><span class="b" style="flex:1">${shopNm(s.name)}<span class="meta"><span class="ds">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</span><span>${t("bigRow")}</span></span></span></li>`).join("");
   openSheet(sheetHtml(t("listH"), t("listH"), `<ul class="list">${rows}</ul>${big ? `<p class="lab">${t("bigH")}</p><ul class="list">${big}</ul>` : ""}`));
