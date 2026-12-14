@@ -105,7 +105,7 @@ ok("그림 아래: 이 밤 예보가 빗나간 폭", (await city.$eval(".acc", (
 // #38 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈: 범례·확인 창·진행판에 「AI」를 붙이지 않음
 const leg = await city.$eval(".chleg", (e) => e.innerText);
 ok("실시간 밤: 그림 범례에 AI 없음(AI 모델 예보 아님)", !/AI/.test(leg) && /1시간 전 예보/.test(leg) && /낮 12시 예보/.test(leg), leg);
-ok("실시간 밤: 진행판 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("AI 모델이 아니라 지난 4주 같은 요일 변화로 셈"), await pc.$eval(".say", (e) => e.innerText));
+ok("실시간 밤: 진행판 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("1시간 뒤 예보는 서울시 실시간 예측 인구를 받아 씀"), await pc.$eval(".say", (e) => e.innerText));
 // #63 이름표에 시각을 붙임(「22시 실제 7.4만」 「23시 예보 7.5만」), 그림 위 한 줄(.ann)은 따로
 const labs = (await city.$$eval("svg[aria-label*='사람 수'] text:not(.ann)", (ts) => ts.map((t) => t.textContent))).filter((t) => /^(\d+시 실제|\d+시 예보|평소)/.test(t));
 ok("그림: 실제·예보·평소 이름표", labs.length === 3 && labs.some((t) => /^\d+시 실제 /.test(t)) && labs.some((t) => /^\d+시 예보 /.test(t)) && labs.includes("평소"), labs);

@@ -66,6 +66,21 @@ ok("새 자료가 오면 다시 셈", M.rtPack("2026-12-18") !== pk);
 ok("이상한 밤 이름은 null", M.rtPack("어젯밤") === null && M.rtPack(null) === null);
 ok("평소는 그 밤 앞 밤만(뒤 밤 자료는 안 씀)", M.rtPack("2026-12-12").areas["종로·을지로"].b[0] === 29000 + 1000, M.rtPack("2026-12-12").areas["종로·을지로"].b[0]);
 
+// 1-2 1시간 전 예보 = 한 시간 앞에 받은 줄에 실린 서울시 예측 인구(12/15 결과16), 그 칸이 없는 시각은 흐름 규칙
+const JP = PLACES["잠실"][0], kt = (ms) => new Date(ms).toISOString().slice(0, 16).replace("T", " ");
+for (const d of ["2026-12-11", "2026-12-12"]) M.rtSave(rows(JP, d, HOUR12, () => 19000));
+// 정각 줄에만 다음 정각 칸(26,000 = 25,000~27,000 가운데), 21시 줄에는 없음, :30 줄은 그다음 정각부터라 1시간 앞 칸 없음
+M.rtSave(rows(JP, "2026-12-18", HOUR12, () => 21000).map((r) => {
+  const ms = Date.parse(r.t.replace(" ", "T") + ":00Z"), mi = +r.t.slice(14, 16), hh = +r.t.slice(11, 13);
+  if (hh === 21) return r;
+  return { ...r, fc: mi === 0 ? [[kt(ms + 3600e3), 25000, 27000, "보통"], [kt(ms + 7200e3), 1, 1, "여유"]] : [[kt(ms + 5400e3), 9, 9, "여유"]] };
+}));
+const jz = M.rtPack("2026-12-18").areas["잠실"], jq = SHAPE.r["잠실"][5];
+ok("서울시 예측: 19시 1시간 전 = 18시 줄의 19:00 칸 가운데 26,000", jz.r[0] === 26000 && jz.rs[0] === 1, { r: jz.r, rs: jz.rs });
+ok("서울시 예측: 1시 1시간 전 = 0시 줄의 1:00 칸(날짜 넘어감)", jz.r[6] === 26000 && jz.rs[6] === 1, jz.r);
+ok("서울시 칸 없는 22시는 흐름 규칙(21시 실제 2.2만 × 금 21→22)", jz.r[3] === Math.round(22000 * jq["21"]) && jz.rs[3] === 0, [jz.r[3], 22000 * jq["21"]]);
+ok("종로·을지로는 서울시 칸이 없어 모두 흐름 규칙(rs 0)", M.rtPack("2026-12-18").areas["종로·을지로"].rs.every((x) => x === 0));
+
 // 2 기본 판은 늘 9월 11일, 밤 시계는 방의 진행판만
 let s = M.call("snapshot", "a", {});
 ok("기본: 9월 11일 다시 보기", s.fc.src === "replay" && s.fc.mode === "replay" && s.fc.night === FC_NIGHT && !s.fc.abs, { src: s.fc.src, night: s.fc.night });

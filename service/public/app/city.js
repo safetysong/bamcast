@@ -369,7 +369,7 @@ function today() {
       <div class="map">${mapSvg(lv)}</div>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === A ? "me" : ""}"><button data-act="area" data-a="${esc(x.a)}" aria-pressed="${x.a === A}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], lvOf(x.p).name)}<span class="p">${sg(x.p)}</span></button></li>`).join("")}</ol>
       ${rtOn() ? `<p class="unit">평소 = 서울 실시간 인구 지난 ${d.fc.days}밤 같은 시각 평균(${esc(usual())})</p>
-      <p class="src">자료: 서울 열린데이터광장 실시간 도시데이터 인구, 1시간 전 예보: 그 시각 인구 × 생활인구(OA-23016) 지난 4주 같은 요일 시각별 변화</p>`
+      <p class="src">자료: 서울 열린데이터광장 실시간 도시데이터 인구, 1시간 전 예보: 서울시가 한 시간 앞에 낸 실시간 예측 인구(없을 땐 그 시각 인구 × 생활인구 OA-23016 지난 4주 같은 요일 시각별 변화)</p>`
       : `<p class="unit">평소 = 같은 요일 지난 4주 같은 시각 평균</p>
       <p class="src">자료: 서울 열린데이터광장 서울 생활인구(OA-23016)</p>`}
     </section>

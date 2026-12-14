@@ -341,6 +341,18 @@ export class LiveCore {
     // 장소마다 이 밤 마지막으로 받은 서울시 혼잡도(여유·보통·약간 붐빔·붐빔), 방은 rt가 비어 있어 여기서 같이 넘김(서울시 판 참고 한 줄, 12/11)
     const lastLv = {};
     for (const r of this.sql.exec("SELECT place, t, lvl FROM rt WHERE night=? AND lvl IS NOT NULL ORDER BY t DESC", night)) lastLv[r.place] ||= { t: r.t, lvl: r.lvl };
+    // 1시간 전 예보(12/15 결과16): 그 시각 한 시간 앞에 받은 줄에 실린 서울시 예측 인구(FCST_PPLTN) 중 그 정각 칸 평균
+    //   시험 밤 5개 1시간 앞 오차 7.15% → 4.66%(흐름 규칙 대비, 2·3시간 앞도 서울시가 가장 작음), 그 칸이 없을 때만 흐름 규칙(SHAPE)
+    const sfc = {};
+    for (const r of this.sql.exec("SELECT place, t, fc FROM rt WHERE night=? AND fc IS NOT NULL AND fc <> '[]'", night)) {
+      const ms = Date.parse(String(r.t).replace(" ", "T") + ":00Z");
+      if (!Number.isFinite(ms)) continue;
+      const want = new Date((Math.floor(ms / 3600e3) + 1) * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+      let xs = [];
+      try { xs = JSON.parse(r.fc); } catch { xs = []; }
+      const x = Array.isArray(xs) ? xs.find((f) => Array.isArray(f) && f[0] === want && Number.isFinite(f[1]) && Number.isFinite(f[2])) : null;
+      if (x) (sfc[r.place + "|" + +want.slice(11, 13)] ||= []).push((x[1] + x[2]) / 2);
+    }
     const rd = (v) => (v == null ? null : Math.round(v));
     const areas = {};
     for (const [area, ps] of Object.entries(PLACES)) {
@@ -352,8 +364,10 @@ export class LiveCore {
       const q = (h) => SHAPE.r[area]?.[dow]?.[h] ?? null;
       const a12 = A(12);
       const N = (h) => { if (a12 == null) return null; let v = a12; for (const k of SEQ.slice(0, SEQ.indexOf(h))) { if (q(k) == null) return null; v *= q(k); } return v; };
-      const R = (h) => { const p = SEQ[SEQ.indexOf(h) - 1], v = A(p); return v == null || q(p) == null ? null : v * q(p); };
-      areas[area] = { a: H.map((h) => rd(A(h))), b: H.map((h) => rd(B(h))), n: H.map((h) => rd(N(h))), r: H.map((h) => rd(R(h))), days: use.size, same: same.size >= 2, lv: lastLv[ps[0]] || null };
+      const RS = (h) => sum((p) => { const xs = sfc[p + "|" + h]; return xs && xs.length ? xs.reduce((t, v) => t + v, 0) / xs.length : null; });
+      const R = (h) => { const s = RS(h); if (s != null) return s; const p = SEQ[SEQ.indexOf(h) - 1], v = A(p); return v == null || q(p) == null ? null : v * q(p); };
+      // rs: 시각마다 1시간 전 예보가 서울시 예측이면 1, 흐름 규칙이면 0(화면 출처 줄)
+      areas[area] = { a: H.map((h) => rd(A(h))), b: H.map((h) => rd(B(h))), n: H.map((h) => rd(N(h))), r: H.map((h) => rd(R(h))), rs: H.map((h) => (RS(h) != null ? 1 : 0)), days: use.size, same: same.size >= 2, lv: lastLv[ps[0]] || null };
     }
     const p = { night, w: WD[dow], got: got && got.t ? got.t.slice(11) : null, areas };
     (this.packCache ||= new Map()).set(key, p);
@@ -376,8 +390,8 @@ export class LiveCore {
       const short = !z || !z.a.concat(z.n).some((x) => x != null) ? `${want.slice(5).replace("-", "/")} 밤 실시간 인구를 아직 못 받음` : !z.days ? "평소와 견줄 지난 밤 실시간 자료가 아직 없음" : m === "live" ? "오늘 낮 12시 실시간 인구가 없음" : "실제 자료가 4시각이 안 됨";
       return { ...areaFc(null), src: "replay", mode: m, want, short };
     }
-    return { night: p.night, w: p.w, tag: "", h: H, ...f, last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, src: "rt", mode: m, days: z.days, same: z.same, got: p.got, have,
-      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r, lv: v.lv || null, at: (PLACES[k] || []).join(", ") }])) };
+    return { night: p.night, w: p.w, tag: "", h: H, ...f, last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, src: "rt", mode: m, days: z.days, same: z.same, got: p.got, have, rs: z.rs || null,
+      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r, rs: v.rs || null, lv: v.lv || null, at: (PLACES[k] || []).join(", ") }])) };
   }
   // 진행판: 밤 시계 고르기(그 방을 연 진행판만, 기본 공용 판은 늘 9월 11일), 지금 실제는 19~3시에 시연 시각이 실제 시각을 따라감
   setMode({ admin, mode }) {
