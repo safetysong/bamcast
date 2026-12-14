@@ -11,7 +11,7 @@
 #   설정 = k:변수묶음(+로 이음):목표[:옵션,옵션]  예) 1:base+clean+lvl+cal2+yoy:num:r4  0:base+flow+shape+clean+lvl+cal2+yoy:chg
 #   변수묶음: base flow shape clean lvl cal2 yoy evt evt2 wx2 mon rnd1(evt2 = evt + 그 동·그 밤 행사 있음·큰 행사·종류별 칸)
 #   목표: num(인구 ÷ 가운데4를 바로 배움) chg(예보하는 날 낮 12시 수준 대비 변화) chgw(지난주 같은 시각 대비 변화) cls(num + 붐빔 확률을 바로 배우는 분류 모델)
-#   옵션: r4(4주마다 다시 배움, 기본 매주) nowx(날씨 빼기) wxf(전날 만든 날씨 예보, 밤달력_추가.csv) nostep(자료 계단 밤을 배움에서 뺌)
+#   옵션: r4(4주마다 다시 배움, 기본 매주) nowx(날씨 빼기) wxf(전날 만든 날씨 예보, 밤달력_추가.csv) nostep(자료 계단 밤을 배움에서 뺌) fill5(메운 k = 1, k = 1만) mlnN·mslN·l2xV(모델 손잡이)
 #   evt: 자료 일꾼의 밤달력_추가.csv(미리 아는 칸만)·행사_동.csv, wx2: 같은 파일의 관측 날씨·미세먼지(예보가 맞았다고 가정)
 # 큰 결과(예보 pkl)는 <출력 폴더>에, 자료 큐브는 <출력 폴더>/../cubes47.npz에 한 번 만들어 둠
 import sys, os, json, time, math, datetime as dt
@@ -327,6 +327,14 @@ def fill_feats(D, X, PA):
         Y['서울어제밤비'] = shift(SEONLV, 7)[n_]
     return Y
 
+def hp(opts):  # 모델 손잡이(옵션 mln31·msl20·l2x0, 기본은 실험47.py와 같음)
+    h = dict(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, min_samples_leaf=20)
+    for o in opts:
+        if o.startswith('mln'): h['max_leaf_nodes'] = int(o[3:])
+        elif o.startswith('msl'): h['min_samples_leaf'] = int(o[3:])
+        elif o.startswith('l2x'): h['l2_regularization'] = float(o[3:])
+    return h
+
 def run(cfg):
     parts = cfg.split(':'); k = int(parts[0]); gs = parts[1]; kind = parts[2]; opts = parts[3].split(',') if len(parts) > 3 and parts[3] else []
     D, X = build(k)
@@ -344,7 +352,7 @@ def run(cfg):
         assert k == 1 and kind == 'num'
         XV = {'true': Xc, 'a0': fill_feats(D, X, fill_cube(0, False, 0))[F], 'a10': fill_feats(D, X, fill_cube(0.10, False, 11))[F],
               'a10h': fill_feats(D, X, fill_cube(0.10, True, 12))[F]}
-        outs = {v: [] for v in list(XV) + ['a10tr']}
+        outs = {v: [] for v in list(XV) + ['a10tr', 'a10htr']}
     R4 = 4 if 'r4' in opts else 1
     starts = pd.date_range(P0, P1, freq=f'{7 * R4}D')
     out = []; t0 = time.time(); cat = np.array([f == '동번호' for f in F])
@@ -358,7 +366,7 @@ def run(cfg):
         Xtr = Xc[tr.values]; y = D.loc[tr, 'y'].values; Xte = Xc[te.values]
         keep = np.array([Xtr[c].nunique() >= 2 for c in Xtr.columns])
         Xtr = Xtr.loc[:, keep]; Xte = Xte.loc[:, keep]; ck = cat[keep]
-        m = HGR(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, categorical_features=ck, random_state=0)
+        m = HGR(**hp(opts), categorical_features=ck, random_state=0)
         prob = np.full(len(Xte), np.nan)
         if kind in ('num', 'cls'):
             m.fit(Xtr, y); pred = m.predict(Xte)
@@ -380,6 +388,9 @@ def run(cfg):
             m2 = HGR(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, categorical_features=ck, random_state=0)
             m2.fit(XV['a10'][tr.values].loc[:, keep], y)
             Rv = R.copy(); Rv['예보'] = m2.predict(XV['a10'][te.values].loc[:, keep]) * R['가운데4'].values; outs['a10tr'].append(Rv)
+            m3 = HGR(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, categorical_features=ck, random_state=0)
+            m3.fit(XV['a10h'][tr.values].loc[:, keep], y)  # 번화가·밤마다 같은 잡음으로 메운 값으로 배움
+            Rv = R.copy(); Rv['예보'] = m3.predict(XV['a10h'][te.values].loc[:, keep]) * R['가운데4'].values; outs['a10htr'].append(Rv)
         print(f'  {cfg} {s0.date()} 배움 {int(tr.sum())}줄 {time.time() - t0:.0f}초', flush=True)
     R = pd.concat(out, ignore_index=True)
     tag = '최종_' if FINAL else ''
@@ -411,7 +422,7 @@ def run_live(cfg):
         tr = (D['밤'] <= last) & D['y'].notna() & np.isfinite(D['y']); te = D['밤'] == n
         Xtr = Xc[tr.values]; y = D.loc[tr, 'y'].values; Xte = Xc[te.values]
         keep = np.array([Xtr[c].nunique() >= 2 for c in Xtr.columns]); Xtr = Xtr.loc[:, keep]; Xte = Xte.loc[:, keep]
-        m = HGR(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, categorical_features=cat[keep], random_state=0)
+        m = HGR(**hp(opts), categorical_features=cat[keep], random_state=0)
         if kind == 'num': m.fit(Xtr, y); pred = m.predict(Xte)
         else:
             bc = '최근시비' if kind == 'chg' else '지난주비'; base = Xtr[bc].values; okb = np.isfinite(base) & (base > 0)

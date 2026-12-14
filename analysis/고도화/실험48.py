@@ -1,7 +1,7 @@
 # 47개월 긴 학습 시험 2단계(12/14 밤, 실험47.py를 복사해 고침, 실험47.py는 그대로 둠)
 # 2단계에서 더한 것
 #   - 옵션 fromYYYYMMDD: 그날 이후 밤만 배움(예: from20250930 = 12/08 판의 14개월 창), sixonly·「저녁/낮12시/저녁6시」 세 칸 설정: 저녁 6시 모델 따로
-#   - 옵션 noonpool·sixpool: 낮 12시·저녁 6시 모델이 서로의 줄도 함께 배움, hpIxLRxLV: 나무 수·학습률·잎 수 바꾸기(예 hp600x0.03x31), ens3: 설정이 다른 HGR 셋(학습률·잎 수·random_state)을 따로 배워 평균, cls: 붐빔 여부를 바로 맞히는 분류 모델도 함께 배워 「확률」 칸을 남김(경보 문턱은 문턱47.py로 고름)
+#   - 옵션 hsplit: 맞힐 시각 저녁·늦은 밤 모델 따로, noonpool·sixpool: 낮 12시·저녁 6시 모델이 서로의 줄도 함께 배움, hpIxLRxLV: 나무 수·학습률·잎 수 바꾸기(예 hp600x0.03x31), ens3: 설정이 다른 HGR 셋(학습률·잎 수·random_state)을 따로 배워 평균, cls: 붐빔 여부를 바로 맞히는 분류 모델도 함께 배워 「확률」 칸을 남김(경보 문턱은 문턱47.py로 고름)
 #   - 변수 묶음 evt(analysis/추가자료/밤달력_추가.csv·행사_동.csv, 환경 변수 EVT_DIR), wx2(날씨 넓게 json, 환경 변수 WX2)
 # 실행은 실험47.py와 같고 날씨는 weather_yr_1130.json(2026.11.30까지, 고르기 기간 값은 옛 파일과 같음)을 씀
 # (아래는 실험47.py 머리말)
@@ -316,6 +316,9 @@ def run(cfg):
             parts_ = [(tr & ~D['kt'].isin([0, K18]), ~noon_te & ~six_te, FE), (noon_tr, noon_te, FN), (six_tr, six_te, FS)]
             if 'sixonly' in opts: parts_ = parts_[2:]  # 저녁 6시 모델만 배움(합치기48.py로 다른 예보와 이음)
         if 'noononly' in opts: parts_ = parts_[1:2]  # 낮 12시 모델만 배움(저녁 칸은 비움, 낮저녁합치기47.py로 다른 예보의 저녁 칸과 이음)
+        if 'hsplit' in opts:  # 맞힐 시각을 저녁(18~23시)과 늦은 밤(0~3시)으로 나눠 모델을 따로 배움(HRS에서 0시가 12번째)
+            parts_ = [(trm & (D['kh'].ge(12) if late else D['kh'].lt(12)), tem & ((R['kh'].values >= 12) if late else (R['kh'].values < 12)), FF)
+                      for trm, tem, FF in parts_ for late in (False, True)]
         for trm, tem, FF in parts_:
             if tem.sum() == 0 or trm.sum() == 0: continue
             pred[tem] = fp(Xc.loc[trm.values, FF], D.loc[trm, 'y'].values, Xte.loc[tem, FF], (s0 - D.loc[trm, '밤']).dt.days.values.astype(float), np.array([f == '동번호' for f in FF]))
