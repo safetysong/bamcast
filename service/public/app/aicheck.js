@@ -48,7 +48,7 @@ function compare(V) {
 //   세 방법 모두 AI가 1등인 칸(단계 맞힘·헛경보·종합)과 1~3시간 뒤 모두 서울시 표시보다 높은 종합 점수만 보임
 function seoul(V) {
   const S = V.서울시예측; if (!S || !S.단계) return "";
-  const D = S.단계, F = D.앞마다F1, K = ["1", "2", "3"];
+  const D = S.단계, F = D.앞마다F1, K = ["1", "2", "3"], H = S["1시간전"] && S["1시간전"].후 < S["1시간전"].전 ? S["1시간전"] : null;
   const R = [["붐빔 예보 AI", "서울시 예측 인구·지금 인구·시각·장소로 단계를 다시 판단", D.AI, "ai"], ["서울시 예측 표시", "서울시가 예측 칸에 붙인 단계 이름 그대로", D.서울시표시, "sc"], ["지금 단계 그대로", "지금 단계가 그 시각에도 이어진다고 봄", D.그대로, ""]];
   const mx = Math.max(...R.map((r) => r[2].헛경보));
   const bar = (v, w, u, lb) => `<div class="bw"><span class="lb">${lb}</span><div class="bk"><i style="width:${Math.max(1, Math.round(w))}%"></i></div><p class="bv">${v}<small>${u}</small></p></div>`;
@@ -59,6 +59,7 @@ function seoul(V) {
       ${R.map(([n, d, x, c]) => `<div class="rw ${c}" role="row"><p class="nm">${n}<small>${d}</small></p>${bar(r1(x.같음), x.같음, "%", "맞힘")}${bar(x.헛경보, (x.헛경보 / mx) * 100, "번", "헛경보")}<p class="f1">${r1(x.F1)}</p></div>`).join("")}
     </div>
     <p class="note"><b>AI는 헛경보를 ${D.서울시표시.헛경보}번에서 ${D.AI.헛경보}번으로 줄이고, 단계를 똑같이 맞힌 비율은 ${r1(D.서울시표시.같음)}%에서 ${r1(D.AI.같음)}%로 올림</b>${byK} · 앞 밤들로만 배우고 처음 보는 다음 밤으로 시험(${num(D.AI.건수)}번 판단, 「약간 붐빔 이상」 기준) · 서울시 예측 인구(1~12시간 뒤)는 10분마다 받아 그대로 씀</p>
+    ${H ? `<p class="note"><b>1시간 전 인구 예보도 서울시 예측을 받아 오차 ${r1(H.전)}% → ${r1(H.후)}%, 붐빔 맞힘 종합 점수 ${r1(H.F1전)} → ${r1(H.F1후)}</b> · 서울시 예측의 그 시각·다음 시각 칸을 3:1로 이음, 지난 4주 같은 요일 흐름으로 셀 때와 견줌, 시험 밤 ${H.밤.length}개 ${num(H.칸)}칸</p>` : ""}
   </section>`;
 }
 
