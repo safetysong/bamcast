@@ -70,7 +70,7 @@ function render() {
   <header class="top"><h1>${esc(m.name)}</h1>${P ? `<span class="when">18:00 준비</span>` : awakeBtn()}</header>
   ${!P && S.noLock ? `<p class="lockno">폰 설정에서 자동 잠금을 꺼 주세요</p>` : ""}
   ${P ? aiNow(m) : ""}
-  ${P ? offerBlock(m) + fcBlock(P) + aheadBlock(P) : qrBlock(m)}
+  ${P ? offerBlock(m) + fcBlock(P) + evBlock(P) + aheadBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
   ${P ? "" : aiNow(m) + comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
     + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}`;
@@ -226,6 +226,34 @@ function fcBlock(P) {
     <p class="lgd" aria-hidden="true">${used.map((k) => `<span><i class="b lv${k}"></i>${LV_T[k]}</span>`).join("")}</p>
     <p class="fcl">띠 숫자: 이 동네 유동인구가 ${us}보다 몇 % 많은지</p>
     <p class="fcl">${P.src === "rt" ? "자료: 서울 열린데이터광장 실시간 도시데이터 인구(낮 12시 값 × 생활인구 지난 4주 같은 요일 시각별 변화)" : "자료: 서울 열린데이터광장 서울 생활인구"}</p>
+  </section>`;
+}
+// 오늘 밤 근처 행사(AI 조사, src/scan.js): 실시간 밤(지금 실제·어젯밤)에만, 그 밤·이 가게 번화가 행사를 큰 것부터 3줄
+//   시연 밤(9월 11일 다시 보기)은 날짜가 달라 붙이지 않음, 같은 밤은 10분에 한 번만 다시 읽음(받으면 다시 그림)
+const SC = { night: "", ev: null, eff: null, at: 0 };
+function scanFor(night) {
+  if (SC.night === night && Date.now() - SC.at < 600e3) return;
+  SC.night = night; SC.at = Date.now();
+  fetch("/api/live/scan?day=" + encodeURIComponent(night), { cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => { if (SC.night !== night || !d) return; SC.ev = Array.isArray(d.events) ? d.events : []; SC.eff = d.effect || null; if (S.me) render(); })
+    .catch(() => {});
+}
+const EV_RANK = { 큰: 0, 중간: 1, 작은: 2 };
+function evBlock(P) {
+  if (P.src !== "rt" || !/^\d{4}-\d{2}-\d{2}$/.test(P.night || "")) return "";
+  scanFor(P.night);
+  const seen = new Set(), E = (SC.night === P.night && SC.ev ? SC.ev : []).filter((e) => e.area === P.area && e.date === P.night && !seen.has(e.name) && seen.add(e.name));
+  if (!E.length) return "";
+  const L = [...E].sort((a, b) => (EV_RANK[a.size] ?? 3) - (EV_RANK[b.size] ?? 3)).slice(0, 3);
+  const big = E.some((e) => e.size === "큰"), ef = SC.eff && SC.eff.큰 && Number.isFinite(SC.eff.큰.chg) && SC.eff.큰.chg > 0 ? SC.eff.큰.chg : null;
+  const head = big ? `오늘 밤 근처에 큰 행사가 있어요, 손님 맞을 준비를 넉넉히` : `오늘 밤 근처에서 행사 ${E.length}개가 열려요`;
+  return `<section class="fc evs" aria-label="오늘 밤 근처 행사, AI 조사">
+    <p class="fck"><span class="aim" title="AI가 웹에서 찾음">AI</span> 오늘 밤 근처 행사 · AI가 웹에서 찾음</p>
+    <p class="fch">${esc(head)}</p>
+    <ul class="evl">${L.map((e) => `<li><b>${esc(e.name)}</b><span>${esc([e.start, e.venue, e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul>
+    ${E.length > L.length ? `<p class="fcl">그 밖 ${E.length - L.length}개 · 실시간 보기에서 모두 봐요</p>` : ""}
+    ${big && ef ? `<p class="fcl">지난 47개월 서울 생활인구로 잰 큰 행사 밤: 그 동네 인구가 평소보다 +${Math.round(ef * 10) / 10}%</p>` : ""}
   </section>`;
 }
 // 앞으로 사흘 AI 예보(기획자 12/14 지시): 그날 낮 12시에 1·2·3일 뒤 밤을 예보(저장된 AI 예보가 있는 시연 밤만, 실시간 밤은 없음)
