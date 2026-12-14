@@ -7,7 +7,7 @@
 // 이 파일은 Cloudflare 전용 기능을 쓰지 않음: sql.exec(쿼리, ...값) → 행 배열만 받으면 돌아가서 node 시험(node:sqlite)에서도 그대로 씀
 import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
-import { PLACES, HOME, nightOf } from "./seoul.js";
+import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 폰과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 
@@ -242,8 +242,13 @@ export class LiveCore {
       const per = (wk) => this.sql.exec("SELECT night, avg((mn + mx) / 2.0) AS m FROM rt WHERE place=? AND h=? AND night<>?" + (wk == null ? "" : " AND wk=?") + " GROUP BY night", ...[p, cur.h, cur.night, ...(wk == null ? [] : [wk])]);
       let past = per(cur.wk), same = true;
       if (past.length < 2) { past = per(null); same = false; }
-      const fc = JSON.parse(cur.fc || "[]")[0];
-      return { place: p, t: cur.t, now: mid(cur), lvl: cur.lvl, usual: past.length ? past.reduce((s, x) => s + x.m, 0) / past.length : null, days: past.length, same, next: fc ? { t: fc[0].slice(11), v: (fc[1] + fc[2]) / 2, lvl: fc[3] } : null };
+      let fcs = [];
+      try { fcs = JSON.parse(cur.fc || "[]"); } catch { fcs = []; }
+      const fc = fcs[0];
+      // 2시간 뒤 단계: 붐빔 예보 AI가 서울시 예측 인구를 받아 서울시 실제 단계 기준으로 다시 판단(src/lvai.js, 결과14)
+      const ai = lvAt(cur, fcs, 2);
+      return { place: p, t: cur.t, now: mid(cur), lvl: cur.lvl, usual: past.length ? past.reduce((s, x) => s + x.m, 0) / past.length : null, days: past.length, same, next: fc ? { t: fc[0].slice(11), v: (fc[1] + fc[2]) / 2, lvl: fc[3] } : null,
+        ai: ai ? { t: ai.t.slice(11), lvl: ai.lvl, seoul: ai.seoul, hot: ai.hot } : null };
     };
     return Object.entries(PLACES).map(([area, ps]) => {
       const xs = ps.map(place).filter(Boolean);
@@ -259,6 +264,8 @@ export class LiveCore {
         days: Math.min(...xs.map((x) => x.days)), same: xs.every((x) => x.same), lvl: xs[0].lvl,
         ahead: r ? { t: two((k.h + 1) % 24) + ":" + two(k.min), v: Math.round(now * r), chg: Math.round((r - 1) * 100) } : null,
         seoulNext: xs.every((x) => x.next) ? { t: xs[0].next.t, v: Math.round(xs.reduce((s, x) => s + x.next.v, 0)), lvl: xs[0].next.lvl } : null,
+        // 단계는 번화가 첫 장소 기준(lvl·seoulNext.lvl과 같음)
+        aiLv: xs[0].ai,
         places: xs.map((x) => ({ place: x.place, t: x.t, now: Math.round(x.now), lvl: x.lvl })),
       };
     });

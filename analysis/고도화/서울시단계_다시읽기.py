@@ -44,7 +44,8 @@ for (place, ts), row in snap.items():
             continue
         k = (T - I).total_seconds() / 3600
         cases.append(dict(place=place, I=I, T=T, k=k, night=night_of(T), y=LV.index(act["lvl"]),
-                          s=mid(s[1], s[2]), slv=LV.index(s[3]), now=mid(row["mn"], row["mx"]), nlv=LV.index(row["lvl"])))
+                          s=mid(s[1], s[2]), slv=LV.index(s[3]), now=mid(row["mn"], row["mx"]), nlv=LV.index(row["lvl"]),
+                          raw={k: row[k] for k in ("place", "t", "mn", "mx", "lvl")}, f=s))
 
 
 def feats(c, scale):
@@ -135,7 +136,14 @@ if len(sys.argv) > 3:
     scale = {p: float(np.median([c["now"] for c in cases if c["place"] == p])) for p in places}
     pipe = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000, C=1.0)).fit(np.array([feats(c, scale) for c in cases]), np.array([c["y"] for c in cases]))
     sd, lr = pipe[0], pipe[1]
-    json.dump({"places": places, "scale": scale, "mean": sd.mean_.round(6).tolist(), "sd": sd.scale_.round(6).tolist(),
+    MODEL = {"places": places, "scale": scale, "mean": sd.mean_.round(6).tolist(), "sd": sd.scale_.round(6).tolist(),
                "classes": [LV[int(x)] for x in lr.classes_], "coef": lr.coef_.round(5).tolist(),
-               "intercept": lr.intercept_.round(5).tolist(), "thr": SERVE, "nights": nights, "feats": "log(서울시예측/크기), log(지금/크기), 지금단계, 서울시예측단계, 앞선시간, sin시, cos시, 장소별 log(서울시예측/크기), 장소 표시"},
-              open(sys.argv[3], "w", encoding="utf-8"), ensure_ascii=False)
+               "intercept": lr.intercept_.round(5).tolist(), "thr": SERVE, "nights": nights,
+               # 서버(자바스크립트) 셈이 이 모델과 같은지 보는 시험 자료: 고르게 뽑은 40건의 붐빔 확률(%)·판단 단계
+               "check": [dict(row=c["raw"], f=c["f"], hot=round(100 * float(h), 3),
+                              lvl=LV[int(max(b_, 2) if h >= SERVE else min(b_, 1))])
+                         for c, h, b_ in ((c, pipe.predict_proba(np.array([feats(c, scale)]))[0][[i for i, k in enumerate(lr.classes_) if k >= 2]].sum(),
+                                           pipe.predict(np.array([feats(c, scale)]))[0]) for c in cases[::max(1, len(cases) // 40)][:40])], "feats": "log(서울시예측/크기), log(지금/크기), 지금단계, 서울시예측단계, 앞선시간, sin시, cos시, 장소별 log(서울시예측/크기), 장소 표시"}
+    txt = json.dumps(MODEL, ensure_ascii=False)
+    with open(sys.argv[3], "w", encoding="utf-8") as fo:  # .js면 서버가 바로 부르는 모듈로(service/src/lvmodel.js)
+        fo.write("// 자동으로 만든 파일: analysis/고도화/서울시단계_다시읽기.py가 배운 붐빔 예보 AI(실시간 밤) 계수, 손으로 고치지 않음\nexport default " + txt + ";\n" if sys.argv[3].endswith(".js") else txt)

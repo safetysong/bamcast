@@ -450,7 +450,7 @@ ok((await city.innerText(".accp .al")) === `저녁 6시 「오늘 밤 붐빔」 
 const b3 = (await city.innerText(".accp .big3")).replace(/\s+/g, " ");
 ok(b3.includes(`${VA.맞음}% 「붐빔」이라 한 예보가 맞음`) && b3.includes(`${VA.헛경보}번 헛경보 · 적을수록 좋음`) && b3.includes(`흐름 따라가기 ${VF.헛경보}번`), `정확도 큰 숫자 셋(맞음·헛경보·앞선 주) ${b3}`);
 ok(await city.locator(".accp table.t6 tbody tr").count() === VJ.저녁6시.줄.length && await city.locator(".accp table.t6 tbody tr.ai").count() === 1 && await city.locator(".accp table.ts tbody tr").count() === VJ.철.length, "정확도 표: 저녁 6시 다섯 방법·철마다 표");
-ok(/서울 실시간 도시데이터의 인구 예측/.test(await city.innerText(".accp .seoul")), "서울시 인구 예측과 견주기 한 줄");
+ok((await city.innerText(".accp .seoul")).includes(VJ.서울시예측.한줄) && /헛경보/.test(VJ.서울시예측.한줄), "서울시 인구 예측과 견주기 한 줄(verify.json 서울시예측.한줄)");
 ok(await city.locator('.accp .more2 a[href="/ai"]').count() === 1, "AI 검증 결과 전체 보기 링크");
 ok(!/기획안|심사|이 시연|배점/.test(await city.innerText(".accp")), "정확도 화면에 대회 말 없음");
 ok(await city.evaluate(() => !document.querySelector(".accp details.more").open), "처음 만든 AI 견줌은 「자세히」 접힘 안(처음 닫힘)");

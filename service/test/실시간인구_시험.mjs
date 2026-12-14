@@ -93,6 +93,24 @@ a = L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "강남역");
 ok("강남역: 지난 밤 1밤이면 그 밤과 비교, 같은 요일 묶음 아님", a.pct === 10 && a.days === 1 && a.same === false, a);
 L.rtSave([row("사당역", "2026-12-19 03:10", 20000)]);
 ok("새벽 3시 뒤는 1시간 뒤 없음", L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "사당").ahead === null);
+// 붐빔 예보 AI · 실시간 밤(src/lvai.js): 서울시 예측 인구로 2시간 뒤 단계를 다시 판단
+const { lvAI, lvAt, LV_MODEL } = await import("../src/seoul.js");
+const LVM = (await import("../src/lvmodel.js")).default;
+let diff = 0;
+for (const c of LVM.check) { const r = lvAI(c.row, c.f); if (!r || r.lvl !== c.lvl || Math.abs(r.hot - c.hot) > 0.2) diff++; }
+ok(`단계 AI: 파이썬이 배울 때 낸 판단 ${LVM.check.length}건과 같음(확률 차이 0.2%p 안)`, LVM.check.length >= 20 && diff === 0, diff);
+ok("단계 AI: 문턱·배운 밤", LV_MODEL.thr > 0 && LV_MODEL.thr < 1 && LV_MODEL.nights.length >= 3, LV_MODEL);
+const JR = { place: "종로·청계 관광특구", t: "2026-12-18 22:00", mn: 30000, mx: 32000, lvl: "보통" };
+const JF = [["2026-12-18 23:00", 31000, 33000, "보통"], ["2026-12-19 00:00", 26000, 28000, "약간 붐빔"], ["2026-12-19 01:00", 20000, 22000, "여유"], ["2026-12-19 02:00", 15000, 17000, "여유"]];
+const j2 = lvAt(JR, JF, 2);
+ok("단계 AI: 2시간 뒤 칸(00:00)을 골라 판단, 서울시 표시는 따로", j2 && j2.t === "2026-12-19 00:00" && ["여유", "보통", "약간 붐빔", "붐빔"].includes(j2.lvl) && j2.seoul === "약간 붐빔" && j2.v === 27000 && j2.hot >= 0 && j2.hot <= 100, j2);
+ok("단계 AI: 모르는 장소·3시간 30분 넘게 앞·지난 칸·이상한 단계는 판단 안 함",
+  lvAI({ ...JR, place: "광화문·덕수궁" }, JF[0]) === null && lvAI(JR, JF[3]) === null && lvAI(JR, ["2026-12-18 21:00", 1, 2, "보통"]) === null && lvAI(JR, ["2026-12-18 23:00", 1, 2, "많음"]) === null && lvAt(JR, [JF[3]]) === null && lvAt(JR, []) === null);
+ok("단계 AI: 붐빔 확률이 높을수록 「약간 붐빔 이상」", (() => { const lo = lvAI(JR, ["2026-12-19 00:00", 3000, 4000, "여유"]), hi = lvAI({ ...JR, mn: 90000, mx: 95000, lvl: "붐빔" }, ["2026-12-19 00:00", 90000, 95000, "붐빔"]); return lo && hi && lo.hot < hi.hot && ["여유", "보통"].includes(lo.lvl) && ["약간 붐빔", "붐빔"].includes(hi.lvl); })());
+L.rtSave([{ ...JR, fc: JF }]);
+const jz = L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "종로·을지로");
+ok("번화가 보기: 2시간 뒤 단계 AI(aiLv) 함께", jz.aiLv && jz.aiLv.t === "00:00" && jz.aiLv.lvl === j2.lvl && jz.aiLv.seoul === "약간 붐빔" && jz.aiLv.hot === j2.hot, jz.aiLv);
+ok("번화가 보기: 서울시 예측 없으면 단계 AI 없음", s.live.areas.find((x) => x.area === "홍대·합정").aiLv === null, s.live.areas.find((x) => x.area === "홍대·합정").aiLv);
 // 처음으로 되돌려도 쌓인 것은 남음
 L.call("reset", "a", {});
 ok("처음으로 해도 실시간 인구는 남음", L.call("snapshot", "a", {}).live.areas.find((x) => x.area === "홍대·합정").pct === 30);

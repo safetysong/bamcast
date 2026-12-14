@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
 /* 실시간 보기(12/14 기획자 지시): 서울 실시간 도시데이터(OA-21285)를 10분마다 받아 쌓은 값(GET /api/live 기본 판 live)
-   번화가 10곳 한 줄씩: 지금 실제 · 평소 대비 · 1시간 뒤(우리 예보 | 서울시 예측), 1분마다 다시 읽음(읽기만, 방·쓰기 없음)
-   우리 1시간 뒤 예보는 지금 「지난 4주 같은 요일 변화」 규칙이라 AI라고 부르지 않음(실시간 AI는 실험 중) */
+   번화가 10곳 한 줄씩: 지금 실제 · 평소 대비 · 서울시 예측 인구(1시간쯤 뒤) · 2시간쯤 뒤 단계(붐빔 예보 AI), 1분마다 다시 읽음(읽기만, 방·쓰기 없음)
+   12/14: 「1시간 뒤 우리 예보(규칙)」 칸을 뺌, 인구는 더 정확한 서울시 예측을 받아 쓰고 AI는 단계를 다시 판단(src/lvai.js) */
 body { background: var(--bg); color: var(--t1); }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px) 10px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
@@ -26,7 +26,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .how { font-size: 17px; color: var(--t2); margin-top: 10px; max-width: 1000px; line-height: 1.55; }
 
 .lst { margin-top: 22px; display: grid; gap: 4px; }
-.hd, .rw { display: grid; grid-template-columns: minmax(130px, 1fr) 150px minmax(0, 1.6fr) 170px 170px; gap: 18px; align-items: center; padding: 12px 16px; }
+.hd, .rw { display: grid; grid-template-columns: minmax(120px, 1fr) 140px minmax(0, 1.3fr) 200px 230px; gap: 18px; align-items: center; padding: 12px 16px; }
 .hd { font-size: 15px; font-weight: 700; color: var(--t3); padding-bottom: 4px; }
 .hd span:nth-child(n+4) { line-height: 1.35; }
 .rw { background: var(--r1); border-radius: 12px; }
@@ -50,6 +50,15 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .fc small { display: block; font-size: 14px; font-weight: 600; color: var(--t3); white-space: normal; }
 .fc.none { font-size: 15px; font-weight: 600; color: var(--t3); }
 .lab { display: none; }
+/* 2시간쯤 뒤 단계 · 붐빔 예보 AI: 이 칸만 달빛 테두리로 AI 칸임을 보임 */
+.ai { border-left: 3px solid var(--moon); padding-left: 12px; }
+.ai .al { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; }
+.ai .al .lv { font-size: 16px; padding: 2px 10px; margin-top: 0; }
+.ai .as { font-size: 14px; font-weight: 600; color: var(--t3); margin-top: 2px; line-height: 1.4; }
+.ai .al + .as { margin-top: 4px; }
+.ai.none .as { font-size: 15px; }
+.hd .hb { display: inline-block; background: var(--moon); color: #0B1020; border-radius: 10px; padding: 0 7px; font-size: 13px; margin-right: 4px; }
+.card .n { font-size: 24px; font-weight: 800; color: var(--t1); letter-spacing: -0.02em; }
 
 .k3 { margin-top: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .card { background: var(--r1); border: 1px solid var(--ln); border-radius: 16px; padding: 16px 18px; }
@@ -68,7 +77,8 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
   .hd { display: none; }
   .rw { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; }
   .rw .an { grid-column: 1 / -1; }
-  .rw .dv { grid-column: 1 / -1; }
+  .rw .dv { grid-column: 1 / -1; order: 2; }
+  .rw .ai { grid-column: 1 / -1; order: 3; }
   .lab { display: block; font-size: 14px; font-weight: 700; color: var(--t3); margin-bottom: 2px; }
   .k3 { grid-template-columns: minmax(0, 1fr); }
 }
