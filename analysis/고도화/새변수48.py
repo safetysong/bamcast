@@ -22,7 +22,7 @@ if EVT_DIR:
         if v.dtype == bool: v = v.astype(float)
         v = _num(v)
         if v is None: continue
-        if not any(w in c for w in WXLIKE + ('야구',)): v = v.fillna(0)  # 야구는 일정표가 9월 초까지만이라 모르는 밤은 빈 칸 그대로(0이면 「경기 없음」으로 잘못 읽음)
+        if not any(w in c for w in WXLIKE + ('야구', '큰공연')): v = v.fillna(0)  # 야구·큰공연은 빈 칸 = 모름이라 그대로 둠(0이면 「없음」으로 잘못 읽음, 자료 일꾼 안내)
         X['ev_' + c] = v.values.astype(float)[n_]; EVT.append('ev_' + c)
     p2 = os.path.join(EVT_DIR, '행사_동.csv')
     if os.path.exists(p2) and os.environ.get('EVT_DONG', '1') != '0':
@@ -39,7 +39,13 @@ if EVT_DIR:
         np.add.at(ALL, (B[dc2].map(NI).values, B[cc].map(DI).values), 1)
         X['동행사_수'] = ALL[n_, d_]; EVT.append('동행사_수')
         X['기준속동행사'] = sum(shift(ALL, k) for k in (7, 14, 21, 28))[n_, d_]; EVT.append('기준속동행사')
-    print('evt 변수', len(EVT), EVT, flush=True)
+        # 동마다 큰 행사(자료 일꾼 되짚기: 불꽃·제야 타종·핼러윈 금토·잠실 큰 공연·거리축제·대학축제 밤은 붐빈 시간 비율이 크게 높음), evtd 묶음 = 큰 행사 + 야구(잠실 쪽 동)
+        BIG = {'불꽃축제', '연말타종', '핼러윈주말', '공연', '거리축제', '대학축제'}
+        Z = np.zeros((NN, ND)); s = B[B[kc].isin(BIG)]; np.add.at(Z, (s[dc2].map(NI).values, s[cc].map(DI).values), 1)
+        X['동큰행사'] = Z[n_, d_]; EVT.append('동큰행사'); EVTD.append('동큰행사')
+        X['기준속동큰행사'] = sum(shift(Z, k) for k in (7, 14, 21, 28))[n_, d_]; EVT.append('기준속동큰행사'); EVTD.append('기준속동큰행사')
+        if '동행사_야구' in X: EVTD.append('동행사_야구')
+    print('evt 변수', len(EVT), EVT, '| evtd', EVTD, flush=True)
 if WX2:
     for pth in WX2.split(','):  # 여러 json을 쉼표로(예: 날씨_넓게.json,미세먼지.json)
         w2 = json.load(open(pth))['hourly']

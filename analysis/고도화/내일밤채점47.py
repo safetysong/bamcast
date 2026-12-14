@@ -7,7 +7,7 @@
 # 칸: 밤 19시~새벽 3시(9칸) × 19개 동, 자료 계단 13주(2024.7.1~9.29)는 뺌(고르기 87주)
 # 봉인: 최종 시험(2025.12.29~2026.11.29) 줄은 FINAL_TEST=open_stage2 일 때만 채점, 아니면 고르기 기간 밖 줄이 있으면 멈춤
 # 실행: python3 -I analysis/고도화/내일밤채점47.py <출력 json> 이름=<pred.pkl> [이름=<pred.pkl> ...] [c이름=값 ...] [--c고르기]
-#   이름은 같은 k끼리 같은 칸에서 견줌, --c:이름=값: 그 AI의 경보 문턱 배수 c를 고정, --t:이름=값: 분류 모델(cls) 확률 문턱 τ 고정
+#   이름은 같은 k끼리 같은 칸에서 견줌, --c:이름=값: 그 AI의 경보 문턱 배수 c를 고정, --c2:이름=저녁c,새벽c: 19~23시와 0~3시에 c를 따로, --t:이름=값: 분류 모델(cls) 확률 문턱 τ 고정
 #   --c고르기: AI마다 c(분류 모델은 τ도)를 2024에서 고르고 2025에서 확인
 import sys, os, json, numpy as np, pandas as pd
 FINAL = os.environ.get('FINAL_TEST') == 'open_stage2'
@@ -16,6 +16,7 @@ OUTJ = sys.argv[1]; args = sys.argv[2:]
 PICKC = '--c고르기' in args
 preds = [a.split('=', 1) for a in args if '=' in a and not a.startswith('--')]
 CFIX = {a[4:].split('=', 1)[0]: float(a.split('=', 1)[1]) for a in args if a.startswith('--c:')}
+C2FIX = {a[5:].split('=', 1)[0]: [float(x) for x in a.split('=', 1)[1].split(',')] for a in args if a.startswith('--c2:')}  # 저녁 19~23시 c, 새벽 0~3시 c
 TFIX = {a[4:].split('=', 1)[0]: float(a.split('=', 1)[1]) for a in args if a.startswith('--t:')}
 key = ['밤', 'd', 'kh']
 T = lambda X, a, b: (X['밤'] >= a) & (X['밤'] <= b)
@@ -37,7 +38,7 @@ for nm, p in preds:
     keep = R[key + ['예보']].rename(columns={'예보': nm})
     if '확률' in R and R['확률'].notna().any(): keep[nm + '_p'] = R['확률'].values
     if k not in byk:
-        byk[k] = (R[key + ['인구', '평균4', '문턱기준', '붐빔', '주', '지난주', '작년비', '최근수준비']].merge(keep, on=key), [nm])
+        byk[k] = (R[key + ['인구', '평균4', '문턱기준', '붐빔', '주', '지난주', '작년비', '최근수준비']].merge(keep, on=key), [nm])  # kh(시각 칸)는 key에 있음
     else:
         M, names = byk[k]; byk[k] = (M.merge(keep, on=key, how='inner'), names + [nm])
 
@@ -53,6 +54,7 @@ def methods(X, names):
     res = {m: (v, v > th) for m, v in out.items()}
     for nm in names:
         c = CFIX.get(nm, 1.0); v = X[nm].values
+        if nm in C2FIX: c = np.where(X['kh'].values >= 12, C2FIX[nm][1], C2FIX[nm][0])
         res[nm] = (v, v > th * c)
         if nm + '_p' in X: res[nm + '·확률'] = (v, X[nm + '_p'].values > TFIX.get(nm, 0.5))
     return res
@@ -97,7 +99,7 @@ if len(W):
             d = Wk[nm] - Wk['지난주 그대로']
             wins[f'k{k}|{nm}'] = dict(주=int(len(d)), AI가높음=int((d > 0).sum()), 같음=int((d == 0).sum()), 지난주가높음=int((d < 0).sum()))
 W.to_csv(OUTJ.replace('.json', '_주별.csv'), index=False, encoding='utf-8-sig')
-json.dump({'결과': res, 'c고르기': cpick, '주별_지난주보다': wins, 'c고정': CFIX, 'τ고정': TFIX}, open(OUTJ, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
+json.dump({'결과': res, 'c고르기': cpick, '주별_지난주보다': wins, 'c고정': CFIX, 'c2고정': C2FIX, 'τ고정': TFIX}, open(OUTJ, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
 for kk, rk in res.items():
     for wn, a in rk.items():
         first = next(iter(a.values()))

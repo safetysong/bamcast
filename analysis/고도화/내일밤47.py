@@ -9,7 +9,7 @@
 # 시험 기간: 고르기 2024.01.01~2025.11.30, 최종 2025.12.29~2026.11.29는 FINAL_TEST=open_stage2 일 때만 예보를 만듦(그 전에는 만들지도 보지도 않음)
 # 실행: OMP_NUM_THREADS=2 python3 -I -u analysis/고도화/내일밤47.py <cache.pkl> <weather.json> <출력 폴더> <설정> [<설정> ...]
 #   설정 = k:변수묶음(+로 이음):목표[:옵션,옵션]  예) 1:base+clean+lvl+cal2+yoy:num:r4  0:base+flow+shape+clean+lvl+cal2+yoy:chg
-#   변수묶음: base flow shape clean lvl cal2 yoy evt wx2 mon rnd1
+#   변수묶음: base flow shape clean lvl cal2 yoy evt evt2 wx2 mon rnd1(evt2 = evt + 그 동·그 밤 행사 있음·큰 행사·종류별 칸)
 #   목표: num(인구 ÷ 가운데4를 바로 배움) chg(예보하는 날 낮 12시 수준 대비 변화) chgw(지난주 같은 시각 대비 변화) cls(num + 붐빔 확률을 바로 배우는 분류 모델)
 #   옵션: r4(4주마다 다시 배움, 기본 매주) nowx(날씨 빼기) wxf(전날 만든 날씨 예보, 밤달력_추가.csv) nostep(자료 계단 밤을 배움에서 뺌)
 #   evt: 자료 일꾼의 밤달력_추가.csv(미리 아는 칸만)·행사_동.csv, wx2: 같은 파일의 관측 날씨·미세먼지(예보가 맞았다고 가정)
@@ -162,6 +162,8 @@ WXF_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '추�
 # ---------- 행사 달력(evt, 자료 일꾼이 만든 밤달력_추가.csv·행사_동.csv가 있을 때) ----------
 ADD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '추가자료')
 EVT_NIGHT, EVT_DONG = None, None
+EVT_TYPE = {}
+EVT_BIG = ['연말타종', '핼러윈주말', '불꽃축제', '공연', '거리축제']  # 큰 행사(관제 부탁 정의)
 EVT_KNOWN = ['공휴일_고친목록', '다음날쉼_고친목록', '수능날', '크리스마스이브', '크리스마스', '연말타종', '핼러윈주말', '불꽃축제', '빛초롱', '노동절', '제헌절',
              '근로자의날_민간', '야구_잠실', '야구_잠실_시작시', '야구_고척', '야구_고척_시작시', '큰공연수', '큰공연_잠실쪽', '대학축제수', '대학시험기간수', '대학방학',
              '월급날근처', '해짐시각_분']  # 예보하는 때 미리 아는 칸만(관측 날씨·미세먼지는 뺌)
@@ -181,6 +183,9 @@ def load_evt():
         b['밤'] = pd.to_datetime(b['밤']); code = b['행정동코드'].str.strip()
         for n, c in set(zip(b['밤'], code)):
             if n in NI and c in DI: ed[NI[n], DI[c]] += 1
+        for t, n, c in zip(b['종류'].str.strip(), b['밤'], code):  # evt2: 종류별 동·밤 칸(12/14 밤 관제 부탁)
+            if n in NI and c in DI:
+                EVT_TYPE.setdefault(t, np.zeros((NN, ND)))[NI[n], DI[c]] += 1
     EVT_DONG = ed
 
 # ---------- k마다 표 만들기 ----------
@@ -234,6 +239,7 @@ def build(k):
         sh = np.nanmedian(LAGP[:, n_, d_, h_] / LAGP[:, n_, d_, 0], axis=0)
         # k = 0이면 실험47.py의 모양투영(지금 인구 × 지난 4주 낮→밤 비율 ÷ 가운데4)과 같음, k ≥ 1이면 예보하는 날 낮 수준을 목표 밤 낮 평소에 옮겨 씀
         X['모양투영'] = (POP[n_, d_, 0] if k == 0 else RAT[f_, d_, 0] * M4k[n_, d_, 0]) * sh / D['가운데4'].values
+        D['_shm'] = M4k[n_, d_, 0] * sh / D['가운데4'].values  # fill5(메운 k=1)에서 모양투영을 다시 셈
         X['지난주모양'] = LAGP[0, n_, d_, h_] / LAGP[0, n_, d_, 0]
         X['기준선눌림'] = CL4k[n_, d_, h_] / D['가운데4'].values
         X['깨끗최근시비'] = POP[f_, d_, 0] / CL4[f_, d_, 0]
@@ -275,24 +281,76 @@ def add_evt(D, X):
     cols = add_night_cols(D, X, EVT_KNOWN, '행사_')
     X['행사_이동'] = EVT_DONG[D['n'].values, D['d'].values]; cols.append('행사_이동')
     return cols
+def add_evt2(D, X):  # evt + 그 동·그 밤 「행사 있음」·「큰 행사」·종류별 칸
+    cols = add_evt(D, X); n_, d_ = D['n'].values, D['d'].values
+    X['행사동_있음'] = (EVT_DONG[n_, d_] > 0).astype(int); cols.append('행사동_있음')
+    big = sum((EVT_TYPE[t] for t in EVT_BIG if t in EVT_TYPE), np.zeros((NN, ND)))
+    X['행사동_큰'] = big[n_, d_]; cols.append('행사동_큰')
+    for t in sorted(EVT_TYPE):
+        nm = '행사동_' + t; X[nm] = EVT_TYPE[t][n_, d_]; cols.append(nm)
+    return cols
+
+# ---------- fill5: 「최근 5일을 실시간 장소 인구로 메운 k=1」 흉내(12/14 밤 관제 부탁) ----------
+# 생활인구 공개가 5일 늦어서, 내일 밤(k=1)을 예보하는 낮 12시에 참값은 6일 전 낮까지만 있음(k=6과 같은 정보)
+# 빈 5일 칸의 동 인구 = (그 동이 속한 번화가 생활인구 합계 × (1 + 잡음)) × 지난 4주 같은 요일·시각의 동/번화가 비율
+# 번화가 합계는 서비스 서버가 모으는 실시간 장소 인구를 흉내 냄(잡음 = 실시간 장소 인구와 생활인구 번화가 합계의 비율 오차, 평균 절대 10%)
+ORG_ID = {o: i for i, o in enumerate(sorted(set(code2org.values())))}
+GID = np.array([ORG_ID[code2org[c]] for c in DONGS])
+def fill_cube(noise, shared, seed):
+    NG = len(ORG_ID)
+    HOT = np.full((NN, NG, NK), np.nan)
+    for g in range(NG): HOT[:, g] = POP[:, GID == g].sum(axis=1)  # 동 하나라도 비면 비움(nan 더하기)
+    with np.errstate(all='ignore'):
+        Wr = POP / HOT[:, GID]
+        w = np.nanmean(lags(Wr, (7, 14, 21, 28)), axis=0)
+    if noise > 0:
+        rng = np.random.default_rng(seed); sd = noise * math.sqrt(math.pi / 2)  # 정규 잡음의 평균 절대값 = noise
+        e = rng.normal(0, sd, (NN, NG, 1) if shared else (NN, NG, NK))
+        HOT = HOT * np.clip(1 + e, 0.3, None)
+    return HOT[:, GID] * w
+def fill_feats(D, X, PA):
+    n_, d_, h_ = D['n'].values, D['d'].values, D['kh'].values
+    Y = X.copy()
+    with np.errstate(all='ignore'):
+        RTA = PA / MEAN4
+        NLA = np.nanmean(RTA[:, :, K18:], axis=2)
+        NLM = np.nanmean(np.concatenate([RTM[:, :, K18:KI[0]], RTA[:, :, KI[0]:]], axis=2), axis=2)  # 6일 전 밤: 저녁 6~11시 참값, 새벽은 메운 값
+        m1 = np.clip(n_ - 1, 0, None)
+        Y['최근시비'] = PA[m1, d_, 0] / M4[m1, d_, 0]; Y['낮12비'] = Y['최근시비'].values
+        Y['깨끗최근시비'] = PA[m1, d_, 0] / CL4[m1, d_, 0]
+        Y['모양투영'] = Y['최근시비'].values * D['_shm'].values
+        Y['어제같은시비'] = shift(RTA, 2)[n_, d_, h_]
+        Y['어제밤비'] = shift(NLA, 2)[n_, d_]
+        Y['사흘밤비'] = np.nanmean(np.stack([shift(NLA, j) for j in (2, 3, 4)]), axis=0)[n_, d_]
+        Y['이레밤비'] = np.nanmean(np.stack([shift(NLA, j) for j in (2, 3, 4, 5)] + [shift(NLM, 6), shift(NLV, 7), shift(NLV, 8)]), axis=0)[n_, d_]
+        Y['서울지금비'] = shift(SEOM, 6)[n_, 0]  # 서울 전체는 실시간으로 못 메우니 6일 전 낮 12시 참값
+        Y['서울어제밤비'] = shift(SEONLV, 7)[n_]
+    return Y
 
 def run(cfg):
     parts = cfg.split(':'); k = int(parts[0]); gs = parts[1]; kind = parts[2]; opts = parts[3].split(',') if len(parts) > 3 and parts[3] else []
     D, X = build(k)
     X = X.copy()
-    F = [f for g in gs.split('+') if g not in ('evt', 'wx2') for f in GROUPS[g]]
+    F = [f for g in gs.split('+') if g not in ('evt', 'evt2', 'wx2') for f in GROUPS[g]]
     if 'evt' in gs.split('+'): F += add_evt(D, X)
+    if 'evt2' in gs.split('+'): F += add_evt2(D, X)
     if 'wx2' in gs.split('+'): F += add_night_cols(D, X, WX2, '관측_')
     if 'wxf' in opts:  # 전날 만든 날씨 예보(밤달력_추가.csv 전날예보 칸)로 바꿈: 시각별 관측 비·기온은 빼고 밤 요약 예보를 넣음
         F = [f for f in F if f not in ('비', '기온')] + add_night_cols(D, X, WXF_COLS, '')
     if 'nowx' in opts: F = [f for f in F if f not in ('비', '기온')]
     Xc = X[F]
+    FILL = 'fill5' in opts
+    if FILL:  # 배움은 참값(6일 전까지 끝난 밤), 예보 칸은 메운 값: 참값 그대로(배움 끊는 날만 바뀜) / 잡음 없음 / 잡음 10%(시각마다) / 잡음 10%(번화가·밤마다 같게) / 메운 값으로 배우기도
+        assert k == 1 and kind == 'num'
+        XV = {'true': Xc, 'a0': fill_feats(D, X, fill_cube(0, False, 0))[F], 'a10': fill_feats(D, X, fill_cube(0.10, False, 11))[F],
+              'a10h': fill_feats(D, X, fill_cube(0.10, True, 12))[F]}
+        outs = {v: [] for v in list(XV) + ['a10tr']}
     R4 = 4 if 'r4' in opts else 1
     starts = pd.date_range(P0, P1, freq=f'{7 * R4}D')
     out = []; t0 = time.time(); cat = np.array([f == '동번호' for f in F])
     for s0 in starts:
         s1 = min(s0 + pd.Timedelta(days=7 * R4), P1 + D1)
-        tr = (D['밤'] < s0 - pd.Timedelta(days=k)) & D['y'].notna() & np.isfinite(D['y'])  # 예보하는 때(목표 밤 k일 앞 낮 12시) 이미 끝난 밤만
+        tr = (D['밤'] < s0 - pd.Timedelta(days=k + (5 if FILL else 0))) & D['y'].notna() & np.isfinite(D['y'])  # 예보하는 때(목표 밤 k일 앞 낮 12시) 이미 끝난 밤만(fill5는 공개 지연 5일)
         if 'nostep' in opts: tr &= ~((D['밤'] >= '2024-07-01') & (D['밤'] <= '2024-09-28'))
         te = (D['밤'] >= s0) & (D['밤'] < s1) & D['인구'].notna()
         assert FINAL or not te.any() or D.loc[te, '밤'].max() <= SEL1, '최종 시험 기간 줄이 섞임'
@@ -316,11 +374,20 @@ def run(cfg):
         R = D.loc[te, ['밤', 'n', 'd', 'kh', 'k', '인구', '가운데4', '평균4', '문턱기준', '붐빔', '주', '기간', '지난주', '작년비', '최근수준비']].copy()
         R['예보'] = pred * R['가운데4'].values; R['확률'] = prob
         out.append(R)
+        if FILL:
+            for v, Xv in XV.items():
+                Rv = R.copy(); Rv['예보'] = m.predict(Xv[te.values].loc[:, keep]) * R['가운데4'].values; outs[v].append(Rv)
+            m2 = HGR(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, categorical_features=ck, random_state=0)
+            m2.fit(XV['a10'][tr.values].loc[:, keep], y)
+            Rv = R.copy(); Rv['예보'] = m2.predict(XV['a10'][te.values].loc[:, keep]) * R['가운데4'].values; outs['a10tr'].append(Rv)
         print(f'  {cfg} {s0.date()} 배움 {int(tr.sum())}줄 {time.time() - t0:.0f}초', flush=True)
     R = pd.concat(out, ignore_index=True)
     tag = '최종_' if FINAL else ''
     fn = os.path.join(OUT, tag + 'pred_' + cfg.replace(':', '_').replace('+', '-').replace(',', '-') + '.pkl')
     R.to_pickle(fn)
+    if FILL:
+        for v, L in outs.items():
+            pd.concat(L, ignore_index=True).to_pickle(fn[:-4] + '-' + v + '.pkl')
     return R, time.time() - t0
 
 def sc(X, c=1.0):
@@ -336,8 +403,9 @@ def run_live(cfg):
     for n in pd.date_range(a, b):
         k = (n - f0).days
         D, X = build(k); X = X.copy()
-        F = [f for g in gs.split('+') if g not in ('evt', 'wx2') for f in GROUPS[g]]
+        F = [f for g in gs.split('+') if g not in ('evt', 'evt2', 'wx2') for f in GROUPS[g]]
         if 'evt' in gs.split('+'): F += add_evt(D, X)
+        if 'evt2' in gs.split('+'): F += add_evt2(D, X)
         if 'nowx' in opts: F = [f for f in F if f not in ('비', '기온')]
         Xc = X[F]; cat = np.array([f == '동번호' for f in F])
         tr = (D['밤'] <= last) & D['y'].notna() & np.isfinite(D['y']); te = D['밤'] == n

@@ -3,6 +3,7 @@
 #   한 줄 = 장소·받은 시각 t·인구 범위(mn~mx)·혼잡 단계·서울시 예측 fc([시각, 최소, 최대, 단계], 12/14 21시 25분쯤까지 3시간치, 그 뒤 12시간치)
 # - 다른 스크립트(실시간_다시재기.py, 실시간47.py, 실시간섞기.py)가 import 해서 씀(혼자 돌리는 파일 아님)
 import json, glob, os, math
+import numpy as np
 from datetime import datetime, timedelta
 
 PLACES = {  # 시연판 src/seoul.js PLACES와 같음
@@ -107,3 +108,41 @@ def stage_cases(snap, kmax=3.5, hours=(18, 19, 20, 21, 22, 23, 0, 1, 2)):
                               s=mid(s[1], s[2]), slv=LV.index(s[3]), now=mid(row["mn"], row["mx"]), nlv=LV.index(row["lvl"]),
                               raw={q: row[q] for q in ("place", "t", "mn", "mx", "lvl")}, f=s))
     return cases
+
+
+# ---------- 두 단계 규칙의 장소별 단계 경계(실시간섞기.py·실시간_밤늘면.py·실시간_오차잇기.py가 함께 씀) ----------
+def stump(v, yy):
+    """틀린 줄 수가 가장 적은 경계(log 인구): 경계 이상이면 그 단계 이상이라고 봄, 같은 수면 가운데 경계들의 가운데"""
+    o = np.argsort(v); vs, ys_ = v[o], yy[o].astype(int)
+    # 경계를 i번째 값 앞에 둘 때 틀린 수 = 앞쪽의 1 개수 + 뒤쪽의 0 개수
+    ones_before = np.concatenate([[0], np.cumsum(ys_)]); zeros_after = (len(ys_) - np.arange(len(ys_) + 1)) - (ys_.sum() - ones_before)
+    err = ones_before + zeros_after
+    cand = [i for i in range(1, len(vs)) if vs[i] > vs[i - 1]]
+    if not cand: return float(vs[0])
+    best = min(err[i] for i in cand); js = [i for i in cand if err[i] == best]; i = js[len(js) // 2]
+    return float((vs[i - 1] + vs[i]) / 2)
+
+
+def bounds(tr_rows, places, kind='logit'):
+    """장소마다 단계 경계 인구(log): 실제 단계 줄(낮 포함)로 장소마다 로지스틱(kind='stump'면 틀린 줄이 가장 적은 선), 그 단계를 두 번 넘게 못 봤으면 서울시 예측 칸 단계 경계로 대신"""
+    from sklearn.linear_model import LogisticRegression
+    B = {}
+    for p in places:
+        xs = [r for r in tr_rows if r['place'] == p]
+        v = np.array([math.log((r['mn'] + r['mx']) / 2) for r in xs]); yl = np.array([LV.index(r['lvl']) for r in xs])
+        fv = np.array([math.log((f[1] + f[2]) / 2) for r in xs for f in (r['fc'] or [])[:3] if f[3] in LV])
+        fl = np.array([LV.index(f[3]) for r in xs for f in (r['fc'] or [])[:3] if f[3] in LV])
+        B[p] = {}
+        for l in (1, 2, 3):
+            src = None
+            for vv, yy, nm in ((v, yl >= l, '실제'), (fv, fl >= l, '예측칸')):
+                if len(vv) and yy.sum() >= 2 and (~yy).sum() >= 2:
+                    if kind == 'stump': B[p][l] = stump(vv, yy)
+                    else: m = LogisticRegression(C=100).fit(vv[:, None], yy); B[p][l] = float(-m.intercept_[0] / m.coef_[0][0])
+                    src = nm; break
+            if src is None: B[p][l] = float(v.max() + math.log(1.15)) if len(v) else 0.0; src = '본 것 최대×1.15'
+            B[p]['src%d' % l] = src
+        for l in (2, 3): B[p][l] = max(B[p][l], B[p][l - 1])
+        if B[p]['src3'] != '실제':  # 「붐빔」을 실제로 못 본 장소: 약간 붐빔 경계 위로 (보통→약간 붐빔 간격, 적어도 10%)만큼 띄움
+            B[p][3] = max(B[p][3], B[p][2] + max(B[p][2] - B[p][1], math.log(1.1))); B[p]['src3'] = '간격으로 띄움'
+    return B

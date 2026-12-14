@@ -8,7 +8,7 @@ assert os.environ.get('FINAL_TEST') == 'open_stage2', '최종 시험 예보에�
 DEC, OUTJ, CSVD = sys.argv[1:4]
 P = dict(a.split('=', 1) for a in sys.argv[4:])
 dec = json.load(open(DEC, encoding='utf-8'))
-C = {int(k): float(v) for k, v in dec['c'].items()}
+C = {int(k): (v if isinstance(v, list) else [float(v), float(v)]) for k, v in dec['c'].items()}  # k마다 [저녁 19~23시 c, 새벽 0~3시 c]
 HERE = os.path.dirname(os.path.abspath(__file__))
 nm = pd.read_csv(os.path.join(HERE, '..', '추가자료', '동이름.csv'), encoding='utf-8-sig', dtype=str).set_index('행정동코드')
 Z = np.load(dec['큐브'])
@@ -18,7 +18,7 @@ R = {}
 for kk, p in P.items():
     k = int(kk[1:]); x = pd.read_pickle(p); x = x[x['기간'] == '최종'].copy()
     x['k'] = k; x['코드'] = [DONGS[i] for i in x['d']]; x['시'] = [HRS[i] for i in x['kh']]
-    x['경보'] = x['예보'] > x['평균4'] * 1.1 * C.get(k, 1.0)
+    cc = C.get(k, [1.0, 1.0]); x['경보'] = x['예보'] > x['평균4'] * 1.1 * np.where(x['kh'].values >= 12, cc[1], cc[0])
     R[k] = x
 WD = '월화수목금토일'
 def night(k, target):
@@ -37,7 +37,7 @@ def night(k, target):
                                   밤전체평소보다=f"{(sum(h['예보인구'] for h in hrs) / sum(h['평균4'] for h in hrs) - 1) * 100:+.0f}%",
                                   경보시각수=sum(h['경보'] for h in hrs), 실제붐빈시각수=sum(h['실제붐빔'] for h in hrs))))
     b = x['붐빔'].values; f = x['경보'].values; tp = int((b & f).sum())
-    return dict(목표밤=f"{t.date()}({WD[t.dayofweek]})", 예보한때=f"{made.date()}({WD[made.dayofweek]}) 낮 12시", k=k, 경보문턱배수=C.get(k, 1.0),
+    return dict(목표밤=f"{t.date()}({WD[t.dayofweek]})", 예보한때=f"{made.date()}({WD[made.dayofweek]}) 낮 12시", k=k, 경보문턱배수=dict(저녁19_23시=C.get(k, [1.0, 1.0])[0], 새벽0_3시=C.get(k, [1.0, 1.0])[1]),
                 이밤성적=dict(경보=int(f.sum()), 붐빔=int(b.sum()), 맞힘=tp, 헛경보=int((f & ~b).sum())), 동=dongs)
 out = dict(설명='밤예보 AI 「내일 밤·사흘 앞」 예보(최종 시험 예보 파일에서 뽑음, 새로 배우지 않음), 서울 생활인구 OA-23016, 평균4 = 같은 요일 지난 4주 같은 시각 평균, 붐빔 = 실제 인구 > 평균4 × 1.1, 경보 = 예보 인구 > 평균4 × 1.1 × 경보문턱배수',
            날씨='예보에 쓴 날씨(비·기온)는 그 시각 실제 관측(날씨 예보가 맞았다고 가정)' if dec.get('날씨') == '관측' else dec.get('날씨', ''),
@@ -51,10 +51,12 @@ for k in sorted(R):
     x = R[k]
     rows.append(pd.DataFrame({'예보한날': (x['밤'] - pd.Timedelta(days=k)).dt.strftime('%Y-%m-%d'), '목표밤': x['밤'].dt.strftime('%Y-%m-%d'), 'k': k, '행정동코드': x['코드'], '시': x['시'],
                               '예보인구': x['예보'].round(0).astype('Int64'), '평균4': x['평균4'].round(0).astype('Int64'), '실제인구': x['인구'].round(0).astype('Int64'),
-                              '경보': x['경보'].astype(int), '실제붐빔': x['붐빔'].astype(int), '_kh': x['kh']}))
-S = pd.concat(rows).sort_values(['목표밤', 'k', '행정동코드', '_kh']).drop(columns='_kh')
+                              '경보': x['경보'].astype(int), '실제붐빔': x['붐빔'].astype(int), '_kh': x['kh'], '_lw': x['지난주'], '_m4': x['평균4']}))
+A = pd.concat(rows).sort_values(['목표밤', 'k', '행정동코드', '_kh'])
+assert not A.duplicated(['목표밤', 'k', '행정동코드', '시']).any()
+S = A.drop(columns=['_kh', '_lw', '_m4'])
 S.to_csv(os.path.join(CSVD, '서비스용_예보.csv'), index=False, encoding='utf-8')
-L = S.copy(); x = pd.concat([R[k] for k in sorted(R)]).sort_values(['밤', 'k', '코드', 'kh'])
-L['예보인구'] = x['지난주'].round(0).astype('Int64').values; L['경보'] = (x['지난주'] > x['평균4'] * 1.1).astype(int).values
+L = S.copy()  # 같은 줄에서 예보만 「지난주 그대로」로 바꿈(경보 = 지난주 값 > 평균4 × 1.1)
+L['예보인구'] = A['_lw'].round(0).astype('Int64').values; L['경보'] = (A['_lw'] > A['_m4'] * 1.1).astype(int).values
 L.to_csv(os.path.join(CSVD, '서비스용_예보_지난주.csv'), index=False, encoding='utf-8')
 print('시연', OUTJ, '서비스 표', len(S), '줄', S['목표밤'].min(), '~', S['목표밤'].max())
