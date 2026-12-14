@@ -9,8 +9,8 @@
 # 시험 기간: 고르기 2024.01.01~2025.11.30, 최종 2025.12.29~2026.11.29는 FINAL_TEST=open_stage2 일 때만 예보를 만듦(그 전에는 만들지도 보지도 않음)
 # 실행: OMP_NUM_THREADS=2 python3 -I -u analysis/고도화/내일밤47.py <cache.pkl> <weather.json> <출력 폴더> <설정> [<설정> ...]
 #   설정 = k:변수묶음(+로 이음):목표[:옵션,옵션]  예) 1:base+clean+lvl+cal2+yoy:num:r4  0:base+flow+shape+clean+lvl+cal2+yoy:chg
-#   변수묶음: base flow shape clean lvl cal2 yoy evt rnd1
-#   목표: num(인구 ÷ 가운데4를 바로 배움) chg(예보하는 날 낮 12시 수준 대비 변화) chgw(지난주 같은 시각 대비 변화)
+#   변수묶음: base flow shape clean lvl cal2 yoy evt wx2 mon rnd1
+#   목표: num(인구 ÷ 가운데4를 바로 배움) chg(예보하는 날 낮 12시 수준 대비 변화) chgw(지난주 같은 시각 대비 변화) cls(num + 붐빔 확률을 바로 배우는 분류 모델)
 #   옵션: r4(4주마다 다시 배움, 기본 매주) nowx(날씨 빼기) wxf(전날 만든 날씨 예보, 밤달력_추가.csv) nostep(자료 계단 밤을 배움에서 뺌)
 #   evt: 자료 일꾼의 밤달력_추가.csv(미리 아는 칸만)·행사_동.csv, wx2: 같은 파일의 관측 날씨·미세먼지(예보가 맞았다고 가정)
 # 큰 결과(예보 pkl)는 <출력 폴더>에, 자료 큐브는 <출력 폴더>/../cubes47.npz에 한 번 만들어 둠
@@ -35,6 +35,8 @@ def night_of(df):
 
 # ---------- 자료 큐브(밤 × 동 × 시): 캐시에서 한 번 만들어 npz로 둠(450MB 캐시를 매번 읽지 않으려고) ----------
 CUBE = os.path.join(os.path.dirname(os.path.abspath(OUT.rstrip('/'))), 'cubes47.npz')
+LIVE = os.environ.get('LIVE_CUBE')  # 실시간 예보: 12월 자료를 더한 큐브(내일밤_실시간.py가 만듦), 최종 시험을 연 뒤에만 씀
+if LIVE: CUBE = LIVE
 if not os.path.exists(CUBE):
     C = pd.read_pickle(CACHE)
     code2org = C['code2org']; DONGS = sorted(code2org)
@@ -247,6 +249,7 @@ def build(k):
     X['기준속평일쉼'] = sum(shift(holn, kk) for kk in LK)[n_]
     X['작년같은시비'] = RTM364[n_, d_, h_]; X['작년밤비'] = NLVY[n_, d_]; X['작년다음주밤비'] = NLVY2[n_, d_]
     X['무작위1'] = np.random.default_rng(7).normal(size=len(D))
+    X['월'] = D['밤'].dt.month.values; X['연중날'] = D['밤'].dt.dayofyear.values  # mon: 철(미리 아는 값)
     X = pd.DataFrame(X)
     D['y'] = D['인구'] / D['가운데4']
     D['붐빔'] = D['인구'] > D['평균4'] * 1.1
@@ -259,7 +262,7 @@ def build(k):
     _cache[k] = (D, X)
     return D, X
 
-GROUPS = {'base': BASE, 'flow': FLOW, 'shape': SHAPE, 'clean': CLEAN, 'lvl': LVL, 'cal2': CAL2, 'yoy': YOY, 'rnd1': ['무작위1']}
+GROUPS = {'base': BASE, 'flow': FLOW, 'shape': SHAPE, 'clean': CLEAN, 'lvl': LVL, 'cal2': CAL2, 'yoy': YOY, 'rnd1': ['무작위1'], 'mon': ['월', '연중날']}
 print('밤', NIGHTS[0].date(), '~', NIGHTS[-1].date(), '예보할 기간', P0.date(), '~', P1.date(), '(최종 시험 열림)' if FINAL else '(고르기 기간만)', flush=True)
 
 def add_night_cols(D, X, names, pre):
@@ -298,15 +301,20 @@ def run(cfg):
         keep = np.array([Xtr[c].nunique() >= 2 for c in Xtr.columns])
         Xtr = Xtr.loc[:, keep]; Xte = Xte.loc[:, keep]; ck = cat[keep]
         m = HGR(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, categorical_features=ck, random_state=0)
-        if kind == 'num':
+        prob = np.full(len(Xte), np.nan)
+        if kind in ('num', 'cls'):
             m.fit(Xtr, y); pred = m.predict(Xte)
+            if kind == 'cls':  # 붐빔 여부를 바로 배우는 분류 모델을 하나 더(경보는 확률 > τ, 인원은 num 그대로)
+                from sklearn.ensemble import HistGradientBoostingClassifier as HGC
+                mc = HGC(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, categorical_features=ck, random_state=0)
+                mc.fit(Xtr, D.loc[tr, '붐빔'].values.astype(int)); prob = mc.predict_proba(Xte)[:, 1]
         elif kind in ('chg', 'chgw'):
             bc = '최근시비' if kind == 'chg' else '지난주비'
             base = Xtr[bc].values; okb = np.isfinite(base) & (base > 0)
             m.fit(Xtr[okb], y[okb] / base[okb]); pred = m.predict(Xte) * Xte[bc].values
         else: raise ValueError(kind)
         R = D.loc[te, ['밤', 'n', 'd', 'kh', 'k', '인구', '가운데4', '평균4', '문턱기준', '붐빔', '주', '기간', '지난주', '작년비', '최근수준비']].copy()
-        R['예보'] = pred * R['가운데4'].values
+        R['예보'] = pred * R['가운데4'].values; R['확률'] = prob
         out.append(R)
         print(f'  {cfg} {s0.date()} 배움 {int(tr.sum())}줄 {time.time() - t0:.0f}초', flush=True)
     R = pd.concat(out, ignore_index=True)
@@ -320,6 +328,34 @@ def sc(X, c=1.0):
     wape = np.abs(X['예보'] - X['인구']).sum() / X['인구'].sum() * 100
     return f"F1 {2 * tp / max(b.sum() + f.sum(), 1) * 100:.1f} 맞음 {tp / max(f.sum(), 1) * 100:.1f} 잡음 {tp / max(b.sum(), 1) * 100:.1f} 헛경보 {int((f & ~b).sum())} WAPE {wape:.2f}"
 
+def run_live(cfg):
+    # 실시간: 마지막으로 다 받은 밤(LIVE_LAST)까지 모두로 배우고, 그다음 날 낮 12시를 「예보하는 때」로 보고 목표 밤(LIVE_TARGETS 처음:끝)마다 k = 목표 밤 − 그날
+    parts = cfg.split(':'); gs = parts[0]; kind = parts[1]; opts = parts[2].split(',') if len(parts) > 2 and parts[2] else []
+    last = pd.Timestamp(os.environ['LIVE_LAST']); f0 = last + D1
+    a, b = os.environ['LIVE_TARGETS'].split(':'); out = []
+    for n in pd.date_range(a, b):
+        k = (n - f0).days
+        D, X = build(k); X = X.copy()
+        F = [f for g in gs.split('+') if g not in ('evt', 'wx2') for f in GROUPS[g]]
+        if 'evt' in gs.split('+'): F += add_evt(D, X)
+        if 'nowx' in opts: F = [f for f in F if f not in ('비', '기온')]
+        Xc = X[F]; cat = np.array([f == '동번호' for f in F])
+        tr = (D['밤'] <= last) & D['y'].notna() & np.isfinite(D['y']); te = D['밤'] == n
+        Xtr = Xc[tr.values]; y = D.loc[tr, 'y'].values; Xte = Xc[te.values]
+        keep = np.array([Xtr[c].nunique() >= 2 for c in Xtr.columns]); Xtr = Xtr.loc[:, keep]; Xte = Xte.loc[:, keep]
+        m = HGR(max_iter=300, learning_rate=0.05, max_leaf_nodes=31, l2_regularization=0.0, categorical_features=cat[keep], random_state=0)
+        if kind == 'num': m.fit(Xtr, y); pred = m.predict(Xte)
+        else:
+            bc = '최근시비' if kind == 'chg' else '지난주비'; base = Xtr[bc].values; okb = np.isfinite(base) & (base > 0)
+            m.fit(Xtr[okb], y[okb] / base[okb]); pred = m.predict(Xte) * Xte[bc].values
+        R = D.loc[te, ['밤', 'd', 'kh', 'k', '인구', '가운데4', '평균4', '문턱기준', '지난주']].copy()
+        R['예보'] = pred * R['가운데4'].values; R['자료끝밤'] = last; R['예보하는때'] = f0
+        out.append(R); print(f'  실시간 {n.date()} k={k} 배움 {int(tr.sum())}줄 예보 {int(te.sum())}칸', flush=True)
+    R = pd.concat(out, ignore_index=True); R.to_pickle(os.path.join(OUT, 'live_pred.pkl')); return R
+
+if LIVE:
+    for cfg in CFGS: run_live(cfg)
+    sys.exit(0)
 for cfg in CFGS:
     R, sec = run(cfg)
     if FINAL: print(f'[최종 시험 예보 저장] {cfg} {sec:.0f}초', flush=True); continue
