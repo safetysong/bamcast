@@ -203,6 +203,13 @@ export class LiveCore {
   shopMap() { return { clock: this.clock, shops: Object.fromEntries(this.shops().map((s) => [s.id, { status: s.status, seats: s.seats, offer: s.offer, hours: s.hours }])) }; }
 
   // ---------- 서울 실시간 인구: 예약 실행이 넣고(rtSave), 판에 번화가마다 지금·평소·평소 대비를 냄(rtView) ----------
+  // 모은 서울 실시간 인구 한 밤치(분석용 읽기 전용, 공개 자료): 장소·시각·실제 최소~최대·붐빔 단계·서울시 12시간 예측(fc), 모은 밤 목록
+  rtDump({ night } = {}) {
+    const fcOf = (x) => { try { return JSON.parse(x || "[]"); } catch { return []; } };
+    const rows = this.sql.exec("SELECT place, t, h, mn, mx, lvl, fc FROM rt WHERE night=? ORDER BY place, t", String(night || "")).map((r) => ({ ...r, fc: fcOf(r.fc) }));
+    const nights = this.sql.exec("SELECT night, count(*) AS n FROM rt GROUP BY night ORDER BY night").map((r) => [r.night, r.n]);
+    return { night, rows, nights };
+  }
   rtSave(rows = [], bad = []) {
     let n = 0;
     for (const r of rows) {
@@ -380,6 +387,7 @@ export class LiveCore {
     if (this.liveTick()) this.bump();
     if (name === "snapshot") return this.snapshot(body);
     if (name === "shopMap") return this.shopMap();
+    if (name === "rtDump") return this.rtDump(body);
     if (name === "keys") return { keys: this.keys() }; // 입구가 운영 비밀번호를 확인한 뒤에만 부름
     // 18시 혜택 문구: 입구(/api/offer)만 부름(LIVE_POST에 없어 손님 폰이 직접 못 부름), 문구는 서버가 AI로 만든 것만 저장
     if (name === "offerFacts") return this.offerFacts(body);

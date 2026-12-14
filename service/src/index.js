@@ -819,6 +819,12 @@ async function live(req, env, u) {
     if (u.searchParams.has("r") && !room) return json({ error: "없는 방이에요" }, 404);
     return liveStub(env, room).fetch(req);
   }
+  // 모아 둔 서울 실시간 인구 한 밤치 읽기(공개 자료, 기본 판만, 읽기 전용): 서울시 자체 12시간 예측과 실제를 견주는 분석용(12/14 ①)
+  if (req.method === "GET" && u.pathname === "/api/live/rt") {
+    const night = u.searchParams.get("night") || "";
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(night)) return json({ error: "night=YYYY-MM-DD 로 물어 주세요" }, 400);
+    return json(await liveStub(env).call("rtDump", ip, { night }));
+  }
   if (req.method === "GET") {
     const g = (k) => (u.searchParams.get(k) || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || undefined;
     return json(await liveStub(env, room).call("snapshot", ip, { rm: !!room, v: g("v"), coupon: g("coupon"), ride: g("ride"), ticket: g("t"), shop: g("s"), key: g("k") }));
