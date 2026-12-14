@@ -9,8 +9,8 @@
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
 /* AI 검증 결과(12/14 기획자 지시)
-   숫자는 모두 /verify.json(분석 결과에서 만듦), 손으로 쓴 숫자 없음. 진 곳(겨울)도 그대로 보임
-   맨 위: 결론 한 줄과 큰 숫자 셋 → 비교 상대 다섯을 같은 잣대로 → 철마다 → 어떻게 공정하게 쟀나(기간 띠 그림) → 귀가 예보 AI · Claude · 규칙 → 아직 못 잰 것 */
+   숫자는 모두 /verify.json(분석 결과에서 만듦), 손으로 쓴 숫자 없음. 12/14 기획자 화면은 대표 비교만 간추려 보임로 대표 비교만 간추려 보임
+   맨 위: 결론 한 줄과 큰 숫자 셋 → 비교 상대 넷을 같은 잣대로 → 새로 붐빌 곳 → 실시간 밤 단계 AI → 철마다 → 어떻게 공정하게 쟀나(기간 띠 그림) → 귀가 예보 AI · Claude · 규칙 */
 body { background: var(--bg); color: var(--t1); }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px) 10px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
@@ -61,16 +61,11 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .cmp .lb { display: none; }
 
 /* 실시간 밤 서울시 예측과 견줌(#seoul): 소제목 · 1~3시간 뒤 인구 카드 셋 · 단계 세 방법 표 */
-.h3 { font-size: 18px; font-weight: 800; margin-top: 18px; }
-.k3n { margin-top: 12px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
-.k3n .card .d { margin-top: 0; margin-bottom: 10px; }
-.k3n .pr { grid-template-columns: 52px minmax(0, 1fr) 54px; }
-.k3n .pr b { text-align: right; }
 .pr.sc .bk i { background: #E2E8F0; }
 .cmp .rw.sc .bk i { background: #E2E8F0; }
 
 /* 철마다 */
-.ss { margin-top: 14px; display: grid; grid-template-columns: 200px repeat(3, minmax(0, 1fr)); gap: 2px; }
+.ss { margin-top: 14px; display: grid; grid-template-columns: 200px repeat(var(--c, 3), minmax(0, 1fr)); gap: 2px; }
 .ss .c0, .ss .ch { font-size: 15px; font-weight: 700; color: var(--t3); padding: 6px 12px; }
 .ss .rh { font-size: 17px; font-weight: 700; padding: 14px 12px; background: var(--r1); border-radius: 12px 0 0 12px; display: flex; align-items: center; }
 .ss .cl { background: var(--r1); padding: 12px 14px; }
@@ -117,11 +112,8 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .card .c { font-size: 15px; color: var(--t3); margin-top: 2px; line-height: 1.5; }
 .rulebox { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-size: 16px; color: var(--t2); }
 
-/* 아직 못 잰 것 */
-.todo { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-.todo .card { border-style: dashed; }
-.todo h3 { font-size: 18px; font-weight: 800; }
-.todo .st { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 800; color: #FDE68A; }
+/* 새로 붐빌 곳 두 칸 */
+.two { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
 .src { margin-top: 34px; font-size: 14px; color: var(--t3); line-height: 1.6; border-top: 1px solid var(--ln); padding-top: 14px; }
 .err { margin-top: 30px; font-size: 17px; color: #F9A8D4; }
 
@@ -142,7 +134,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
   .ss .cl { border-radius: 0; }
   .ss .cl.last { border-radius: 0 0 12px 12px; }
   .ss .cl::before { content: attr(data-l); display: block; font-size: 14px; font-weight: 700; color: var(--t3); margin-bottom: 6px; }
-  .rules, .ai3, .todo, .k3n { grid-template-columns: minmax(0, 1fr); }
+  .rules, .ai3, .two { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
 </head>

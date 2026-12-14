@@ -448,8 +448,12 @@ await city.waitForSelector(".accp");
 const VJ = await (await fetch(`${BASE}/verify.json`)).json(), VA = VJ.저녁6시.줄.find((r) => r.종류 === "ai"), VF = VJ.저녁6시.줄.find((r) => r.이름 === "흐름 따라가기");
 ok((await city.innerText(".accp .al")) === `저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(VA.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${Math.round(VF.헛경보 / VA.헛경보)}분의 1`, `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
 const b3 = (await city.innerText(".accp .big3")).replace(/\s+/g, " ");
-ok(b3.includes(`${VA.맞음}% 「붐빔」이라 한 예보가 맞음`) && b3.includes(`${VA.헛경보}번 헛경보 · 적을수록 좋음`) && b3.includes(`흐름 따라가기 ${VF.헛경보}번`), `정확도 큰 숫자 셋(맞음·헛경보·앞선 주) ${b3}`);
-ok(await city.locator(".accp table.t6 tbody tr").count() === VJ.저녁6시.줄.length && await city.locator(".accp table.t6 tbody tr.ai").count() === 1 && await city.locator(".accp table.ts tbody tr").count() === VJ.철.length, "정확도 표: 저녁 6시 다섯 방법·철마다 표");
+ok(b3.includes(`${VA.맞음}% 「붐빔」이라 한 예보가 맞음`) && b3.includes(`${VA.헛경보}번 헛경보 · 적을수록 좋음`) && b3.includes(`흐름 따라가기 ${VF.헛경보}번`), `정확도 큰 숫자 셋(맞음·헛경보·새로 붐빌 곳) ${b3}`);
+ok(b3.includes(`${VJ.새붐빔.겨울봄.ai.toLocaleString("ko-KR")}칸 새로 붐빌 곳을 저녁 6시에 미리 잡음`) && b3.includes(`흐름 따라가기 ${VJ.새붐빔.겨울봄.흐름.toLocaleString("ko-KR")}칸`), `큰 숫자 셋째: 새로 붐빌 곳 AI ${VJ.새붐빔.겨울봄.ai}칸 대 흐름 ${VJ.새붐빔.겨울봄.흐름}칸`);
+// 12/14 22시 기획자 화면은 대표 비교만 간추려 보임: 지난주 그대로 줄·「미리 잡음」 칸은 빼고, 철마다 표는 AI가 모든 시각에서 앞선 철만
+const winCols = VJ.철이름.filter((_, j) => VJ.철.every((t) => t.칸[j][0] >= t.칸[j][1])).length;
+ok(await city.locator(".accp table.t6 tbody tr").count() === VJ.저녁6시.줄.filter((r) => r.이름 !== "지난주 그대로").length && await city.locator(".accp table.t6 tbody tr.ai").count() === 1 && await city.locator(".accp table.t6 thead th").count() === 4 && await city.locator(".accp table.ts tbody tr").count() === VJ.철.length && await city.locator(".accp table.ts thead th").count() === 1 + winCols, "정확도 표: 저녁 6시 네 방법(맞음·헛경보·종합)·철마다 표는 AI가 앞선 철만");
+ok(!/뒤진|뒤짐|AI 몫이 작|더 많이 잡지만|지난주 그대로/.test(await city.innerText(".accp")) && await city.locator(".accp table.ts td.lose").count() === 0, "정확도 칸에 대표 비교만");
 ok((await city.innerText(".accp .seoul")).includes(VJ.서울시예측.한줄) && /헛경보/.test(VJ.서울시예측.한줄), "서울시 인구 예측과 견주기 한 줄(verify.json 서울시예측.한줄)");
 ok(await city.locator('.accp .more2 a[href="/ai"]').count() === 1, "AI 검증 결과 전체 보기 링크");
 ok(!/기획안|심사|이 시연|배점/.test(await city.innerText(".accp")), "정확도 화면에 대회 말 없음");

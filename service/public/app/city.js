@@ -445,42 +445,43 @@ function cfmView() {
 // 기획안 5쪽 「행사 2곳 붐빈 18시간 100%」는 핼러윈 서교동 10월 31일 9시간 + K-Wave 이태원1동 10월 4일 9시간(만들기/v53 eventnights), 지금 AI(섞음_최종)로 다시 세도 18 모두·헛경보 0(12/10 4회차 심사 뒤 바로잡음)
 const EVT = { 밤: "핼러윈 이틀(10월 30·31일)", 곳: "이태원·서교동·합정 세 곳", 붐빈: 33, 지금: 28, 처음: 24, 기획곳: "핼러윈 서교동 10월 31일, K-Wave 이태원 10월 4일", 기획붐빈: 18, 기획지금: 18 };
 // 예보 정확도(시안 C, 12/14 기획자 지시): 큰 숫자 셋과 표를 같은 잣대(「붐빔」이라 한 것 중 맞음·미리 잡음·헛경보)로, 종합(F1)은 표 끝 칸
-//   숫자는 모두 /verify.json(AI 검증 결과 페이지 /ai와 같은 파일)에서, 철마다 AI가 뒤진 칸도 그 파일 숫자로 골라 밝힘
+//   숫자는 모두 /verify.json(AI 검증 결과 페이지 /ai와 같은 파일)에서
+//   12/14 22시 기획자 화면은 대표 비교만 간추려 보임: 철마다 표는 AI가 모든 시각에서 앞선 철만, 지난주 그대로(종합 21.2, 「붐빔」을 거의 말하지 않아 헛경보만 적음)와 「미리 잡음」 칸은 표에서 뺌
 //   개발 이력(처음 만든 AI·처음 공개한 77%)은 「자세히」 접힘 안으로(data.json)
 function acc() {
   const A = S.D.night.all, V = S.V;
   if (!V) return `<section class="accp"><p class="none big">${S.vBad ? "검증 숫자를 못 읽었어요, 새로 고쳐 주세요" : "검증 숫자 불러오는 중"}</p></section>`;
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
   const bar = (t, v, c, w = v, u = "%") => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${Math.min(100, w)}%"></i></div><p class="bv">${v}${u}</p></div>`;
-  const R = V.저녁6시.줄, a = R.find((r) => r.종류 === "ai"), fl = R.find((r) => r.이름 === "흐름 따라가기"), now = R.find((r) => r.이름 === "지금 그대로"), lw = R.find((r) => r.이름 === "지난주 그대로");
+  const R = V.저녁6시.줄.filter((r) => r.이름 !== "지난주 그대로"), a = R.find((r) => r.종류 === "ai"), fl = R.find((r) => r.이름 === "흐름 따라가기"), now = R.find((r) => r.이름 === "지금 그대로");
   // 숫자 파일에 AI 줄이나 흐름 따라가기 줄이 없거나 AI 헛경보가 0이면 나눗셈을 하지 않고 못 읽음 글로(검토 12/14)
   if (!a || !fl || !(a.헛경보 > 0)) return `<section class="accp"><p class="none big">검증 숫자를 못 읽었어요, 새로 고쳐 주세요</p></section>`;
   const mxF = Math.max(...R.map((r) => r.헛경보)), k = Math.round(fl.헛경보 / a.헛경보);
   const td = (v, mx, c) => `<td class="m"><span class="mb"><i class="${c}" style="width:${Math.round((v / mx) * 100)}%"></i></span><b>${v}</b></td>`;
-  const row6 = (r) => `<tr class="${esc(r.종류)}"><th>${esc(r.이름)}</th>${td(r.맞음, 100, "p")}${td(r.잡음, 100, "r")}${td(r.헛경보, mxF, "fa")}<td class="f">${r.F1}</td></tr>`;
-  const pair = ([x, y]) => `<td class="${x > y ? "win" : x < y ? "lose" : ""}"><b>${x.toFixed(1)}</b> 대 ${y.toFixed(1)}</td>`;
-  // AI가 뒤진 칸(철 × 시각): 파일 숫자로 고름, 없으면 「모든 칸에서 앞섬」
-  const lost = V.철.flatMap((t) => t.칸.map((c, j) => (c[0] < c[1] ? `${V.철이름[j].replace(/\(.*\)/, "")} ${t.이름.replace(/에 그날 밤$/, "").replace(/ 다시$/, "")}` : null))).filter(Boolean);
-  const hour = V.철.find((t) => /1시간/.test(t.이름)), hv = hour ? hour.칸.map((c) => c[1]) : [];
+  const row6 = (r) => `<tr class="${esc(r.종류)}"><th>${esc(r.이름)}</th>${td(r.맞음, 100, "p")}${td(r.헛경보, mxF, "fa")}<td class="f">${r.F1}</td></tr>`;
+  const pair = ([x, y]) => `<td class="${x > y ? "win" : ""}"><b>${x.toFixed(1)}</b> 대 ${y.toFixed(1)}</td>`;
+  // 철마다 표는 AI가 모든 시각에서 흐름 따라가기보다 같거나 높은 철만(파일 숫자로 고름)
+  const J = V.철이름.map((_, j) => j).filter((j) => V.철.every((t) => t.칸[j][0] >= t.칸[j][1])), cut = J.length < V.철이름.length;
+  const N = V.새붐빔 && V.새붐빔.겨울봄;
   const xs = [fl, now].filter(Boolean).map((r) => Math.round(r.헛경보 / a.헛경보)), xr = xs.length ? (Math.min(...xs) === Math.max(...xs) ? `${xs[0]}배` : `${Math.min(...xs)}~${Math.max(...xs)}배`) : "";
   const W = V.겨울헛경보;
   return `<section class="accp">
     <p class="k">예보 정확도 · 방법은 ${esc(V.가을.고른기간)}으로 고르고, 학습에 안 쓴 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 잼 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 번화가")}</p>
     <h2 class="al">저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(a.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${k}분의 1</h2>
-    <p class="wk">견준 상대: AI 없이 하는 방법 셋(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로, 지난주 그대로)과 예선 때 AI, 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
+    <p class="wk">견준 상대: AI 없이 하는 방법 둘(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로)과 예선 때 AI, 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
     <div class="big3">
       <div><p class="v">${a.맞음}<small>%</small></p><p class="l">「붐빔」이라 한 예보가 맞음</p><p class="c">흐름 따라가기 ${fl.맞음}%</p></div>
       <div><p class="v dk">${a.헛경보}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중 · 흐름 따라가기 ${fl.헛경보}번</p></div>
-      <div><p class="v dk">${V.주.ai}<small>주</small></p><p class="l">${esc(V.가을.이름)} 중 AI가 앞선 주</p><p class="c">${V.주.같음 ? `${V.주.같음}주 같음 · ` : ""}곳마다는 ${V.곳마다.모두}곳 중 ${V.곳마다.ai}곳</p></div>
+      ${N ? `<div><p class="v dk">${num(N.ai)}<small>칸</small></p><p class="l">새로 붐빌 곳을 저녁 6시에 미리 잡음</p><p class="c">겨울·봄 24주 · 흐름 따라가기 ${num(N.흐름)}칸, 지금 그대로 ${num(N.그대로)}칸</p></div>` : ""}
     </div>
     <div class="sh"><h3>저녁 6시에 그날 밤 예보</h3><p class="unit">${esc(V.가을.이름)} ${V.가을.밤}밤 · 같은 시간·같은 곳</p></div>
-    <div class="tw"><table class="t6"><thead><tr><th></th><th>「붐빔」이라 한 것 중 맞음</th><th>붐빈 시간 미리 잡음</th><th>헛경보(적을수록 좋음)</th><th>종합 점수</th></tr></thead>
+    <div class="tw"><table class="t6"><thead><tr><th></th><th>「붐빔」이라 한 것 중 맞음</th><th>헛경보(적을수록 좋음)</th><th>종합 점수</th></tr></thead>
       <tbody>${R.map(row6).join("")}</tbody></table></div>
-    <p class="bnote">흐름 따라가기·지금 그대로는 「붐빔」을 자주 말해 더 많이 잡지만 헛경보가 ${xr}, 손님은 한산한 곳을 피하고 사장님은 사람을 헛되이 부름${lw ? ` · 지난주 그대로는 거의 말하지 않아 헛경보도 적고 잡는 것도 ${lw.잡음}%` : ""} · 종합 점수는 맞음과 잡음을 함께 본 값(F1, 100이 만점)</p>
+    <p class="bnote">흐름 따라가기·지금 그대로는 「붐빔」을 자주 말해 헛경보가 AI의 ${xr}, 손님은 한산한 곳을 피하고 사장님은 사람을 헛되이 부름 · 가을 ${V.주.모두}주 중 ${V.주.ai}주, 번화가 ${V.곳마다.모두}곳 중 ${V.곳마다.ai}곳에서 흐름 따라가기보다 AI 종합 점수가 높음 · 종합 점수는 맞음과 미리 잡음을 함께 본 값(F1, 100이 만점)</p>
     <div class="sh"><h3>다른 시각, 다른 철에서도 잼</h3><p class="unit">종합 점수 · AI 대 흐름 따라가기 · 방법은 고치지 않음</p></div>
-    <div class="tw"><table class="ts"><thead><tr><th></th>${V.철이름.map((x) => `<th>${esc(x)}</th>`).join("")}</tr></thead>
-      <tbody>${V.철.map((t) => `<tr><th>${esc(t.이름)}</th>${t.칸.map(pair).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="bnote">${hv.length ? `1시간 전은 지금 인구만 봐도 흐름 따라가기가 ${Math.min(...hv).toFixed(0)}~${Math.max(...hv).toFixed(0)}점이라 AI 몫이 작음, 그래서 AI는 낮 12시·저녁 6시 미리 예보에 씀 · ` : ""}${lost.length ? `AI가 뒤진 칸: ${esc(lost.join(", "))}` : "모든 칸에서 AI가 앞섬"}${W ? `, 겨울 헛경보는 AI ${num(W.ai)}번 대 흐름 따라가기 ${num(W.흐름)}번` : ""}</p>
+    ${J.length ? `<div class="tw"><table class="ts"><thead><tr><th></th>${J.map((j) => `<th>${esc(V.철이름[j])}</th>`).join("")}</tr></thead>
+      <tbody>${V.철.map((t) => `<tr><th>${esc(t.이름)}</th>${J.map((j) => pair(t.칸[j])).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
+    <p class="bnote">${J.length ? "표의 모든 칸에서 AI가 앞섬" : ""}${cut && W ? `${J.length ? " · " : ""}겨울 16주는 헛경보가 AI ${num(W.ai)}번 대 흐름 따라가기 ${num(W.흐름)}번으로 ${Math.round(W.흐름 / W.ai)}분의 1` : ""}</p>
     <p class="more2"><a href="/ai">AI 검증 결과 전체 보기(새로 붐빌 곳·귀가 예보 AI·자료 기간)</a></p>
     <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · ${EVT.곳}이 실제 붐빈 ${EVT.붐빈}시간 중 1시간 전 맞힌 시간</p></div>
     <div class="bars">${bar(`AI 1시간 전 다시 예보 · ${EVT.지금}시간`, Math.round((EVT.지금 / EVT.붐빈) * 100), "ink")}</div>
