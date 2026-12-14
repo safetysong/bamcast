@@ -12,7 +12,8 @@ const liveSrc = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
   .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
-  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]));
+  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]))
+  .replace('import AHEAD from "./ahead.json";', J(["AHEAD", "../src/ahead.json"]));
 const idxSrc = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import Anthropic from "@anthropic-ai/sdk";', "const Anthropic = globalThis.__FakeAnthropic;")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
@@ -235,6 +236,15 @@ R.call("clock", "p", { rm: true, h: 18, admin: A });
 ok("다시 18시: 준비 시작 때 바뀜", typeof at0 === "number" && at0 > 0 && R.prepView("na").at === at0 + 60e3, { at0, at: R.prepView("na").at });
 ok("다시 18시: plan·rate·pitch·pd 지움", ["na", "ba", "ra"].every((id) => R.get("plan:" + id) === null && R.get("rate:" + id) === null && R.get("pitch:" + id) === null && R.get("pd:" + id) === null));
 ok("다시 18시: 저장값 기본으로(솥밥 2,000원·21~23시·자리 상태는 그대로)", R.rawShop("na").offer === 2000 && R.rawShop("na").hours.join() === "21,22,23" && R.rawShop("na").status === R.shopRow("na").status, R.rawShop("na"));
+// 앞으로 사흘 AI 예보(12/15): 저장된 예보가 있는 시연 밤만, 1·2·3일 뒤 차례, 시각 9칸, 그 밤 뒤 실제(a)는 보내지 않음, 자료가 없으면 null
+{
+  const AH = JSON.parse(fs.readFileSync(path.join(dir, "../src/ahead.json"), "utf8")), pv = R.prepView("na"), have = (AH.by[pv.night] || []).length > 0;
+  ok("앞으로 사흘: 자료 있으면 붙고 없으면 null", have ? !!pv.ahead : pv.ahead === null, { have, ahead: pv.ahead && pv.ahead.d.length });
+  if (pv.ahead) {
+    ok("앞으로 사흘: k 1·2·3 차례, 9칸, 실제 값 안 보냄", pv.ahead.d.map((x) => x.k).join() === "1,2,3" && pv.ahead.d.every((x) => x.n.length === 9 && !("a" in x)) && pv.ahead.from === pv.night, pv.ahead.d.map((x) => [x.k, x.night]));
+    ok("앞으로 사흘: 목표 밤 = 시연 밤 + k일", pv.ahead.d.every((x) => Date.parse(x.night) - Date.parse(pv.night) === x.k * 864e5));
+  }
+}
 // 처음 상태로: 준비 끝
 R.call("reset", "p", { rm: true, admin: A });
 ok("처음 상태로: prep 지움·22시", !R.get("prep") && R.clock === 22);

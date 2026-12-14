@@ -11,7 +11,8 @@ const liveSrc = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
   .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
-  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]));
+  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]))
+  .replace('import AHEAD from "./ahead.json";', J(["AHEAD", "../src/ahead.json"]));
 const idxSrc = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import Anthropic from "@anthropic-ai/sdk";', "const Anthropic = globalThis.__FakeAnthropic;")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))

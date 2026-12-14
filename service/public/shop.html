@@ -134,6 +134,18 @@
 .band .hh { font-size: 17px; font-weight: 600; color: var(--l2); font-variant-numeric: tabular-nums; }
 .band .pp { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.05em; white-space: nowrap; }
 .band .vac { grid-row: 2; text-align: center; font-size: 16px; font-weight: 800; color: var(--ink); border-top: 2px solid var(--ink); margin: 4px 3px 0; padding-top: 3px; white-space: nowrap; } /* 3칸 넘으면 「우리 가게 빈 시각」, 짧으면 「빈 시각」 */
+.ahd { margin-top: 0; border-top: 0; }
+.ahl { list-style: none; margin: 12px 0 0; padding: 0; }
+.ahl li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--lln); }
+.ahl li:first-child { border-top: 0; }
+.ahl .ad { font-size: 18px; color: var(--l2); font-weight: 600; min-width: 0; }
+.ahl .ad b { display: block; color: var(--l1); font-weight: 800; font-size: 19px; }
+.ahl .ad span { white-space: nowrap; font-size: 16px; }
+.ahl .al { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; color: var(--l2); white-space: nowrap; }
+.ahl .al .b { display: inline-block; width: 18px; height: 10px; border-radius: 4px; }
+.ahl .al .b.lv1 { background: var(--k1); } .ahl .al .b.lv2 { background: var(--k2); } .ahl .al .b.lv3 { background: var(--k3); } .ahl .al .b.lv4 { background: var(--k4); }
+.ahl .ap { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; min-width: 4.6em; }
+.ahl .ap small { display: block; font-size: 15px; font-weight: 600; color: var(--l2); }
 .lgd { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 17px; font-weight: 600; color: var(--l2); }
 .lgd span { display: inline-flex; align-items: center; gap: 6px; }
 .lgd .b { display: inline-block; width: 18px; height: 10px; border-radius: 4px; }

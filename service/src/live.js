@@ -10,6 +10,7 @@ import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 폰과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
+import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
 
 const H = AI.night.h; // 19~03시
 const LANGS = ["ko", "en", "ja", "zh", "es", "th"]; // 쿠폰·티켓이 같은 목록을 씀
@@ -47,6 +48,13 @@ function areaFc(night) {
   const id = AI.night.nights[night] ? night : FC_NIGHT, v = AI.night.nights[id];
   // n: 낮 12시 예보, r: 1시간 전 다시 예보, a: 실제(지난 밤이라 있음)
   return { night: id, w: v.w, tag: v.tag || "", h: AI.night.h, n: pctRow(v, "n"), r: pctRow(v, "r"), a: pctRow(v, "a"), last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율 };
+}
+// 앞으로 사흘(사장님 준비 화면): 저장된 AI 예보가 있는 시연 밤만, 실시간 밤은 생활인구 공개가 며칠 늦어 아직 없음(null)
+//   그 밤 뒤의 실제 값은 보내지 않음(준비 때는 아직 오지 않은 밤)
+function aheadOf(fc) {
+  const xs = fc.src === "rt" ? null : AHEAD.by[fc.night];
+  if (!xs || !xs.length) return null;
+  return { from: fc.night, acc: AHEAD.acc || null, d: xs.map((x) => ({ night: x.night, w: x.w, k: x.k, n: x.n[AREA] })) };
 }
 const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seats: s.seats || 0, offer: s.offer || 0, hours: s.hours || [] }]));
 // 밤 시계 셋(#25, 설계서 「밤 시계 셋」, 진행판에서 고름): replay = 9월 11일 다시 보기(생활인구, 기본이자 자료·와이파이가 안 될 때 대본 몫),
@@ -922,7 +930,7 @@ export class LiveCore {
     const fc = this.fc(), i = fc.n.reduce((k, x, j) => (x != null && (fc.n[k] == null || x > fc.n[k]) ? j : k), 0), plan = this.get("plan:" + id) || null, raw = this.rawShop(id);
     return { at: +this.get("prep"), night: fc.night, w: fc.w, src: fc.src, same: fc.same, days: fc.days, area: AREA, h: fc.h, n: fc.n, max: { h: fc.h[i], p: fc.n[i] }, offer: this.offerFor(id), plan,
       now: plan === "y" ? { per: raw.offer, rate: +this.get("rate:" + id) || RATE, hours: raw.hours, n: QUOTA } : null,
-      pitch: JSON.parse(this.get((plan === "y" ? "pitch:" : "pd:") + id) || "null") };
+      pitch: JSON.parse(this.get((plan === "y" ? "pitch:" : "pd:") + id) || "null"), ahead: aheadOf(fc) };
   }
   // 사장님: 올리기(1인 금액·결제 %는 고치기로 바꾼 값) 또는 오늘은 안 함, 준비 때는 몇 번이든 다시 고름
   //   손님에게 보일 문구는 요청에서 받지 않고 서버가 만든 초안(pd)만 옮김

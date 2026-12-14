@@ -70,7 +70,7 @@ function render() {
   <header class="top"><h1>${esc(m.name)}</h1>${P ? `<span class="when">18:00 준비</span>` : awakeBtn()}</header>
   ${!P && S.noLock ? `<p class="lockno">폰 설정에서 자동 잠금을 꺼 주세요</p>` : ""}
   ${P ? aiNow(m) : ""}
-  ${P ? offerBlock(m) + fcBlock(P) : qrBlock(m)}
+  ${P ? offerBlock(m) + fcBlock(P) + aheadBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
   ${P ? "" : aiNow(m) + comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
     + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}`;
@@ -145,6 +145,8 @@ function aiNow(m) {
   const P = m.prep, xs = [];
   if (P) {
     if (P.src !== "rt" && P.max) xs.push({ k: "busy", did: `낮 12시에 오늘 밤 ${P.area} 시각별 붐빔을 예보, 가장 많을 때 ${sign(P.max.p)}(${P.h.filter((h, j) => P.n[j] === P.max.p).join("·")}시)` });
+    const A = aheadTop(P);
+    if (A) xs.push({ k: "busy", did: `같은 때 앞으로 사흘 밤도 예보, ${A.top.p > 10 ? `${A.lab(A.top)} 밤이 가장 붐빔(${sign(A.top.p)})` : "사흘 모두 평소 수준 이하"}` });
     const pitch = P.pitch || (P.plan !== "y" ? S.pitch : null);
     if (pitch && pitch.ko) xs.push({ k: "claude", did: "손님 화면에 보일 혜택 문구를 5개 말로 씀" });
   } else {
@@ -224,6 +226,35 @@ function fcBlock(P) {
     <p class="lgd" aria-hidden="true">${used.map((k) => `<span><i class="b lv${k}"></i>${LV_T[k]}</span>`).join("")}</p>
     <p class="fcl">띠 숫자: 이 동네 유동인구가 ${us}보다 몇 % 많은지</p>
     <p class="fcl">${P.src === "rt" ? "자료: 서울 열린데이터광장 실시간 도시데이터 인구(낮 12시 값 × 생활인구 지난 4주 같은 요일 시각별 변화)" : "자료: 서울 열린데이터광장 서울 생활인구"}</p>
+  </section>`;
+}
+// 앞으로 사흘 AI 예보(기획자 12/14 지시): 그날 낮 12시에 1·2·3일 뒤 밤을 예보(저장된 AI 예보가 있는 시연 밤만, 실시간 밤은 없음)
+//   하루에 한 줄: 언제 · 붐빔 단계 · 가장 많을 때 %, 맨 위 한 문장은 가장 붐빌 밤(장보기·일손 미리), 성적 줄은 최종 시험 숫자(있을 때만)
+const DAYK = { 1: "내일", 2: "모레", 3: "사흘 뒤" };
+function aheadTop(P) {
+  const A = P.ahead;
+  if (!A || !A.d || !A.d.length) return null;
+  const rows = A.d.map((x) => {
+    const j = x.n.reduce((k, v, i) => (v != null && (x.n[k] == null || v > x.n[k]) ? i : k), 0);
+    return { ...x, p: x.n[j], ph: P.h[j] };
+  }).filter((x) => x.p != null);
+  if (!rows.length) return null;
+  const top = rows.reduce((t, x) => (x.p > t.p ? x : t), rows[0]);
+  return { rows, top, acc: A.acc, lab: (x) => `${DAYK[x.k] || x.k + "일 뒤"} ${dayOf(x.night, x.w)}` };
+}
+function aheadBlock(P) {
+  const A = aheadTop(P);
+  if (!A) return "";
+  const { rows, top } = A, low = rows.filter((x) => x.p < -10);
+  const head = top.p > 10 ? `${A.lab(top)} 밤이 가장 붐벼요, 재료·일손을 미리 챙기세요`
+    : low.length ? `사흘 모두 평소 이하예요, ${DAYK[low[0].k]}은 재료를 줄여도 돼요` : "앞으로 사흘은 평소 수준이에요";
+  const li = rows.map((x) => { const L = level(x.p); return `<li><span class="ad"><b>${DAYK[x.k] || x.k + "일 뒤"}</b><span>${esc(dayOf(x.night, x.w))}</span></span><span class="al"><i class="b lv${L.lv}"></i>${L.name}</span><span class="ap">${sign(x.p)}<small>${hrT(x.ph)}</small></span></li>`; }).join("");
+  return `<section class="fc ahd" aria-label="앞으로 사흘 AI 예보">
+    <p class="fck">앞으로 사흘 AI 예보 · 오늘 낮 12시에 냄</p>
+    <p class="fch">${esc(head)}</p>
+    <ol class="ahl">${li}</ol>
+    <p class="fcl">숫자: ${esc(P.area)} 유동인구가 평소 같은 요일보다 가장 많을 때 몇 % 많은지</p>
+    ${A.acc && A.acc.line ? `<p class="fcl">${esc(A.acc.line)}</p>` : ""}
   </section>`;
 }
 // 빈 시각의 까닭을 숫자 하나로(띠 색이 모두 「평소」면 왜 비는지 그림으로 안 보임): 동네 사람은 평소 이상인데 우리 가게는 대개 빔, #69 아이콘 줄 아래 작은 줄

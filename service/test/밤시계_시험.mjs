@@ -10,7 +10,8 @@ const src = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
   .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
-  .replace('import SHAPE from "./shape.json";', 'import SHAPE from "../src/shape.json" with { type: "json" };');
+  .replace('import SHAPE from "./shape.json";', 'import SHAPE from "../src/shape.json" with { type: "json" };')
+  .replace('import AHEAD from "./ahead.json";', 'import AHEAD from "../src/ahead.json" with { type: "json" };');
 const tmp = path.join(dir, ".밤시계_시험.mjs"); fs.writeFileSync(tmp, src);
 const { LiveCore, FC_NIGHT } = await import(tmp + "?" + Date.now());
 fs.unlinkSync(tmp);

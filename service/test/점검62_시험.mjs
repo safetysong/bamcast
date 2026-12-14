@@ -10,7 +10,8 @@ const liveSrc = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
-  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]));
+  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]))
+  .replace('import AHEAD from "./ahead.json";', J(["AHEAD", "../src/ahead.json"]));
 const tl = path.join(dir, ".점검62_live.mjs"); fs.writeFileSync(tl, liveSrc);
 const doSrc = fs.readFileSync(path.join(dir, "../src/do.js"), "utf8")
   .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }")
