@@ -6,6 +6,7 @@
 import { ROOM, esc, won, num, store, connect, api, level, lvTag } from "./ui.js";
 import { briefTpl, briefKey, usualOf, staleOf, gapOf, wentOf } from "./brief.js";
 import { fullBy } from "./course.js";
+import { aiStrip, hr } from "./aistrip.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const mine = ROOM ? store.get("demo." + ROOM) : null;
@@ -625,11 +626,32 @@ function report() {
   </section>`;
 }
 
+// 「AI가 방금 한 일」 띠(app/aistrip.js): 이 탭에서 실제로 돈 AI만
+//   붐빔 예보 AI는 저장된 AI 예보(9월 11일 다시 보기)일 때만, 실시간 밤 예보는 규칙(지난 4주 같은 요일 변화)이라 빠짐
+//   귀가 예보 AI는 보고서 탭 심야버스 건의 줄이 있을 때, Claude는 켜져서 보고서 판단 문장을 썼을 때만
+function aiNow(d) {
+  if (S.tab === "acc") return "";
+  const xs = [], H = S.D.night.h, hi = H.indexOf(d.clock), ni = Math.min(hi + 1, H.length - 1);
+  if (d.fc.src !== "rt") {
+    if (S.tab === "today" && ni !== hi) {
+      const r = pctOf(AREA, "r", ni), n = pctOf(AREA, "n", ni), p = r ?? n;
+      if (p != null) xs.push({ k: "busy", did: `${hr(d.clock)}에 ${hr(H[ni])} ${AREA} 평소보다 ${sign(p)} 예보${r != null && n != null && Math.abs(r - n) >= 3 ? `, 낮 12시 예보 ${sign(n)}에서 고침` : ""}` });
+    } else if (S.tab === "report") xs.push({ k: "busy", did: `19시~${hr(d.clock)} 시각마다 1시간 뒤 붐빔을 예보, 실제와 평균 ${gapOf(d.fc, "r")}%p 차이` });
+  }
+  if (S.tab === "report") {
+    const X = S.adv && S.adv.key === d.fc.night ? S.adv.data : null, b0 = X?.bus?.night === d.fc.night ? X.bus.list?.[0] : null; // 다른 밤 기준 예보는 「방금」이 아니라 뺌
+    if (b0) xs.push({ k: "home", did: `새벽 1시대 ${AREA}에서 ${b0.도착} 쪽 약 ${num(Math.round(b0.예보 / 10) * 10)}명 귀가 예보, 심야버스 건의에 씀` });
+    const b = S.brief && S.brief.k === briefKey(d) ? S.brief : null;
+    if (S.aiOn === true && b?.ai?.length) xs.push({ k: "claude", did: `보고서 판단 문장 ${b.ai.length}개를 씀, 숫자는 앱이 센 값 그대로` });
+  }
+  return aiStrip(xs);
+}
+
 function render() {
   if (S.bad) { $app.innerHTML = `${nav()}<main class="main"><p class="none big">${esc(S.bad)}</p></main>`; return; }
   if (!S.snap || !S.D) { $app.innerHTML = `${nav()}<main class="main"><p class="none big">불러오는 중</p></main>`; return; }
   const down = S.down ? `<p class="down" role="status">연결 끊김, ${hm(S.got)} 기준 숫자, 다시 잇는 중</p>` : "";
-  $app.innerHTML = `${nav()}<main class="main">${down}${S.tab === "acc" ? acc() : S.tab === "report" ? report() : today()}</main>`;
+  $app.innerHTML = `${nav()}<main class="main">${down}${aiNow(S.snap)}${S.tab === "acc" ? acc() : S.tab === "report" ? report() : today()}</main>`;
   for (const k in S.bump) S.bump[k].hot = false; // 빛남은 오른 직후 한 번만
   layer();
   fitChart();

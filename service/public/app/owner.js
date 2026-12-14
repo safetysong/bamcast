@@ -8,6 +8,7 @@
 import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, level, discount } from "./ui.js";
 import { tIn, wonIn, vIn, LANGS } from "./i18n.js";
 import { dayOf, usualOf } from "./brief.js";
+import { aiStrip, hr } from "./aistrip.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer"), $dock = document.getElementById("dock"), $modal = document.getElementById("modal");
 const SHOP = (Q.get("s") || "").replace(/[^a-z]/g, "").slice(0, 3);
@@ -68,6 +69,7 @@ function render() {
   $app.innerHTML = `
   <header class="top"><h1>${esc(m.name)}</h1>${P ? `<span class="when">18:00 준비</span>` : awakeBtn()}</header>
   ${!P && S.noLock ? `<p class="lockno">폰 설정에서 자동 잠금을 꺼 주세요</p>` : ""}
+  ${aiNow(m)}
   ${P ? offerBlock(m) + fcBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
   ${P ? "" : comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
@@ -136,6 +138,23 @@ function offNow(m) {
 }
 const propDone = (m) => (m.prop && m.prop.ans ? `<p class="propdone">구청 제안 ${m.prop.ans === "y" ? `받음 · ${m.prop.h}시 할인 시작` : "안 받음"}</p>` : "");
 // 밤(영업 중): 다음 시각 동네 예보 한 줄은 오늘 합계 아래(지금 할 일이 아니라서, #63 점검 10), 밤에 1시간마다 다시 예보한 값이 낮 12시 예보와 3%p 넘게 다르면 바뀐 것을 함께(손님 첫 화면·서울시 판과 같은 규칙)
+// 「AI가 방금 한 일」 띠(app/aistrip.js): 이 화면에서 실제로 돈 AI만
+//   붐빔 예보 AI는 저장된 AI 예보일 때만(실시간 밤 예보는 지난 4주 같은 요일 변화로 센 규칙, #38), Claude는 혜택 문구가 왔을 때만(꺼져 있으면 문구 없음)
+function aiNow(m) {
+  const P = m.prep, xs = [];
+  if (P) {
+    if (P.src !== "rt" && P.max) xs.push({ k: "busy", did: `낮 12시에 오늘 밤 ${P.area} 시각별 붐빔을 예보, 가장 많을 때 ${sign(P.max.p)}(${P.h.filter((h, j) => P.n[j] === P.max.p).join("·")}시)` });
+    const pitch = P.pitch || (P.plan !== "y" ? S.pitch : null);
+    if (pitch && pitch.ko) xs.push({ k: "claude", did: "손님 화면에 보일 혜택 문구를 5개 말로 씀" });
+  } else {
+    const F = S.fc, i = F ? F.h.indexOf(m.clock) + 1 : 0;
+    if (F && F.src !== "rt" && i > 0 && i < F.h.length) {
+      const r = F.r[i], n = F.n[i], p = r ?? n;
+      if (p != null) xs.push({ k: "busy", did: `${hr(m.clock)}에 ${hr(F.h[i])} 이 동네 평소보다 ${sign(p)} 예보${r != null && n != null && Math.abs(r - n) >= 3 ? `, 낮 12시 예보 ${sign(n)}에서 고침` : ""}` });
+    }
+  }
+  return aiStrip(xs);
+}
 function fcNow(m) {
   const F = S.fc, i = F ? F.h.indexOf(m.clock) + 1 : 0;
   if (!F || i < 1 || i >= F.h.length) return "";

@@ -301,7 +301,7 @@ const STEPS = [
       label("city", "서울시 판 · 종로·을지로");
       show(["city"]);
       await setSrc("city", `/city?r=${ROOM}#today`);
-      await mark("city", "main section, #app > section", "오늘 밤 지금: 예보·실제·골목 가게 빈자리", false);
+      await mark("city", "main section:not(.aiband), #app > section:not(.aiband)", "오늘 밤 지금: 예보·실제·골목 가게 빈자리", false);
     },
     acts: [{ l: "아침 보고서 열기", run: async () => {
       F.city.ifr.contentWindow.location.hash = "report";
