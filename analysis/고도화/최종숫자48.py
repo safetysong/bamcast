@@ -5,6 +5,7 @@ import sys, json, datetime as dt
 FIN, SEL, VER, DEC, OUT = sys.argv[1:6]
 F = json.load(open(FIN, encoding='utf-8')); S = json.load(open(SEL, encoding='utf-8'))
 V = json.load(open(VER, encoding='utf-8')); dec = json.load(open(DEC, encoding='utf-8'))
+MORE = dec.pop('더 올릴 방법', [])  # 결정 json에 함께 적어 둔 「더 올릴 방법」은 따로 칸을 둠
 assert F['최종시험'] and not S['최종시험']
 KEEP = ('맞음', '잡음', '헛경보', 'F1', '인원오차', '경보', '붐빈칸', '칸')
 CASES = ('1시간 앞', '저녁 6시', '낮 12시')
@@ -30,7 +31,7 @@ for row in V['철']:
         a = fin[sn][hn]
         cmp_.append({'예보': row['이름'], '철': sn,
                      '화면 지금(12/08 AI, 2025.9.30부터 14개월로 배움)': {'AI': row['칸'][j][0], '흐름 따라가기': row['칸'][j][1]},
-                     '이번 최종 시험(같은 48주·같은 칸)': {mn: a[mn]['F1'] for mn in ('12/08 판 그대로(2025.9.30부터 배움)', '지금 AI(12/08 방법)', 'AI 새 방법', '흐름 따라가기') if mn in a}})
+                     '이번 최종 시험(같은 48주·같은 칸)': {mn: a[mn]['F1'] for mn in ('12/08 판 그대로(2025.9.30부터 배움)', '12/08 방법 + 47개월 자료', 'AI 새 방법', '흐름 따라가기') if mn in a}})
 six_old = {r['이름']: r for r in V['저녁6시']['줄']}
 gaeul = fin.get('가을 8주(10~11월)', {}).get('저녁 6시', {})
 six_cmp = {'화면 지금(가을 8주 저녁 6시)': six_old,
@@ -50,6 +51,7 @@ doc = {
     '곳마다': {'뜻': '행정동(19곳)마다 AI F1이 흐름 따라가기보다 높은 곳 수(그 기간 붐빈 칸이 없는 동은 뺌), 번화가(10곳)마다도 함께',
               '동마다': wins(F, '_동마다'), '번화가마다': wins(F, '_번화가마다')},
     '화면과 견줌': {'철마다 F1': cmp_, '저녁 6시 가을 표': six_cmp},
+    '더 올릴 방법': MORE,
     '고르기기간': {'뜻': '방법을 고른 기간(2024.1~2025.11 중 자료 계단 13주를 뺀 87주) 숫자', '표': table(S), '새붐빔': newbusy(S)},
 }
 json.dump(doc, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)

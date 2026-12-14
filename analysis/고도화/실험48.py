@@ -1,7 +1,7 @@
 # 47개월 긴 학습 시험 2단계(12/14 밤, 실험47.py를 복사해 고침, 실험47.py는 그대로 둠)
 # 2단계에서 더한 것
 #   - 옵션 fromYYYYMMDD: 그날 이후 밤만 배움(예: from20250930 = 12/08 판의 14개월 창), sixonly·「저녁/낮12시/저녁6시」 세 칸 설정: 저녁 6시 모델 따로
-#   - 옵션 ens3: 설정이 다른 HGR 셋(학습률·잎 수·random_state)을 따로 배워 평균, cls: 붐빔 여부를 바로 맞히는 분류 모델도 함께 배워 「확률」 칸을 남김(경보 문턱은 문턱47.py로 고름)
+#   - 옵션 hpIxLRxLV: 나무 수·학습률·잎 수 바꾸기(예 hp600x0.03x31), ens3: 설정이 다른 HGR 셋(학습률·잎 수·random_state)을 따로 배워 평균, cls: 붐빔 여부를 바로 맞히는 분류 모델도 함께 배워 「확률」 칸을 남김(경보 문턱은 문턱47.py로 고름)
 #   - 변수 묶음 evt(analysis/추가자료/밤달력_추가.csv·행사_동.csv, 환경 변수 EVT_DIR), wx2(날씨 넓게 json, 환경 변수 WX2)
 # 실행은 실험47.py와 같고 날씨는 weather_yr_1130.json(2026.11.30까지, 고르기 기간 값은 옛 파일과 같음)을 씀
 # (아래는 실험47.py 머리말)
@@ -276,6 +276,8 @@ def run(cfg):
     K = next((int(o[1:]) for o in opts if o.startswith('k') and o[1:].isdigit()), 1)
     HL = next((float(o[2:]) for o in opts if o.startswith('hl')), None)
     frm = next((pd.Timestamp(o[4:]) for o in opts if o.startswith('from')), None)  # hlNN: NN달 지난 자료는 무게 절반(최근 자료를 더 믿음)
+    hp = next((o[2:].split('x') for o in opts if o.startswith('hp')), None)  # hpIxLRxLV: 나무 수·학습률·잎 수를 바꿈(예 hp600x0.03x31), 없으면 300·0.05·31
+    HPI, HPL, HPV = (int(hp[0]), float(hp[1]), int(hp[2])) if hp else (300, 0.05, 31)
     starts = pd.date_range(P0, P1, freq=f'{7 * K}D')
     out = []; t0 = time.time()
     for s0 in starts:
@@ -294,8 +296,8 @@ def run(cfg):
             sw = None if HL is None else 0.5 ** (age / (HL * 30.44))
             keep = np.array([Xtr[c].nunique() >= 2 for c in Xtr.columns])
             Xtr = Xtr.loc[:, keep]; Xte = Xte.loc[:, keep]; ck = cat[keep]
-            mk = lambda lr=0.05, lv=31, rs=0: HGR(max_iter=300, learning_rate=lr, max_leaf_nodes=lv, l2_regularization=0.0, categorical_features=ck, random_state=rs)
-            SETS = [(0.05, 31, 0), (0.1, 63, 1), (0.05, 15, 2)] if 'ens3' in opts else [(0.05, 31, 0)]
+            mk = lambda lr=0.05, lv=31, rs=0: HGR(max_iter=HPI, learning_rate=lr, max_leaf_nodes=lv, l2_regularization=0.0, categorical_features=ck, random_state=rs)
+            SETS = [(0.05, 31, 0), (0.1, 63, 1), (0.05, 15, 2)] if 'ens3' in opts else [(HPL, HPV, 0)]
             kd = 'num' if (kind == 'chg' and '최근시비' not in Xtr) else kind
             if kd == 'num':
                 return np.mean([mk(*a).fit(Xtr, y, sample_weight=sw).predict(Xte) for a in SETS], axis=0)

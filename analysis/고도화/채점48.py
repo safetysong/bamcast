@@ -62,7 +62,7 @@ def methods(X, hz):
         nm, w, c = spec[hz]; r = w * X[nm + '_비'] + (1 - w) * X['그대로비']
         out['AI 새 방법'] = (r, r > 1.1 * c)
     return out
-AIC = {'1208판': '12/08 판 그대로(2025.9.30부터 배움)', '지금AI': '지금 AI(12/08 방법)'}
+AIC = {'1208판': '12/08 판 그대로(2025.9.30부터 배움)', '지금AI': '12/08 방법 + 47개월 자료'}
 def f1v(b, f):
     tp = (b & f).sum(); return 200 * tp / max(b.sum() + f.sum(), 1)
 def wins(X, hz, by):

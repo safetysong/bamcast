@@ -55,6 +55,7 @@ def pack(night):
     for (p, h, n, w), v in pn.items(): past[(p, h)].append(dict(night=n, wk=w, m=sum(v) / len(v)))
     # k시간 앞: h−k시에 받은 줄의 h:00 칸(s0), 같은 줄 3:1 이음(s3), 그 시 모든 줄의 h+1:00 칸(s1, 후2용)
     s0, s3, s1 = defaultdict(list), defaultdict(list), defaultdict(list)
+    short = set()  # 3시간치 fc(12/14 21시쯤 앞)를 쓴 칸
     for r in ROWS:
         if r["night"] != night or not r["fc"]: continue
         hr = datetime.strptime(r["t"], F).replace(minute=0)
@@ -64,6 +65,7 @@ def pack(night):
             x, y = pick(w0.strftime(F)), pick((w0 + timedelta(hours=1)).strftime(F))
             key = (r["place"], w0.hour, k)
             if x:
+                if len(r["fc"]) <= 3: short.add(key)
                 s0[key].append((x[1] + x[2]) / 2)
                 s3[key].append(0.75 * (x[1] + x[2]) / 2 + 0.25 * (y[1] + y[2]) / 2 if y else (x[1] + x[2]) / 2)
             if y: s1[key].append((y[1] + y[2]) / 2)
@@ -99,7 +101,8 @@ def pack(night):
         S2 = lambda h, k: sm(lambda p: None if not s0.get((p, h, k)) else ((1 - W(p)) * mean(s0[(p, h, k)]) + W(p) * mean(s1[(p, h, k)]) if s1.get((p, h, k)) else mean(s0[(p, h, k)])))
         fill = lambda v, h, k: v if v is not None else FL(h, k)
         out[area] = {(h, k): dict(a=jsround(A(h)), b=jsround(B(h)), fl=jsround(FL(h, k)), s0=jsround(S0(h, k)), s3=jsround(S3(h, k)), s2=jsround(S2(h, k)),
-                                  r=jsround(fill(S0(h, k), h, k)), r3=jsround(fill(S3(h, k), h, k)), r2=jsround(fill(S2(h, k), h, k)), rs=S0(h, k) is not None)
+                                  r=jsround(fill(S0(h, k), h, k)), r3=jsround(fill(S3(h, k), h, k)), r2=jsround(fill(S2(h, k), h, k)), rs=S0(h, k) is not None,
+                                  fc12=S0(h, k) is not None and not any((p, h, k) in short for p in ps))
                      for h in H for k in (1, 2, 3)}
     return out
 
@@ -148,6 +151,11 @@ OUT["몇시간앞"] = {}
 for k in (1, 2, 3):
     ck = [c for c in cells if c["k"] == k and c["fl"] is not None and c["s0"] is not None]
     OUT["몇시간앞"][str(k)] = {"전체": summ(ck, K3), "밤마다": {n: summ([c for c in ck if c["night"] == n], K3) for n in TEST}}
+# ②-덧 fc가 12시간치인 칸만(그 칸을 낸 줄이 모두 12칸 fc, 12/14 21시 10분 줄부터): 3:1이 h+1 칸을 늘 쓰는 칸
+OUT["fc12칸만"] = {}
+for k in (1, 2, 3):
+    ck = [c for c in cells if c["k"] == k and c["fl"] is not None and c["s0"] is not None and c["fc12"]]
+    OUT["fc12칸만"][str(k)] = summ(ck, K3) if ck else {"칸": 0}
 # ③ 시각별 치우침 고치기(앞으로만): 시험 밤마다 그 앞 밤들(12/8부터)의 같은 시각·같은 몇 시간 앞 칸에서 Σ실제/Σ3:1 이음을 구해 곱함
 #    미리 정한 한 가지 셈(고르기 없음), 앞 밤 칸이 없으면 고치지 않음
 ALLP = {n: pack(n) for n in nights}
@@ -171,6 +179,7 @@ for k, v in s["붐빔F1"].items(): print("  F1", k, v)
 s = OUT["1시간"]["서울시 칸만"]; print("서울시 칸만", s["칸"], s["WAPE"], {k: v["F1"] for k, v in s["붐빔F1"].items()})
 for n, s in OUT["1시간"]["밤마다"].items(): print(n, s["칸"], s["서울시 칸"], s["WAPE"], {k: (v["F1"], v["맞음"], v["헛경보"], v["놓침"]) for k, v in s["붐빔F1"].items()})
 for h, s in OUT["1시간"]["시각마다"].items(): print(h, s["칸"], s["서울시 칸"], s["WAPE"], s["치우침%"], {k: v["F1"] for k, v in s["붐빔F1"].items()})
+for k, s in OUT["fc12칸만"].items(): print("fc12칸만", k, s["칸"], s.get("WAPE"))
 print("--- 몇 시간 앞(서울시 칸 있는 같은 칸)")
 for k, d in OUT["몇시간앞"].items():
     s = d["전체"]; print(k, s["칸"], s["WAPE"], s["치우침%"], {kk: (v["F1"], v["맞음"], v["헛경보"], v["놓침"]) for kk, v in s["붐빔F1"].items()}, "붐빔칸", s["실제 붐빔"])
