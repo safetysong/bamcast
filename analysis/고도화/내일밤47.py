@@ -160,7 +160,7 @@ WXF = None
 WXF_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '추가자료', '날씨_전날예보.json')
 
 # ---------- 행사 달력(evt, 자료 일꾼이 만든 밤달력_추가.csv·행사_동.csv가 있을 때) ----------
-ADD = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '추가자료')
+ADD = os.environ.get('EVT_DIR') or os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '추가자료')  # EVT_DIR: 행사 자료 다른 판(12/15 3판 시험)
 EVT_NIGHT, EVT_DONG = None, None
 EVT_TYPE = {}
 EVT_BIG = ['연말타종', '핼러윈주말', '불꽃축제', '공연', '거리축제']  # 큰 행사(관제 부탁 정의)
