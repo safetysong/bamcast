@@ -50,7 +50,7 @@ function scanBlock(S) {
   const who = S.src === "server" ? `서버가 오늘 ${esc(String(S.t || "").slice(11))}에 Claude로 웹을 ${num(S.searches || 0)}번 검색해 찾음`
     : S.src === "pre" ? `미리 찾아 둔 판 · ${esc(String(S.t || "").slice(5, 10).replace("-", "/"))} ${esc(String(S.t || "").slice(11))} Claude 웹 검색`
     : "아직 조사 전";
-  const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) ? `<p class="sef">지난 47개월 서울 생활인구로 잰 행사 효과: 큰 행사 밤 평소보다 ${sg(Math.round(S.effect.큰.chg))}%${S.effect.큰.n ? `(${num(S.effect.큰.n)}밤)` : ""}${S.effect.중간 && Number.isFinite(S.effect.중간.chg) ? ` · 중간 행사 ${sg(Math.round(S.effect.중간.chg))}%` : ""}</p>` : "";
+  const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) ? `<p class="sef">지난 47개월 서울 생활인구로 잰 행사 효과: 큰 행사 밤 그 동네 인구가 평소보다 ${sg(Math.round(S.effect.큰.chg * 10) / 10)}%${S.effect.큰.n ? `(${num(S.effect.큰.n)}밤)` : ""}</p>` : "";
   // 같은 번화가·같은 이름은 한 줄(여러 날 이어지는 전시·공연), 큰 행사 먼저, 12줄까지
   const G = new Map();
   for (const e of S.events) {
@@ -62,7 +62,7 @@ function scanBlock(S) {
   const GL = [...G.values()].sort((a, b) => (SZ[a.size] ?? 3) - (SZ[b.size] ?? 3) || a.d1.localeCompare(b.d1) || (a.start || "").localeCompare(b.start || ""));
   const more = GL.length > 12 ? `<p class="sw">그 밖 ${num(GL.length - 12)}건</p>` : "";
   const li = GL.slice(0, 12).map((e) => `<li><span class="sd">${esc(md(e.d1))}${e.d2 !== e.d1 ? `~${esc(md(e.d2))}` : e.start ? ` ${esc(e.start)}` : ""}</span><span class="sa">${esc(e.area)}</span><span class="sn">${esc(e.name)}<small>${esc([e.venue, e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</small></span>${/^https:\/\//.test(e.url || "") ? `<a class="su" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">출처</a>` : ""}</li>`).join("");
-  return `<section class="scan" aria-label="AI 오늘 밤 조사"><h2><span class="badge ai1">AI 조사</span>오늘부터 사흘 밤 행사, AI가 웹에서 찾음</h2>
+  return `<section class="scan" id="scan" aria-label="AI 오늘 밤 조사"><h2><span class="badge ai1">AI 조사</span>오늘부터 사흘 밤 행사, AI가 웹에서 찾음</h2>
     <p class="sw">공연·축제·경기처럼 서울 열린데이터에 아직 없는 오늘 밤 일을 Claude가 하루 두 번(12시·17시) 웹 검색으로 찾아 번화가마다 묶음 · 출처 주소가 실제 검색 결과에 있던 것만 넣음 · ${who}</p>
     ${li ? `<ul class="sl">${li}</ul>${more}` : `<p class="sw">${esc(md(S.day))}~${esc(md(S.to || S.day))} 번화가 10곳 근처에서 찾은 큰 행사가 없어요</p>`}${E}</section>`;
 }
