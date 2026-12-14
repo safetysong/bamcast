@@ -1,7 +1,7 @@
 # 47개월 긴 학습 시험 2단계(12/14 밤, 실험47.py를 복사해 고침, 실험47.py는 그대로 둠)
 # 2단계에서 더한 것
 #   - 옵션 fromYYYYMMDD: 그날 이후 밤만 배움(예: from20250930 = 12/08 판의 14개월 창), sixonly·「저녁/낮12시/저녁6시」 세 칸 설정: 저녁 6시 모델 따로
-#   - 옵션 hpIxLRxLV: 나무 수·학습률·잎 수 바꾸기(예 hp600x0.03x31), ens3: 설정이 다른 HGR 셋(학습률·잎 수·random_state)을 따로 배워 평균, cls: 붐빔 여부를 바로 맞히는 분류 모델도 함께 배워 「확률」 칸을 남김(경보 문턱은 문턱47.py로 고름)
+#   - 옵션 noonpool·sixpool: 낮 12시·저녁 6시 모델이 서로의 줄도 함께 배움, hpIxLRxLV: 나무 수·학습률·잎 수 바꾸기(예 hp600x0.03x31), ens3: 설정이 다른 HGR 셋(학습률·잎 수·random_state)을 따로 배워 평균, cls: 붐빔 여부를 바로 맞히는 분류 모델도 함께 배워 「확률」 칸을 남김(경보 문턱은 문턱47.py로 고름)
 #   - 변수 묶음 evt(analysis/추가자료/밤달력_추가.csv·행사_동.csv, 환경 변수 EVT_DIR), wx2(날씨 넓게 json, 환경 변수 WX2)
 # 실행은 실험47.py와 같고 날씨는 weather_yr_1130.json(2026.11.30까지, 고르기 기간 값은 옛 파일과 같음)을 씀
 # (아래는 실험47.py 머리말)
@@ -307,10 +307,13 @@ def run(cfg):
             raise ValueError(kind)
         noon_te = R['kt'].values == 0
         pred = np.full(len(R), np.nan); prob = np.full(len(R), np.nan)
-        parts_ = [(tr & D['kt'].ne(0), ~noon_te, FE), (tr & D['kt'].eq(0), noon_te, FN)]
+        # noonpool·sixpool: 낮 12시·저녁 6시 모델이 서로의 줄(멀리 앞서 낸 예보)까지 함께 배움(몇시간앞 칸으로 구별), 맞히는 줄은 그대로
+        noon_tr = tr & (D['kt'].isin([0, K18]) if 'noonpool' in opts else D['kt'].eq(0))
+        six_tr = tr & (D['kt'].isin([0, K18]) if 'sixpool' in opts else D['kt'].eq(K18))
+        parts_ = [(tr & D['kt'].ne(0), ~noon_te, FE), (noon_tr, noon_te, FN)]
         if FS:
             six_te = R['kt'].values == K18
-            parts_ = [(tr & ~D['kt'].isin([0, K18]), ~noon_te & ~six_te, FE), (tr & D['kt'].eq(0), noon_te, FN), (tr & D['kt'].eq(K18), six_te, FS)]
+            parts_ = [(tr & ~D['kt'].isin([0, K18]), ~noon_te & ~six_te, FE), (noon_tr, noon_te, FN), (six_tr, six_te, FS)]
             if 'sixonly' in opts: parts_ = parts_[2:]  # 저녁 6시 모델만 배움(합치기48.py로 다른 예보와 이음)
         if 'noononly' in opts: parts_ = parts_[1:2]  # 낮 12시 모델만 배움(저녁 칸은 비움, 낮저녁합치기47.py로 다른 예보의 저녁 칸과 이음)
         for trm, tem, FF in parts_:
