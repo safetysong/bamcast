@@ -451,7 +451,9 @@ const EVT = { 밤: "핼러윈 이틀(10월 30·31일)", 곳: "이태원·서교�
 function acc() {
   const A = S.D.night.all, V = S.V;
   if (!V) return `<section class="accp"><p class="none big">${S.vBad ? "검증 숫자를 못 읽었어요, 새로 고쳐 주세요" : "검증 숫자 불러오는 중"}</p></section>`;
-  const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
+  // 잰 기간이 해를 넘으면(48주: 2025.12.29~2026.11.29) 해도 붙임, 같은 해면 월·일만
+  const yr = V.가을.첫밤.slice(0, 4) !== V.가을.끝밤.slice(0, 4);
+  const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${yr ? `${y}년 ` : ""}${+m}월 ${+d}일`);
   const bar = (t, v, c, w = v, u = "%") => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${Math.min(100, w)}%"></i></div><p class="bv">${v}${u}</p></div>`;
   const R = V.저녁6시.줄.filter((r) => r.이름 !== "지난주 그대로"), a = R.find((r) => r.종류 === "ai"), fl = R.find((r) => r.이름 === "흐름 따라가기"), now = R.find((r) => r.이름 === "지금 그대로");
   // 숫자 파일에 AI 줄이나 흐름 따라가기 줄이 없거나 AI 헛경보가 0이면 나눗셈을 하지 않고 못 읽음 글로(검토 12/14)
@@ -466,7 +468,7 @@ function acc() {
   const xs = [fl, now].filter(Boolean).map((r) => Math.round(r.헛경보 / a.헛경보)), xr = xs.length ? (Math.min(...xs) === Math.max(...xs) ? `${xs[0]}배` : `${Math.min(...xs)}~${Math.max(...xs)}배`) : "";
   const W = V.겨울헛경보;
   return `<section class="accp">
-    <p class="k">예보 정확도 · 방법은 ${esc(V.가을.고른기간)}으로 고르고, 학습에 안 쓴 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 잼 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 번화가")}</p>
+    <p class="k">예보 정확도 · 방법은 고르기 기간(${esc(V.가을.고른기간)}) 숫자로만 고르고, 학습에 안 쓴 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 잼 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 번화가")}</p>
     <h2 class="al">저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(a.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${k}분의 1</h2>
     <p class="wk">견준 상대: AI 없이 하는 방법 둘(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로), 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
     <div class="big3">
