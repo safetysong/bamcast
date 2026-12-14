@@ -2,6 +2,8 @@
 <html lang="ko">
 <head>
 <meta charset="utf-8">
+<!-- 방 번호 없이 들어오면 서비스 첫 화면(/start)으로(12/14 기획자 지시), 방 번호 붙은 QR·#pay 주소·?app=1·?lang=은 손님 앱 그대로 -->
+<script>(function () { var q = new URLSearchParams(location.search); if (!/^\d{4}$/.test(q.get("r") || "") && !q.has("app") && !q.has("lang") && !location.hash) location.replace("/start"); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
 <title>밤예보 AI · 오늘 밤 티켓</title>

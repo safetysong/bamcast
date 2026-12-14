@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
+<title>밤예보 AI · 서비스 소개</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+/* 서비스 첫 화면(12/14 기획자 지시)
+   할 일은 하나: 무엇인지 알고 「서비스 둘러보기」를 누름(고용24 해커톤 11/04 기획자 지시 교훈), 사용자별 화면은 그 아래 조용한 줄
+   PC(1280~1440) 먼저, 폰은 위아래로 */
+body { background: var(--bg); color: var(--t1); }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px) 10px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
+.brand i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 18%, var(--moon2) 19% 52%, var(--moon) 53%); box-shadow: 0 0 18px rgba(157,178,255,.45); }
+.nav ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; }
+.nav a.l { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--t2); text-decoration: none; }
+.nav a.l:hover { background: var(--r2); color: var(--t1); }
+
+.hero { max-width: 1240px; margin: 0 auto; padding: 22px max(4vw, 16px) 28px; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 40px; align-items: center; }
+.eb { font-size: 16px; font-weight: 700; color: var(--moon); }
+h1 { font-size: clamp(32px, 3.4vw, 46px); line-height: 1.18; letter-spacing: -0.03em; font-weight: 800; margin-top: 10px; }
+h1 span { display: block; }
+.who3 { list-style: none; margin-top: 22px; display: grid; gap: 10px; }
+.who3 li { display: grid; grid-template-columns: 76px 1fr; gap: 12px; align-items: baseline; font-size: 18px; line-height: 1.5; color: var(--t2); }
+.who3 b { color: var(--t1); font-weight: 800; }
+.go { margin-top: 28px; display: inline-flex; align-items: center; gap: 12px; height: 64px; padding: 0 30px; border-radius: 32px; background: var(--moon); color: #0B1020; font-size: 21px; font-weight: 800; text-decoration: none; box-shadow: 0 8px 28px rgba(157,178,255,.28); }
+.go small { font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(11,16,32,.14); }
+.go:hover { background: var(--moon2); }
+.gonote { margin-top: 12px; font-size: 15px; color: var(--t3); }
+
+/* 세 장면 그림(시안 B): 큰길 붐빔 예보 → 골목 가게 빈자리 → 자리만큼 나눠 보냄, 숫자는 기본 판(9월 11일 밤 다시 보기) 스냅샷에서 */
+.pic { background: var(--r1); border: 1px solid var(--ln); border-radius: 24px; padding: 22px 22px 18px; }
+.pich { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 16px; flex-wrap: wrap; }
+.pich b { font-size: 18px; font-weight: 800; }
+.pich span { font-size: 15px; color: var(--t3); }
+.f3 { display: grid; grid-template-columns: minmax(0, 1fr) 22px minmax(0, 1fr) 22px minmax(0, 1fr); align-items: stretch; margin-top: 16px; }
+.f3 > i { align-self: center; justify-self: center; color: var(--moon); font-style: normal; font-size: 20px; font-weight: 800; }
+.sc { border-radius: 18px; padding: 14px 14px 12px; background: var(--r2); display: flex; flex-direction: column; gap: 8px; min-height: 236px; }
+.sc .who { font-size: 15px; font-weight: 700; color: var(--t3); }
+.sc .tag { align-self: flex-start; font-size: 15px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.tag.ai { background: rgba(157,178,255,.18); color: var(--moon2); }
+.tag.rule { background: rgba(255,255,255,.08); color: var(--t2); }
+.sc h3 { font-size: 18px; line-height: 1.35; font-weight: 800; }
+.sc .big { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
+.sc .big small { font-size: 17px; font-weight: 700; color: var(--t2); margin-left: 2px; }
+.sc .sm { font-size: 15px; color: var(--t3); line-height: 1.45; margin-top: auto; }
+.s1 { background: linear-gradient(180deg, rgba(214,31,105,.26), var(--r2) 70%); }
+.s1 .big { color: #FF9CC8; }
+/* 시각 막대: 붐빔 예보(낮 12시 예보는 점선, 밤에 다시 올린 예보는 막대) */
+.hb { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; align-items: end; height: 46px; }
+.hb span { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 2px; font-size: 15px; color: var(--t3); }
+.hb span i { width: 100%; max-width: 14px; border-radius: 3px 3px 1px 1px; background: var(--c2); min-height: 3px; }
+.hb span.l3 i { background: var(--c3); } .hb span.l4 i { background: var(--c4); } .hb span.l1 i { background: var(--c1); }
+.hb span.on { color: var(--t1); font-weight: 800; }
+.dots { display: grid; gap: 5px; }
+.dots span { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; font-size: 15px; color: var(--t2); }
+.dots span i { width: 8px; height: 8px; border-radius: 50%; background: var(--c1); }
+.dots span em { font-style: normal; flex: 1 1 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm { list-style: none; display: grid; gap: 6px; }
+.tm li { display: flex; gap: 8px; align-items: baseline; font-size: 16px; color: var(--t2); }
+.tm li em { font-style: normal; font-weight: 800; color: var(--t1); min-width: 40px; }
+.proof { display: flex; gap: 14px; align-items: center; margin-top: 14px; padding: 12px 14px; border-radius: 14px; background: rgba(157,178,255,.10); }
+.proof p { font-size: 16px; line-height: 1.45; color: var(--t2); flex: 1; }
+.proof p b { color: var(--t1); }
+.proof a { flex: none; font-size: 16px; font-weight: 700; color: var(--moon); white-space: nowrap; }
+
+/* 사용자별 화면 바로 보기 */
+.band { border-top: 1px solid var(--ln); background: #0D1326; }
+.screens { max-width: 1240px; margin: 0 auto; padding: 26px max(4vw, 16px) 36px; }
+.screens h2 { font-size: 20px; font-weight: 800; }
+.screens > p { font-size: 16px; color: var(--t3); margin-top: 4px; }
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin-top: 16px; }
+.card { display: flex; flex-direction: column; gap: 6px; padding: 18px; border-radius: 18px; background: var(--r1); border: 1px solid var(--ln); text-decoration: none; color: inherit; text-align: left; width: 100%; }
+.card:hover { border-color: var(--moon); }
+.card .k { font-size: 15px; font-weight: 700; color: var(--moon); }
+.card b { font-size: 19px; font-weight: 800; }
+.card span { font-size: 16px; line-height: 1.5; color: var(--t2); }
+.card .open { margin-top: auto; padding-top: 8px; font-size: 16px; font-weight: 700; color: var(--t1); }
+.more { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.more a { display: inline-flex; align-items: center; gap: 8px; height: 48px; padding: 0 18px; border-radius: 24px; background: var(--r2); font-size: 16px; font-weight: 700; text-decoration: none; }
+.more a small { font-size: 15px; font-weight: 600; color: var(--t3); }
+.foot { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px) 28px; font-size: 15px; color: var(--t3); line-height: 1.6; }
+.err { color: #FFB4B4; font-size: 16px; margin-top: 10px; }
+
+@media (max-width: 960px) {
+  .hero { grid-template-columns: minmax(0, 1fr); gap: 26px; padding-top: 10px; }
+  .cards { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 640px) {
+  .f3 { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .f3 > i { transform: rotate(90deg); }
+  .sc { min-height: 0; }
+  .proof { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .who3 li { grid-template-columns: 64px 1fr; font-size: 17px; }
+  .go { width: 100%; justify-content: center; }
+  .nav ul { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .go { transition: background .15s; }
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/start"><i aria-hidden="true"></i>밤예보 AI</a>
+  <nav aria-label="화면"><ul>
+    <li><a class="l" href="/tour">서비스 둘러보기</a></li>
+    <li><a class="l" href="/?app=1">손님</a></li>
+    <li><a class="l" href="#owner" data-act="owner">사장님</a></li>
+    <li><a class="l" href="/city">서울시</a></li>
+    <li><a class="l" href="/now">실시간 보기</a></li>
+    <li><a class="l" href="/ai">AI 검증 결과</a></li>
+  </ul></nav>
+</header>
+
+<main>
+  <section class="hero">
+    <div>
+      <p class="eb">서울 열린데이터로 배운 붐빔 예보 AI</p>
+      <h1><span>큰길이 붐빌 밤,</span> <span>AI가 미리 알고</span> <span>손님을 골목 빈자리로</span></h1>
+      <ul class="who3">
+        <li><b>손님</b><span>붐비는 큰길 대신 빈자리 있는 골목 가게 코스와 할인을 받고, 막차 뒤엔 같은 방향끼리 같이 타요</span></li>
+        <li><b>사장님</b><span>낮 12시 AI 예보로 손님 적을 시간을 미리 알고, 그 시간에만 할인을 올려요</span></li>
+        <li><b>서울시</b><span>오늘 밤 붐빔과 골목 가게로 간 손님을 한 판에서 보고, 아침 보고서를 받아요</span></li>
+      </ul>
+      <a class="go" href="/tour">서비스 둘러보기 시작 <small>5분</small></a>
+      <p class="gonote">가입 없이 이 화면에서 손님 폰·사장님 폰·서울시 판을 차례로 눌러 봐요</p>
+    </div>
+
+    <figure class="pic" aria-label="오늘 밤 세 장면">
+      <div class="pich"><b id="pt">오늘 밤 종로·을지로</b><span id="ps">서울 생활인구로 다시 보는 밤</span></div>
+      <div class="f3" id="f3">
+        <div class="sc s1"><p class="who">큰길</p><span class="tag ai">붐빔 예보 AI</span><h3>붐빌 시간을 미리 예보</h3><p class="big" id="b1">&nbsp;</p><div class="hb" id="hb" aria-hidden="true"></div><p class="sm" id="m1">낮 12시·저녁 6시에 오늘 밤을, 밤엔 1시간마다 다시</p></div>
+        <i aria-hidden="true">→</i>
+        <div class="sc"><p class="who">골목 가게</p><span class="tag rule">사장님 앱</span><h3 id="h2">빈자리를 사장님이 알림</h3><div class="dots" id="dots" aria-hidden="true"></div><p class="sm">가게·쿠폰은 시연용 예시</p></div>
+        <i aria-hidden="true">→</i>
+        <div class="sc"><p class="who">손님</p><span class="tag rule">규칙 · 자리만큼 나눔</span><h3>한 가게로 몰리지 않게 나눠 보냄</h3><ul class="tm" id="tm"></ul><p class="sm">자리가 찬 가게는 빼고 다음 팀은 다른 골목으로</p></div>
+      </div>
+      <div class="proof"><p id="proof">AI 검증 결과를 읽는 중</p><a href="/ai">AI 검증 결과</a></div>
+    </figure>
+  </section>
+
+  <section class="band"><div class="screens">
+    <h2>사용자별 화면 바로 보기</h2>
+    <p>둘러보기 없이 화면 하나씩 열어 봐요, 손님·사장님은 폰 화면이라 PC에서는 가운데 좁게 보여요</p>
+    <div class="cards">
+      <a class="card" href="/?app=1"><p class="k">손님 폰</p><b>오늘 밤 골목 코스와 할인</b><span>1시간 뒤 붐빔 예보, 빈자리 있는 골목 가게 코스, 계산대 QR 할인, 같이 타기</span><p class="open">손님 화면 열기 →</p></a>
+      <button class="card" type="button" data-act="owner"><p class="k">사장님 폰</p><b>낮 12시 예보와 빈자리 알리기</b><span>여유·보통·만석 한 번 누르기, 손님 적을 시간 할인, 계산대 QR</span><p class="open" id="ownerTxt">사장님 화면 열기 →</p></button>
+      <a class="card" href="/city"><p class="k">서울시 판</p><b>오늘 밤 한눈에, 아침 보고서</b><span>번화가 붐빔 예보와 실제, 골목 가게로 간 손님, 구청 할 일</span><p class="open">서울시 판 열기 →</p></a>
+    </div>
+    <div class="more">
+      <a href="/now">실시간 보기 <small>지금 서울 인구, 우리 예보, 서울시 예측</small></a>
+      <a href="/ai">AI 검증 결과 <small>처음 보는 밤으로 잰 성적</small></a>
+      <a href="/demo">시연 진행판 <small>발표하는 사람용</small></a>
+    </div>
+    <p class="err" id="err" hidden></p>
+  </div></section>
+  <p class="foot">자료: 서울 열린데이터광장 서울 생활인구(OA-23016)·생활이동(OA-22300)·실시간 도시데이터 인구, 붐빔은 같은 요일 지난 4주 평균보다 10% 넘게 많을 때 · 가게·쿠폰·택시는 시연용 예시</p>
+</main>
+<script type="module" src="/app/start.js"></script>
+</body>
+</html>
