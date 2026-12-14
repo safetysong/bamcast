@@ -1,5 +1,7 @@
 # R2 보정: 서울 실시간 장소 인구(합) → 생활인구 번화가 합계(행정동)로 옮기는 비율과 그 오차, 밤 시각별로 흔들리는 정도(12/15 새벽, 실시간 일꾼)
-# - 겹치는 때: 실시간 모으기 시작(12/8 16시 30분) ~ 생활인구 시트 미리보기 마지막(12/9 23시), 생활인구 시각 h ↔ 실시간 h시 정각 값(빠졌으면 앞 40분 안 마지막 값)
+# - 겹치는 때: 실시간 모으기 시작(12/8 16시 30분) ~ 생활인구 시트 미리보기 마지막(12/9 23시)
+# - 시각 맞추기 셋을 견줌: 생활인구 h시 ↔ 실시간 h시 정각 값 / h시 30분 값 / h시 안 값들 평균(빠졌으면 앞 40분 안 마지막 값)
+#   생활인구 h시는 h시~h시 59분을 나타내므로 30분 값이 가장 잘 맞음(날을 바꿔도 비율이 가장 덜 흔들림), 아래 표와 json은 ALIGN(기본 30분)으로
 # - 비율 C = 실시간 장소 합 ÷ 생활인구 번화가 동 합(값이 1보다 작으면 실시간 구역이 행정동보다 좁음)
 # - 오차(옮긴 값 실시간/C 를 생활인구 실제와 견줌, WAPE)
 #   ① 하나 비율: 번화가마다 밤 18~02시 비율 평균 하나로 모든 시각을 옮김(겹친 칸 안에서 잼, 같은 칸으로 비율을 정했으니 낙관적)
@@ -27,7 +29,14 @@ for p in SER: SER[p].sort()
 def rt_at(place, tau):
     xs = SER.get(place, []); i = bisect.bisect_right(xs, (tau, float('inf'))) - 1
     return xs[i][1] if i >= 0 and tau - xs[i][0] < pd.Timedelta(minutes=40) else None
+ALIGN = os.environ.get('ALIGN', '30')  # '00' 정각, '30' 30분, 'mean' 그 시각 안 평균
 def clock(n, h): return n + pd.Timedelta(days=int(h < 6)) + pd.Timedelta(hours=h)
+def rt_hour(place, n, h):
+    c = clock(n, h)
+    if ALIGN == '00': return rt_at(place, c)
+    if ALIGN == '30': return rt_at(place, c + pd.Timedelta(minutes=30))
+    v = [x for t, x in SER.get(place, []) if c <= t < c + pd.Timedelta(hours=1)]
+    return float(np.mean(v)) if v else None
 
 rows = []
 for a, ps in PLACES.items():
@@ -35,12 +44,12 @@ for a, ps in PLACES.items():
     for n in [pd.Timestamp(x) for x in rt_nights]:
         for h in HRS:
             liv = POP[NI[n], ds, KI[h]]
-            vs = [rt_at(p, clock(n, h)) for p in ps]
+            vs = [rt_hour(p, n, h) for p in ps]
             if np.isnan(liv).any() or any(v is None for v in vs): continue
             rows.append(dict(area=a, night=n, h=h, clock=clock(n, h), rt=sum(vs), liv=float(liv.sum())))
 D = pd.DataFrame(rows); D['C'] = D['rt'] / D['liv']; D['day'] = D['clock'].dt.date.astype(str)
 print('겹친 칸', len(D), '때', D['clock'].min(), '~', D['clock'].max())
-out = {'겹친때': [str(D['clock'].min()), str(D['clock'].max())], '겹친칸': len(D), '번화가': {}}
+out = {'시각맞추기': ALIGN, '겹친때': [str(D['clock'].min()), str(D['clock'].max())], '겹친칸': len(D), '번화가': {}}
 wape = lambda est, act: float(100 * np.abs(est - act).sum() / act.sum())
 for a in PLACES:
     X = D[D['area'] == a]; Xn = X[X['h'].isin(NIGHT_H)]
@@ -67,9 +76,6 @@ for a in PLACES:
     out['번화가'][a] = r
     print(a, {k: v for k, v in r.items() if k != '밤시각별비율'})
 # 모두 합친 오차
-allx = []
-for a, r in out['번화가'].items():
-    pass
 Dn = D[D['h'].isin(NIGHT_H)].copy(); Dn['one'] = Dn['area'].map({a: r['비율_밤평균'] for a, r in out['번화가'].items()})
 out['전체_①하나비율_WAPE_밤'] = round(wape(Dn['rt'] / Dn['one'], Dn['liv']), 2)
 # 참고 us: 실시간 ÷ 생활인구 평균4, 밤마다 흔들림
@@ -80,7 +86,7 @@ for a, ps in PLACES.items():
     ds = [i for i, o in enumerate(ORGS) if o == a]
     for n in [pd.Timestamp(x) for x in rt_nights]:
         for h in NIGHT_H:
-            vs = [rt_at(p, clock(n, h)) for p in ps]
+            vs = [rt_hour(p, n, h) for p in ps]
             m4 = MEAN4[NI[n], ds, KI[h]]
             if any(v is None for v in vs) or np.isnan(m4).any(): continue
             us.append(dict(area=a, night=str(n.date()), h=h, R=sum(vs) / float(m4.sum())))
@@ -88,6 +94,8 @@ U = pd.DataFrame(us)
 pv = U.groupby(['area', 'night'])['R'].mean().unstack()
 out['참고_us_실시간÷평균4_밤평균'] = {a: {n: round(float(v), 3) for n, v in row.items() if np.isfinite(v)} for a, row in pv.iterrows()}
 out['참고_us_밤마다_변동계수%'] = {a: round(float(100 * row.std() / row.mean()), 1) for a, row in pv.iterrows()}
-print('전체 ① WAPE', out['전체_①하나비율_WAPE_밤'])
+for key in ('②시각별비율_다른날_WAPE_18to23', '③하나비율_다른날_WAPE_18to23'):
+    out['번화가평균_' + key] = round(float(np.mean([r[key] for r in out['번화가'].values() if key in r])), 2)
+print('시각맞추기', ALIGN, '전체 ① WAPE', out['전체_①하나비율_WAPE_밤'], '번화가 평균 ②', out['번화가평균_②시각별비율_다른날_WAPE_18to23'], '③', out['번화가평균_③하나비율_다른날_WAPE_18to23'])
 print('us 밤마다 변동계수%', out['참고_us_밤마다_변동계수%'])
 json.dump(out, open(OUTJ, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
