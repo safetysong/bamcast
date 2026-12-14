@@ -6,29 +6,33 @@
 // #63 점검(12/10 밤): 손님 QR은 오른쪽에 늘 크게(사장님 QR 8개는 접힌 칸 안, 가게 열쇠가 들어 있어 객석에서 찍지 않게),
 //   장면마다 누를 단추만 순서대로(장면 1·2를 고르면 22시로), 보여 줄 밤은 「설정」 접힘, 처음 상태로·새 방은 아래 회색 줄,
 //   「발표 화면」(F 키)을 켜면 장면 제목·세 줄·좋은 점 숫자 하나·손님 QR만 크게, 화면에 「심사위원」 같은 대회 말을 쓰지 않음
-import { ROOM, esc, won, num, store, connect, api, qrSvg } from "./ui.js";
-import { fullBy } from "./course.js";
+import { ROOM, esc, won, num, store, connect, api, qrSvg, level } from "./ui.js";
+import { fullBy, freeSeats, nextHour } from "./course.js";
 import { wentOf } from "./brief.js";
+import { hr } from "./aistrip.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
 // 18시 = 사장님 준비 때(사장님 폰에 12시 예보·18시 할인 제안, 시계는 19시), 22시로 넘기면 영업 중
 const CLOCKS = [[18, "18시 · 사장님 준비"], [22, "22시"], [0, "0시 · 막차 전"], [1, "1시 · 막차 뒤"]];
 const PLAN = { y: "할인 올림", n: "오늘 안 함" };
-const S = { snap: null, busy: false, err: "", D: null, rec: false, ai: false, crowd: null, set: false, own: false, pres: false };
+const S = { snap: null, busy: false, err: "", V: null, rec: false, ai: false, crowd: null, set: false, own: false, pres: false };
 const mine = ROOM ? store.get("demo." + ROOM) : null;
 const recent = (store.get("demo.list") || []).filter((r) => Date.now() - r.at < 24 * 3600e3);
 if (ROOM) S.pres = store.get("demo.pres") === ROOM; // 발표 중 새로 고쳐도 발표 화면 그대로
 const md = (id) => { const [, m, dd] = id.split("-").map(Number); return `${m}월 ${dd}일`; };
 const rt = (d) => d.fc.src === "rt";
-// 장면 셋: 좋은 점은 숫자 하나(n)와 그 뜻(t), 덧붙임(s), 숫자는 예보 시험 결과(data.json)와 오늘 밤 방 기록에서만
+// 장면 셋: 좋은 점은 숫자 하나(n)와 그 뜻(t), 덧붙임(s), 숫자는 검증 숫자(verify.json)와 오늘 밤 방 기록에서만
 const SCENES = [
-  { t: (d) => `${md(d.fc.night)} 밤 예보와 실제`,
-    // 장면 1은 서울시 판 「오늘 밤」의 그 밤 예보와 실제 그림으로 감(#63 점검 8, 예전엔 「예보 정확도」 탭이라 제목과 어긋남)
-    see: "서울시 판 「오늘 밤」 그림, 1시간 전 예보와 그 밤 실제",
+  // 시안 B(12/14 기획자 지시): 제목·세 칸으로 「큰길 붐빔 → 골목 빈자리 → 나눠 보냄」이 3초에 읽히게, 좋은 점 숫자는 검증 숫자 파일(verify.json)에서
+  //   붐빔 예보가 붐빔(+10% 넘게)이 아니면 제목이 거짓이 되므로 그때는 「예보와 골목 빈자리」로
+  { t: (d) => { const { lvl } = nextFc(d); return `${md(d.fc.night)} 밤, ${lvl.lv >= 3 ? "큰길은 붐비고 골목엔 빈자리" : "붐빔 예보와 골목 빈자리"}`; },
+    see: "서울시 판 「오늘 밤」: 큰길 붐빔 예보와 골목 가게 빈자리",
     // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈, 발표자가 「AI가 한 일」로 잘못 말하지 않게(#38)
-    ai: (d) => rt(d) ? "실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈 · AI 모델 예보와 맞힘 성적은 9월 11일 다시 보기" : "낮 12시에 그 밤 19~03시 붐빔을 예보하고, 밤에는 1시간마다 다시 예보",
-    good: () => { const a = S.D && S.D.night.all; return a ? { n: `${a.한시간앞.맞힘}%`, t: `붐빈 시간 맞힘, 1시간 전 예보(학습에 안 쓴 가을 ${a.밤}밤)`, s: `낮 12시 예보 ${a.낮12시.맞힘}%, 지난주 그대로 ${a.지난주.맞힘}%` } : null; },
+    ai: (d) => rt(d) ? "실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈 · AI 모델 예보와 맞힘 성적은 9월 11일 다시 보기" : "낮 12시·저녁 6시에 오늘 밤 붐빌 시간을 미리 예보, 밤에는 1시간마다 다시",
+    // 큰 숫자는 AI와 같은 크기의 비교 상대(AI 없이 흐름만 따라가기)를 나란히(시안 심사: 「10번 중 7번」만 두면 「70%면 보통」으로 읽힘)
+    good: () => { const V = S.V, R = V && V.저녁6시 && V.저녁6시.줄, a = R && R.find((r) => r.종류 === "ai"), fl = R && R.find((r) => r.이름 === "흐름 따라가기");
+      return a && fl ? { n: `${Math.round(a.맞음 / 10)}번 대 ${Math.round(fl.맞음 / 10)}번`, t: "저녁 6시 「오늘 밤 붐빔」 예보 10번 중 맞은 수, AI 대 AI 없이 흐름만 따라가기", s: `헛경보 ${num(a.헛경보)}번 대 ${num(fl.헛경보)}번 · 붐빈 시간의 ${a.잡음}%를 저녁 6시에 미리 잡음 · 학습에 안 쓴 ${V.가을.이름}` } : null; },
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 판 「오늘 밤」 열기</a>`] },
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·수수료(할인 규칙은 발표자 말로)
   { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 폰·서울시 판이 바로 바뀜",
@@ -124,6 +128,28 @@ function langBtn(d) {
   const on = d.stage && d.stage.lang === "th";
   return `<button data-act="lang" aria-pressed="${on}" ${S.busy ? "disabled" : ""}>${on ? "원래 언어로" : "태국어로 바꾸기"}</button>`;
 }
+// 다음 시각 동네 예보(손님 첫 화면 nextFc와 같은 규칙: 1시간 전 다시 예보, 없으면 낮 12시 예보)
+function nextFc(d) {
+  const fc = d.fc, nx = nextHour(fc, d.clock), i = fc.h.indexOf(nx);
+  const p = i < 0 ? null : (fc.r && fc.r[i] != null ? fc.r[i] : fc.n[i]), n = i < 0 ? null : fc.n[i];
+  return { nx, p, n, lvl: p == null ? { lv: 0, name: "–" } : level(p) };
+}
+const sign = (x) => (x > 0 ? "+" : "") + x;
+// 시안 B: 장면 1에 「큰길 → 골목 빈자리 → 나눠 보냄」 세 칸
+function flow3(d) {
+  const { nx, p, n, lvl } = nextFc(d);
+  // 예보 바뀜은 손님·사장님·서울시 판과 같은 규칙(1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다름), 실시간 밤은 AI 모델이 아니라 「AI」를 빼고 씀
+  const chg = p != null && n != null && Math.abs(p - n) >= 3, who = rt(d) ? "낮 12시 예보" : "낮 12시 AI 예보";
+  const why = n == null ? "" : chg ? `${who} ${sign(n)}%에서 ${p > n ? "올림" : "내림"}` : `${who} ${sign(n)}% 그대로`;
+  const open = d.shops.filter((s) => s.status !== "만석").map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
+  // 자리 점: 가게마다 빈자리 수만큼 점(한 줄 = 한 가게)
+  const dots = open.map((x) => `<span class="sd">${"<i></i>".repeat(Math.min(x.f, 12))}</span>`).join("");
+  // 나눠 보냄 예: 4·3·2명 팀을 자리가 되는 서로 다른 가게로(진행판 「가상 손님 3팀 보내기」와 같은 팀 크기, 보여 주기용 셈)
+  const used = new Set(), teams = [4, 3, 2].map((k) => { const x = open.find((o) => o.f >= k && !used.has(o.s.id)); if (x) used.add(x.s.id); return { k, nm: x ? x.s.name : "자리 없음" }; });
+  return `<div class="flow3"><div class="f1"><b>큰길 · ${hr(nx)} ${esc(lvl.name)} 예상</b><span>평소보다 <em>${p == null ? "–" : sign(p) + "%"}</em></span>${why ? `<span class="sm">${esc(why)}</span>` : ""}</div><i aria-hidden="true">→</i>
+    <div class="f2"><b>골목 가게 ${open.length}곳 · 빈자리 ${num(seats)}석</b><span class="dots" aria-hidden="true">${dots}</span><span class="sm">시연용 예시 가게, 사장님 앱이 알림</span></div><i aria-hidden="true">→</i>
+    <div class="f3"><b>자리만큼 나눠 보냄</b><ul>${teams.map((x) => `<li><em>${x.k}명</em> → ${esc(x.nm)}</li>`).join("")}</ul><span class="sm">한 가게로 몰리지 않게</span></div></div>`;
+}
 // 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 판이 따라옴), 지금 장면의 세 줄과 그 장면에서 누를 것만 순서대로
 function scenes(d) {
   const cur = (d.stage && d.stage.scene) || 1, sc = SCENES[cur - 1];
@@ -133,6 +159,7 @@ function scenes(d) {
   const g = sc.good(d), acts = mine ? sc.acts(d) : [];
   return `<div class="scn"><div class="steps" role="group" aria-label="장면">${SCENES.map(step).join("")}</div>
     <h2 class="sct"><i>${cur}</i>${esc(sc.t(d))}</h2>
+    ${cur === 1 ? flow3(d) : ""}
     <dl class="say"><dt>볼 것</dt><dd>${esc(sc.see)}</dd><dt>AI가 한 일</dt><dd>${esc(sc.ai(d))}</dd>
       <dt>좋은 점</dt><dd class="good">${g ? `<b class="big">${esc(g.n)}</b><span class="gt">${esc(g.t)}${g.s ? `<small>${esc(g.s)}</small>` : ""}</span>` : "불러오는 중"}</dd></dl>
     ${acts.length ? `<ol class="acts" aria-label="이 장면에서 누를 것">${acts.map((a, i) => `<li><i>${"①②③④"[i]}</i>${a}</li>`).join("")}</ol>` : ""}</div>`;
@@ -170,7 +197,7 @@ function shopRow(s, cp) {
 const render = () => (ROOM ? roomPage() : openPage());
 if (ROOM) {
   connect({ onSnap: (d) => { S.snap = d; render(); } });
-  fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; render(); }).catch(() => {});
+  fetch("/verify.json").then((r) => r.json()).then((V) => { S.V = V; render(); }).catch(() => {});
   fetch("/api/status").then((r) => r.json()).then((j) => { S.rec = !!j.rec; S.ai = !!j.ai; render(); }).catch(() => {});
 }
 render();

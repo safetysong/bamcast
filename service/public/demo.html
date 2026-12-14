@@ -170,6 +170,25 @@ body.pres .qrp .url { font-size: 30px; }
   .qrp h3, .qrp .url, .qrp .copy { grid-column: auto; justify-self: center; }
   .qrp .qrb { grid-row: auto; margin: 12px auto 0; }
 }
+/* 장면 1 세 칸(시안 B, 12/14): 큰길 붐빔 → 골목 빈자리 → 나눠 보냄 */
+.flow3 { display: flex; align-items: stretch; gap: 10px; margin-top: 18px; }
+.flow3 > div { flex: 1; border-radius: 14px; padding: 12px 16px; background: #fff; border: 1px solid #DDE1EC; }
+.flow3 b { display: block; font-size: 18px; font-weight: 800; }
+.flow3 span { display: block; font-size: 16px; color: var(--l2); margin-top: 2px; line-height: 1.4; }
+.flow3 .f1 { border-top: 6px solid #BC3181; } .flow3 .f2 { border-top: 6px solid #209993; } .flow3 .f3 { border-top: 6px solid #3A4BD6; }
+.flow3 > i { align-self: center; font-style: normal; font-size: 22px; color: var(--l2); }
+.flow3 em { font-style: normal; font-weight: 800; }
+.flow3 .f1 em { color: #BC3181; font-size: 1.25em; }
+.flow3 .dots { display: flex; flex-direction: column; gap: 4px; margin: 8px 0 6px; }
+.flow3 .sd { display: flex; gap: 3px; margin: 0; } .flow3 .sd i { width: 9px; height: 9px; border-radius: 50%; background: #209993; }
+.flow3 ul { list-style: none; margin: 6px 0 4px; padding: 0; font-size: 17px; line-height: 1.5; } .flow3 ul em { color: #3A4BD6; }
+.flow3 .sm { font-size: 15px; }
+body.pres .flow3 ul { font-size: 22px; } body.pres .flow3 .sm { font-size: 18px; } body.pres .flow3 .sd i { width: 12px; height: 12px; }
+body.pres .flow3 { margin-top: 26px; gap: 14px; }
+body.pres .flow3 b { font-size: 26px; } body.pres .flow3 span { font-size: 22px; } body.pres .flow3 > i { font-size: 30px; }
+body.pres .say { margin-top: 26px; }
+.flow3 > div { min-width: 0; }
+@media (max-width: 760px) { .flow3 { flex-direction: column; } .flow3 > i { transform: rotate(90deg); } }
 </style>
 </head>
 <body class="light">
