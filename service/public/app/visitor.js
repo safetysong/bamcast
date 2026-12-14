@@ -4,7 +4,7 @@
 // 다섯 언어(한·영·태·일·중): 문구는 i18n.js 표에서, 오른쪽 위 언어 단추, 외국어는 AI 번역이라고 밝히고 가게는 간판 한국어 이름을 함께 보임
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, lvTag, api, connect, readPay, scanner } from "./ui.js";
 import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, thumb, md, wd, hr, hrS } from "./i18n.js";
-import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy } from "./course.js";
+import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy, freeSeats } from "./course.js";
 import { alleyMap, walkMin } from "./alleymap.js";
 import { LOOK, CREDIT } from "./look.js";
 
@@ -55,7 +55,7 @@ const NBUS = { 을지로3가: ["N15 N26 N30 N31 N37 N62 N73", 73], 종로3가: [
 const S = {
   snap: null, view: "home", link: "", started: false, busy: false, err: "", note: "",
   people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", budget: 0, quiet: false, soup: false, mild: false, pick: null,
-  q: "", asking: 0, why: null, askErr: "", heard: null, heardAI: false, dirty: false,
+  q: "", asking: 0, why: null, askErr: "", heard: null, heardAI: false, dirty: false, askOpen: false, aiOn: false,
   tk: store.get(TK), ticket: null, pending: null,
   cam: null, camOn: false, digits: "", hold: null, amount: "", result: null,
   rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", rideGender: "", from: "home", howOpen: false,
@@ -73,7 +73,7 @@ const CK = "c." + (ROOM || "live"), HK = "h." + (ROOM || "live"), KEEP_MS = 6 * 
   const c = store.get(CK);
   if (c && Date.now() - c.at < KEEP_MS) {
     S.menu = typeof c.menu === "string" ? c.menu : ""; S.budget = +c.budget || 0; S.quiet = !!c.quiet; S.soup = !!c.soup; S.mild = !!c.mild;
-    S.pick = Array.isArray(c.pick) && c.pick.length ? c.pick : null; S.why = c.why || null; S.heard = Array.isArray(c.heard) ? c.heard : null; S.heardAI = c.heardAI === true; S.q = typeof c.q === "string" ? c.q : "";
+    S.pick = Array.isArray(c.pick) && c.pick.length ? c.pick : null; S.why = c.why || null; S.heard = Array.isArray(c.heard) ? c.heard : null; S.heardAI = c.heardAI === true; S.q = typeof c.q === "string" ? c.q : ""; S.askOpen = !!(S.q || S.heard);
   }
   const h = store.get(HK);
   if (h && h.hold && h.tk && h.tk === S.tk && Date.now() < h.hold.at + HOLD_MS - 5e3) { S.hold = h.hold; S.amount = /^\d{0,7}$/.test(h.amount || "") ? h.amount || "" : ""; S.view = "amount"; }
@@ -109,6 +109,8 @@ addEventListener("hashchange", () => {
   } else conn.refresh(true);
 });
 
+// 「말로 찾기」 옆 AI 표시는 서버 AI가 켜져 있을 때만(꺼져 있으면 정해진 규칙이 읽어서 AI라 하지 않음), 입력 중이면 다시 그리기를 미룸
+fetch("/api/status").then((r) => r.json()).then((j) => { S.aiOn = j.ai === true; if (!S.aiOn || !S.snap) return; if (S.view === "home" && typingQ()) S.dirty = true; else render(); }).catch(() => {});
 const conn = connect({ params: () => ({ t: S.tk || "", ride: S.rideId || "" }), onSnap, onLink: (s) => { S.link = s; const d = document.getElementById("dot"); if (d) d.className = "dot " + s; } });
 
 function onSnap(d) {
@@ -214,7 +216,6 @@ const dealTag = (s) => (couponNow(s)
   ? `<span class="deal">${t("deal", rateOf(s))}</span><span class="capl">${t("cap", won(s.offer))}</span>${pitchTag(s)}`
   : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`);
 // ±10% 안은 「평소와 비슷해요 · +6%」(단계 「평소 수준」과 같은 말), 그 밖은 많아요·적어요
-const pctText = (p) => (p > 10 ? t("pctUp", p) : p < -10 ? t("pctDown", -p) : t("pctSame") + (p ? ` · ${p > 0 ? "+" : ""}${p}%` : ""));
 const sgn = (x) => `${x > 0 ? "+" : ""}${x}%`;
 const hhmm = (s) => s.replace(/^0(\d):/, "$1:");
 const hoursText = (hs) => (hs && hs.length ? t("hours", hs[0], (hs[hs.length - 1] + 1) % 24) : "");
@@ -280,6 +281,10 @@ function homeView() {
     return `<div class="${i === 0 ? "now" : ""}${from + i === hi && i ? " nx" : ""}${mixed && i >= oldAt ? " old" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(5 + Math.min(17, Math.max(0, val || 0) * 0.9))}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${i === 0 ? t("nowLab") : hrS(x)}</span></div>`;
   }).join("");
   const cs = course();
+  // 시안 A(12/14): 제목 둘째 줄 「골목 가게 N곳에 빈자리 S석」, 오는 손님으로 찬 자리는 빼고 빈자리 있는 가게만 셈(진행판 장면 1과 같은 셈)
+  const free = d.shops.filter((s) => s.status !== "만석").map((s) => freeSeats(d, s)).filter((f) => f > 0), seatSum = free.reduce((a, f) => a + f, 0);
+  // 말로 찾기 칸은 코스 제목 옆 「말로 찾기」를 눌러야 펼침(첫 화면에서 코스 카드가 먼저 보이게), 묻는 중·물은 뒤에는 펼친 채
+  const askShow = S.askOpen || !!S.asking;
   const askBox = `<form class="ask" data-form="ask" role="search">
     <input name="q" type="search" maxlength="200" value="${esc(S.q)}" placeholder="${esc(t("askPh"))}" aria-label="${esc(t("askAria"))}" enterkeyhint="search" autocomplete="off" ${S.asking ? "disabled" : ""}>
     <button type="submit" aria-label="${esc(t("askGo"))}" ${S.asking ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></form>
@@ -310,7 +315,7 @@ function homeView() {
   // 끝의 「· 23시 붐빔 예상」은 한 덩어리로 묶어 좁은 폰에서 「예상」 한 낱말만 떨어지지 않게(#36, 한국어 360폭)
   const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name), S.menu ? v(S.menu) : "") : t("mapMain", t("heroHr", nx), v(lvl.name)), mk = mtx.lastIndexOf(" · ");
   const head = mk < 0 ? esc(mtx) : `${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span>`;
-  // 골목 지도(기획자 12/10 지시): 코스 카드 아래(첫 화면에서 카드가 먼저 보이게, #63 1), 맨 위 줄은 큰길 가게를 뺀 까닭 + 다음 시각 붐빔
+  // 골목 지도(기획자 12/10 지시): 시안 A(12/14)로 맨 위 제목 바로 아래(큰길 붐빔과 골목 빈자리를 한 번에), 지도 머리줄(큰길 가게를 뺀 까닭)은 코스 아래 한 줄로
   const map = alleyMap({ shops: d.shops, course: cs, mains, lv: lvl.lv, head, mainCls: mains.length ? "mainout" : "", isFull: (s) => fullBy(d, s) });
   // 오는 손님(티켓을 받고 오는 중인 인원)으로 자리가 찬 골목 가게: 이름을 밝혀 「자리만큼 나눠 보냄」이 보이게
   const full = S.pick ? [] : filledBy(d, cond());
@@ -319,7 +324,7 @@ function homeView() {
   const list = cs.length
     ? `${fullLine}${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p>` : ""}
        <ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
-       ${why ? `<p class="note">${t("noAds")}</p>` : `<p class="why">${t("why")}</p>`}${map}`
+       ${why ? `<p class="note">${t("noAds")}</p>` : `<p class="why">${t("why")}</p>`}<p class="note">${head}</p>`
     : `${fullLine}<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.quiet || S.soup || S.mild ? t("emptyC") : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;
   const stations = trains().map((x) => `${esc(v(x.st))} ${x.t}`).join(", ");
   const urgent = rideUrgent(), band = rideBand();
@@ -327,19 +332,21 @@ function homeView() {
   return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`) + `
   ${S.note ? `<div class="alert" role="alert"><b>${t(S.note + "H")}</b><p>${t(S.note)}</p></div>` : ""}
   <section class="hero">
-    <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}${L !== "ko" ? ` · ${t("aiTag")}` : ""}</p>
-    <h2>${t("heroH1", t("heroHr", nx), p == null ? "–" : pctText(p))}</h2>
-    <p class="fcrow">${lvTag(lvl.lv, v(lvl.name))}<span>${t("fcAhead", t(fc.src === "rt" ? "fcRt" : "fc1h"))}</span>${chg ? `<span class="chg">${t(chg.up ? "fcUp" : "fcDown", sgn(chg.n))}</span>` : ""}</p>
-    <div class="stripw"><p class="sh"><span>${t("stripH")}</span>${mixed ? `<span class="sleg"><i aria-hidden="true"></i>${t("stripOld")}</span>` : ""}</p><div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div></div>
+    <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))} · ${t("demoShops")}${L !== "ko" ? ` · ${t("aiTag")}` : ""}</p>
+    <h2>${lvl.lv ? t("heroA", t("heroHr", nx), esc(v(AREA)), esc(v(lvl.name))) : `${t("heroHr", nx)} ${esc(v(AREA))}`}<br>${t("heroSeats", free.length, num(seatSum))}</h2>
+    <p class="fcrow"><span>${t("vsUsual", p == null ? "–" : sgn(p))} · ${chg ? t(chg.up ? "fcUpS" : "fcDownS", sgn(chg.n), fc.src !== "rt") : t("fcAhead", t(fc.src === "rt" ? "fcRt" : "fc1h"))}</span></p>
+    <div class="mtop">${map}</div>
     ${urgent ? band : ""}
   </section>
   <section class="sect">
-    <div class="secth"><b>${t("courseH")}</b><span>${t("courseOf", d.shops.length)}</span></div>
-    ${askBox}${conds}${list}
+    <div class="secth"><b>${t("courseH")}</b><button class="pill askpill" data-act="askopen" aria-expanded="${askShow}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>${t("askPill")}${S.aiOn ? ` <span class="aim">AI</span>` : ""}</button></div>
+    ${cs.length ? `<p class="split">${t("splitLine", S.people)}</p>` : ""}
+    ${askShow ? askBox : ""}${conds}${list}
     <button class="ghost more" data-act="list">${t("more")}</button>
     ${foreign() ? `<p class="note ai">${t("aiNote")}</p>` : ""}
   </section>
   <section class="sect fcinfo">
+    <div class="stripw"><p class="sh"><span>${t("stripH")}</span>${mixed ? `<span class="sleg"><i aria-hidden="true"></i>${t("stripOld")}</span>` : ""}</p><div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div></div>
     ${urgent ? "" : band || `<p class="note">${t("noteLast", stations)}</p>`}
     <details class="how" ${S.howOpen ? "open" : ""}><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p>`}</details>
     <p class="src">${t(fc.src === "rt" ? "srcRt" : "srcFc")}</p>
@@ -895,6 +902,7 @@ function act(a, ds) {
   else if (a === "braise") { S.budget = +b.dataset.b; S.pick = null; S.why = null; S.heard = null; render(); }
   else if (a === "shop") shopSheet(b.dataset.id);
   else if (a === "list") listSheet();
+  else if (a === "askopen") { S.askOpen = !S.askOpen; render(); if (S.askOpen) { const q = document.querySelector('form.ask input[name="q"]'); if (q) q.focus(); } }
   else if (a === "lang") langSheet();
   else if (a === "setlang") { if (S.view === "scan") stopCam(); setLang(b.dataset.l); S.sheet = ""; S.err = ""; render(); }
   else if (a === "close") closeSheet();

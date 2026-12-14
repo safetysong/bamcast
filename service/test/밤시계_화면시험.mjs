@@ -130,10 +130,9 @@ const vis = await (await browser.newContext({ viewport: { width: 390, height: 84
 await vis.goto(`${BASE}/?r=${ROOM}`);
 await vis.waitForSelector(".hero h2");
 const eb = await vis.$eval(".eyebrow", (e) => e.innerText);
-ok("손님: 어젯밤 다시 보기 한 줄", eb === `어젯밤 ${ym}월 ${yd}일(${yw}) 실제 자료로 다시 보기`, eb);
-const hero = await vis.$eval(".hero h2", (e) => e.innerText);
-ok("손님: 23시 예보 % = 서울시 판과 같음", hero.includes(`${Math.abs(f1.r[4])}%`) || hero.includes("평소"), hero);
-const fr = await vis.$eval(".hero .fcrow", (e) => e.innerText);
+ok("손님: 어젯밤 다시 보기 한 줄", eb === `어젯밤 ${ym}월 ${yd}일(${yw}) 실제 자료로 다시 보기 · 가게는 시연용 예시`, eb);
+const fr = await vis.$eval(".hero .fcrow", (e) => e.innerText); // 시안 A(12/14): % 숫자는 제목이 아니라 예보 줄 「평소보다 +n%」
+ok("손님: 23시 예보 % = 서울시 판과 같음", fr.includes(`${Math.abs(f1.r[4])}%`), fr);
 ok("손님: 실시간 밤 예보 이름에 AI 없음", /예보/.test(fr) && !/AI/.test(fr), fr);
 ok("손님: 출처 실시간", (await vis.$eval(".fcinfo .src", (e) => e.innerText)).includes("실시간 도시데이터"));
 await vis.click(".how summary");
@@ -240,7 +239,7 @@ ok("되돌림: 서울시 판 탭 「다시 보는 밤」", (await city.$eval('[d
 ok("되돌림: 손님 시연 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)).startsWith("시연 · 지난 9월 11일"));
 ok("되돌림: 9월 11일은 저장된 AI 모델 예보라 손님 「AI 예보」", (await vis.$eval(".hero .fcrow", (e) => e.innerText)).includes("AI 예보"), await vis.$eval(".hero .fcrow", (e) => e.innerText));
 ok("되돌림: 서울시 판 범례 「AI 1시간 전 예보」", (await city.$eval(".chleg", (e) => e.innerText).catch(() => "")).includes("AI 1시간 전 예보"), await city.$eval(".chleg", (e) => e.innerText).catch(() => "없음"));
-ok("되돌림: 진행판 장면 1 「AI가 한 일」 예보", (await pc.$eval(".say", (e) => e.innerText)).includes("낮 12시에 그 밤 19~03시 붐빔을 예보하고"), await pc.$eval(".say", (e) => e.innerText));
+ok("되돌림: 진행판 장면 1 「AI가 한 일」 예보", (await pc.$eval(".say", (e) => e.innerText)).includes("낮 12시·저녁 6시에 오늘 밤 붐빌 시간을 미리 예보"), await pc.$eval(".say", (e) => e.innerText));
 
 await browser.close();
 console.log(fail ? `밤 시계 화면 시험: ${pass}개 통과, ${fail}개 실패` : `밤 시계 화면 시험: ${pass}개 모두 통과`);

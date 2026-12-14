@@ -263,10 +263,11 @@ await tap(pc, '[data-act="clock"][data-h="0"]');
 ok(await waitText(pc, /시연 시각 0시/), "진행판 시각 0시");
 const r1 = await page(PHONE, "귀가 손님1");
 await r1.goto(`${BASE}/?r=${ROOM}`);
-await r1.waitForSelector(".band");
-ok(/막차까지 40분/.test(await r1.innerText(".band")), "첫 화면 띠: 막차까지 40분(0시, 종로3가 0:40)");
-ok(/택시 합승 1인 [\d,]+원~[\d,]+원/.test(await r1.innerText(".band")), "첫 화면 띠: 같이 타기 1인 얼마~얼마");
-const band0 = (await r1.innerText(".band")).match(/1인 ([\d,]+)원~/)?.[1], band1 = (await r1.innerText(".band")).match(/원~([\d,]+)원/)?.[1];
+// 시안 A(12/14): 골목 지도가 맨 위로 와 지도 그림 안 큰길 띠(path.band)가 막차 띠보다 앞에 있어 div.band로 찾음
+await r1.waitForSelector("button.band");
+ok(/막차까지 40분/.test(await r1.innerText("button.band")), "첫 화면 띠: 막차까지 40분(0시, 종로3가 0:40)");
+ok(/택시 합승 1인 [\d,]+원~[\d,]+원/.test(await r1.innerText("button.band")), "첫 화면 띠: 같이 타기 1인 얼마~얼마");
+const band0 = (await r1.innerText("button.band")).match(/1인 ([\d,]+)원~/)?.[1], band1 = (await r1.innerText("button.band")).match(/원~([\d,]+)원/)?.[1];
 await shot(r1, "16_손님_첫화면_막차띠");
 await look(r1, "손님 첫 화면 막차 띠");
 await tap(r1, '[data-act="take"]');
@@ -298,8 +299,8 @@ await shot(r1, "19_손님_찾는중");
 await look(r1, "찾는 중");
 const r2 = await page(PHONE, "귀가 손님2");
 await r2.goto(`${BASE}/?r=${ROOM}`);
-await r2.waitForSelector(".band");
-await tap(r2, ".band");
+await r2.waitForSelector("button.band");
+await tap(r2, "button.band");
 await tap(r2, '[data-act="rdir"]');
 await tap(r2, '[data-act="rgen"][data-v="여"]');
 await tap(r2, '[data-act="rgo"]');
@@ -326,8 +327,8 @@ ok(!(await pc.locator('.rides [data-act="fake"]').count()), "다 찬 묶음엔 �
 // 다른 성별은 따로, 손님 화면 시험 단추, 취소
 const r3 = await page(PHONE, "귀가 손님3");
 await r3.goto(`${BASE}/?r=${ROOM}`);
-await r3.waitForSelector(".band");
-await tap(r3, ".band");
+await r3.waitForSelector("button.band");
+await tap(r3, "button.band");
 await tap(r3, '[data-act="rdir"]');
 await tap(r3, '[data-act="rgen"][data-v="남"]');
 await tap(r3, '[data-act="rgo"]');
@@ -336,8 +337,8 @@ await tap(r3, '[data-act="rfake"]');
 ok(await waitText(r3, /합승 매칭 완료 · \S+ 2명/), "시험 단추로 2명");
 ok(/합승 매칭 완료 · 남성 2명/.test(await textOf(r3)), "남성끼리 표시(#69 「남성 2명」)");
 await tap(r3, '[data-act="rcancel"]');
-await r3.waitForSelector(".band");
-ok(/막차까지 40분/.test(await r3.innerText(".band")), "기록 지우면 첫 화면 띠로");
+await r3.waitForSelector("button.band");
+ok(/막차까지 40분/.test(await r3.innerText("button.band")), "기록 지우면 첫 화면 띠로");
 ok(await r3.evaluate((r) => localStorage.getItem("bamcast.r." + r), ROOM) === "null" || await r3.evaluate((r) => localStorage.getItem("bamcast.r." + r), ROOM) === null, "폰에 남은 신청 번호 없음");
 ok(await waitText(pc, /신청 3명 · 매칭/), "진행판: 취소한 묶음(가상만 남음)은 사라짐");
 // 1시: 막차 끊김
@@ -364,7 +365,7 @@ ok(await city.evaluate(() => [...document.querySelectorAll(".band .why span")].e
   const vv = await page(PHONE, "22시 손님");
   await vv.goto(`${BASE}/?r=${ROOM}`);
   await vv.waitForSelector(".fcrow");
-  ok(/낮 12시 예보\(\+\d+%\)보다 올라갔어요/.test(await vv.innerText(".fcrow .chg").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 칩·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
+  ok(/낮 12시 AI 예보 \+\d+%에서 올림/.test(await vv.innerText(".fcrow").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 줄(시안 A)·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
   // 22시: 22·23시는 1시간 전 예보, 0~3시는 낮 12시 예보라 점선 막대 넷 + 띠 머리줄 오른쪽 범례(3회차 심사 「23시 +17% → 0시 +6% 뚝」, #63: 흐린 칸 → 점선 막대, 띠 아래 줄 → 범례)
   ok(await vv.locator(".strip .old").count() === 4 && (await vv.innerText(".stripw .sleg").catch(() => "")).trim() === "점선은 낮 12시 예보", `손님 폰: 낮 12시 예보 칸 점선 ${await vv.locator(".strip .old").count()} · ${await vv.innerText(".stripw .sleg").catch(() => "")}`);
   await vv.context().close();
@@ -443,15 +444,19 @@ ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 
 // 예보 정확도·아침 보고서
 await tap(city, '[data-act="tab"][data-t="acc"]');
 await city.waitForSelector(".accp");
-// 맨 위 결론 한 줄 + 큰 숫자 둘(시범 운영 목표와 나란히), 서울시 12시간 예측 먼저 인정(#63 점검 9)
-ok((await city.innerText(".accp .al")) === "1시간 전 예보는 실제 붐빈 시간 10번 중 약 9번(87%) 맞힘, 지난주 그대로 보기는 2번(20%)", `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
-ok(/87\s*%\s*붐빈 시간 맞힘\s*시범 운영 목표 80% 이상/.test(await city.innerText(".accp .big2")) && /0\.2\s*%\s*크게 빗나간 시간\s*예보가 실제와 10% 넘게 틀린 시간 · 목표 1% 이하/.test(await city.innerText(".accp .big2")), `정확도 큰 숫자 둘 87%·0.2% ${(await city.innerText(".accp .big2")).replace(/\s+/g, " ")}`);
-ok(/서울 실시간 도시데이터도 12시간 인구 예측을 냄/.test(await city.innerText(".accp .seoul")), "서울시 12시간 예측을 먼저 인정하는 한 줄");
+// 시안 C(12/14): 맨 위 결론 한 줄 + 큰 숫자 셋(맞음·헛경보·앞선 주) + 같은 잣대 표 둘(저녁 6시 다섯 방법, 철마다), 숫자는 /verify.json
+const VJ = await (await fetch(`${BASE}/verify.json`)).json(), VA = VJ.저녁6시.줄.find((r) => r.종류 === "ai"), VF = VJ.저녁6시.줄.find((r) => r.이름 === "흐름 따라가기");
+ok((await city.innerText(".accp .al")) === `저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(VA.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${Math.round(VF.헛경보 / VA.헛경보)}분의 1`, `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
+const b3 = (await city.innerText(".accp .big3")).replace(/\s+/g, " ");
+ok(b3.includes(`${VA.맞음}% 「붐빔」이라 한 예보가 맞음`) && b3.includes(`${VA.헛경보}번 헛경보 · 적을수록 좋음`) && b3.includes(`흐름 따라가기 ${VF.헛경보}번`), `정확도 큰 숫자 셋(맞음·헛경보·앞선 주) ${b3}`);
+ok(await city.locator(".accp table.t6 tbody tr").count() === VJ.저녁6시.줄.length && await city.locator(".accp table.t6 tbody tr.ai").count() === 1 && await city.locator(".accp table.ts tbody tr").count() === VJ.철.length, "정확도 표: 저녁 6시 다섯 방법·철마다 표");
+ok(/서울 실시간 도시데이터의 인구 예측/.test(await city.innerText(".accp .seoul")), "서울시 인구 예측과 견주기 한 줄");
+ok(await city.locator('.accp .more2 a[href="/ai"]').count() === 1, "AI 검증 결과 전체 보기 링크");
 ok(!/기획안|심사|이 시연|배점/.test(await city.innerText(".accp")), "정확도 화면에 대회 말 없음");
 ok(await city.evaluate(() => !document.querySelector(".accp details.more").open), "처음 만든 AI 견줌은 「자세히」 접힘 안(처음 닫힘)");
 await tap(city, ".accp details.more summary");
 await city.waitForFunction(() => document.querySelector(".accp details.more")?.open);
-ok(/87%/.test(await city.innerText(".accp")) && /20%/.test(await city.innerText(".accp")) && /71% → 87%/.test(await city.innerText(".accp .plan")) && /처음 공개한 77%는 처음 만든 AI로 112밤/.test(await city.innerText(".accp .plan2")), "자세히: 처음 만든 AI 71% → 87% · 처음 공개한 77%와 다른 까닭 한 줄");
+ok(/71% → 87%/.test(await city.innerText(".accp .plan")) && /처음 공개한 77%는 처음 만든 AI로 112밤/.test(await city.innerText(".accp .plan2")), "자세히: 처음 만든 AI 71% → 87% · 처음 공개한 77%와 다른 까닭 한 줄");
 ok(/행사 밤 · 핼러윈 이틀\(10월 30·31일\)/.test(await city.innerText(".accp")) && /이태원·서교동·합정 세 곳이 실제 붐빈 33시간/.test(await city.innerText(".accp")) && /AI 1시간 전 다시 예보 · 28시간\s*85%/.test(await city.innerText(".accp")) && /처음 만든 AI 1시간 전 · 24시간\s*73%/.test(await city.innerText(".accp")) && /처음 공개한 행사 2곳\(핼러윈 서교동 10월 31일, K-Wave 이태원 10월 4일\) 붐빈 18시간은 처음 만든 AI\(100%\)도 지금 AI도 18시간 모두 맞힘/.test(await city.innerText(".accp .evn")), "정확도: 행사 밤 핼러윈 이틀 세 곳 28/33(처음 24), 처음 공개한 두 곳 18시간 모두");
 await look(city, "서울시 판 정확도");
 await shot(city, "26_서울시판_정확도");
@@ -650,9 +655,9 @@ await tap(pc, '[data-act="clock"][data-h="0"]');
 await waitText(pc, /시연 시각 0시/);
 const th = await page(PHONE, "손님 태국어 귀가");
 await th.goto(`${BASE}/?r=${ROOM}&lang=th`);
-await th.waitForSelector(".band");
+await th.waitForSelector("button.band");
 await hangul(th, "태국어 막차 띠");
-await tap(th, ".band");
+await tap(th, "button.band");
 await th.waitForSelector('[data-act="rgo"]');
 await tap(th, '[data-act="rdir"]:not([data-v="@other"])'); // #63: 외국어는 「숙소·다른 동네」가 맨 앞
 await tap(th, '[data-act="rgen"][data-v="남"]');
@@ -668,7 +673,7 @@ await hangul(th, "태국어 묶였어요");
 await look(th, "태국어 묶였어요");
 await shot(th, "40_태국어_묶였어요");
 await tap(th, '[data-act="rcancel"]');
-await th.waitForSelector(".band");
+await th.waitForSelector("button.band");
 await th.context().close();
 await tap(pc, '[data-act="clock"][data-h="22"]');
 await waitText(pc, /시연 시각 22시/);
@@ -694,16 +699,16 @@ await pc.waitForSelector(".steps");
 ok(await pc.locator('.steps [data-act="scene"]').count() === 3, "진행판 장면 단추 셋");
 ok(await pc.getAttribute('[data-act="scene"][data-n="1"]', "aria-pressed") === "true", "처음엔 장면 1");
 const sc1 = await pc.innerText('[data-act="scene"][data-n="1"]');
-ok(/\d+월 \d+일 밤 예보와 실제/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
+ok(/\d+월 \d+일 밤, (큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
-ok(/87%/.test(say1) && /46%/.test(say1) && /20%/.test(say1), `장면 1 좋은 점에 정확도 87·46·20(${say1.slice(-80)})`);
+ok(/\d+번 대 \d+번/.test(say1) && /헛경보 \d+번 대 \d+번/.test(say1) && /학습에 안 쓴 가을 8주/.test(say1), `장면 1 좋은 점: 저녁 6시 예보 맞은 수·헛경보 AI 대 흐름 따라가기(시안 B, /verify.json) ${say1.slice(-120)}`);
 ok(await pc.locator('[data-act="rec"]').count() === 0, "녹화본 파일 없으면 단추 안 보임");
 // 영상이 빠졌는지 발표 전에 알게 회색 「녹화본 없음」(#63 점검 22)
 ok((await pc.innerText(".norec").catch(() => "")) === "녹화본 없음", "녹화본 파일 없으면 회색 「녹화본 없음」");
 // 진행판 판 안에서 색 면 단추는 지금 장면 하나(#63 점검 14·19)
 const fills = await pc.evaluate(() => [...document.querySelectorAll("button, a")].filter((e) => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (!b.width || cs.display === "none" || cs.visibility === "hidden") return false; const m = cs.backgroundColor.match(/[\d.]+/g); if (!m || (m[3] != null && +m[3] === 0)) return false; return (+m[0] + +m[1] + +m[2]) / 3 < 200; }).map((e) => e.textContent.replace(/\s+/g, " ").trim()));
-ok(fills.length === 1 && /예보와 실제/.test(fills[0]), `진행판 색 면 단추는 지금 장면 하나 ${JSON.stringify(fills)}`);
+ok(fills.length === 1 && /(큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(fills[0]), `진행판 색 면 단추는 지금 장면 하나 ${JSON.stringify(fills)}`);
 ok(!/심사위원|기획안|이 시연|배점/.test(await pc.innerText("body")), "진행판에 대회 말 없음");
 ok(await pc.evaluate(() => !document.querySelector("details.set").open && !document.querySelector("details.own").open), "보여 줄 밤·사장님 폰은 접힌 칸(처음 닫힘)");
 // 서울시 판은 처음엔 지금 탭 그대로(첫 연결은 따라가지 않음)
@@ -743,7 +748,7 @@ const pz = await pc.evaluate(() => {
     big: parseFloat(getComputedStyle(document.querySelector(".say .big")).fontSize), dd: Math.min(...[...document.querySelectorAll(".say dd")].map((e) => parseFloat(getComputedStyle(e).fontSize))),
     shown: [".dh", ".rhead", ".steps", ".acts", ".numh", ".nums", ".clkw", "details", ".rides", ".tail"].filter(vis), body: document.body.innerText };
 });
-ok(pz.qr && pz.qrw >= 360 && pz.inView && pz.sct >= 40 && /예보와 실제/.test(pz.sctT) && pz.big >= 72 && pz.dd >= 28 && pz.shown.length === 0, `발표 화면: 제목 40px·세 줄 28px 이상·숫자 72px·손님 QR 크게, 조작 칸 숨김 ${JSON.stringify({ ...pz, body: undefined })}`);
+ok(pz.qr && pz.qrw >= 360 && pz.inView && pz.sct >= 40 && /(큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(pz.sctT) && pz.big >= 72 && pz.dd >= 28 && pz.shown.length === 0, `발표 화면: 제목 40px·세 줄 28px 이상·숫자 72px·손님 QR 크게, 조작 칸 숨김 ${JSON.stringify({ ...pz, body: undefined })}`);
 ok(!/심사위원|기획안|이 시연|배점|방마다 따로 판/.test(pz.body), "발표 화면에 대회 말·발표자 안내 없음");
 await look(pc, "진행판 발표 화면");
 await shot(pc, "42b_진행판_발표화면");
@@ -799,7 +804,14 @@ ok(await pc.waitForFunction(() => document.querySelector('[data-act="scene"][dat
 ok(/태국어로 바꾸기/.test(await pc.innerText('[data-act="lang"]')), "처음 상태로 → 언어 단추 되돌림");
 
 // 13) 말로 찾기(AI 꺼짐 → 서버 규칙으로 뽑기): 태국어로 쓰면 인원·메뉴 칩이 바뀜 → 1인 예산 칩·✕ → 빈 코스면 「예산 올리면 N곳」 단추 → 판이 바뀌어도 쓰던 글·커서 그대로
+// 시안 A(12/14): 말로 찾기 칸은 코스 머리 「말로 찾기」 단추를 눌러야 펼쳐짐(쓴 글이 있으면 펼친 채)
+const openAsk = async (p) => {
+  await p.waitForSelector('[data-act="askopen"]', { timeout: 10000 });
+  if (!(await p.$(".ask input"))) await tap(p, '[data-act="askopen"]');
+  await p.waitForSelector(".ask input", { timeout: 10000 });
+};
 const ask = async (p, q) => {
+  await openAsk(p);
   await p.fill('.ask input[name="q"]', q);
   await p.press('.ask input[name="q"]', "Enter");
   return p.waitForFunction(() => !document.querySelector(".ask input")?.disabled && !document.querySelector(".askst:not(.heard)"), null, { timeout: 10000 }).then(() => true).catch(() => false);
@@ -814,7 +826,7 @@ const condsOf = (p) => p.evaluate(() => ({
 }));
 const tha = await page({ ...PHONE, locale: "th-TH" }, "손님 태국어 말로 찾기");
 await tha.goto(`${BASE}/?r=${ROOM}`);
-await tha.waitForSelector(".ask input", { timeout: 10000 });
+await openAsk(tha);
 ok(await toLang(tha, "th"), "말로 찾기: 태국어 폰");
 ok(!/[가-힣]/.test(await tha.getAttribute(".ask input", "placeholder")), "말로 찾기 칸 안내 글에 한국어 없음");
 ok(await ask(tha, "2 คน อาหารเกาหลี"), "태국어로 찾기 끝남");
@@ -872,7 +884,7 @@ await tha.context().close();
 // 한국어: 칸 안내 글 예시 그대로 → 4명·한식·1인 2만 원
 const kask = await page(PHONE, "손님 한국어 말로 찾기");
 await kask.goto(`${BASE}/?r=${ROOM}`);
-await kask.waitForSelector(".ask input", { timeout: 10000 });
+await openAsk(kask);
 ok(await ask(kask, "넷이서 한식, 1인 2만 원"), "한국어 찾기 끝남");
 cs = await condsOf(kask);
 ok(cs.ppl === "4명" && cs.menu === "한식" && /1인 20,000원까지/.test(cs.bud) && cs.stops >= 1, `「넷이서 한식, 1인 2만 원」 → 4명·한식·1인 2만 원 ${JSON.stringify(cs)}`);
@@ -881,7 +893,7 @@ ok(/^알아들은 것: 4명 · 한식 · /.test(hd) && await kask.inputValue('.a
 // 앱을 닫았다 다시 열어도 고른 조건·쓴 글·알아들은 것 그대로
 const stops0 = await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join());
 await kask.reload();
-await kask.waitForSelector(".ask input", { timeout: 10000 });
+await openAsk(kask);
 const csR = await condsOf(kask);
 ok(csR.ppl === "4명" && csR.menu === "한식" && /1인 20,000원까지/.test(csR.bud) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원" && /^알아들은 것: 4명 · 한식 · /.test(await kask.innerText(".askst.heard").catch(() => "")), `다시 열어도 조건·쓴 글 그대로 ${JSON.stringify(csR)}`);
 ok(await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join()) === stops0 && stops0.length > 0, `다시 열어도 같은 코스 ${stops0}`);
