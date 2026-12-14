@@ -29,7 +29,8 @@ const TIME = /^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/;
 const num = (x) => { const v = Number(x); return Number.isFinite(v) && v >= 0 && v < 5e6 ? Math.round(v) : null; };
 const LVL = ["여유", "보통", "약간 붐빔", "붐빔"];
 
-// 응답 하나 → {place, t, mn, mx, lvl, fc:[[시각, 최소, 최대, 단계] 3시간까지]}, 모양이 다르면 null
+// 응답 하나 → {place, t, mn, mx, lvl, fc:[[시각, 최소, 최대, 단계] 서울시가 주는 12시간까지]}, 모양이 다르면 null
+//   12시간 모두 저장(12/14, 전엔 3시간): 서울시 자체 예측과 우리 낮 12시·저녁 6시 예보를 같은 밤으로 견주려고
 export function parse(j, place) {
   const code = j && j.RESULT && j.RESULT["RESULT.CODE"];
   const r = j && Array.isArray(j["SeoulRtd.citydata_ppltn"]) ? j["SeoulRtd.citydata_ppltn"][0] : null;
@@ -37,7 +38,7 @@ export function parse(j, place) {
   if (place && r.AREA_NM !== place) return null; // 샘플 키는 다른 장소를 물어도 광화문·덕수궁을 줌
   const mn = num(r.AREA_PPLTN_MIN), mx = num(r.AREA_PPLTN_MAX);
   if (mn == null || mx == null || mx < mn || !TIME.test(String(r.PPLTN_TIME))) return null;
-  const fc = (Array.isArray(r.FCST_PPLTN) ? r.FCST_PPLTN : []).slice(0, 3)
+  const fc = (Array.isArray(r.FCST_PPLTN) ? r.FCST_PPLTN : []).slice(0, 12)
     .map((f) => [String(f.FCST_TIME), num(f.FCST_PPLTN_MIN), num(f.FCST_PPLTN_MAX), LVL.includes(f.FCST_CONGEST_LVL) ? f.FCST_CONGEST_LVL : null])
     .filter((f) => TIME.test(f[0]) && f[1] != null && f[2] != null);
   return { place: r.AREA_NM, t: r.PPLTN_TIME, mn, mx, lvl: LVL.includes(r.AREA_CONGEST_LVL) ? r.AREA_CONGEST_LVL : null, fc };

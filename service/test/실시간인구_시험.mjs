@@ -23,7 +23,7 @@ const like = (place, t, mn, mx) => { const j = structuredClone(SAMPLE); Object.a
 // 1 응답 읽기
 let p = parse(SAMPLE);
 ok("샘플: 광화문·덕수궁 48,000~50,000, 보통, 15:35", p && p.place === "광화문·덕수궁" && p.mn === 48000 && p.mx === 50000 && p.lvl === "보통" && p.t === "2026-12-08 15:35", p);
-ok("샘플: 서울시 예측 3시간(17·18·19시)", p.fc.length === 3 && p.fc[0][0] === "2026-12-08 17:00" && p.fc[0][3] === "붐빔", p.fc);
+ok("샘플: 서울시 예측 12시간(17시부터)", p.fc.length === 12 && p.fc[0][0] === "2026-12-08 17:00" && p.fc[0][3] === "붐빔", p.fc);
 ok("물은 장소와 다른 답(샘플 키)은 버림", parse(SAMPLE, "홍대 관광특구") === null);
 ok("오류 답은 버림", parse({ RESULT: { "RESULT.CODE": "INFO-200", "RESULT.MESSAGE": "해당하는 데이터가 없습니다." } }) === null);
 ok("이상한 숫자는 버림", parse(like("합정역", "2026-12-18 22:00", "많음", 3)) === null);
