@@ -129,6 +129,8 @@ export class LiveCore {
     // 시연 상권 자세히(실시간 도시데이터 인구 밖 칸, 12/14): 줄인 응답 글(js) 그대로, 분석용
     q("CREATE TABLE IF NOT EXISTS rtx (place TEXT, t TEXT, night TEXT, h INTEGER, js TEXT, PRIMARY KEY (place, t))");
     q("CREATE INDEX IF NOT EXISTS rtx_n ON rtx (night)");
+    // AI 오늘 밤 조사(12/14, src/scan.js): 날짜·칸(12·17시)마다 Claude가 웹 검색으로 찾은 행사 한 판
+    q("CREATE TABLE IF NOT EXISTS scan (day TEXT, slot TEXT, t TEXT, js TEXT, PRIMARY KEY (day, slot))");
     // 새 앱: 티켓(한 팀의 하룻밤, 단톡방 링크로 같은 티켓을 봄)과 그 티켓의 가게별 쿠폰
     q("CREATE TABLE IF NOT EXISTS tk (id TEXT PRIMARY KEY, people INTEGER, lang TEXT, stops TEXT, t INTEGER, bad INTEGER DEFAULT 0)");
     q("CREATE TABLE IF NOT EXISTS cp (code TEXT PRIMARY KEY, ticket TEXT, shop TEXT, ord INTEGER, people INTEGER, per INTEGER, rate INTEGER, t INTEGER, used INTEGER, amount INTEGER, off INTEGER, hold TEXT, holdT INTEGER)");
@@ -226,6 +228,24 @@ export class LiveCore {
     const xnights = this.sql.exec("SELECT night, count(*) AS n FROM rtx GROUP BY night ORDER BY night").map((r) => [r.night, r.n]);
     return { night, rows, nights, xrows, xnights, xgot: this.get("rtxGot") || null, xbad: this.get("rtxBad") || "" };
   }
+  // AI 오늘 밤 조사 읽기: 그 날 마지막 칸(17시가 있으면 17시) 한 판, 없으면 null
+  scanGet({ day } = {}) {
+    const r = this.sql.exec("SELECT slot, t, js FROM scan WHERE day=? ORDER BY slot DESC LIMIT 1", String(day || ""));
+    if (!r.length) return { saved: null };
+    try { return { saved: { ...JSON.parse(r[0].js), t: r[0].t, slot: r[0].slot } }; } catch { return { saved: null }; }
+  }
+  // AI 오늘 밤 조사 넣기(예약 실행만 부름): x = runScan 결과({events, searches} 또는 {why}), 30일 지난 것 지움
+  scanSave(day, slot, t, x) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(String(day || "")) || !["12", "17"].includes(String(slot)) || !x) return 0;
+    if (!Array.isArray(x.events)) { this.set("scanBad", `${t} ${String(x.why || "").slice(0, 40)}`); return 0; }
+    const js = JSON.stringify({ events: x.events.slice(0, 30), searches: x.searches || 0 });
+    if (js.length > 20000) return 0;
+    this.sql.exec("INSERT OR REPLACE INTO scan (day, slot, t, js) VALUES (?, ?, ?, ?)", day, String(slot), String(t || ""), js);
+    const cut = new Date(this.now() + 9 * 3600e3 - 30 * 864e5).toISOString().slice(0, 10);
+    this.sql.exec("DELETE FROM scan WHERE day < ?", cut);
+    return 1;
+  }
+  scanHas(day, slot) { return this.sql.exec("SELECT 1 FROM scan WHERE day=? AND slot=?", String(day), String(slot)).length > 0; }
   // 시연 상권 자세히 넣기: x = {place, js} 또는 {place, why}, t = 받은 때(한국 시각 「YYYY-MM-DD HH:MM」)
   rtxSave(x, t) {
     const k = nightOf(String(t || ""));
@@ -424,6 +444,7 @@ export class LiveCore {
     if (name === "snapshot") return this.snapshot(body);
     if (name === "shopMap") return this.shopMap();
     if (name === "rtDump") return this.rtDump(body);
+    if (name === "scanGet") return this.scanGet(body);
     if (name === "keys") return { keys: this.keys() }; // 입구가 운영 비밀번호를 확인한 뒤에만 부름
     // 18시 혜택 문구: 입구(/api/offer)만 부름(LIVE_POST에 없어 손님 폰이 직접 못 부름), 문구는 서버가 AI로 만든 것만 저장
     if (name === "offerFacts") return this.offerFacts(body);

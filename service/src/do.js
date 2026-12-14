@@ -79,6 +79,9 @@ export class Live extends DurableObject {
   async saveRt(rows, bad) { const n = this.core.rtSave(rows, bad); if (n) { this.core.bump(); this.tell(); } return n; }
   // 시연 상권 자세히(인구 밖 칸, 12/14): 화면에 안 쓰여 판 번호는 안 올림
   async saveRtx(x, t) { return this.core.rtxSave(x, t); }
+  // AI 오늘 밤 조사(12/14): 예약 실행만 넣음, 이미 그 칸을 찾았는지 먼저 봄(Claude를 두 번 부르지 않게)
+  async scanHas(day, slot) { return this.core.scanHas(day, slot); }
+  async saveScan(day, slot, t, x) { return this.core.scanSave(day, slot, t, x); }
   tell() {
     const m = JSON.stringify({ v: this.core.v });
     for (const ws of this.ctx.getWebSockets()) {

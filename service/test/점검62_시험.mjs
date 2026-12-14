@@ -22,6 +22,7 @@ const idxSrc = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
+  .replace('from "./scan.js";', 'from "../src/scan.js";')
   .replace('from "./live.js";', 'from "./.점검62_live.mjs";');
 const ti = path.join(dir, ".점검62_index.mjs"); fs.writeFileSync(ti, idxSrc);
 globalThis.WebSocketRequestResponsePair = class { constructor(a, b) { this.a = a; this.b = b; } };

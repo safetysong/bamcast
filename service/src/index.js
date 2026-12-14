@@ -16,6 +16,7 @@ import AI from "./ai.json";
 import SHOPDATA from "../public/shops_before.json";
 import RANK from "../public/rank.js";
 import { collect, collectFull } from "./seoul.js";
+import { runScan, slotOf, scanView, SCAN_PRE } from "./scan.js"; // AI 오늘 밤 조사(12/14)
 import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint, freeSeats, laterSeats } from "../public/app/course.js";
 import { briefFacts, briefTpl, AREA as BRIEF_AREA } from "../public/app/brief.js";
 
@@ -825,6 +826,13 @@ async function live(req, env, u) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(night)) return json({ error: "night=YYYY-MM-DD 로 물어 주세요" }, 400);
     return json(await liveStub(env).call("rtDump", ip, { night, x: u.searchParams.get("x") === "1" }));
   }
+  // AI 오늘 밤 조사(12/14): 서버가 12·17시에 Claude 웹 검색으로 찾은 행사, 없으면 미리 찾아 둔 판(읽기 전용, 기본 판만)
+  if (req.method === "GET" && u.pathname === "/api/live/scan") {
+    const day = u.searchParams.get("day") || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return json({ error: "day=YYYY-MM-DD 로 물어 주세요" }, 400);
+    const r = await liveStub(env).call("scanGet", ip, { day });
+    return json({ ...scanView(day, r && r.saved, SCAN_PRE), ai: !!apiKey(env) });
+  }
   if (req.method === "GET") {
     const g = (k) => (u.searchParams.get(k) || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || undefined;
     return json(await liveStub(env, room).call("snapshot", ip, { rm: !!room, v: g("v"), coupon: g("coupon"), ride: g("ride"), ticket: g("t"), shop: g("s"), key: g("k") }));
@@ -876,6 +884,20 @@ export default {
       const x = await collectFull(env);
       if (x && (x.js || x.why)) await liveStub(env).saveRtx(x, new Date(event.scheduledTime + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " "));
     } catch { /* 인구 쌓기에는 영향 없음 */ }
+    // AI 오늘 밤 조사: 한국 시각 12시·17시 칸에 한 번씩, Claude가 켜져 있을 때만(AI_OFF면 미리 찾아 둔 판을 보임)
+    const sl = slotOf(event.scheduledTime);
+    if (sl && apiKey(env)) {
+      try {
+        const st = liveStub(env);
+        if (!(await st.scanHas(sl.day, sl.slot))) {
+          const c = new Anthropic({ apiKey: apiKey(env), maxRetries: 0, timeout: 180000 });
+          const opts = { ...base(env, 6000), output_config: { effort: env.SCAN_EFFORT || "medium" } };
+          await st.saveScan(sl.day, sl.slot, sl.t, await runScan(c, opts, sl.day));
+        }
+      } catch (e) {
+        try { await liveStub(env).saveScan(sl.day, sl.slot, sl.t, { why: "AI 조사 실패" }); } catch { /* 넘김 */ }
+      }
+    }
   },
   async fetch(req, env) {
     const u = new URL(req.url);
