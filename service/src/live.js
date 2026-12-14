@@ -126,6 +126,9 @@ export class LiveCore {
     // 밤으로 찾기(rtPack)·60일 지난 것 지우기(rtSave)가 표 전체를 훑지 않게(무료 읽기 한도, #62)
     q("CREATE INDEX IF NOT EXISTS rt_n ON rt (night)");
     q("CREATE INDEX IF NOT EXISTS rt_t ON rt (t)");
+    // 시연 상권 자세히(실시간 도시데이터 인구 밖 칸, 12/14): 줄인 응답 글(js) 그대로, 분석용
+    q("CREATE TABLE IF NOT EXISTS rtx (place TEXT, t TEXT, night TEXT, h INTEGER, js TEXT, PRIMARY KEY (place, t))");
+    q("CREATE INDEX IF NOT EXISTS rtx_n ON rtx (night)");
     // 새 앱: 티켓(한 팀의 하룻밤, 단톡방 링크로 같은 티켓을 봄)과 그 티켓의 가게별 쿠폰
     q("CREATE TABLE IF NOT EXISTS tk (id TEXT PRIMARY KEY, people INTEGER, lang TEXT, stops TEXT, t INTEGER, bad INTEGER DEFAULT 0)");
     q("CREATE TABLE IF NOT EXISTS cp (code TEXT PRIMARY KEY, ticket TEXT, shop TEXT, ord INTEGER, people INTEGER, per INTEGER, rate INTEGER, t INTEGER, used INTEGER, amount INTEGER, off INTEGER, hold TEXT, holdT INTEGER)");
@@ -212,11 +215,29 @@ export class LiveCore {
 
   // ---------- 서울 실시간 인구: 예약 실행이 넣고(rtSave), 판에 번화가마다 지금·평소·평소 대비를 냄(rtView) ----------
   // 모은 서울 실시간 인구 한 밤치(분석용 읽기 전용, 공개 자료): 장소·시각·실제 최소~최대·붐빔 단계·서울시 12시간 예측(fc), 모은 밤 목록
-  rtDump({ night } = {}) {
+  rtDump({ night, x } = {}) {
     const fcOf = (x) => { try { return JSON.parse(x || "[]"); } catch { return []; } };
     const rows = this.sql.exec("SELECT place, t, h, mn, mx, lvl, fc FROM rt WHERE night=? ORDER BY place, t", String(night || "")).map((r) => ({ ...r, fc: fcOf(r.fc) }));
     const nights = this.sql.exec("SELECT night, count(*) AS n FROM rt GROUP BY night ORDER BY night").map((r) => [r.night, r.n]);
-    return { night, rows, nights };
+    if (!x) return { night, rows, nights };
+    // x=1: 시연 상권 자세히(인구 밖 칸) 그 밤 줄과 마지막 받은 때·실패 까닭
+    const jsOf = (v) => { try { return JSON.parse(v || "null"); } catch { return null; } };
+    const xrows = this.sql.exec("SELECT place, t, h, js FROM rtx WHERE night=? ORDER BY t", String(night || "")).map((r) => ({ place: r.place, t: r.t, h: r.h, d: jsOf(r.js) }));
+    const xnights = this.sql.exec("SELECT night, count(*) AS n FROM rtx GROUP BY night ORDER BY night").map((r) => [r.night, r.n]);
+    return { night, rows, nights, xrows, xnights, xgot: this.get("rtxGot") || null, xbad: this.get("rtxBad") || "" };
+  }
+  // 시연 상권 자세히 넣기: x = {place, js} 또는 {place, why}, t = 받은 때(한국 시각 「YYYY-MM-DD HH:MM」)
+  rtxSave(x, t) {
+    const k = nightOf(String(t || ""));
+    if (!x || !k) return 0;
+    if (!x.js) { this.set("rtxBad", `${t} ${String(x.why || "").slice(0, 40)}`); return 0; }
+    if (!Object.values(PLACES).some((ps) => ps.includes(x.place)) || typeof x.js !== "string" || x.js.length > 12000) return 0;
+    const n = this.sql.exec("SELECT 1 FROM rtx WHERE place=? AND t=?", x.place, t).length ? 0 : 1;
+    if (n) this.sql.exec("INSERT INTO rtx (place, t, night, h, js) VALUES (?, ?, ?, ?, ?)", x.place, t, k.night, k.h, x.js);
+    const cut = new Date(this.now() + 9 * 3600e3 - RT_KEEP).toISOString().slice(0, 16).replace("T", " ");
+    this.sql.exec("DELETE FROM rtx WHERE t < ?", cut);
+    this.set("rtxGot", t);
+    return n;
   }
   rtSave(rows = [], bad = []) {
     let n = 0;

@@ -15,7 +15,7 @@ import AI from "./ai.json";
 // 옛 시연판(/api/plan·shop·report, before.html) 가게: 홍대·합정 그대로 둠, 새 앱 가게는 public/shops.json(종로·을지로, src/live.js가 읽음)
 import SHOPDATA from "../public/shops_before.json";
 import RANK from "../public/rank.js";
-import { collect } from "./seoul.js";
+import { collect, collectFull } from "./seoul.js";
 import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint, freeSeats, laterSeats } from "../public/app/course.js";
 import { briefFacts, briefTpl, AREA as BRIEF_AREA } from "../public/app/brief.js";
 
@@ -823,7 +823,7 @@ async function live(req, env, u) {
   if (req.method === "GET" && u.pathname === "/api/live/rt") {
     const night = u.searchParams.get("night") || "";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(night)) return json({ error: "night=YYYY-MM-DD 로 물어 주세요" }, 400);
-    return json(await liveStub(env).call("rtDump", ip, { night }));
+    return json(await liveStub(env).call("rtDump", ip, { night, x: u.searchParams.get("x") === "1" }));
   }
   if (req.method === "GET") {
     const g = (k) => (u.searchParams.get(k) || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || undefined;
@@ -871,6 +871,11 @@ export default {
     if (!env.LIVE || !env.SEOUL_API_KEY) return;
     const r = await collect(env, new Date(event.scheduledTime).getUTCMinutes());
     if (r.rows) await liveStub(env).saveRt(r.rows, r.bad);
+    // 시연 상권 자세히(인구 밖 칸, 12/14): 인구 쌓기와 따로, 실패해도 까닭만 남김
+    try {
+      const x = await collectFull(env);
+      if (x && (x.js || x.why)) await liveStub(env).saveRtx(x, new Date(event.scheduledTime + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " "));
+    } catch { /* 인구 쌓기에는 영향 없음 */ }
   },
   async fetch(req, env) {
     const u = new URL(req.url);

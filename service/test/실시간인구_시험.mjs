@@ -5,6 +5,7 @@ import fs from "node:fs"; import path from "node:path"; import url from "node:ur
 import { DatabaseSync } from "node:sqlite";
 const dir = path.dirname(url.fileURLToPath(import.meta.url));
 const { parse, nightOf, placesAt, collect, fetchPlace, PLACES } = await import("../src/seoul.js");
+const { parseFull, slimFit, fetchFull, collectFull, FULL_PLACE } = await import("../src/seoul.js");
 const src = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
   .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
@@ -124,6 +125,35 @@ ok("한 밤치 읽기: 없는 밤은 빈 줄", L.rtDump({ night: "1999-01-01" })
 now = Date.parse("2027-02-20T13:00:00Z");
 L.rtSave([row("강남역", "2027-02-19 22:00", 50000)]);
 ok("60일 지난 줄 지움", sql.exec("SELECT count(*) AS n FROM rt WHERE t < '2026-12-22'")[0].n === 0, sql.exec("SELECT count(*) AS n FROM rt")[0]);
+
+// 7 시연 상권 자세히(실시간 도시데이터 전체 citydata, 인구 밖 칸, 12/14): 큰 목록 빼고 줄여 통째로 저장, 인구 쌓기와 따로
+//   아래 응답은 서울 실시간 도시데이터 안내서의 칸 이름으로 만든 가짜(실제 응답은 배포 뒤 /api/live/rt?x=1로 확인)
+const FULL = { CITYDATA: { AREA_NM: FULL_PLACE, AREA_CD: "POI0", LIVE_PPLTN_STTS: [{ AREA_CONGEST_LVL: "보통", AREA_PPLTN_MIN: "40000", AREA_PPLTN_MAX: "42000", PPLTN_TIME: "2026-12-18 22:10", FCST_PPLTN: Array.from({ length: 12 }, (_, i) => ({ FCST_TIME: "x" + i })) }],
+  LIVE_CMRCL_STTS: { AREA_CMRCL_LVL: "분주한", AREA_SH_PAYMENT_CNT: "1200", AREA_SH_PAYMENT_AMT_MIN: "30000000", CMRCL_RSB: Array.from({ length: 30 }, (_, i) => ({ RSB_LRG_CTGR: "음식", RSB_MID_CTGR: "업종" + i, RSB_SH_PAYMENT_CNT: String(i) })) },
+  ROAD_TRAFFIC_STTS: { AVG_ROAD_DATA: { ROAD_TRAFFIC_IDX: "서행", ROAD_TRAFFIC_SPD: 17 }, ROAD_TRAFFIC_STTS: Array.from({ length: 200 }, (_, i) => ({ LINK_ID: "L" + i, ROAD_NM: "종로".repeat(30), SPD: i })) },
+  PRK_STTS: Array.from({ length: 50 }, () => ({ PRK_NM: "주차장" })), SBIKE_STTS: [{ SBIKE_SPOT_NM: "따릉이" }], CHARGER_STTS: [],
+  LIVE_SUB_PPLTN: [{ SUB_STN_NM: "종각", SUB_ACML_GTON_PPLTN_MIN: "9000", SUB_30WTHN_GTON_PPLTN_MAX: "800" }],
+  WEATHER_STTS: [{ TEMP: "-2.1", PRECIPITATION: "-", PM10: "35", FCST24HOURS: Array.from({ length: 24 }, (_, i) => ({ FCST_DT: "2026121823" + i, TEMP: "-3", RAIN_CHANCE: "10" })) }],
+  EVENT_STTS: [{ EVENT_NM: "연말 빛 축제", EVENT_PERIOD: "2026-12-12~2027-01-04", EVENT_PLACE: "청계천" }] }, RESULT: { "RESULT.CODE": "INFO-000" } };
+const pf = parseFull(FULL, FULL_PLACE), pd = pf && JSON.parse(pf);
+ok("자세히: 시연 상권 1곳(종로·청계 관광특구)", FULL_PLACE === "종로·청계 관광특구");
+ok("자세히: 카드 결제·도로 평균·지하철·날씨 예보·행사 칸 남김", pd && pd.LIVE_CMRCL_STTS.AREA_CMRCL_LVL === "분주한" && pd.ROAD_TRAFFIC_STTS.AVG_ROAD_DATA.ROAD_TRAFFIC_SPD === 17 && pd.LIVE_SUB_PPLTN[0].SUB_ACML_GTON_PPLTN_MIN === "9000" && pd.WEATHER_STTS[0].FCST24HOURS.length >= 6 && pd.EVENT_STTS[0].EVENT_NM === "연말 빛 축제", pd && Object.keys(pd));
+ok("자세히: 주차장·따릉이·충전소·인구 예측은 빼고 개수만", pd && !pd.PRK_STTS && pd.PRK_STTS_n === 50 && !pd.SBIKE_STTS && !pd.LIVE_PPLTN_STTS[0].FCST_PPLTN && pd.LIVE_PPLTN_STTS[0].FCST_PPLTN_n === 12, pd && pd.LIVE_PPLTN_STTS);
+ok("자세히: 긴 목록은 줄이고 길이를 남김, 9,000자 안", pf.length <= 9000 && pd.ROAD_TRAFFIC_STTS.ROAD_TRAFFIC_STTS_n === 200 && pd.ROAD_TRAFFIC_STTS.ROAD_TRAFFIC_STTS.length < 200 && pd.LIVE_CMRCL_STTS.CMRCL_RSB_n === 30, pf.length);
+ok("자세히: 아주 크면 칸 이름만", JSON.parse(slimFit({ A: "x".repeat(100), B: Array.from({ length: 5000 }, () => "y".repeat(100)) }, 150)).cut === true);
+ok("자세히: 다른 장소·오류·빈 값은 null", parseFull(FULL, "강남역") === null && parseFull({ ...FULL, RESULT: { "RESULT.CODE": "ERROR-500" } }) === null && parseFull(null) === null && parseFull({ CITYDATA: [] }) === null);
+const seenF = [];
+const fx = await fetchFull("키 시험", undefined, async (u) => { seenF.push(u); return { ok: true, json: async () => FULL }; });
+ok("자세히: 주소 모양(citydata), 돌려준 값에 인증키 없음", seenF[0] === "http://openapi.seoul.go.kr:8088/%ED%82%A4%20%EC%8B%9C%ED%97%98/json/citydata/1/5/" + encodeURIComponent(FULL_PLACE) && fx.js && !JSON.stringify(fx).includes("키 시험"), seenF[0]);
+ok("자세히: 인증키 없으면 안 받음, 실패는 까닭만", (await collectFull({}, () => { throw new Error("불리면 안 됨"); })).skip === "인증키 없음" && (await fetchFull("k", undefined, async () => ({ ok: false, status: 500 }))).why === "응답 500" && (await fetchFull("k", undefined, async () => { throw new Error("x"); })).why === "연결 실패");
+now = Date.parse("2026-12-18T13:20:00Z");
+ok("자세히 넣기: 한 번 넣고 같은 때 다시 넣으면 0", L.rtxSave(fx, "2026-12-18 22:10") === 1 && L.rtxSave(fx, "2026-12-18 22:10") === 0);
+ok("자세히 넣기: 모르는 장소·이상한 때는 안 넣음", L.rtxSave({ place: "광화문·덕수궁", js: "{}" }, "2026-12-18 22:20") === 0 && L.rtxSave(fx, "어제") === 0);
+L.rtxSave({ place: FULL_PLACE, why: "9초 넘음" }, "2026-12-18 22:20");
+const xd = L.rtDump({ night: "2026-12-18", x: true });
+ok("자세히 읽기(x): 그 밤 줄·받은 때·실패 까닭", xd.xrows.length === 1 && xd.xrows[0].d.LIVE_CMRCL_STTS.AREA_SH_PAYMENT_CNT === "1200" && xd.xgot === "2026-12-18 22:10" && xd.xbad === "2026-12-18 22:20 9초 넘음" && xd.xnights.some(([n, c]) => n === "2026-12-18" && c === 1), { got: xd.xgot, bad: xd.xbad });
+ok("자세히 읽기: x 없으면 안 줌(응답 작게)", !("xrows" in L.rtDump({ night: "2026-12-18" })));
+ok("자세히 넣어도 화면 판 번호는 그대로", (() => { const v0 = L.v; L.rtxSave(fx, "2026-12-18 22:30"); return L.v === v0; })());
 
 console.log(fail ? `실패 ${fail}개, 통과 ${pass}개` : `모두 통과(${pass}개, 실제 서울 API·배포한 곳 부름 0번)`);
 process.exit(fail ? 1 : 0);

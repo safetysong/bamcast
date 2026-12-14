@@ -77,6 +77,8 @@ export class Live extends DurableObject {
   async rtPack(night) { return this.core.rtPack(night); }
   // 예약 실행이 받은 서울 실시간 인구를 넣음(밖에서 부르는 길 없음, LIVE_POST에 없음)
   async saveRt(rows, bad) { const n = this.core.rtSave(rows, bad); if (n) { this.core.bump(); this.tell(); } return n; }
+  // 시연 상권 자세히(인구 밖 칸, 12/14): 화면에 안 쓰여 판 번호는 안 올림
+  async saveRtx(x, t) { return this.core.rtxSave(x, t); }
   tell() {
     const m = JSON.stringify({ v: this.core.v });
     for (const ws of this.ctx.getWebSockets()) {
