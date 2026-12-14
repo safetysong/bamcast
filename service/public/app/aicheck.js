@@ -13,13 +13,13 @@ const dotd = (s) => { const x = md(s); return `${x.y}.${x.m}.${x.d}`; };
 function head(V) {
   const R = V.저녁6시.줄, a = R.find((r) => r.종류 === "ai"), f = R.find((r) => r.이름 === "흐름 따라가기");
   const k = Math.round(f.헛경보 / a.헛경보), N = V.새붐빔 && (V.새붐빔.전체 || V.새붐빔.겨울봄);
-  const fc = Number.isFinite(V.저녁6시.풀린) ? `6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중, 흐름 따라가기는 ${f.헛경보}번` : `${esc(V.가을.이름)} ${num(V.가을.밤)}밤 · 동 ${V.가을.곳}곳, 흐름 따라가기는 ${num(f.헛경보)}번`;
+  const fc = Number.isFinite(V.저녁6시.풀린) ? `6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중, 흐름 따라가기는 ${num(f.헛경보)}번` : `${esc(V.가을.이름)} ${num(V.가을.밤)}밤 · 동 ${V.가을.곳}곳, 흐름 따라가기는 ${num(f.헛경보)}번`;
   return `<p class="eb">AI 검증 결과 · 붐빔 예보 AI</p>
     <h1>저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(a.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${k}분의 1</h1>
     <p class="how">${esc(V.자료)}, 방법은 고르기 기간(${dotd(V.기간.고르기[0])}~${dotd(V.기간.고르기[1])}) 숫자로만 고르고, 학습에 안 쓴 ${esc(V.가을.이름)} ${V.가을.밤}밤(${dotd(V.가을.첫밤)}~${dotd(V.가을.끝밤)})으로 잼, 붐빔 = ${esc(V.붐빔뜻)}</p>
     <div class="big3">
       <div><p class="v">${a.맞음}<small>%</small></p><p class="l">「붐빔」이라 한 예보가 맞음</p><p class="c">AI 없이 흐름만 따라가면 ${f.맞음}%</p></div>
-      <div><p class="v">${a.헛경보}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">${fc}</p></div>
+      <div><p class="v">${num(a.헛경보)}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">${fc}</p></div>
       ${N ? `<div><p class="v">${num(N.ai)}<small>칸</small></p><p class="l">새로 붐빌 곳을 저녁 6시에 미리 잡음</p><p class="c">${esc(N.이름 || "겨울·봄 24주")} · 흐름 따라가기 ${num(N.흐름)}칸, 지금 그대로 ${num(N.그대로)}칸</p></div>` : ""}
     </div>`;
 }
@@ -38,7 +38,7 @@ function compare(V) {
   return `<section class="sec"><div class="sh"><h2>${top ? "같은 밤, 같은 곳, 같은 잣대로 견주면 맞음·헛경보·종합 점수 모두 AI가 1등" : "같은 밤, 같은 곳, 같은 잣대로 견줌"}</h2><p>저녁 6시에 그날 밤(19시~새벽 3시) 예보 · 학습에 안 쓴 ${esc(V.가을.이름)} ${num(V.가을.밤)}밤 · 동 ${V.가을.곳}곳</p></div>
     <div class="cmp" role="table" aria-label="저녁 6시 예보 방법 비교">
       <div class="hd" role="row"><span>방법</span><span>「붐빔」이라 한 것 중 맞음</span><span>헛경보(적을수록 좋음)</span><span style="text-align:right">종합 점수</span></div>
-      ${R.map((r) => `<div class="rw ${r.종류}" role="row"><p class="nm">${esc(r.이름)}<small>${esc(NOTE[r.이름] || "")}</small></p>${bar(r.맞음, r.맞음, "%", "맞음")}${bar(r.헛경보, (r.헛경보 / mx) * 100, "번", "헛경보")}<p class="f1">${r1(r.F1)}</p></div>`).join("")}
+      ${R.map((r) => `<div class="rw ${r.종류}" role="row"><p class="nm">${esc(r.이름)}<small>${esc(NOTE[r.이름] || "")}</small></p>${bar(r.맞음, r.맞음, "%", "맞음")}${bar(num(r.헛경보), (r.헛경보 / mx) * 100, "번", "헛경보")}<p class="f1">${r1(r.F1)}</p></div>`).join("")}
     </div>
     <p class="note">흐름 따라가기·지금 그대로는 「붐빔」을 자주 말해 헛경보가 AI의 ${xr}, 손님은 한산한 곳을 피하고 사장님은 사람을 헛되이 부름 · 견준 ${V.주.모두}주 중 ${V.주.ai}주, 동 ${V.곳마다.모두}곳 중 ${V.곳마다.ai}곳에서 흐름 따라가기보다 AI 종합 점수가 높음 · 종합 점수는 맞음과 미리 잡음을 함께 본 값(F1, 100점 만점)</p>
   </section>`;

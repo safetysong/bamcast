@@ -473,7 +473,7 @@ function acc() {
     <p class="wk">견준 상대: AI 없이 하는 방법 둘(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로), 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
     <div class="big3">
       <div><p class="v">${a.맞음}<small>%</small></p><p class="l">「붐빔」이라 한 예보가 맞음</p><p class="c">흐름 따라가기 ${fl.맞음}%</p></div>
-      <div><p class="v dk">${a.헛경보}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">${Number.isFinite(V.저녁6시.풀린) ? `6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중` : `동 ${V.가을.곳}곳 · ${num(V.가을.밤)}밤`} · 흐름 따라가기 ${num(fl.헛경보)}번</p></div>
+      <div><p class="v dk">${num(a.헛경보)}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">${Number.isFinite(V.저녁6시.풀린) ? `6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중` : `동 ${V.가을.곳}곳 · ${num(V.가을.밤)}밤`} · 흐름 따라가기 ${num(fl.헛경보)}번</p></div>
       ${N ? `<div><p class="v dk">${num(N.ai)}<small>칸</small></p><p class="l">새로 붐빌 곳을 저녁 6시에 미리 잡음</p><p class="c">${esc(N.이름 || "겨울·봄 24주")} · 흐름 따라가기 ${num(N.흐름)}칸, 지금 그대로 ${num(N.그대로)}칸</p></div>` : ""}
     </div>
     <div class="sh"><h3>저녁 6시에 그날 밤 예보</h3><p class="unit">학습에 안 쓴 ${esc(V.가을.이름)} ${num(V.가을.밤)}밤 · 같은 시간·같은 곳</p></div>
