@@ -56,9 +56,17 @@ const fakeFetch = async (u) => {
   return { ok: true, json: async () => like(place, "2026-12-18 22:10", 40000, 42000) };
 };
 const c = await collect({ SEOUL_API_KEY: "키 시험" }, 0, fakeFetch);
-ok("정각: 12곳 물음, 시연 상권(종로·청계 관광특구) 먼저, 주소 모양", seen.length === 12 && seen[0] === "http://openapi.seoul.go.kr:8088/%ED%82%A4%20%EC%8B%9C%ED%97%98/json/citydata_ppltn/1/5/" + encodeURIComponent("종로·청계 관광특구"), seen[0]);
+ok("정각: 12곳 물음 + 못 받은 2곳만 한 번 더, 시연 상권(종로·청계 관광특구) 먼저, 주소 모양", seen.length === 14 && seen.slice(12).map((u) => decodeURIComponent(u.split("/").pop())).sort().join() === "합정역,홍대입구역(2호선)" && seen[0] === "http://openapi.seoul.go.kr:8088/%ED%82%A4%20%EC%8B%9C%ED%97%98/json/citydata_ppltn/1/5/" + encodeURIComponent("종로·청계 관광특구"), seen[0]);
 ok("받은 10곳, 못 받은 2곳(까닭)", c.rows.length === 10 && c.bad.join() === "홍대입구역(2호선) 응답 500,합정역 8초 넘음", c);
 ok("돌려준 값에 인증키 없음", !JSON.stringify(c).includes("키 시험"));
+{ // 처음엔 못 받고 다시 물으면 받는 곳: 받은 것으로 침, 다 받으면 더 묻지 않음
+  const n = {};
+  const flaky = async (u) => { const p = decodeURIComponent(u.split("/").pop()); n[p] = (n[p] || 0) + 1; if (p === "강남역" && n[p] === 1) return { ok: false, status: 503 }; return { ok: true, json: async () => like(p, "2026-12-18 22:10", 40000, 42000) }; };
+  const c2 = await collect({ SEOUL_API_KEY: "k" }, 0, flaky);
+  ok("한 번 더 물어 받으면 빠지지 않음", c2.rows.length === 12 && c2.bad.length === 0 && n["강남역"] === 2 && Object.values(n).reduce((a, b) => a + b, 0) === 13, n);
+  const m = {}; await collect({ SEOUL_API_KEY: "k" }, 10, async (u) => { const p = decodeURIComponent(u.split("/").pop()); m[p] = (m[p] || 0) + 1; return { ok: true, json: async () => like(p, "2026-12-18 22:10", 40000, 42000) }; });
+  ok("모두 받으면 한 번씩만", Object.values(m).every((v) => v === 1) && Object.keys(m).length === 1, m);
+}
 ok("연결 실패도 까닭만", (await fetchPlace("k", "강남역", async () => { throw new Error("x"); })).why === "연결 실패");
 
 // 5 공용 저장소에 쌓기·보기

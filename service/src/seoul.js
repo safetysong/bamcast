@@ -72,7 +72,9 @@ export async function fetchPlace(key, place, f = fetch) {
 // 예약 실행(10분마다): 받을 장소를 한꺼번에 받아 저장소에 넣음
 export async function collect(env, minuteUtc, f = fetch) {
   if (!env.SEOUL_API_KEY) return { skip: "인증키 없음" };
-  const got = await Promise.all(placesAt(minuteUtc).map((p) => fetchPlace(env.SEOUL_API_KEY, p, f)));
+  let got = await Promise.all(placesAt(minuteUtc).map((p) => fetchPlace(env.SEOUL_API_KEY, p, f)));
+  // 못 받은 곳만 한 번 더(12/14 밤 21:00·23:30·00:30 칸이 빠졌음, 결과16 실시간 일꾼), 실패할 때만 부르는 수가 늘어남
+  if (got.some((x) => x.why)) got = await Promise.all(got.map((x) => (x.why ? fetchPlace(env.SEOUL_API_KEY, x.place, f) : x)));
   const rows = got.filter((x) => !x.why), bad = got.filter((x) => x.why).map((x) => x.place + " " + x.why);
   return { rows, bad };
 }
