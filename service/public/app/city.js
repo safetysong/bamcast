@@ -453,6 +453,8 @@ function acc() {
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${+m}월 ${+d}일`);
   const bar = (t, v, c, w = v, u = "%") => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${Math.min(100, w)}%"></i></div><p class="bv">${v}${u}</p></div>`;
   const R = V.저녁6시.줄, a = R.find((r) => r.종류 === "ai"), fl = R.find((r) => r.이름 === "흐름 따라가기"), now = R.find((r) => r.이름 === "지금 그대로"), lw = R.find((r) => r.이름 === "지난주 그대로");
+  // 숫자 파일에 AI 줄이나 흐름 따라가기 줄이 없거나 AI 헛경보가 0이면 나눗셈을 하지 않고 못 읽음 글로(검토 12/14)
+  if (!a || !fl || !(a.헛경보 > 0)) return `<section class="accp"><p class="none big">검증 숫자를 못 읽었어요, 새로 고쳐 주세요</p></section>`;
   const mxF = Math.max(...R.map((r) => r.헛경보)), k = Math.round(fl.헛경보 / a.헛경보);
   const td = (v, mx, c) => `<td class="m"><span class="mb"><i class="${c}" style="width:${Math.round((v / mx) * 100)}%"></i></span><b>${v}</b></td>`;
   const row6 = (r) => `<tr class="${esc(r.종류)}"><th>${esc(r.이름)}</th>${td(r.맞음, 100, "p")}${td(r.잡음, 100, "r")}${td(r.헛경보, mxF, "fa")}<td class="f">${r.F1}</td></tr>`;
@@ -646,7 +648,7 @@ function aiNow(d) {
   if (S.tab === "acc") return "";
   const xs = [], H = S.D.night.h, hi = H.indexOf(d.clock), ni = Math.min(hi + 1, H.length - 1);
   if (d.fc.src !== "rt") {
-    if (S.tab === "today" && ni !== hi) {
+    if (S.tab === "today" && hi >= 0 && ni !== hi) { // 시각이 밤 시각표 밖(hi -1)이면 첫 시각 예보를 「다음 시각」으로 붙이지 않음(검토 12/14)
       const r = pctOf(AREA, "r", ni), n = pctOf(AREA, "n", ni), p = r ?? n;
       if (p != null) xs.push({ k: "busy", did: `${hr(d.clock)}에 ${hr(H[ni])} ${AREA} 평소보다 ${sign(p)} 예보${r != null && n != null && Math.abs(r - n) >= 3 ? `, 낮 12시 예보 ${sign(n)}에서 고침` : ""}` });
     } else if (S.tab === "report") xs.push({ k: "busy", did: `19시~${hr(d.clock)} 시각마다 1시간 뒤 붐빔을 예보, 실제와 평균 ${gapOf(d.fc, "r")}%p 차이` });
