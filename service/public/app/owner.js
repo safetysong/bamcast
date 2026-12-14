@@ -69,10 +69,10 @@ function render() {
   $app.innerHTML = `
   <header class="top"><h1>${esc(m.name)}</h1>${P ? `<span class="when">18:00 준비</span>` : awakeBtn()}</header>
   ${!P && S.noLock ? `<p class="lockno">폰 설정에서 자동 잠금을 꺼 주세요</p>` : ""}
-  ${aiNow(m)}
+  ${P ? aiNow(m) : ""}
   ${P ? offerBlock(m) + fcBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
-  ${P ? "" : comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
+  ${P ? "" : aiNow(m) + comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
     + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}`;
   paintDock(); paintHold(); tick();
 }
@@ -139,6 +139,7 @@ function offNow(m) {
 const propDone = (m) => (m.prop && m.prop.ans ? `<p class="propdone">구청 제안 ${m.prop.ans === "y" ? `받음 · ${m.prop.h}시 할인 시작` : "안 받음"}</p>` : "");
 // 밤(영업 중): 다음 시각 동네 예보 한 줄은 오늘 합계 아래(지금 할 일이 아니라서, #63 점검 10), 밤에 1시간마다 다시 예보한 값이 낮 12시 예보와 3%p 넘게 다르면 바뀐 것을 함께(손님 첫 화면·서울시 판과 같은 규칙)
 // 「AI가 방금 한 일」 띠(app/aistrip.js): 이 화면에서 실제로 돈 AI만
+//   자리: 18시 준비 때는 맨 위(오늘 할인을 고르는 까닭), 밤(영업 중)에는 계산대 QR·세 단추 아래(밤에 사장님이 바로 할 일이 먼저, #63 점검 3)
 //   붐빔 예보 AI는 저장된 AI 예보일 때만(실시간 밤 예보는 지난 4주 같은 요일 변화로 센 규칙, #38), Claude는 혜택 문구가 왔을 때만(꺼져 있으면 문구 없음)
 function aiNow(m) {
   const P = m.prep, xs = [];

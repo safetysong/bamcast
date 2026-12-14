@@ -186,7 +186,7 @@ await pc.setViewportSize({ width: 1920, height: 1080 });
 await pc.keyboard.press("f");
 ok(await until(pc, () => document.body.classList.contains("pres")), "F 키 → 발표 화면");
 const pz = await pc.evaluate(() => { const q = document.querySelector(".qrp .qrb").getBoundingClientRect(); return { qw: Math.round(q.width), fit: document.scrollingElement.scrollHeight <= innerHeight, big: document.querySelector(".say .big").innerText, bigF: parseFloat(getComputedStyle(document.querySelector(".say .big")).fontSize), btn: [...document.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().height && !b.classList.contains("pexit")).length }; });
-ok(pz.qw >= 400 && pz.fit && pz.bigF >= 72 && pz.big === "87%" && pz.btn === 0, `1920 발표 화면: QR 400px 이상·한 화면·87% 72px·조작 단추 없음 ${JSON.stringify(pz)}`);
+ok(pz.qw >= 400 && pz.fit && pz.bigF >= 72 && /^\d+번 대 \d+번$/.test(pz.big) && pz.btn === 0, `1920 발표 화면: QR 400px 이상·한 화면·「7번 대 4번」 72px(시안 B)·조작 단추 없음 ${JSON.stringify(pz)}`);
 await look(pc, "발표 화면 1920");
 await shot(pc, "d_발표화면_1920");
 await pc.keyboard.press("2");
