@@ -341,17 +341,21 @@ export class LiveCore {
     // 장소마다 이 밤 마지막으로 받은 서울시 혼잡도(여유·보통·약간 붐빔·붐빔), 방은 rt가 비어 있어 여기서 같이 넘김(서울시 판 참고 한 줄, 12/11)
     const lastLv = {};
     for (const r of this.sql.exec("SELECT place, t, lvl FROM rt WHERE night=? AND lvl IS NOT NULL ORDER BY t DESC", night)) lastLv[r.place] ||= { t: r.t, lvl: r.lvl };
-    // 1시간 전 예보(12/15 결과16): 그 시각 한 시간 앞에 받은 줄에 실린 서울시 예측 인구(FCST_PPLTN) 중 그 정각 칸 평균
-    //   시험 밤 5개 1시간 앞 오차 7.15% → 4.66%(흐름 규칙 대비, 2·3시간 앞도 서울시가 가장 작음), 그 칸이 없을 때만 흐름 규칙(SHAPE)
+    // 1시간 전 예보(12/15 결과16): 그 시각 한 시간 앞에 받은 줄에 실린 서울시 예측 인구(FCST_PPLTN)
+    //   실제 a는 그 시(時)에 받은 값들 평균이고 서울시는 정각·30분에 새로 내므로 그 시 평균 ≈ 15분쯤 값
+    //   → 그 정각 칸과 다음 정각 칸을 3:1로 이음(다음 칸이 없으면 정각 칸만), 그 칸이 없을 때만 흐름 규칙(SHAPE)
+    //   실제 모인 밤 5개(12/10~14, 번화가 10곳 344칸, 이 함수로 셈) 1시간 전 오차: 흐름 규칙 7.35% → 3:1 이음 5.25%, 다섯 밤 모두 줄어듦(정각 칸만 쓰면 12/11은 흐름보다 큼)
     const sfc = {};
     for (const r of this.sql.exec("SELECT place, t, fc FROM rt WHERE night=? AND fc IS NOT NULL AND fc <> '[]'", night)) {
       const ms = Date.parse(String(r.t).replace(" ", "T") + ":00Z");
       if (!Number.isFinite(ms)) continue;
-      const want = new Date((Math.floor(ms / 3600e3) + 1) * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+      const at = (k) => new Date((Math.floor(ms / 3600e3) + k) * 3600e3).toISOString().slice(0, 16).replace("T", " ");
+      const want = at(1), next = at(2);
       let xs = [];
       try { xs = JSON.parse(r.fc); } catch { xs = []; }
-      const x = Array.isArray(xs) ? xs.find((f) => Array.isArray(f) && f[0] === want && Number.isFinite(f[1]) && Number.isFinite(f[2])) : null;
-      if (x) (sfc[r.place + "|" + +want.slice(11, 13)] ||= []).push((x[1] + x[2]) / 2);
+      const pick = (t) => (Array.isArray(xs) ? xs.find((f) => Array.isArray(f) && f[0] === t && Number.isFinite(f[1]) && Number.isFinite(f[2])) : null);
+      const x = pick(want), y = pick(next);
+      if (x) (sfc[r.place + "|" + +want.slice(11, 13)] ||= []).push(y ? 0.75 * ((x[1] + x[2]) / 2) + 0.25 * ((y[1] + y[2]) / 2) : (x[1] + x[2]) / 2);
     }
     const rd = (v) => (v == null ? null : Math.round(v));
     const areas = {};
