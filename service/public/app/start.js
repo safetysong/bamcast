@@ -39,9 +39,9 @@ function picture(d) {
 function proof(v) {
   const rows = v && v.저녁6시 && v.저녁6시.줄;
   const ai = rows && rows.find((r) => r.종류 === "ai"), fl = rows && rows.find((r) => r.이름 === "흐름 따라가기");
-  if (!ai || !fl) { $("proof").textContent = "처음 보는 밤으로 잰 예보 성적은 AI 검증 결과에서 봐요"; return; }
+  if (!ai || !fl) { $("proof").textContent = "학습에 안 쓴 밤으로 잰 예보 성적은 AI 검증 결과에서 봐요"; return; }
   const ten = Math.round(ai.맞음 / 10), times = Math.round(fl.헛경보 / Math.max(ai.헛경보, 1));
-  $("proof").innerHTML = `저녁 6시 「오늘 밤 붐빔」 예보 <b>10번 중 ${ten}번 맞음</b>, 헛경보는 AI 없이 흐름만 따라갈 때의 <b>${times}분의 1</b>(${ai.헛경보}번 대 ${fl.헛경보}번) · 처음 보는 ${esc(v.가을.이름)}`;
+  $("proof").innerHTML = `저녁 6시 「오늘 밤 붐빔」 예보 <b>10번 중 ${ten}번 맞음</b>, 헛경보는 AI 없이 흐름만 따라갈 때의 <b>${times}분의 1</b>(${ai.헛경보}번 대 ${fl.헛경보}번) · 학습에 안 쓴 ${esc(v.가을.이름)}`;
 }
 
 async function openOwner() {

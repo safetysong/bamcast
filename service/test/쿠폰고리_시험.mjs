@@ -39,7 +39,7 @@ ok("같은 방 두 번 못 엶", R.call("claim", "a", { rm: true }).status === 4
 const K = c1.keys;
 let s = R.call("snapshot", "a", { rm: true });
 ok("연 방: 읽힘, 할인 20%, 쿠폰 10장", s.room === true && s.rate === 20 && s.quota === QUOTA && s.cp.issued === 0, s.cp);
-ok("예보 한 줄: 9/11 금, 22시 낮 예보 +9%, 23시 1시간 앞 +17%, 막차 0:40", s.fc.night === "2026-09-11" && s.fc.w === "금" && s.fc.n[3] === 9 && s.fc.r[4] === 17 && s.fc.last.평일[0] === "00:40" && s.fc.acc === 87, s.fc);
+ok("예보 한 줄: 9/11 금, 22시 낮 예보 +6%, 23시 1시간 앞 +17%, 막차 0:40(12/15 새 방법 예보)", s.fc.night === "2026-09-11" && s.fc.w === "금" && s.fc.n[3] === 6 && s.fc.r[4] === 17 && s.fc.last.평일[0] === "00:40" && s.fc.acc === 88, s.fc);
 ok("열쇠는 다시 줘도 같은 값", R.call("keys", "a", { rm: true }).keys.na === K.na);
 
 // 3 사장님 열쇠
