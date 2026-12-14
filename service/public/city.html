@@ -321,6 +321,26 @@ th { font-size: 15px; color: var(--l3); font-weight: 700; }
   .tips li { min-height: 0; }
   table, .k3, .gw, .adv li, .ten, .tips { break-inside: avoid; }
 }
+/* 예보 정확도 표(시안 C, 12/14): 큰 숫자 셋·같은 잣대 표·철마다 표 */
+.accp .big3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 16px 0 24px; border-top: 1px solid var(--lln); border-bottom: 1px solid var(--lln); }
+.big3 > div { padding: 14px 0; } .big3 > div + div { padding-left: 24px; border-left: 1px solid var(--lln); }
+.big3 .v { font-size: 52px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--ink); } .big3 .v.dk { color: #1D2030; }
+.big3 .v small { font-size: 22px; margin-left: 2px; } .big3 .l { font-size: 18px; font-weight: 800; } .big3 .c { font-size: 15px; color: var(--l2); margin-top: 2px; }
+.tw { overflow-x: auto; }
+.t6, .ts { width: 100%; border-collapse: collapse; font-size: 16px; margin: 6px 0 4px; }
+.t6 th, .t6 td, .ts th, .ts td { padding: 9px 10px; border-bottom: 1px solid var(--lln); text-align: left; font-weight: 400; }
+.t6 thead th, .ts thead th { font-size: 15px; color: var(--l2); font-weight: 700; }
+.t6 tbody th { font-weight: 700; white-space: nowrap; } .t6 tr.ai th, .t6 tr.ai b, .t6 tr.ai .f { color: var(--ink); font-weight: 800; }
+.t6 td.m { min-width: 150px; } .t6 .mb { display: inline-block; vertical-align: middle; width: 90px; height: 8px; border-radius: 4px; background: #E6E9F2; margin-right: 8px; overflow: hidden; }
+.t6 .mb i { display: block; height: 100%; border-radius: 4px; background: #9AA0B4; } .t6 tr.ai .mb i { background: var(--ink); } .t6 tr.ai2 .mb i { background: #8E99E8; }
+.t6 .mb i.fa { background: #C98AA9; } .t6 tr.ai .mb i.fa { background: #BC3181; }
+.t6 td.f { font-weight: 700; white-space: nowrap; }
+.ts td b { font-weight: 800; } .ts td.win b { color: var(--ink); } .ts td.lose b { color: #7A7F93; }
+table.ws { border-collapse: collapse; margin: 6px 0 18px; font-size: 17px; }
+.accp table.ws th, .accp table.ws td { padding: 8px 22px 8px 0; text-align: left; border-bottom: 1px solid #DDE1EC; }
+.accp table.ws th { font-size: 16px; color: #5A6075; }
+.accp .more2 { margin: 10px 0 4px; font-size: 16px; } .accp .more2 a { color: var(--ink); font-weight: 700; }
+@media (max-width: 700px) { .accp .big3 { grid-template-columns: minmax(0, 1fr); } .big3 > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--lln); } .big3 .v { font-size: 44px; } }
 </style>
 </head>
 <body class="light">
