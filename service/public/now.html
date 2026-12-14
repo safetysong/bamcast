@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
+<title>밤예보 AI · 실시간 보기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+/* 실시간 보기(12/14 기획자 지시): 서울 실시간 도시데이터(OA-21285)를 10분마다 받아 쌓은 값(GET /api/live 기본 판 live)
+   번화가 10곳 한 줄씩: 지금 실제 · 평소 대비 · 1시간 뒤(우리 예보 | 서울시 예측), 1분마다 다시 읽음(읽기만, 방·쓰기 없음)
+   우리 1시간 뒤 예보는 지금 「지난 4주 같은 요일 변화」 규칙이라 AI라고 부르지 않음(실시간 AI는 실험 중) */
+body { background: var(--bg); color: var(--t1); }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px) 10px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
+.brand i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 18%, var(--moon2) 19% 52%, var(--moon) 53%); box-shadow: 0 0 18px rgba(157,178,255,.45); }
+.nav ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; }
+.nav a.l { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--t2); text-decoration: none; }
+.nav a.l:hover, .nav a.on { background: var(--r2); color: var(--t1); }
+
+main { max-width: 1240px; margin: 0 auto; padding: 8px max(4vw, 16px) 56px; }
+.eb { font-size: 16px; font-weight: 700; color: var(--moon); margin-top: 18px; display: flex; align-items: center; gap: 8px; }
+.eb .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c1); box-shadow: 0 0 0 4px rgba(45,212,191,.18); }
+h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; max-width: 980px; }
+.how { font-size: 17px; color: var(--t2); margin-top: 10px; max-width: 1000px; line-height: 1.55; }
+
+.lst { margin-top: 22px; display: grid; gap: 4px; }
+.hd, .rw { display: grid; grid-template-columns: minmax(130px, 1fr) 150px minmax(0, 1.6fr) 170px 170px; gap: 18px; align-items: center; padding: 12px 16px; }
+.hd { font-size: 15px; font-weight: 700; color: var(--t3); padding-bottom: 4px; }
+.hd span:nth-child(n+4) { line-height: 1.35; }
+.rw { background: var(--r1); border-radius: 12px; }
+.rw.home { background: var(--r3); box-shadow: inset 0 0 0 1px rgba(157,178,255,.45); }
+.an { font-size: 18px; font-weight: 800; }
+.an small { display: block; font-size: 14px; font-weight: 600; color: var(--t3); margin-top: 1px; }
+.rw.home .an small { color: var(--moon2); }
+.nw { font-size: 20px; font-weight: 800; white-space: nowrap; }
+.nw small { display: block; font-size: 14px; font-weight: 600; color: var(--t3); }
+.lv { display: inline-block; font-size: 14px; font-weight: 800; padding: 1px 8px; border-radius: 999px; margin-top: 3px; }
+.lv.l1 { background: rgba(45,212,191,.16); color: #5EEAD4; } .lv.l2 { background: rgba(253,224,71,.14); color: #FDE68A; }
+.lv.l3 { background: rgba(244,114,182,.16); color: #F9A8D4; } .lv.l4 { background: rgba(214,31,105,.3); color: #FBCFE8; }
+/* 평소 대비: 가운데 0, 왼쪽 덜 붐빔(청록) · 오른쪽 더 붐빔(분홍), -50~+50%에서 자름 */
+.dv { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.dvb { position: relative; height: 16px; border-radius: 8px; background: #1A2240; }
+.dvb::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--t3); }
+.dvb i { position: absolute; top: 0; bottom: 0; border-radius: 8px; }
+.dvb i.up { left: 50%; background: var(--c3); } .dvb i.dn { right: 50%; background: var(--c1); }
+.dvv { font-size: 18px; font-weight: 800; text-align: right; white-space: nowrap; }
+.fc { font-size: 18px; font-weight: 800; white-space: nowrap; }
+.fc small { display: block; font-size: 14px; font-weight: 600; color: var(--t3); white-space: normal; }
+.fc.none { font-size: 15px; font-weight: 600; color: var(--t3); }
+.lab { display: none; }
+
+.k3 { margin-top: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--r1); border: 1px solid var(--ln); border-radius: 16px; padding: 16px 18px; }
+.card h2 { font-size: 17px; font-weight: 800; }
+.card p { font-size: 15px; color: var(--t2); margin-top: 6px; line-height: 1.55; }
+.badge { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; border-radius: 13px; font-size: 14px; font-weight: 800; margin-right: 6px; vertical-align: 1px; }
+.badge.rule { border: 1.5px solid var(--t3); color: var(--t2); }
+.badge.sc { background: #E2E8F0; color: #0B1020; }
+.badge.ai1 { background: var(--moon); color: #0B1020; }
+.src { margin-top: 26px; font-size: 14px; color: var(--t3); line-height: 1.6; border-top: 1px solid var(--ln); padding-top: 14px; }
+.err { margin-top: 24px; font-size: 17px; color: #F9A8D4; }
+.cta { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; margin-top: 12px; border-radius: 22px; background: var(--r2); color: var(--t1); font-size: 16px; font-weight: 700; text-decoration: none; }
+
+@media (max-width: 900px) {
+  .nav ul { display: none; }
+  .hd { display: none; }
+  .rw { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px 14px; }
+  .rw .an { grid-column: 1 / -1; }
+  .rw .dv { grid-column: 1 / -1; }
+  .lab { display: block; font-size: 14px; font-weight: 700; color: var(--t3); margin-bottom: 2px; }
+  .k3 { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/start"><i aria-hidden="true"></i>밤예보 AI</a>
+  <nav aria-label="화면"><ul>
+    <li><a class="l" href="/tour">서비스 둘러보기</a></li>
+    <li><a class="l" href="/city">서울시 판</a></li>
+    <li><a class="l on" href="/now" aria-current="page">실시간 보기</a></li>
+    <li><a class="l" href="/ai">AI 검증 결과</a></li>
+  </ul></nav>
+</header>
+<main id="app"><p class="eb">실시간 보기</p><h1>서울 실시간 인구를 불러오는 중이에요</h1></main>
+<script type="module" src="/app/now.js"></script>
+</body>
+</html>

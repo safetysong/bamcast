@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
+<title>밤예보 AI · AI 검증 결과</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+/* AI 검증 결과(12/14 기획자 지시)
+   숫자는 모두 /verify.json(분석 결과에서 만듦), 손으로 쓴 숫자 없음. 진 곳(겨울)도 그대로 보임
+   맨 위: 결론 한 줄과 큰 숫자 셋 → 비교 상대 다섯을 같은 잣대로 → 철마다 → 어떻게 공정하게 쟀나(기간 띠 그림) → 귀가 예보 AI · Claude · 규칙 → 아직 못 잰 것 */
+body { background: var(--bg); color: var(--t1); }
+.nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px) 10px; }
+.brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
+.brand i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 18%, var(--moon2) 19% 52%, var(--moon) 53%); box-shadow: 0 0 18px rgba(157,178,255,.45); }
+.nav ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; }
+.nav a.l { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--t2); text-decoration: none; }
+.nav a.l:hover { background: var(--r2); color: var(--t1); }
+.nav a.on { background: var(--r2); color: var(--t1); }
+
+main { max-width: 1240px; margin: 0 auto; padding: 8px max(4vw, 16px) 56px; }
+.eb { font-size: 16px; font-weight: 700; color: var(--moon); margin-top: 18px; }
+h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; max-width: 980px; }
+.how { font-size: 17px; color: var(--t2); margin-top: 10px; max-width: 980px; line-height: 1.55; }
+
+.big3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 24px; border-top: 1px solid var(--ln); border-bottom: 1px solid var(--ln); }
+.big3 > div { padding: 18px 0 16px; min-width: 0; }
+.big3 > div + div { padding-left: 28px; border-left: 1px solid var(--ln); }
+.big3 .v { font-size: clamp(40px, 4.2vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.05; color: var(--moon); }
+.big3 .v small { font-size: 22px; margin-left: 3px; }
+.big3 .l { font-size: 18px; font-weight: 800; margin-top: 6px; }
+.big3 .c { font-size: 15px; color: var(--t3); margin-top: 2px; line-height: 1.45; }
+
+.sec { margin-top: 40px; }
+.sh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 20px; flex-wrap: wrap; }
+.sh h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.sh p { font-size: 15px; color: var(--t3); }
+.note { font-size: 15px; color: var(--t2); margin-top: 12px; line-height: 1.6; max-width: 1000px; }
+.note b { color: var(--t1); }
+
+/* 비교 상대 다섯: 한 줄 = 방법 이름 · 맞음 막대 · 헛경보 막대 · 종합 */
+.cmp { margin-top: 14px; display: grid; gap: 2px; }
+.cmp .hd, .cmp .rw { display: grid; grid-template-columns: minmax(150px, 1.1fr) minmax(0, 2fr) minmax(0, 2fr) 92px; gap: 20px; align-items: center; padding: 10px 14px; }
+.cmp .hd { font-size: 15px; font-weight: 700; color: var(--t3); padding-bottom: 6px; }
+.cmp .rw { background: var(--r1); border-radius: 12px; }
+.cmp .rw.ai { background: var(--r3); box-shadow: inset 0 0 0 1px rgba(157,178,255,.45); }
+.cmp .nm { font-size: 17px; font-weight: 700; }
+.cmp .nm small { display: block; font-size: 14px; font-weight: 500; color: var(--t3); margin-top: 1px; }
+.cmp .rw.ai .nm { color: var(--moon2); }
+.bw { display: grid; grid-template-columns: minmax(0, 1fr) 64px; gap: 10px; align-items: center; }
+.bk { height: 14px; border-radius: 7px; background: #20284A; overflow: hidden; }
+.bk i { display: block; height: 100%; border-radius: 7px; background: #5C6690; }
+.rw.ai .bk i { background: var(--moon); }
+.rw.ai2 .bk i { background: #6F7FC8; }
+.bv { font-size: 18px; font-weight: 800; text-align: right; white-space: nowrap; }
+.bv small { font-size: 14px; font-weight: 600; color: var(--t3); margin-left: 1px; }
+.f1 { font-size: 20px; font-weight: 800; text-align: right; }
+.rw.ai .f1, .rw.ai .bv { color: var(--moon2); }
+.cmp .lb { display: none; }
+
+/* 철마다 */
+.ss { margin-top: 14px; display: grid; grid-template-columns: 200px repeat(3, minmax(0, 1fr)); gap: 2px; }
+.ss .c0, .ss .ch { font-size: 15px; font-weight: 700; color: var(--t3); padding: 6px 12px; }
+.ss .rh { font-size: 17px; font-weight: 700; padding: 14px 12px; background: var(--r1); border-radius: 12px 0 0 12px; display: flex; align-items: center; }
+.ss .cl { background: var(--r1); padding: 12px 14px; }
+.ss .cl.last { border-radius: 0 12px 12px 0; }
+.pr { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 8px; align-items: center; font-size: 15px; }
+.pr + .pr { margin-top: 5px; }
+.pr span { color: var(--t3); }
+.pr b { text-align: right; font-weight: 800; }
+.pr .bk { height: 10px; }
+.pr.ai b { color: var(--moon2); } .pr.ai .bk i { background: var(--moon); }
+.tag { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 800; padding: 2px 10px; border-radius: 999px; }
+.tag.win { background: rgba(157,178,255,.16); color: var(--moon2); }
+.tag.lose { background: rgba(244,114,182,.14); color: #F9A8D4; }
+
+/* 기간 띠 */
+.tl { margin-top: 16px; background: var(--r1); border-radius: 16px; padding: 18px 18px 14px; overflow-x: auto; }
+.tlin { position: relative; min-width: 760px; }
+.tlm { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); font-size: 14px; color: var(--t3); }
+.tlm span { border-left: 1px solid var(--ln); padding-left: 4px; height: 22px; white-space: nowrap; }
+.tlr { position: relative; height: 46px; margin-top: 6px; }
+.tlr i { position: absolute; top: 0; height: 46px; border-radius: 10px; display: flex; align-items: center; padding: 0 10px; font-size: 14px; font-weight: 800; font-style: normal; white-space: nowrap; overflow: hidden; }
+.tlr i.tr { background: #2A3560; color: var(--t1); }
+.tlr i.pk { background: #6F7FC8; color: #0B1020; }
+.tlr i.ts { background: var(--moon); color: #0B1020; }
+.tlr i.nx { background: transparent; border: 2px dashed #5C6690; color: var(--t2); }
+.tlk { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 12px; font-size: 15px; color: var(--t2); }
+.tlk b { display: inline-block; width: 14px; height: 14px; border-radius: 4px; vertical-align: -2px; margin-right: 6px; }
+.rules { list-style: none; margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+.rules li { font-size: 16px; color: var(--t2); line-height: 1.55; padding-left: 16px; position: relative; }
+.rules li::before { content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 6px; border-radius: 50%; background: var(--moon); }
+.rules b { color: var(--t1); }
+
+/* AI 셋 */
+.ai3 { margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.card { background: var(--r1); border: 1px solid var(--ln); border-radius: 16px; padding: 18px; min-width: 0; }
+.badge { display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 15px; font-size: 15px; font-weight: 800; }
+.badge.ai1 { background: var(--moon); color: #0B1020; }
+.badge.ai2 { background: #99F6E4; color: #0B1020; }
+.badge.cl { background: #FFD8C2; color: #0B1020; }
+.badge.rule { border: 1.5px solid var(--t3); color: var(--t2); }
+.card .d { font-size: 16px; color: var(--t2); margin-top: 10px; line-height: 1.55; }
+.card .n { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin-top: 10px; }
+.card .n small { font-size: 17px; font-weight: 700; color: var(--t2); margin-left: 4px; }
+.card .c { font-size: 15px; color: var(--t3); margin-top: 2px; line-height: 1.5; }
+.rulebox { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; font-size: 16px; color: var(--t2); }
+
+/* 아직 못 잰 것 */
+.todo { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.todo .card { border-style: dashed; }
+.todo h3 { font-size: 18px; font-weight: 800; }
+.todo .st { display: inline-block; margin-top: 8px; font-size: 14px; font-weight: 800; color: #FDE68A; }
+.src { margin-top: 34px; font-size: 14px; color: var(--t3); line-height: 1.6; border-top: 1px solid var(--ln); padding-top: 14px; }
+.err { margin-top: 30px; font-size: 17px; color: #F9A8D4; }
+
+@media (max-width: 900px) {
+  .nav ul { display: none; }
+  .big3 { grid-template-columns: minmax(0, 1fr); }
+  .big3 > div + div { padding-left: 0; border-left: 0; border-top: 1px solid var(--ln); }
+  .cmp .hd { display: none; }
+  .cmp .rw { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; }
+  .cmp .nm { grid-column: 1 / -1; }
+  .cmp .bw { grid-column: 1 / -1; grid-template-columns: 74px minmax(0, 1fr) 60px; }
+  .cmp .lb { display: block; font-size: 14px; color: var(--t3); }
+  .cmp .f1 { grid-column: 1 / -1; text-align: left; font-size: 16px; }
+  .cmp .f1::before { content: "종합 점수 "; font-size: 14px; font-weight: 600; color: var(--t3); }
+  .ss { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .ss .c0, .ss .ch { display: none; }
+  .ss .rh { border-radius: 12px 12px 0 0; margin-top: 12px; padding-bottom: 4px; }
+  .ss .cl { border-radius: 0; }
+  .ss .cl.last { border-radius: 0 0 12px 12px; }
+  .ss .cl::before { content: attr(data-l); display: block; font-size: 14px; font-weight: 700; color: var(--t3); margin-bottom: 6px; }
+  .rules, .ai3, .todo { grid-template-columns: minmax(0, 1fr); }
+}
+</style>
+</head>
+<body>
+<header class="nav">
+  <a class="brand" href="/start"><i aria-hidden="true"></i>밤예보 AI</a>
+  <nav aria-label="화면"><ul>
+    <li><a class="l" href="/tour">서비스 둘러보기</a></li>
+    <li><a class="l" href="/city">서울시 판</a></li>
+    <li><a class="l" href="/now">실시간 보기</a></li>
+    <li><a class="l on" href="/ai" aria-current="page">AI 검증 결과</a></li>
+  </ul></nav>
+</header>
+<main id="app"><p class="eb">AI 검증 결과</p><h1>검증 숫자를 불러오는 중이에요</h1></main>
+<script type="module" src="/app/aicheck.js"></script>
+</body>
+</html>
