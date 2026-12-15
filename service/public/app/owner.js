@@ -1,4 +1,4 @@
-// 사장님 계산대 화면(밝은 판): 손님이 찍는 QR(30초마다 새 번호), 지금 자리 여유·보통·만석, 오는 중, 오늘 쿠폰 손님·할인·수수료와 계산 목록
+// 사장님 계산대 화면(밝은 판): 손님이 찍는 QR(30초마다 새 번호), 지금 자리 여유·보통·만석, 오는 중, 오늘 쿠폰 손님·할인·중개 수수료와 계산 목록
 // 손님이 찍고 금액을 넣으면 이 폰에 「30,400원 받으세요」 파랑 화면(띵), 이미 쓴 쿠폰은 검정 ✕, 다른 가게 쿠폰은 흰 !(띵띵)
 // 주소: /shop?r=방&s=가게&k=가게 열쇠(시연 진행판에서 받음), 로그인 없음
 // 자리(#63 사장님 점검 3): 맨 위는 QR과 세 단추로 고정, 손님 따라 생기고 없어지는 줄(오는 중·빈자리·되돌리기·오류)은 단추 아래나 이름 줄 안에만,
@@ -74,7 +74,7 @@ function render() {
   ${P ? offerBlock(m) + fcBlock(P) + evBlock(P) + aheadBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
   ${P ? "" : aiNow(m) + comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
-    + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}`;
+    + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 중개 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}`;
   paintDock(); paintHold(); tick();
 }
 // 머리줄 단추 하나로 화면 켜 두기와 소리(브라우저는 한 번 누른 뒤에만 소리를 냄, #63 점검 7·16)
@@ -118,12 +118,12 @@ function todayBlock(m) {
     ? `<li class="vo"><div><p><b>${esc(r.at)}</b> ${r.people}명</p><p>${won(r.amount)} 계산 취소함</p></div></li>`
     : `<li><div><p><b>${esc(r.at)}</b> ${r.people}명</p><p><span class="nw">${won(r.amount)}에서</span> <span class="nw">${won(r.off)} 할인</span></p></div>${fixOk(m, r) ? `<button class="fix" data-act="void" data-code="${esc(r.code)}" data-fixms="${r.ms}">금액이 달라요</button>` : ""}</li>`;
   const list = S.list && rows.length ? `<ul class="paid" aria-label="오늘 계산">${rows.map(li).join("")}</ul>
-    <p class="psum">합계 결제 <b>${won(t.amount)}</b>, 할인 <b>${won(t.off)}</b>, 받은 돈 <b>${won(t.amount - t.off)}</b></p>` : "";
+    <p class="psum">합계 결제 <b>${won(t.amount)}</b>, 할인 <b>${won(t.off)}</b>, 받은 금액 <b>${won(t.amount - t.off)}</b></p>` : "";
   return `<section class="today" aria-label="오늘 쿠폰 손님">
     <div class="stats">
       <div><p class="l">쿠폰 손님</p><p class="v">${t.used}<small>팀</small></p></div>
       <div><p class="l">할인</p><p class="v">${num(t.off)}<small>원</small></p></div>
-      <div><p class="l">수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
+      <div><p class="l">중개 수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
     </div>
     <p class="cpl">쿠폰 ${m.quota}장 중 사용 ${t.used} · 오는 중 ${Math.max(0, t.issued - t.used)} · 남음 ${t.left}</p>
     ${rows.length ? `<button class="more" data-act="list" aria-expanded="${S.list}">${S.list ? "오늘 계산 접기" : `오늘 계산 보기 · ${paid.length}건`}</button>` : ""}
@@ -149,7 +149,7 @@ function aiNow(m) {
     const A = aheadTop(P);
     if (A) xs.push({ k: "busy", did: `같은 때 앞으로 사흘 밤도 예보, ${A.top.p > 10 ? `${A.lab(A.top)} 밤이 가장 붐빔(${sign(A.top.p)})` : "사흘 모두 보통 이하"}` });
     const pitch = P.pitch || (P.plan !== "y" ? S.pitch : null);
-    if (pitch && pitch.ko) xs.push({ k: "claude", did: "손님 앱에 보일 혜택 문구를 5개 말로 씀" });
+    if (pitch && pitch.ko) xs.push({ k: "claude", did: "손님 앱에 보일 할인 안내 문구를 5개 말로 씀" });
   } else {
     const F = S.fc, i = F ? F.h.indexOf(m.clock) + 1 : 0;
     if (F && F.src !== "rt" && i > 0 && i < F.h.length) {
@@ -343,7 +343,7 @@ function offerBlock(m) {
   const chips = (k, list, cur, f) => `<div class="row" role="group" aria-label="${k}">${list.map((x) => `<button data-act="pick" data-k="${k}" data-x="${x}" aria-pressed="${cur === x}" ${dis}>${f(x)}</button>`).join("")}</div>`;
   const act = H ? holdUi(H)
     : S.edit ? `<div class="chips"><p class="cl">할인율 (결제 금액의 몇 %)</p>${chips("rate", PLAN_RATE, rate, (x) => x + "%")}<p class="cl">1인 최대 할인</p>${chips("per", PLAN_PER, per, won)}
-        <p class="pw">결제 금액의 ${rate}%를 할인하되 1인 ${won(per)}까지 · 쿠폰 ${o.n}장(1장에 한 팀) · 쓰인 쿠폰마다 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p></div>
+        <p class="pw">결제 금액의 ${rate}%를 할인하되 1인 ${won(per)}까지 · 쿠폰 ${o.n}장(1장에 한 팀) · 쓰인 쿠폰마다 중개 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p></div>
       <div class="pb two"><button class="main" data-act="up" ${dis}>이대로 등록</button><button data-act="noedit" ${dis}>닫기</button></div>`
     : `<div class="pb"><button class="main" data-act="up" ${dis}>할인 등록</button></div>
       <div class="pb two"><button data-act="edit" ${dis}>고치기</button><button data-act="skip" ${dis}>오늘은 안 함</button></div>`;
@@ -355,7 +355,7 @@ function offerBlock(m) {
     <p class="ph">${hrsT(o.hours)},<br>결제 금액의 ${rate}% 할인할까요?</p>
     <p class="psub">1인 최대 ${won(per)}</p>
     <div class="irs">
-      ${bill ? irow(I.users, `4명 ${won(bill)}이면 ${won(discount(4, per, bill, rate))} 할인`, `쓰인 쿠폰 1장에 수수료 ${won(m.fee || 1000)}(가게 부담)`) : ""}
+      ${bill ? irow(I.users, `4명 ${won(bill)}이면 ${won(discount(4, per, bill, rate))} 할인`, `쓰인 쿠폰 1장에 중개 수수료 ${won(m.fee || 1000)}(가게 부담)`) : ""}
       ${irow(I.tk, `쿠폰 ${o.n}장`, `${hrsT(o.hours).split("~")[1]}에 저절로 끝나요`)}
       ${irow(I.spark, whySub(P), `낮 12시 ${P.src === "rt" ? "" : "AI "}예보, 아래 시간표에서 시각별로 봐요`)}
     </div>
@@ -492,7 +492,7 @@ function paintRes() {
   // 「닫기」는 다음에 무엇이 되는지 말하지 않음 → 「다음 손님」(#63 점검 6)
   const close = `<button class="resclose" data-act="rclose" id="rclose">다음 손님 <span class="sec">${S.resLeft}초 뒤 저절로</span></button>`;
   if (r.kind === "ok") {
-    // #69 기획자 고름 A 영수증형: 맨 위 「쿠폰 확인됨 · n명 팀」, 큰 숫자는 받을 돈 하나, 그 아래 영수증 세 줄(결제 금액 − 쿠폰 할인 = 받을 돈), 남은 쿠폰·수수료는 칩
+    // #69 기획자 고름 A 영수증형: 맨 위 「쿠폰 확인됨 · n명 팀」, 큰 숫자는 받을 돈 하나, 그 아래 영수증 세 줄(결제 금액 − 쿠폰 할인 = 받을 돈), 남은 쿠폰·중개 수수료는 칩
     const capped = r.off !== r.people * r.per;
     const how = capped ? `결제 금액의 ${r.rate}%` : `${won(r.per)} × ${r.people}명`;
     const fix = r.cp && !r.voided && Date.now() + S.off - r.ms <= (m?.fixMs || 6e5);
@@ -505,9 +505,9 @@ function paintRes() {
       <div class="rcard">
         <p><span>결제 금액</span><b>${won(r.amount)}</b></p>
         <p><span>쿠폰 할인 <small>(${how})</small></span><b class="minus">−${won(r.off)}</b></p>
-        <p class="tot"><span>받을 돈</span><b>${won(r.amount - r.off)}</b></p>
+        <p class="tot"><span>받을 금액</span><b>${won(r.amount - r.off)}</b></p>
       </div>
-      <div class="rchips">${left != null ? `<span>${I.tk || ""}남은 쿠폰 ${left}장</span>` : ""}<span>수수료 ${won(r.fee ?? m?.fee ?? 1000)}(가게 부담)</span></div>
+      <div class="rchips">${left != null ? `<span>${I.tk || ""}남은 쿠폰 ${left}장</span>` : ""}<span>중개 수수료 ${won(r.fee ?? m?.fee ?? 1000)}(가게 부담)</span></div>
       ${r.step ? `<p class="rstep">자리 ${esc(r.step[0])} → ${esc(r.step[1])}로 바꿈${m && m.undo ? ` <button class="resundo" data-act="undo">되돌리기</button>` : ""}</p>` : ""}</div>
       <div class="resbtn col">${close}${fix ? `<button class="resfix" data-act="void" data-code="${esc(r.cp)}">금액이 달라요</button>` : ""}</div></div></div>`;
   } else if (r.kind === "used") {
@@ -519,7 +519,7 @@ function paintRes() {
     $layer.innerHTML = `<div class="res void" role="alertdialog" aria-label="계산 취소함"><div class="in"><div class="resbody">
       <span class="mark">${I.back}</span><p class="resbig">계산 취소함</p>
       <p class="reshow">${r.people}명 ${won(r.amount)}, 할인 ${won(r.off)}</p>
-      <p class="reshow">쿠폰은 안 쓴 것으로, 수수료 ${won(m?.fee || 1000)} 빠짐</p>
+      <p class="reshow">쿠폰은 안 쓴 것으로, 중개 수수료 ${won(m?.fee || 1000)} 빠짐</p>
       <div class="resline"><span class="nw"><span id="clk">${esc(hmOf(r))}</span> 취소,</span> <span class="nw">손님이 금액을 다시 넣으면 다시 뜸</span></div></div><div class="resbtn">${close}</div></div></div>`;
   } else {
     $layer.innerHTML = `<div class="res other" role="alertdialog" aria-label="다른 가게 쿠폰"><div class="in"><div class="resbody">
@@ -529,14 +529,14 @@ function paintRes() {
 }
 function closeRes() { clearInterval(resT); S.res = null; $layer.innerHTML = ""; }
 
-// ---------- 「금액이 달라요」: 10분 안 계산 취소(서버 unpay, 쿠폰은 안 쓴 것으로·할인·수수료·자리 되돌림) ----------
+// ---------- 「금액이 달라요」: 10분 안 계산 취소(서버 unpay, 쿠폰은 안 쓴 것으로·할인·중개 수수료·자리 되돌림) ----------
 function paintCx() {
   const x = S.cx;
   if (!x) { $modal.innerHTML = ""; return; }
   $modal.innerHTML = `<div class="cxbg" data-act="cxno"></div><section class="cx" role="alertdialog" aria-label="계산 취소">
     <p class="ch">${won(x.amount)} 계산을 취소할까요?</p>
     <p class="cxw">${esc(x.at)} 계산, ${x.people}명, 할인 ${won(x.off)}</p>
-    <p class="cxw">취소하면 손님이 폰에서 금액을 다시 넣어요, 쿠폰은 안 쓴 것으로·수수료 ${won(S.me?.fee || 1000)} 빠짐</p>
+    <p class="cxw">취소하면 손님이 폰에서 금액을 다시 넣어요, 쿠폰은 안 쓴 것으로·중개 수수료 ${won(S.me?.fee || 1000)} 빠짐</p>
     ${x.err ? `<p class="cerr" role="alert">${esc(x.err)}</p>` : ""}
     <div class="cb"><button data-act="cxno">닫기</button><button class="del" data-act="cxok" ${S.busy ? "disabled" : ""}>계산 취소</button></div></section>`;
 }

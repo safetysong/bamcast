@@ -43,7 +43,7 @@ async function firstStop() {
   const tk = ticket();
   const d = tk ? await snap({ t: tk }) : null;
   const c1 = d?.myTicket?.stops?.find((s) => s.coupon);
-  if (!c1) throw new Error("4단계에서 티켓을 먼저 받아 주세요");
+  if (!c1) throw new Error("4단계에서 쿠폰을 먼저 받아 주세요");
   T.cshop = { id: c1.id, name: c1.name, per: c1.coupon.per, rate: c1.coupon.rate, people: d.myTicket.people }; save();
   return T.cshop;
 }
@@ -209,8 +209,8 @@ const STEPS = [
   { c: "사장님 준비", who: "사장님 앱",
     t: "18시, 할인 제안을 한 번에 등록해요",
     see: "예보로 찾은 한산한 시간대에만 결제 금액 할인, 쿠폰 장수와 손님 앱에 보일 줄을 미리 보고 「할인 등록」 한 번",
-    ai: () => [[B.ai1, "한산한 시간대는 낮 12시 예보에서 찾아요"], [B.cl, `손님 카드에 붙는 혜택 문구 한 줄과 4개 외국어 번역${offAI()}`], [B.rule, "할인 %·1인 최대·쿠폰 장수는 서버가 규칙으로 셈, 문구에 숫자를 넣지 않음"]],
-    good: () => T.shop ? { n: T.shop.hours.length, u: "시간", cap: `비는 ${hrs(T.shop.hours)}에만 쿠폰 ${T.shop.n}장, 결제 금액의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "수수료는 쓰인 쿠폰 1장에 1,000원(가게 부담), 손님이 안 오면 0원" } : null,
+    ai: () => [[B.ai1, "한산한 시간대는 낮 12시 예보에서 찾아요"], [B.cl, `손님 카드에 붙는 할인 안내 문구 한 줄과 4개 외국어 번역${offAI()}`], [B.rule, "할인 %·1인 최대·쿠폰 장수는 서버가 규칙으로 셈, 문구에 숫자를 넣지 않음"]],
+    good: () => T.shop ? { n: T.shop.hours.length, u: "시간", cap: `비는 ${hrs(T.shop.hours)}에만 쿠폰 ${T.shop.n}장, 결제 금액의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "중개 수수료는 쓰인 쿠폰 1장에 1,000원(가게 부담), 손님이 안 오면 0원" } : null,
     enter: async () => {
       await setClock(18);
       const s = await pickShop();
@@ -259,12 +259,12 @@ const STEPS = [
     acts: [
       { l: "다른 손님 3팀 먼저 보내기", skip: () => !!T.crowd || !!ticket(),
         run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "가상 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(1200); await mark("guest", "ol.course", "앞 팀이 채운 가게는 빠지고 코스가 다시 나와요"); } },
-      { l: "4명으로 바꾸고 티켓 받기", skip: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
+      { l: "4명으로 바꾸고 쿠폰 받기", skip: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
         run: async () => {
           for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]', i ? "" : "인원 4명으로"); await sleep(400); }
-          await tap("guest", '[data-act="take"]', "이 코스로 티켓 받기");
+          await tap("guest", '[data-act="take"]', "이 코스로 쿠폰 받기");
           await waitFor("guest", '[data-act="scan"]', 9000);
-          await mark("guest", (d) => d.querySelector(".tk") || d.querySelector('[data-act="scan"]'), "가입·전화번호 없이 티켓, 할인 쿠폰 포함");
+          await mark("guest", (d) => d.querySelector(".tk") || d.querySelector('[data-act="scan"]'), "가입·전화번호 없이 할인 쿠폰 받기");
         } },
     ] },
 
@@ -319,7 +319,7 @@ const STEPS = [
     t: "계산대 QR을 찍으면 할인이 바로",
     see: "손님이 계산대 QR을 찍고 결제 금액을 넣으면 할인이 바로 셈, 두 폰이 함께 파랑으로 바뀜",
     ai: () => [[B.rule, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`], [null, "사장님 앱에는 손님이 오기 전부터 「오는 중」 인원이 떠요"]],
-    good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, short: `${c.people}명이 ${c.name}에서 68,000원 낼 때`, sub: "사장님은 쓰인 쿠폰 1장에 수수료 1,000원, 서울시 판에 계산 1건이 바로 쌓임" }; },
+    good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, short: `${c.people}명이 ${c.name}에서 68,000원 낼 때`, sub: "사장님은 쓰인 쿠폰 1장에 중개 수수료 1,000원, 서울시 판에 계산 1건이 바로 쌓임" }; },
     enter: async () => {
       const c1 = await firstStop();
       doc("guest")?.querySelector('.sheet.dm [data-act="close"]')?.click(); // 앞 단계 묻기 창이 열려 있으면 닫음
@@ -349,9 +349,9 @@ const STEPS = [
           await sleep(400);
           await tap("guest", '[data-act="pay"]', "할인 받기");
           await waitFor("guest", ".res.ok", 9000);
-          await mark("guest", ".res.ok", "손님: 할인 뒤 낼 돈");
+          await mark("guest", ".res.ok", "손님: 할인 뒤 결제 금액");
           await waitFor("owner", ".res.ok", 15000);
-          await mark("owner", ".res.ok", "사장님: 빼 줄 돈과 받을 돈");
+          await mark("owner", ".res.ok", "사장님: 할인 금액과 받을 금액");
         } },
     ] },
 
@@ -359,7 +359,7 @@ const STEPS = [
     t: "그 밤 기록이 다음 날 아침 보고서로",
     see: "서울시 판에 예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 모여 아침에 A4 한 장",
     ai: () => [[B.ai1, "그 밤 예보와 실제를 견줘요"], [B.cl, `보고서 판단 첫 줄${offAI()}, 숫자는 이 방 기록에서만`]],
-    good: () => { const cp = T.cp; if (!cp) return null; const w = wentOf(cp); return { n: w == null ? `${cp.used}건` : `${w}%`, u: w == null ? "쿠폰 계산" : "골목 가게로", cap: `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀이 골목 가게에서 계산, 골목 가게 매출 ${won(cp.amount)}`, sub: `가상 손님 ${cp.fake || 0}팀 포함 · 수수료 ${won(cp.fee)}` }; },
+    good: () => { const cp = T.cp; if (!cp) return null; const w = wentOf(cp); return { n: w == null ? `${cp.used}건` : `${w}%`, u: w == null ? "쿠폰 계산" : "골목 가게로", cap: `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀이 골목 가게에서 계산, 골목 가게 매출 ${won(cp.amount)}`, sub: `가상 손님 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}` }; },
     enter: async () => {
       await setClock(22);
       T.cp = (await snap())?.cp || null;

@@ -51,7 +51,7 @@ export function briefTpl(d) {
   const best = list.filter(({ p }) => p.used > 0).sort((a, b) => b.p.used - a.p.used || b.p.amount - a.p.amount)[0];
   const good = best ? `${best.s.name}: 쿠폰 계산 ${best.p.used}건, 결제 ${won(best.p.amount)}`
     : d.prop?.yes ? `구청 제안을 가게 ${d.prop.yes}곳이 받음`
-    : cp.tickets ? `티켓 ${cp.tickets}팀 ${cp.people}명이 골목 코스를 받음${cp.fake ? `(가상 ${cp.fake}팀 포함)` : ""}` : "아직 티켓·쿠폰 기록 없음";
+    : cp.tickets ? `${cp.tickets}팀 ${cp.people}명이 골목 코스 쿠폰을 받음${cp.fake ? `(가상 ${cp.fake}팀 포함)` : ""}` : "아직 쿠폰 기록 없음";
   const out = list.find(({ p }) => p.left === 0), miss = list.filter(({ p }) => staleOf(p) > 0).sort((a, b) => staleOf(b.p) - staleOf(a.p))[0];
   const worry = out ? `${out.s.name}: 쿠폰 ${d.quota}장 다 씀, 뒤에 온 팀은 할인 없음`
     : miss ? `${miss.s.name}: 쿠폰 받고 2시간 넘게 안 쓴 팀 ${staleOf(miss.p)}팀`

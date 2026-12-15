@@ -490,7 +490,7 @@ export class LiveCore {
       return { error: "오늘 상태·빈자리 수(0~30)·혜택·혜택 시간을 골라 주세요", status: 400 };
     const st = { status, seats: status === "만석" ? 0 : seats, offer, hours: hrs.sort((a, b) => H.indexOf(a) - H.indexOf(b)) };
     this.putShop(id, st);
-    this.log("shop", `${s.name} ${st.status}, 빈자리 ${st.seats}${st.offer ? `, 혜택 ${won(st.offer)}` : ""}`);
+    this.log("shop", `${s.name} ${st.status}, 빈자리 ${st.seats}${st.offer ? `, 할인 ${won(st.offer)}` : ""}`);
     return { shop: this.shopRow(id) };
   }
 
@@ -500,7 +500,7 @@ export class LiveCore {
     if (!s) return { error: "쿠폰은 골목 참여 가게만 있어요", status: 400 };
     if (!Number.isInteger(people) || people < 1 || people > 10) return { error: "인원(1~10명)을 골라 주세요", status: 400 };
     const hour = this.clock;
-    if (!s.offer || !s.hours.includes(hour)) return { error: `${s.name}은(는) 지금(${hh(hour)}) 혜택이 없어요`, status: 409 };
+    if (!s.offer || !s.hours.includes(hour)) return { error: `${s.name}은(는) 지금(${hh(hour)}) 할인이 없어요`, status: 409 };
     if (s.status === "만석" || s.seats < people) return { error: `${s.name} 빈자리가 ${s.seats}자리라 ${people}명은 못 받아요`, status: 409 };
     const code = rnd(6), seats = s.seats - people;
     this.sql.exec("INSERT INTO coupon (code, shop, people, off, lang, hour, t, used) VALUES (?, ?, ?, ?, ?, ?, ?, NULL)", code, s.id, people, s.offer, LANGS.includes(lang) ? lang : "ko", hour, this.now());
@@ -722,7 +722,7 @@ export class LiveCore {
     }
     this.sql.exec("DELETE FROM tkfake WHERE id NOT IN (SELECT id FROM tk)");
     this.sql.exec("DELETE FROM dm WHERE ticket NOT IN (SELECT id FROM tk)");
-    if (!fake) this.log("ticket", `티켓 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
+    if (!fake) this.log("ticket", `쿠폰 받음 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
     return { ticket: this.ticketView(id) };
   }
   // 진행판: 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음, 손님 앱과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
@@ -762,7 +762,7 @@ export class LiveCore {
   // 방문객: 계산대 QR(가게.6자리) 또는 6자리 번호를 찍음 → 맞으면 금액 넣을 5분 표(hold), 이미 씀·다른 가게는 사장님 앱에도 띄움
   check({ ticket, code }) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(ticket || ""))[0];
-    if (!k) return { error: "티켓이 없어요", status: 404 };
+    if (!k) return { error: "받은 쿠폰이 없어요", status: 404 };
     // 틀린 횟수는 마지막으로 틀린 뒤 10분이 지나면 다시 셈(한 번 12번 틀리면 밤새 막히던 것, #62)
     const late = this.now() - (k.badT || 0) > BAD_WAIT;
     if (k.bad >= MAX_BAD && !late) return { error: "번호를 여러 번 틀렸어요, 10분 뒤에 다시 찍어 주세요", status: 429 };
@@ -819,7 +819,7 @@ export class LiveCore {
     const st = this.cpStats()[s.id];
     const r = { kind: "ok", shop: s.name, people: c.people, per: c.per, rate: c.rate, amount, off, at: this.dt(now), ms: now, step: lighter ? [s.status, lighter] : null, used: st.used, fee: st.fee };
     this.scanned(s.id, { ...r, cp: c.code }); // cp: 사장님 「금액이 달라요」가 어느 계산인지(사장님 열쇠로만 보임, 손님 답에는 안 넣음)
-    this.log("pay", `${s.name} 쿠폰 사용 ${c.people}명, 결제 ${won(amount)}, ${won(off)} 할인, 수수료 ${won(FEE)}`);
+    this.log("pay", `${s.name} 쿠폰 사용 ${c.people}명, 결제 ${won(amount)}, ${won(off)} 할인, 중개 수수료 ${won(FEE)}`);
     return { ok: true, ...r, ticket: this.ticketView(c.ticket) };
   }
   scanned(shop, r) {
@@ -882,7 +882,7 @@ export class LiveCore {
     // 찍힌 결과는 찍힌 때(ms)를 그대로 둬 파랑 화면이 다시 뜨지 않음, 취소한 것만 적어 둠
     const sc = JSON.parse(this.get("scan:" + shop) || "null");
     if (sc && sc.cp === c.code) this.set("scan:" + shop, JSON.stringify({ ...sc, voided: this.dt(now) }));
-    this.log("pay", `${s.name} 계산 취소(금액이 달라요): 결제 ${won(c.amount)}, 할인 ${won(c.off)}, 수수료 ${won(FEE)} 빠짐`);
+    this.log("pay", `${s.name} 계산 취소(금액이 달라요): 결제 ${won(c.amount)}, 할인 ${won(c.off)}, 중개 수수료 ${won(FEE)} 빠짐`);
     return { myShop: this.ownerView(shop, key), voided: { at: this.dt(now), people: c.people, amount: c.amount, off: c.off } };
   }
   // 밤 화면: 오늘 할인 멈추기·다시 열기(멈춰도 손님 티켓에 이미 담긴 쿠폰은 그대로 쓰고, 새 티켓에만 안 담김)
@@ -923,8 +923,8 @@ export class LiveCore {
   // 손님: 티켓에 담은 가게에만 묻고 자리 잡기(인원은 티켓 인원), 질문은 정해진 틀(QIDS)만, 답을 기다리는 자리 잡기가 있으면 또 못 보냄
   dmAsk({ ticket, shop, q, m }) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(ticket || ""))[0];
-    if (!k) return { error: "티켓이 없어요", status: 404 };
-    if (!JSON.parse(k.stops).includes(shop)) return { error: "티켓에 담은 가게에만 물어요", status: 400 };
+    if (!k) return { error: "받은 쿠폰이 없어요", status: 404 };
+    if (!JSON.parse(k.stops).includes(shop)) return { error: "내 코스에 담은 가게에만 문의해요", status: 400 };
     const hold = q === "hold";
     if (!hold && !QIDS.includes(q)) return { error: "없는 질문이에요", status: 400 };
     if (hold && !HOLD_MIN.includes(m)) return { error: "도착 시간을 골라 주세요", status: 400 };

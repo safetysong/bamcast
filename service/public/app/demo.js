@@ -38,11 +38,11 @@ const SCENES = [
       if (h && h.지속성) return { n: `틀린 예보 ${SC.cut(h)}% 적음`, t: `밤 붐빔 예보, 밤예보 AI 대 ${SC.BASE}`, s: SC.line(h) };
       return a && fl ? { n: `${Math.round(a.맞음 / 10)}번 대 ${Math.round(fl.맞음 / 10)}번`, t: "저녁 6시 「오늘 밤 붐빔」 예보 10번 중 맞은 수, AI 대 AI 없이 흐름만 따라가기", s: `잘못된 경보 ${num(a.헛경보)}번 대 ${num(fl.헛경보)}번${NB(V) ? ` · 새로 붐빌 곳을 저녁 6시에 미리 잡음 ${num(NB(V).ai)}칸 대 ${num(NB(V).흐름)}칸(${NB(V).이름 || "겨울·봄 24주"})` : ""} · 학습에 안 쓴 ${V.가을.이름}` } : null; },
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 판 「오늘 밤」 열기</a>`] },
-  // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·수수료(할인 규칙은 발표자 말로)
+  // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·중개 수수료(할인 규칙은 발표자 말로)
   { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 앱·서울시 판이 바로 바뀜",
     ai: (d) => rt(d) ? "외국어 손님 앱은 AI 번역(태국어로 바꾸기), 첫 화면 1시간 뒤 예보는 실시간 밤이라 서울시 실시간 인구 예측을 받아 씀" : "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 앱은 AI 번역(태국어로 바꾸기)",
     // #64: 큰 숫자 옆 제목이 숫자 이름이 아니라 방법 문장이라 따로 놂 → 장면 1·3처럼 제목은 숫자 이름, 방법은 아래 작은 줄
-    good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 계산 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 수수료 ${won(d.cp.fee)}` }),
+    good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 계산 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 중개 수수료 ${won(d.cp.fee)}` }),
     acts: (d) => [crowdBox(d), `<p class="act tx">오른쪽 QR을 내 폰으로 찍기 → 코스 받고 계산대 QR</p>`,
       `<button class="act" data-act="sclock" data-h="0" aria-pressed="${!d.prep && d.clock === 0}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>0시로 · 막차 전 택시 합승</button>`] },
   // 장면 3: AI가 꺼져 있으면 첫 줄은 정해진 틀이라 「AI가 한 일」을 사실대로(#63 「AI 켜면 채워짐」)
@@ -87,11 +87,11 @@ function roomPage() {
       ${d ? scenes(d) : ""}
       <p class="numh">오늘 밤 지금까지${d ? ` · ${d.prep ? "18시 사장님 준비, 손님 전" : `19시~${d.clock}시`}` : ""}</p>
       <div class="nums">
-        <div><p class="l">티켓</p><p class="v">${n("tickets")}<small>팀${n("fake") ? ` · 가상 ${n("fake")}팀 포함` : ""}</small></p></div>
+        <div><p class="l">쿠폰 받은 팀</p><p class="v">${n("tickets")}<small>팀${n("fake") ? ` · 가상 ${n("fake")}팀 포함` : ""}</small></p></div>
         <div><p class="l">손님</p><p class="v">${n("people")}<small>명</small></p></div>
         <div><p class="l">계산에 쓴 쿠폰</p><p class="v">${n("used")}<small>장 · 받아 간 ${n("issued")}장</small></p></div>
         <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>
-        <div><p class="l">수수료</p><p class="v">${num(n("fee"))}<small>원</small></p></div>
+        <div><p class="l">중개 수수료</p><p class="v">${num(n("fee"))}<small>원</small></p></div>
       </div>
       ${mine && d ? clockRow(d) : ""}
       ${mine && d ? modeBox(d) : ""}
@@ -186,7 +186,7 @@ function rideList(d) {
   return `<div class="rides"><div class="rh"><h3>택시 합승</h3><p>신청 ${d.rides.people}명 · 매칭 ${d.rides.matched}건 · 매칭 기다림 ${d.rides.waiting}명 · 같은 성별끼리만 매칭(성별은 안 보임)</p></div>
     ${g.length ? `<ul>${g.map((x) => `<li><b>${esc(x.dir)} · ${esc(x.slot)}</b><span>${x.n}명${x.fake ? `(가상 손님 ${x.fake}명 포함)` : ""} · ${x.n >= 2 ? "매칭 완료" : "기다림"} · ${esc(x.t)} 신청</span>
       ${mine && x.n < 3 && x.n > x.fake ? `<button data-act="fake" data-g="${esc(x.g)}" ${S.busy ? "disabled" : ""}>가상 손님 한 명</button>` : ""}</li>`).join("")}</ul>`
-      : `<p class="none">아직 신청 없음, 손님 앱 첫 화면 막차 띠나 티켓의 「귀가」 줄에서 택시 합승을 눌러 보세요</p>`}</div>`;
+      : `<p class="none">아직 신청 없음, 손님 앱 첫 화면 막차 띠나 내 코스의 「귀가」 줄에서 택시 합승을 눌러 보세요</p>`}</div>`;
 }
 function shopRow(s, cp) {
   const k = mine.keys[s.id];
@@ -298,7 +298,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   if (a === "reset") {
-    if (!confirm(`${ROOM}번 방을 처음 상태로 되돌릴까요? 티켓·쿠폰 기록이 지워져요`)) return;
+    if (!confirm(`${ROOM}번 방을 처음 상태로 되돌릴까요? 쿠폰 기록이 지워져요`)) return;
     S.busy = true; S.err = ""; render();
     const r = await api("reset", { admin: mine.admin });
     S.busy = false;

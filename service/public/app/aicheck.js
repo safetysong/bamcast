@@ -179,7 +179,7 @@ function three(V) {
       <div class="card"><span class="badge cl">Claude</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(5개 언어)·코스 까닭·아침 보고서 첫 줄을 씀</p>
         <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 본선 전까지 꺼 둬서 지금은 미리 찾아 둔 판과 정해진 틀로 보여요</p></div>
     </div>
-    <div class="rulebox"><span class="badge rule">규칙 · AI 아님</span><span>손님을 빈자리만큼 골목 가게로 나눠 보내기, 할인 셈(인원 × 2,000원과 결제의 20% 중 작은 값), 쿠폰 수수료</span></div>
+    <div class="rulebox"><span class="badge rule">규칙 · AI 아님</span><span>손님을 빈자리만큼 골목 가게로 나눠 보내기, 할인 셈(인원 × 2,000원과 결제의 20% 중 작은 값), 쿠폰 중개 수수료</span></div>
   </section>`;
 }
 
