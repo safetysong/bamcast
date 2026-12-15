@@ -76,9 +76,9 @@ ok("18시: 저장된 값은 기본값 그대로(가리기만)", R.rawShop("na").
 
 // 2) 서버가 셈한 18시 제안
 const pv = R.ownerView("na", K.na).prep;
-ok("예보 줄: 9/11 금요일 종로·을지로 낮 12시 예보 9칸(12/15 새 방법)", pv.night === "2026-09-11" && pv.w === "금" && pv.area === "종로·을지로" && pv.h.length === 9 && pv.n.join() === "6,6,7,6,7,6,6,6,6", pv);
-ok("예보 줄: 가장 많은 시각 21시 +7%(같은 값이면 이른 시각, 12/15 새 방법 예보)", pv.max.h === 21 && pv.max.p === 7, pv.max);
-ok("솥밥(1인 17,000원): 21~23시·1인 2,000원·20%·10장", JSON.stringify(R.offerFor("na")) === JSON.stringify({ hours: [21, 22, 23], per: 2000, rate: 20, n: 10, fc: [7, 6, 7] }), R.offerFor("na"));
+ok("예보 줄: 9/11 금요일 종로·을지로 낮 12시 예보 9칸(12/15 새 방법)", pv.night === "2026-09-11" && pv.w === "금" && pv.area === "종로·을지로" && pv.h.length === 9 && pv.n.join() === "7,8,8,7,8,7,7,6,7", pv);
+ok("예보 줄: 가장 많은 시각 20시 +8%(같은 값이면 이른 시각, 12/15 낮 12시 110달+행사 판 예보)", pv.max.h === 20 && pv.max.p === 8, pv.max);
+ok("솥밥(1인 17,000원): 21~23시·1인 2,000원·20%·10장", JSON.stringify(R.offerFor("na")) === JSON.stringify({ hours: [21, 22, 23], per: 2000, rate: 20, n: 10, fc: [8, 7, 8] }), R.offerFor("na"));
 ok("국밥: 21·22·23·0시(자정 넘어 이어짐)", R.offerFor("da").hours.join() === "21,22,23,0", R.offerFor("da"));
 ok("떡볶이(9,000원): 1인 1,000원", R.offerFor("cha").per === 1000, R.offerFor("cha"));
 ok("카페(9,000원): 1인 1,000원", R.offerFor("ta").per === 1000, R.offerFor("ta"));

@@ -1,14 +1,35 @@
 // 예보 성적 글 한 벌: 첫 화면·AI 검증·서울시 판·둘러보기·진행판이 같은 말을 씀, 숫자는 verify.json 「한눈」(analysis/고도화/한눈숫자.py)
-// 12/15 13:23 기획자 지시
-//   지표 이름: 기상청 예보평가 안내서(세계기상기구 권고 강수예보 평가) 정확도·임계성공지수, 오보율(FAR)
-//   견줄 상대: 지속성 예보(미국기상학회 용어집 persistence forecast, 지금 상태가 그대로 간다고 보는 예보)
+// 12/15 13:36 기획자 지시
+//   큰 숫자는 「4번 중 3번」 「5분의 1」처럼 바로 읽히는 꼴로, 셈은 verify.json 숫자 그대로(내림해서 부풀리지 않음)
+//   견줄 상대: 서울시 생활인구만 볼 때(지금 붐비면 밤에도 붐빈다고 보는 방법, AI 없음)
 export const BASE = "서울시 생활인구만 볼 때";
 export const BASE_SHORT = "생활인구만";
-export const BASE_TERM = "지속성 예보";
-export const SRC = "지표 이름과 셈은 기상청 예보평가 안내서(세계기상기구 권고 예보 평가)를 따름";
+export const BASE_HOW = "지금 붐비면 밤에도 붐빈다고 보는 방법, AI 없음";
 export const pick = (V, re = /저녁 6시/) => (V && V.한눈 && V.한눈.때 ? V.한눈.때.find((x) => re.test(x.이름)) : null);
-export const csi = (v) => (v / 100).toFixed(2);
+// 「붐빔」 경보가 맞은 비율(옛 파일에 경보맞음 칸이 없으면 100 − 오보율)
+export const hit = (x) => (Number.isFinite(x.경보맞음) ? x.경보맞음 : 100 - x.오보율);
+const FR = [[9, 10], [4, 5], [3, 4], [2, 3], [3, 5], [1, 2], [2, 5], [1, 3], [1, 4], [1, 5]];
+// 비율(%)을 「N번 중 M번」으로, 그 비율을 넘지 않는 가장 가까운 꼴(76.4% → 4번 중 3번)
+export const nOf = (p) => { const f = FR.find(([m, n]) => p + 1e-9 >= (m / n) * 100) || [1, 10]; return `${f[1]}번 중 ${f[0]}번`; };
+// 잘못된 경보가 몇 분의 1인지(629 대 3,283 → 5분의 1), 3분의 1보다 많으면 「절반 아래」나 「N% 적음」
+export const part = (a, b) => { if (!(b > 0)) return "–"; const r = a / b; for (const n of [10, 5, 4, 3]) if (r <= 1 / n) return `${n}분의 1`; return r <= 0.5 ? "절반 아래" : `${Math.round((1 - r) * 100)}% 적음`; };
 export const cut = (e) => Math.round((1 - e.ai.틀린예보 / e.지속성.틀린예보) * 100);
 export const times = (a, b) => (b > 0 ? (Math.round((a / b) * 10) / 10).toFixed(1) : "–");
+export const pct = (x) => `${Math.round(x)}%`;
 // 맨 위 한 줄(첫 화면·검증·서울시 판)
 export const title = (e) => `밤 붐빔 예보, ${BASE}보다 틀린 예보 ${cut(e)}% 적음`;
+// 한 줄 요약(첫 화면·진행판·둘러보기)
+export const line = (e) => `「붐빔」 경보 ${nOf(hit(e.ai))} 맞음(${BASE} ${nOf(hit(e.지속성))}) · 잘못된 경보 ${part(e.ai.오보, e.지속성.오보)}`;
+// 큰 숫자 셋(서울시 판·AI 검증 같은 칸): [큰 글, 작은 단위, 이름표, 아래 비교 줄]
+export const big3 = (e, num) => [
+  [nOf(hit(e.ai)), "", `「붐빔」 경보가 실제로 맞음(${pct(hit(e.ai))})`, `${BASE} ${nOf(hit(e.지속성))}(${pct(hit(e.지속성))}) · ${times(hit(e.ai), hit(e.지속성))}배`],
+  [part(e.ai.오보, e.지속성.오보), "", "잘못된 경보(붐빈다 했는데 여유)", `${num(e.ai.오보)}번, ${BASE} ${num(e.지속성.오보)}번`],
+  [String(Math.round(e.ai.인원정확도)), "%", "밤 인원 예보 정확도(실제 인원과 맞은 정도)", `${BASE} ${Math.round(e.지속성.인원정확도)}%`],
+];
+// 때마다 표의 줄: [이름, 작은 설명, 값 꼴, 값, 낮을수록 좋음]
+export const ROWS = (num) => [
+  ["「붐빔」 경보가 맞은 비율", "높을수록 좋음", (x) => pct(hit(x)), hit, false],
+  ["잘못된 경보", "붐빈다 했는데 여유", (x) => `${num(x.오보)}번`, (x) => x.오보, true],
+  ["틀린 예보", "잘못된 경보 + 놓친 붐빔", (x) => `${num(x.틀린예보)}번`, (x) => x.틀린예보, true],
+  ["밤 인원 예보 정확도", "실제 인원과 맞은 정도", (x) => `${(Math.round(x.인원정확도 * 10) / 10).toFixed(1)}%`, (x) => x.인원정확도, false],
+];

@@ -444,14 +444,14 @@ ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 
 // 예보 정확도·아침 보고서
 await tap(city, '[data-act="tab"][data-t="acc"]');
 await city.waitForSelector(".accp");
-// 12/15 기획자(13:09 서울시 데이터만 볼 때와 견주기, 13:23 검증된 용어로): 맨 위 한 줄 + 큰 숫자 셋(임계성공지수·오보율·정확도) + 표 둘(예보한 때마다, 철마다), 숫자는 /verify.json 「한눈」
+// 12/15 기획자(13:09 서울시 데이터만 볼 때와 견주기, 13:36 「잘못된 경보」·모르는 사람도 아는 말과 숫자로): 맨 위 한 줄 + 큰 숫자 셋(경보 맞음 N번 중 M번·잘못된 경보 몇 분의 1·인원 정확도) + 표 둘(예보한 때마다, 철마다), 숫자는 /verify.json 「한눈」
 const VJ = await (await fetch(`${BASE}/verify.json`)).json(), HN = VJ.한눈.때.find((x) => /저녁 6시/.test(x.이름));
 const cut6 = Math.round((1 - HN.ai.틀린예보 / HN.지속성.틀린예보) * 100);
 ok((await city.innerText(".accp .al")) === `밤 붐빔 예보, 서울시 생활인구만 볼 때보다 틀린 예보 ${cut6}% 적음`, `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
 const b3 = (await city.innerText(".accp .big3")).replace(/\s+/g, " ");
-ok(b3.includes(`${(HN.ai.임계성공지수 / 100).toFixed(2)} 붐빈 밤 예보 점수(임계성공지수, 1이 만점)`) && b3.includes(`${HN.ai.오보율}% 「붐빔」 예보가 틀린 비율(오보율)`) && b3.includes(`서울시 생활인구만 볼 때 ${HN.지속성.오보율}%`), `정확도 큰 숫자 셋(임계성공지수·오보율·정확도) ${b3}`);
-ok(await city.locator(".accp table.ts").count() === 2 && await city.locator(".accp table.ts").first().locator("tbody tr").count() === 4 && await city.locator(".accp table.ts").nth(1).locator("tbody tr").count() === VJ.한눈.철때.length && await city.locator(".accp table.ts td.win").count() === await city.locator(".accp table.ts td").count(), "정확도 표 둘: 예보한 때마다 지표 넷, 철마다 임계성공지수, 모든 칸 AI 앞섬");
-ok(!/헛경보|흐름 따라가기|지금 그대로/.test(await city.innerText(".accp")), "정확도 칸에 옛 이름(헛경보·흐름 따라가기·지금 그대로) 없음");
+ok(/\d+번 중 \d+번 「붐빔」 경보가 실제로 맞음\(\d+%\)/.test(b3) && /\d+분의 1 잘못된 경보\(붐빈다 했는데 여유\)/.test(b3) && b3.includes(`${Math.round(HN.ai.인원정확도)}% 밤 인원 예보 정확도`) && b3.includes(`서울시 생활인구만 볼 때 ${HN.지속성.오보.toLocaleString("en-US")}번`), `정확도 큰 숫자 셋(경보 맞음·잘못된 경보·인원 정확도) ${b3}`);
+ok(await city.locator(".accp table.ts").count() === 2 && await city.locator(".accp table.ts").first().locator("tbody tr").count() === 4 && await city.locator(".accp table.ts").nth(1).locator("tbody tr").count() === VJ.한눈.철때.length && await city.locator(".accp table.ts td.win").count() === await city.locator(".accp table.ts td").count(), "정확도 표 둘: 예보한 때마다 지표 넷, 철마다 경보 맞은 비율, 모든 칸 AI 앞섬");
+ok(!/헛경보|오보|임계성공지수|지속성|기상청|흐름 따라가기|지금 그대로/.test(await city.innerText(".accp")), "정확도 칸에 어려운 이름(오보·임계성공지수·지속성·헛경보·흐름 따라가기) 없음");
 ok(!/뒤진|뒤짐|AI 몫이 작|더 많이 잡지만|지난주 그대로/.test(await city.innerText(".accp")) && await city.locator(".accp table.ts td.lose").count() === 0, "정확도 칸에 대표 비교만");
 ok(await city.locator('.accp .more2 a[href="/ai"]').count() === 1, "AI 검증 결과 전체 보기 링크");
 ok(!/기획안|심사|이 시연|배점/.test(await city.innerText(".accp")), "정확도 화면에 대회 말 없음");
@@ -704,7 +704,7 @@ const sc1 = await pc.innerText('[data-act="scene"][data-n="1"]');
 ok(/\d+월 \d+일 밤, (큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
-ok(/틀린 예보 \d+% 적음/.test(say1) && /임계성공지수 [\d.]+ 대 [\d.]+/.test(say1) && /오보율 [\d.]+% 대 [\d.]+%/.test(say1), `장면 1 좋은 점: 밤예보 AI 대 서울시 생활인구만 볼 때(지속성 예보), 기상청 지표(/verify.json 한눈) ${say1.slice(-160)}`);
+ok(/틀린 예보 \d+% 적음/.test(say1) && /「붐빔」 경보 \d+번 중 \d+번 맞음/.test(say1) && /잘못된 경보 (\d+분의 1|절반 아래|\d+% 적음)/.test(say1) && !/오보|임계성공지수/.test(say1), `장면 1 좋은 점: 밤예보 AI 대 서울시 생활인구만 볼 때, 쉬운 말(/verify.json 한눈) ${say1.slice(-160)}`);
 ok(await pc.locator('[data-act="rec"]').count() === 0, "녹화본 파일 없으면 단추 안 보임");
 // 영상이 빠졌는지 발표 전에 알게 회색 「녹화본 없음」(#63 점검 22)
 ok((await pc.innerText(".norec").catch(() => "")) === "녹화본 없음", "녹화본 파일 없으면 회색 「녹화본 없음」");
@@ -945,10 +945,10 @@ ok(/18:00 준비/.test(await pw.innerText("header")) && await pw.locator('[data-
 ok(await pw.locator(".qr").count() === 0 && await pw.locator(".stats").count() === 0, "준비 때는 계산대 QR·쿠폰 숫자 없음");
 const fcT = (await pw.innerText(".fc")).replace(/\s+/g, " ");
 // #63 점검 15: 판단 먼저(재료·일손), 그 아래 최대 숫자 하나와 시각
-ok(/낮 12시 AI 예보/.test(fcT) && /오늘 밤은 평소 금요일 수준이에요, 재료·일손은 평소대로/.test(fcT) && /종로·을지로 가장 많을 때 \+7% \(21·23시\)/.test(fcT), `예보 칸 ${fcT}`);
+ok(/낮 12시 AI 예보/.test(fcT) && /오늘 밤은 평소 금요일 수준이에요, 재료·일손은 평소대로/.test(fcT) && /종로·을지로 가장 많을 때 \+8% \(20·21·23시\)/.test(fcT), `예보 칸 ${fcT}`);
 ok(/자료: 서울 열린데이터광장 서울 생활인구/.test(fcT), "사장님 예보 칸 출처 한 줄");
 ok(await pw.locator(".band .c").count() === 9 && await pw.locator(".band .c.on").count() === 3 && (await pw.innerText(".band .vac")).trim() === "우리 가게 빈 시각", "시간 띠 9칸·우리 가게 빈 시각 3칸");
-ok((await pw.innerText(".band .c >> nth=0")).includes("+6") && /띠 숫자: 이 동네 유동인구가 평소 금요일보다 몇 % 많은지/.test(fcT) && /평소\(위아래 10% 안\)/.test(await pw.innerText(".lgd")), "띠 숫자 뜻(%)·쓰인 색 뜻");
+ok((await pw.innerText(".band .c >> nth=0")).includes("+7") && /띠 숫자: 이 동네 유동인구가 평소 금요일보다 몇 % 많은지/.test(fcT) && /평소\(위아래 10% 안\)/.test(await pw.innerText(".lgd")), "띠 숫자 뜻(%)·쓰인 색 뜻");
 ok(await pw.evaluate(() => new Set([...document.querySelectorAll(".band .b")].map((b) => b.className)).size === document.querySelectorAll(".lgd span").length), "범례는 띠에 쓰인 색만(#63 점검 15)");
 {
   // 막대 높이는 %에 맞춤: 가장 큰 % 칸 막대가 가장 높음
