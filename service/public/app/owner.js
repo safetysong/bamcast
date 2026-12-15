@@ -5,7 +5,7 @@
 //   구청 제안·「아직 만석인가요?」처럼 가끔 오는 물음은 아래에서 올라오는 판 하나(#dock)로
 // 18시 준비 때(진행판 「18시 · 사장님 준비」)는 맨 위가 18시 할인 제안(까닭·질문·돈·단추 네 줄, 설계서 8-2) + 손님 화면 미리 보기(다섯 말) + 낮 12시 예보 띠:
 //   할인 금액·장수·빈 시각은 서버가 예보로 셈, AI는 손님 카드에 붙는 문구 한 줄과 번역만(/api/offer), 올리기·오늘은 안 함·구청 제안 답·할인 멈추기는 누른 뒤 3초 되돌리기
-import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, level, discount } from "./ui.js";
+import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, level, discount, stName } from "./ui.js";
 import { tIn, wonIn, vIn, LANGS } from "./i18n.js";
 import { dayOf, usualOf } from "./brief.js";
 import { aiStrip, hr } from "./aistrip.js";
@@ -94,7 +94,7 @@ function seatBlock(m) {
   const dis = S.busy ? "disabled" : "";
   return `<section class="sec seat">
     <div class="sech"><b>지금 자리</b>${m.undo ? `<button class="undo" data-act="undo" ${dis}>되돌리기 → ${esc(m.undo)}</button>` : `<span id="stt">${stLabel(m)}</span>`}</div>
-    <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${dis}><i style="background:${col}"></i>${s}</button>`).join("")}</div>
+    <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${dis}><i style="background:${col}"></i>${stName(s)}</button>`).join("")}</div>
   </section>`;
 }
 // 시각은 「방금 · N분 전」으로(손님 화면과 같은 방식): 진행판이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
@@ -147,7 +147,7 @@ function aiNow(m) {
   if (P) {
     if (P.src !== "rt" && P.max) xs.push({ k: "busy", did: `낮 12시에 오늘 밤 ${P.area} 시각별 붐빔을 예보, 가장 많을 때 ${sign(P.max.p)}(${P.h.filter((h, j) => P.n[j] === P.max.p).join("·")}시)` });
     const A = aheadTop(P);
-    if (A) xs.push({ k: "busy", did: `같은 때 앞으로 사흘 밤도 예보, ${A.top.p > 10 ? `${A.lab(A.top)} 밤이 가장 붐빔(${sign(A.top.p)})` : "사흘 모두 평소 수준 이하"}` });
+    if (A) xs.push({ k: "busy", did: `같은 때 앞으로 사흘 밤도 예보, ${A.top.p > 10 ? `${A.lab(A.top)} 밤이 가장 붐빔(${sign(A.top.p)})` : "사흘 모두 보통 이하"}` });
     const pitch = P.pitch || (P.plan !== "y" ? S.pitch : null);
     if (pitch && pitch.ko) xs.push({ k: "claude", did: "손님 화면에 보일 혜택 문구를 5개 말로 씀" });
   } else {
@@ -165,7 +165,7 @@ function fcNow(m) {
   const r = F.r[i], n = F.n[i], p = r ?? n;
   if (p == null) return "";
   const chg = r != null && n != null && Math.abs(r - n) >= 3, ai = F.src === "rt" ? "" : "AI "; // 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈(#38)
-  return `<div class="fcnow"><p><b>1시간 뒤 ${F.h[i]}시 이 동네 유동인구 평소보다 ${sign(p)}</b></p><p>${chg ? `낮 12시 ${ai}예보(${sign(n)})보다 ${r > n ? "늘었어요" : "줄었어요"}` : r != null ? `1시간 전 ${ai}예보` : `낮 12시 ${ai}예보`}</p></div>`;
+  return `<div class="fcnow"><p><b>1시간 뒤 ${F.h[i]}시 이 동네 생활인구 평소보다 ${sign(p)}</b></p><p>${chg ? `낮 12시 ${ai}예보(${sign(n)})보다 ${r > n ? "늘었어요" : "줄었어요"}` : r != null ? `1시간 전 ${ai}예보` : `낮 12시 ${ai}예보`}</p></div>`;
 }
 
 // ---------- 아래에서 올라오는 판(가끔 오는 물음 하나, 위 칸 자리를 밀지 않음) ----------
@@ -204,7 +204,7 @@ function dmSheet(m) {
   </section>`;
 }
 // 구청 제안(서울시 판에서 보냄): 할인은 가게 몫이라고 밝힘(5회차 심사 보는 사람: 「구청 제안」이라 구청이 보태는 줄 앎), 낮에 정한 규칙대로(#46)
-const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
+const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 비슷");
 function propSheet(m) {
   const p = m.prop;
   if (!p || p.ans) return "";
@@ -212,7 +212,7 @@ function propSheet(m) {
   return `<section class="prop" aria-label="구청 제안">
     <p class="pk"><span>구청 제안 · 낮에 정한 규칙대로</span> <span id="ptt"></span></p>
     <p class="ph">${p.h}시도 골목 할인 열까요?</p>
-    <p class="pw">이 동네 ${p.h}시 유동인구 ${pctT(p.pct)}${p.offer ? ` · 할인 1인 최대 ${won(p.offer)}은 가게 부담이에요` : ""}</p>
+    <p class="pw">이 동네 ${p.h}시 생활인구 ${pctT(p.pct)}${p.offer ? ` · 할인 1인 최대 ${won(p.offer)}은 가게 부담이에요` : ""}</p>
     ${H ? holdUi(H) : `<div class="pb"><button class="main" data-act="ans" data-y="1" ${dis}>받기</button><button data-act="ans" data-y="0" ${dis}>안 받기</button></div>`}
   </section>`;
 }
@@ -229,7 +229,7 @@ function fullSheet(m) {
 // 낮 12시 예보: 판단 먼저(장보기·일손 한마디), 띠 막대 높이는 %에 맞춤(모두 「평소」 색이라도 많은 시각이 보이게, #63 점검 15), 빈 시각(18시 제안 시각)은 띠에 표시
 // 오늘 밤 시간표(12/15 기획자 지시): 막대 9칸 대신
 //   붐빔 정도가 같고 이어진 시각을 한 줄로 묶어 「몇 시~몇 시 · 동네 사람 쉬운 말 · 할 일」, % 숫자는 작게, 우리 가게 빈 시각은 따로 한 줄(할인으로 손님 모으기)
-const TT_W = { 0: "자료 없음", 1: "한산해요", 2: "평소만큼", 3: "붐벼요", 4: "많이 붐벼요" };
+const TT_W = { 0: "자료 없음", 1: "여유 있어요", 2: "보통이에요", 3: "약간 붐벼요", 4: "붐벼요" };
 const TT_DO = { 0: "", 1: "재료·일손 줄여도 돼요", 2: "재료·일손 평소대로", 3: "재료 넉넉히", 4: "재료 넉넉히, 일손 한 명 더" };
 function ttRows(P) {
   const o = P.offer, on = (h) => !!(o && o.hours.includes(h)), out = [];
@@ -243,7 +243,7 @@ function ttRows(P) {
 }
 function fcBlock(P) {
   const o = P.offer, mx = P.max, us = esc(usualOf(P)); // 평소 금요일(9월 11일) · 평소 금·토 밤(실시간 밤)
-  const head = mx.p > 10 ? `오늘 밤 ${us}보다 붐벼요, 재료·일손을 넉넉히 준비하세요` : mx.p >= -10 ? `오늘 밤은 ${us} 수준이에요, 재료·일손은 평소대로` : `오늘 밤 ${us}보다 한산해요, 재료·일손을 줄여도 돼요`;
+  const head = mx.p > 10 ? `오늘 밤 ${us}보다 붐벼요, 재료·일손을 넉넉히 준비하세요` : mx.p >= -10 ? `오늘 밤은 ${us} 수준이에요, 재료·일손은 평소대로` : `오늘 밤 ${us}보다 여유 있어요, 재료·일손을 줄여도 돼요`;
   const top = P.h.filter((h, j) => P.n[j] === mx.p).join("·");
   // 작은 % 줄(12/15 처음 보는 AI 「평소만큼이라면서 +7%」 헷갈림): 평소 범위(위아래 10% 안)는 「비슷」, 넘으면 「많음·적음」을 말로
   const pc = (ps, lv) => { if (!ps.length) return ""; const a = Math.min(...ps), b = Math.max(...ps), f = (x) => (x > 0 ? "+" : "") + x, r = a === b ? f(a) : `${f(a)}~${f(b)}`;
@@ -256,7 +256,7 @@ function fcBlock(P) {
     <p class="fcs">${esc(P.area)} 가장 많을 때 ${sign(mx.p)} (${top}시)</p>
     <p class="fct-h">오늘 밤 시간표 · 이 동네에 오가는 사람</p>
     <ol class="fct">${rows}</ol>
-    <p class="fcl">${P.src === "rt" ? "자료: 서울 열린데이터광장 실시간 도시데이터 인구(낮 12시 값 × 생활인구 지난 4주 같은 요일 시각별 변화)" : "자료: 서울 열린데이터광장 서울 생활인구"}</p>
+    <p class="fcl">${P.src === "rt" ? "자료: 서울 열린데이터광장 서울 실시간 도시데이터 인구(낮 12시 값 × 생활인구 지난 4주 같은 요일 시각별 변화)" : "자료: 서울 열린데이터광장 서울 생활인구"}</p>
   </section>`;
 }
 // 오늘 밤 근처 행사(AI 조사, src/scan.js): 실시간 밤(지금 실제·어젯밤)에만, 그 밤·이 가게 번화가 행사를 큰 것부터 3줄
@@ -306,13 +306,13 @@ function aheadBlock(P) {
   if (!A) return "";
   const { rows, top } = A, low = rows.filter((x) => x.p < -10);
   const head = top.p > 10 ? `${A.lab(top)} 밤이 가장 붐벼요, 재료·일손을 미리 챙기세요`
-    : low.length ? `사흘 모두 평소 이하예요, ${DAYK[low[0].k]}은 재료를 줄여도 돼요` : "앞으로 사흘은 평소 수준이에요";
+    : low.length ? `사흘 모두 평소 이하예요, ${DAYK[low[0].k]}은 재료를 줄여도 돼요` : "앞으로 사흘은 보통이에요";
   const li = rows.map((x) => { const L = level(x.p); return `<li><span class="ad"><b>${DAYK[x.k] || x.k + "일 뒤"}</b><span>${esc(dayOf(x.night, x.w))}</span></span><span class="al"><i class="b lv${L.lv}"></i>${L.name}</span><span class="ap">${sign(x.p)}<small>${hrT(x.ph)}</small></span></li>`; }).join("");
   return `<section class="fc ahd" aria-label="앞으로 사흘 AI 예보">
     <p class="fck">앞으로 사흘 AI 예보 · 오늘 낮 12시에 냄</p>
     <p class="fch">${esc(head)}</p>
     <ol class="ahl">${li}</ol>
-    <p class="fcl">숫자: ${esc(P.area)} 유동인구가 평소 같은 요일보다 가장 많을 때 몇 % 많은지</p>
+    <p class="fcl">숫자: ${esc(P.area)} 생활인구가 평소 같은 요일보다 가장 많을 때 몇 % 많은지</p>
     ${A.acc && A.acc.line ? `<p class="fcl">${esc(A.acc.line)}</p>` : ""}
   </section>`;
 }

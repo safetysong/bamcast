@@ -3,7 +3,7 @@
 // AI는 이 사실 칸으로 첫 줄 판단·잘된 곳·걱정되는 곳 세 문장을 쓰고, 문장 속 숫자가 사실 칸에 없으면 서버가 버리고 아래 정해진 문장을 씀
 export const AREA = "종로·을지로"; // 서버 src/live.js AREA와 같게(12/10 바꿈)
 const sign = (p) => (p > 0 ? "+" : "") + p + "%";
-const lv = (p) => (p > 30 ? "매우 붐빔" : p > 10 ? "붐빔" : p >= -10 ? "평소 수준" : "한산"); // 화면(ui.js level)과 같은 기준
+const lv = (p) => (p > 30 ? "붐빔" : p > 10 ? "약간 붐빔" : p >= -10 ? "보통" : "여유"); // 화면(ui.js level)과 같은 기준
 const won = (x) => Math.round(x).toLocaleString("ko-KR") + "원";
 export const dayOf = (id, w) => { const [, m, d] = id.split("-").map(Number); return `${m}월 ${d}일(${w})`; };
 // 실제가 있는 시각만(지금 실제 밤은 아직 안 온 시각이 빈 칸), 가장 많았던 시각이 없으면 -1
@@ -26,7 +26,7 @@ export function briefFacts(d) {
   return {
     동네: AREA, 밤: dayOf(fc.night, fc.w),
     자료: fc.src === "rt" ? "서울 실시간 도시데이터 인구" : "서울 생활인구",
-    평소: `${fc.src === "rt" ? `서울 실시간 인구 지난 ${fc.days}밤 같은 시각 평균(${usualOf(fc)})` : "같은 요일 지난 4주 같은 시각 평균"}, 평소보다 10% 넘게 많으면 붐빔, 30% 넘으면 매우 붐빔`,
+    평소: `${fc.src === "rt" ? `서울 실시간 인구 지난 ${fc.days}밤 같은 시각 평균(${usualOf(fc)})` : "같은 요일 지난 4주 같은 시각 평균"}, 평소보다 10% 넘게 많으면 약간 붐빔, 30% 넘으면 붐빔`,
     시각별_평소대비: fc.h.map((h, j) => ({ 시각: h + "시", 실제: sg(fc.a[j]), 낮12시_예보: sg(fc.n[j]), 한시간앞_예보: sg(fc.r[j]) })),
     가장_많았던_시각: i < 0 ? "실제 아직 없음" : { 시각: fc.h[i] + "시", 실제: sign(fc.a[i]), 단계: lv(fc.a[i]), ...(fcAt(fc, i) ? { 예보: `${fcAt(fc, i)[0]} ${sign(fcAt(fc, i)[1])}`, 예보와_실제_차이: Math.abs(fcAt(fc, i)[1] - fc.a[i]) + "%p" } : {}) },
     예보가_빗나간_평균_폭_평소대비_퍼센트차이: { 낮12시_예보: gapOf(fc, "n") + "%p", 한시간앞_예보: gapOf(fc, "r") + "%p" },
@@ -56,7 +56,7 @@ export function briefTpl(d) {
   const worry = out ? `${out.s.name}: 쿠폰 ${d.quota}장 다 씀, 뒤에 온 팀은 할인 없음`
     : miss ? `${miss.s.name}: 쿠폰 받고 2시간 넘게 안 쓴 팀 ${staleOf(miss.p)}팀`
     : rd.waiting ? `택시 합승 매칭 기다림 ${rd.waiting}건`
-    : i >= 0 && fc.a[i] > 30 ? `${fc.h[i]}시 평소보다 ${sign(fc.a[i])}로 매우 붐빔, 손님을 더 보내지 않고 안전 관리`
+    : i >= 0 && fc.a[i] > 30 ? `${fc.h[i]}시 평소보다 ${sign(fc.a[i])}로 붐빔, 손님을 더 보내지 않고 안전 관리`
     // 붐빔(+10~30%)인데 「걱정할 것 없음」은 거꾸로 읽힘(구청 주무관 대역 12/10): 골목으로 나눌 시각이라고 밝힘
     : i >= 0 && fc.a[i] > 10 ? `${fc.h[i]}시 평소보다 ${sign(fc.a[i])}로 붐빔, 골목 가게로 나눠 보낼 시각(+30% 넘으면 안전 관리)` : "걱정할 곳 없음";
   return { lead, good, worry };

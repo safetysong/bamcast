@@ -261,7 +261,7 @@ function nav() {
 }
 
 // 지금 실제 밤인지(아니면 9월 11일·어젯밤 다시 보기): 구청 주무관 대역이 큰 탭 「오늘 밤」·「지금 할 일」을 보고 오늘인 줄 앎(12/10)
-// 서울시 실시간 도시데이터 혼잡도(그 장소 지금 사람 수 기준 4단계)를 참고로(12/11 기획자 지시): 지금 실제 밤에만, 받은 자료가 있을 때만
+// 서울 실시간 도시데이터 혼잡도(그 장소 지금 사람 수 기준 4단계)를 참고로(12/11 기획자 지시): 지금 실제 밤에만, 받은 자료가 있을 때만
 //   값은 밤 셈(fc.abs[번화가].lv, 기본 판 rtPack이 넘김), 방은 자기 rt가 비어 있어 d.live로는 못 씀
 const seoulLv = (d, A) => { const x = isLive(d) && d.fc.abs?.[A]?.lv; return x && x.lvl ? ` · 참고 서울시 지금 ${esc(A)} <b>${esc(x.lvl)}</b>(${esc(String(x.t).slice(11, 16))})` : ""; };
 const isLive = (d) => d.fc.src === "rt" && d.fc.mode === "live";
@@ -308,7 +308,7 @@ function today() {
   const none = (t, dm = "") => `<div class="sent"><b>${safe ? "안전 관리 연락" : "지금 직접 할 일은 없어요"}</b><span>${safe || t}</span>${dm && !safe ? `<span>${dm}</span>` : ""}</div>`;
   let act = "";
   if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄(낮에 정한 규칙대로)${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
-  else if (want && few) act = none(p == null ? `${h}시 예보 자료 없음, 할인 제안 안 함` : `${h}시 이 동네 유동인구가 평소보다 적어 할인 제안 안 함`);
+  else if (want && few) act = none(p == null ? `${h}시 예보 자료 없음, 할인 제안 안 함` : `${h}시 이 동네 생활인구가 평소보다 적어 할인 제안 안 함`);
   else if (want && mine) act = `<div class="pgo"><button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>구청 제안: 골목 가게 ${want}곳에 ${h}시 할인</button><span>${safe ? `안전 관리 연락: ${safe}` : "운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음"}</span></div>`;
   // 진행판 열쇠가 없는 화면(다른 PC·심사위원): 구청이 할 일은 보이되 단추는 방을 연 PC에만(방 번호가 무대 화면에 보여 아무나 보내지 않게)
   else if (want) act = none(`골목 가게 ${want}곳 ${h}시 할인 제안은 규칙대로 자동`, "시연: 발표 PC에서 보냄");
@@ -333,7 +333,7 @@ function today() {
   const why = [
     chg ? `<span class="chg">${rtOn() ? "" : `<i class="ai">AI</i>`}밤에 다시 예보 · 낮 12시 ${sign(chg.n)} → ${sign(chg.r)}</span>` : "",
     pa != null && ni !== hi ? `<span>${d.clock}시 실제 ${sign(pa)}</span>` : "",
-    `<span>골목 가게 여유 ${roomy}곳${filled ? ` · 다 참 ${filled}곳` : ""}</span>`,
+    `<span>빈자리 많은 골목 가게 ${roomy}곳${filled ? ` · 다 참 ${filled}곳` : ""}</span>`,
     `<span>${h}시 할인 ${open}곳</span>`,
     `<span>막차 ${esc(l0[0])} ${esc(l0[1])}</span>`,
   ].join("");
@@ -366,12 +366,12 @@ function today() {
   <div class="grid${d.prep ? " noseat" : ""}">
     ${d.prep ? "" : seatBoard(d, h, L)}
     <section class="col mapc">
-      <div class="sh"><h3>1시간 뒤 ${h}시 붐빔 예보</h3><p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "한산 −10% 아래", "평소 수준 ±10%", "붐빔 +10% 넘음", "매우 붐빔 +30% 넘음"][k])).join("")}</p></div>
+      <div class="sh"><h3>1시간 뒤 ${h}시 붐빔 예보</h3><p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "여유 −10% 아래", "보통 ±10%", "약간 붐빔 +10% 넘음", "붐빔 +30% 넘음"][k])).join("")}</p></div>
       <p class="lnote">단계는 평소 대비 기준, 서울시 실시간 혼잡도(여유·보통·약간 붐빔·붐빔, 사람 수 기준)와 다름${seoulLv(d, A)}</p>
       <div class="map">${mapSvg(lv)}</div>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === A ? "me" : ""}"><button data-act="area" data-a="${esc(x.a)}" aria-pressed="${x.a === A}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], lvOf(x.p).name)}<span class="p">${sg(x.p)}</span></button></li>`).join("")}</ol>
       ${rtOn() ? `<p class="unit">평소 = 서울 실시간 인구 지난 ${d.fc.days}밤 같은 시각 평균(${esc(usual())})</p>
-      <p class="src">자료: 서울 열린데이터광장 실시간 도시데이터 인구, 1시간 전 예보: 서울시가 한 시간 앞에 낸 실시간 예측 인구(없을 땐 그 시각 인구 × 생활인구 OA-23016 지난 4주 같은 요일 시각별 변화)</p>`
+      <p class="src">자료: 서울 열린데이터광장 서울 실시간 도시데이터 인구, 1시간 전 예보: 서울시가 한 시간 앞에 낸 실시간 인구 예측(없을 땐 그 시각 인구 × 생활인구 OA-23016 지난 4주 같은 요일 시각별 변화)</p>`
       : `<p class="unit">평소 = 같은 요일 지난 4주 같은 시각 평균</p>
       <p class="src">자료: 서울 열린데이터광장 서울 생활인구(OA-23016)</p>`}
     </section>
@@ -436,7 +436,7 @@ function cfmView() {
       <div><dt>수수료</dt><dd>쿠폰 1장(손님 한 팀)이 쓰일 때마다 ${won(d.fee)}, 가게가 냄</dd></div>
       <div><dt>구청이 낼 돈</dt><dd>0원</dd></div>
       <div><dt>답</dt><dd>사장님이 「받기」를 누른 가게만 ${h}시 할인을 엶, ${h}시까지 답 없으면 제안 끝, 안 받아도 불이익 없음</dd></div>
-      <div><dt>보내는 때</dt><dd>운영 땐 구청·상인회가 낮에 정한 규칙(1시간 뒤 이 동네 유동인구가 평소보다 많을 때)대로 밤에 저절로 감, 구청 담당자는 밤에 일하지 않음, 시연은 이 단추로 보냄</dd></div>
+      <div><dt>보내는 때</dt><dd>운영 땐 구청·상인회가 낮에 정한 규칙(1시간 뒤 이 동네 생활인구가 평소보다 많을 때)대로 밤에 저절로 감, 구청 담당자는 밤에 일하지 않음, 시연은 이 단추로 보냄</dd></div>
       <div><dt>가게 고르기</dt><dd>그 시각 할인을 안 연 골목 가게 모두, 구청이 가게를 골라 넣거나 빼지 않음</dd></div>
     </dl>
     <div class="dbtn"><button class="no" data-act="nocfm">취소</button><button class="yes" data-act="send" ${S.busy ? "disabled" : ""}>${S.busy ? "보내는 중" : `${ss.length}곳에 보내기`}</button></div>
@@ -667,7 +667,7 @@ function report() {
     <p class="po">인쇄본은 잘된 가게·걱정 가게만, 가게 ${list.length}곳 표는 화면에</p>
     <p class="sum">티켓 <b>${cp.tickets}팀 ${cp.people}명</b>${cp.fake ? `(진행판 가상 손님 ${cp.fake}팀 포함)` : ""} · 택시 합승 신청 <b>${rd.people}명</b>, 매칭 <b>${rd.matched}건</b>, 매칭 안 됨 <b>${rd.waiting}건</b>${pr ? ` · 구청 제안(${pr.h}시 할인) <b>${pr.n}곳 중 ${pr.yes}곳 받음</b>` : " · 구청 제안 없음"}</p>
     <p class="src">오늘 밤 숫자는 시연용 예시 기록(티켓·쿠폰 계산·택시 합승·구청 제안)으로만 셈, 예보·실제는 ${esc(dayOf(d.fc.night, d.fc.w))} 밤 ${rtOn() ? "서울 실시간 도시데이터 인구" : "서울 생활인구"}</p>
-    <p class="src">쓰는 서울 열린데이터 4종: 생활인구(OA-23016) 붐빔 예보, 생활이동(OA-22300) 택시 합승·귀가 예보, 지하철 첫차·막차(OA-15492) 막차, 실시간 도시데이터(OA-21285) 지금 실제</p>
+    <p class="src">쓰는 서울 열린데이터광장 자료 4종: 생활인구(OA-23016) 붐빔 예보, 생활이동(OA-22300) 택시 합승·귀가 예보, 지하철 첫차·막차(OA-15492) 막차, 실시간 도시데이터(OA-21285) 지금 실제</p>
   </section>`;
 }
 

@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
 /* 실시간 보기(12/14 기획자 지시): 서울 실시간 도시데이터(OA-21285)를 10분마다 받아 쌓은 값(GET /api/live 기본 판 live)
-   번화가 10곳 한 줄씩: 지금 실제 · 평소 대비 · 서울시 예측 인구(1시간쯤 뒤) · 2시간쯤 뒤 단계(붐빔 예보 AI), 1분마다 다시 읽음(읽기만, 방·쓰기 없음)
+   번화가 10곳 한 줄씩: 지금 실제 · 평소 대비 · 서울시 실시간 인구 예측(1시간쯤 뒤) · 2시간쯤 뒤 단계(붐빔 예보 AI), 1분마다 다시 읽음(읽기만, 방·쓰기 없음)
    12/14: 「1시간 뒤 우리 예보(규칙)」 칸을 뺌, 인구는 더 정확한 서울시 예측을 받아 쓰고 AI는 단계를 다시 판단(src/lvai.js) */
 body { background: var(--bg); color: var(--t1); }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px) 10px; }

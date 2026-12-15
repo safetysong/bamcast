@@ -51,7 +51,7 @@ function picture(d) {
       if (last && last.on === on(h) && (last.lv === lv || last.on)) { last.hs.push(h); last.lv = Math.max(last.lv, lv); }
       else rows.push({ lv, on: on(h), hs: [h] });
     });
-    const W = { 1: "한산해요", 2: "평소만큼", 3: "붐벼요", 4: "많이 붐벼요" }, DO = { 1: "재료·일손 줄여도 돼요", 2: "재료·일손 평소대로", 3: "재료 넉넉히", 4: "재료 넉넉히, 일손 한 명 더" };
+    const W = { 1: "여유 있어요", 2: "보통이에요", 3: "약간 붐벼요", 4: "붐벼요" }, DO = { 1: "재료·일손 줄여도 돼요", 2: "재료·일손 평소대로", 3: "재료 넉넉히", 4: "재료 넉넉히, 일손 한 명 더" };
     $("oK").textContent = `낮 12시 AI 예보 · ${shop.name}`;
     $("oT").innerHTML = rows.slice(0, 3).map((r) => `<div class="o${r.on ? " on2" : ""}"><b>${esc(hrsT(r.hs))} · ${r.on ? "우리 가게 빈 시각" : W[r.lv]}</b><span>${r.on ? "큰길 붐빌 때, 할인으로 손님 받기" : DO[r.lv]}</span></div>`).join("");
     if (shop.hours && shop.hours.length) {
@@ -66,8 +66,8 @@ function picture(d) {
   // 장면 4 손님 폰: 다음 시각 예보와 빈자리 있는 골목 가게 둘, 골목 그림은 빈자리 많은 셋
   const nx = nextHour(fc, d.clock), i = fc.h.indexOf(nx), p = i >= 0 ? (fc.r?.[i] ?? fc.n?.[i]) : null;
   if (p != null) {
-    $("gH").textContent = `${hrT(nx)} 큰길이 ${level(p).lv >= 3 ? "붐벼요" : "평소 수준이에요"}(평소보다 ${sign(p)}), 골목 가게로 가요`;
-    $("roadT").textContent = `${hrT(nx)} ${level(p).lv >= 3 ? "붐빔" : "평소 수준"} ${sign(p)}`;
+    $("gH").textContent = `${hrT(nx)} 큰길이 ${level(p).lv >= 3 ? "붐벼요" : "보통이에요"}(평소보다 ${sign(p)}), 골목 가게로 가요`;
+    $("roadT").textContent = `${hrT(nx)} ${level(p).lv >= 3 ? "붐빔" : "보통"} ${sign(p)}`;
   }
   $("gC").innerHTML = OPEN.slice(0, 2).map((o) => `<div class="crd o"><b>${esc(o.x.name)}</b><span>빈자리 ${o.f}석 · 걸어서 ${o.x.walk}분</span>${o.x.offer ? `<span class="cp">1인 ${won(o.x.offer)} 할인</span>` : ""}</div>`).join("");
   const three = OPEN.slice(0, 3);

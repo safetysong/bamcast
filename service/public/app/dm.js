@@ -19,7 +19,7 @@ export const QS = {
 export const AS = {
   seatYes: ["네, 지금 {n}명 자리 있어요, {m}분 안에 오세요", "Yes, we have a table for {n}. Please come within {m} min.", "มีค่ะ ตอนนี้มีที่สำหรับ {n} คน มาภายใน {m} นาทีนะคะ", "はい、今{n}人の席があります。{m}分以内にお越しください", "有的，现在有{n}人的位子，请{m}分钟内过来。"],
   seatSoon: ["지금은 돼요, {h}부터 붐비니 바로 오세요", "Yes for now. It gets busy from {h}, so come soon.", "ตอนนี้ได้ค่ะ ตั้งแต่ {h} คนจะเยอะ รีบมานะคะ", "今なら大丈夫です。{h}から混むので早めにどうぞ", "现在可以，{h}开始人多，请尽快过来。"],
-  seatNo: ["지금은 자리가 없어요, 근처 {alt}은 여유 있어요", "We're full right now. {alt} nearby has seats.", "ตอนนี้เต็มค่ะ ร้าน {alt} ใกล้ๆ ยังมีที่", "今は満席です。近くの{alt}は空いています", "现在满座了，附近的{alt}还有位子。"],
+  seatNo: ["지금은 자리가 없어요, 근처 {alt}은 빈자리가 있어요", "We're full right now. {alt} nearby has seats.", "ตอนนี้เต็มค่ะ ร้าน {alt} ใกล้ๆ ยังมีที่", "今は満席です。近くの{alt}は空いています", "现在满座了，附近的{alt}还有位子。"],
   waitNone: ["지금 오시면 바로 앉으실 수 있어요", "Come now and you can sit right away.", "มาตอนนี้นั่งได้เลยค่ะ", "今来ればすぐ座れます", "现在来马上就能坐。"],
   waitShort: ["{m}분쯤 기다리셔야 해요", "About a {m}-minute wait.", "ต้องรอประมาณ {m} นาทีค่ะ", "{m}分ほどお待ちいただきます", "大概要等{m}分钟。"],
   waitBefore: ["{h} 전에 오시면 안 기다려요", "Come before {h} and there's no wait.", "มาก่อน {h} ไม่ต้องรอค่ะ", "{h}より前なら待たずに入れます", "{h}之前来就不用等。"],

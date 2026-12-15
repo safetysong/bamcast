@@ -6,7 +6,7 @@
 // #63 점검(12/10 밤): 손님 QR은 오른쪽에 늘 크게(사장님 QR 8개는 접힌 칸 안, 가게 열쇠가 들어 있어 객석에서 찍지 않게),
 //   장면마다 누를 단추만 순서대로(장면 1·2를 고르면 22시로), 보여 줄 밤은 「설정」 접힘, 처음 상태로·새 방은 아래 회색 줄,
 //   「발표 화면」(F 키)을 켜면 장면 제목·세 줄·좋은 점 숫자 하나·손님 QR만 크게, 화면에 「심사위원」 같은 대회 말을 쓰지 않음
-import { ROOM, esc, won, num, store, connect, api, qrSvg, level } from "./ui.js";
+import { ROOM, esc, won, num, store, connect, api, qrSvg, level, stName } from "./ui.js";
 import * as SC from "./score.js";
 import { fullBy, freeSeats, nextHour } from "./course.js";
 import { wentOf } from "./brief.js";
@@ -30,8 +30,8 @@ const SCENES = [
   //   붐빔 예보가 붐빔(+10% 넘게)이 아니면 제목이 거짓이 되므로 그때는 「예보와 골목 빈자리」로
   { t: (d) => { const { lvl } = nextFc(d); return `${md(d.fc.night)} 밤, ${lvl.lv >= 3 ? "큰길은 붐비고 골목엔 빈자리" : "붐빔 예보와 골목 빈자리"}`; },
     see: "서울시 판 「오늘 밤」: 큰길 붐빔 예보와 골목 가게 빈자리",
-    // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아님(1시간 뒤 = 서울시 실시간 예측 인구, 12/15 결과16 · 낮 12시 = 지난 4주 같은 요일 변화), 발표자가 「AI가 한 일」로 잘못 말하지 않게(#38)
-    ai: (d) => rt(d) ? "실시간 밤 1시간 뒤 예보는 서울시 실시간 예측 인구를 받아 씀(낮 12시 예보는 지난 4주 같은 요일 변화로 셈) · AI 모델 예보와 맞힘 성적은 9월 11일 다시 보기" : "낮 12시·저녁 6시에 오늘 밤 붐빌 시간을 미리 예보, 밤에는 1시간마다 다시",
+    // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아님(1시간 뒤 = 서울시 실시간 인구 예측, 12/15 결과16 · 낮 12시 = 지난 4주 같은 요일 변화), 발표자가 「AI가 한 일」로 잘못 말하지 않게(#38)
+    ai: (d) => rt(d) ? "실시간 밤 1시간 뒤 예보는 서울시 실시간 인구 예측를 받아 씀(낮 12시 예보는 지난 4주 같은 요일 변화로 셈) · AI 모델 예보와 맞힘 성적은 9월 11일 다시 보기" : "낮 12시·저녁 6시에 오늘 밤 붐빌 시간을 미리 예보, 밤에는 1시간마다 다시",
     // 큰 숫자는 AI와 같은 크기의 비교 상대(AI 없이 흐름만 따라가기)를 나란히(시안 심사: 「10번 중 7번」만 두면 「70%면 보통」으로 읽힘)
     good: () => { const V = S.V, R = V && V.저녁6시 && V.저녁6시.줄, a = R && R.find((r) => r.종류 === "ai"), fl = R && R.find((r) => r.이름 === "흐름 따라가기");
       const h = SC.pick(V); // 12/15 기획자 지시
@@ -40,7 +40,7 @@ const SCENES = [
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 판 「오늘 밤」 열기</a>`] },
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·수수료(할인 규칙은 발표자 말로)
   { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 폰·서울시 판이 바로 바뀜",
-    ai: (d) => rt(d) ? "외국어 손님 화면은 AI 번역(태국어로 바꾸기), 첫 화면 1시간 뒤 예보는 실시간 밤이라 서울시 실시간 예측 인구를 받아 씀" : "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 화면은 AI 번역(태국어로 바꾸기)",
+    ai: (d) => rt(d) ? "외국어 손님 화면은 AI 번역(태국어로 바꾸기), 첫 화면 1시간 뒤 예보는 실시간 밤이라 서울시 실시간 인구 예측를 받아 씀" : "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 화면은 AI 번역(태국어로 바꾸기)",
     // #64: 큰 숫자 옆 제목이 숫자 이름이 아니라 방법 문장이라 따로 놂 → 장면 1·3처럼 제목은 숫자 이름, 방법은 아래 작은 줄
     good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 계산 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 수수료 ${won(d.cp.fee)}` }),
     acts: (d) => [crowdBox(d), `<p class="act tx">오른쪽 QR을 내 폰으로 찍기 → 코스 받고 계산대 QR</p>`,
@@ -193,7 +193,7 @@ function shopRow(s, cp) {
   if (!k) return "";
   const u = ownerUrl(s.id, k), p = cp && cp.per[s.id], fb = !("plan" in s) && cp && fullBy({ cp }, s); // 오는 손님으로 빈자리 다 참(#43)
   return `<div class="shop"><div class="qrb">${qrSvg(u, 96, s.name + " 사장님 주소 QR")}</div>
-    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `오는 손님으로 곧 만석 · 사장님이 누른 것 ${esc(s.status)}` : esc(s.status)}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 받은 쿠폰 ${p.issued}장 중 ${p.used}장 씀 · 남은 ${p.left}장` : ""}</p>
+    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `오는 손님으로 곧 만석 · 사장님이 누른 것 ${esc(stName(s.status))}` : esc(stName(s.status))}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 받은 쿠폰 ${p.issued}장 중 ${p.used}장 씀 · 남은 ${p.left}장` : ""}</p>
     ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">오는 중 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 참` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}${p && p.later && p.later.people && !("plan" in s) ? `<p class="cm">2차로 올 예정 ${p.later.people}명</p>` : ""}
     <a href="${esc(u)}" target="_blank" rel="noopener">사장님 화면 열기</a></div></div>`;
 }

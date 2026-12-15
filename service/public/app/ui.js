@@ -34,12 +34,15 @@ export const kstClock = (h, t = Date.now()) => { const s = new Date(t + 9 * 3600
 // 붐빔 단계(평소 같은 요일 대비): ±10% 안은 평소 수준(「+6%인데 한산·평소보다 많아요」처럼 말과 단계가 어긋나지 않게), 기준 숫자는 범례에 그대로 보임
 export const LV_CUT = [-10, 10, 30];
 export function level(p) {
-  if (p > 30) return { lv: 4, name: "매우 붐빔" };
-  if (p > 10) return { lv: 3, name: "붐빔" };
-  if (p >= -10) return { lv: 2, name: "평소 수준" };
-  return { lv: 1, name: "한산" };
+  if (p > 30) return { lv: 4, name: "붐빔" };
+  if (p > 10) return { lv: 3, name: "약간 붐빔" };
+  if (p >= -10) return { lv: 2, name: "보통" };
+  return { lv: 1, name: "여유" };
 }
 export const STATUS_LV = { 여유: 1, 보통: 2, 만석: 4 };
+// 가게 자리 상태: 저장 값은 여유·보통·만석 그대로, 화면 말은 빈자리 많음·빈자리 조금·만석(서울시 혼잡 단계 「여유·보통」과 헷갈리지 않게, 12/15 기획자 승인 22번)
+export const ST_SHOW = { 여유: "빈자리 많음", 보통: "빈자리 조금", 만석: "만석" };
+export const stName = (s) => ST_SHOW[s] || s;
 export const bars = () => `<span class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
 export const lvTag = (lv, text) => `<span class="cw lv${lv}">${bars()}<span class="t">${esc(text)}</span></span>`;
 

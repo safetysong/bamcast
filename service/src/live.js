@@ -299,7 +299,7 @@ export class LiveCore {
       let fcs = [];
       try { fcs = JSON.parse(cur.fc || "[]"); } catch { fcs = []; }
       const fc = fcs[0];
-      // 2시간 뒤 단계: 붐빔 예보 AI가 서울시 예측 인구를 받아 서울시 실제 단계 기준으로 다시 판단(src/lvai.js, 결과14)
+      // 2시간 뒤 단계: 붐빔 예보 AI가 서울시 실시간 인구 예측를 받아 서울시 실제 단계 기준으로 다시 판단(src/lvai.js, 결과14)
       const ai = lvAt(cur, fcs, 2);
       return { place: p, t: cur.t, now: mid(cur), lvl: cur.lvl, usual: past.length ? past.reduce((s, x) => s + x.m, 0) / past.length : null, days: past.length, same, next: fc ? { t: fc[0].slice(11), v: (fc[1] + fc[2]) / 2, lvl: fc[3] } : null,
         ai: ai ? { t: ai.t.slice(11), lvl: ai.lvl, seoul: ai.seoul, hot: ai.hot } : null };
@@ -346,7 +346,7 @@ export class LiveCore {
     // 장소마다 이 밤 마지막으로 받은 서울시 혼잡도(여유·보통·약간 붐빔·붐빔), 방은 rt가 비어 있어 여기서 같이 넘김(서울시 판 참고 한 줄, 12/11)
     const lastLv = {};
     for (const r of this.sql.exec("SELECT place, t, lvl FROM rt WHERE night=? AND lvl IS NOT NULL ORDER BY t DESC", night)) lastLv[r.place] ||= { t: r.t, lvl: r.lvl };
-    // 1시간 전 예보(12/15 결과16): 그 시각 한 시간 앞에 받은 줄에 실린 서울시 예측 인구(FCST_PPLTN)
+    // 1시간 전 예보(12/15 결과16): 그 시각 한 시간 앞에 받은 줄에 실린 서울시 실시간 인구 예측(FCST_PPLTN)
     //   실제 a는 그 시(時)에 받은 값들 평균이고 서울시는 정각·30분에 새로 내므로 그 시 평균 ≈ 15분쯤 값
     //   → 그 정각 칸과 다음 정각 칸을 3:1로 이음(다음 칸이 없으면 정각 칸만), 그 칸이 없을 때만 흐름 규칙(SHAPE)
     //   실제 모인 밤 5개(12/10~14, 번화가 10곳 344칸, 이 함수로 셈) 1시간 전 오차: 흐름 규칙 7.35% → 3:1 이음 5.25%, 다섯 밤 모두 줄어듦(정각 칸만 쓰면 12/11은 흐름보다 큼)
@@ -830,7 +830,7 @@ export class LiveCore {
   // 사장님: 여유·보통·만석 세 단추, 바꾸기 전 상태는 10분 동안 되돌릴 수 있음
   ownerStatus({ shop, key, status }) {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
-    if (!STATUS.includes(status)) return { error: "여유·보통·만석 중에 골라 주세요", status: 400 };
+    if (!STATUS.includes(status)) return { error: "빈자리 많음·빈자리 조금·만석 중에 골라 주세요", status: 400 };
     const s = this.shopRow(shop);
     // 「아직 만석」(만석 30분 뒤 다시 물음에 답함, #63): 상태·되돌리기 기록은 그대로, 다시 물을 때만 새로 셈
     if (status === "만석" && s.status === "만석") {

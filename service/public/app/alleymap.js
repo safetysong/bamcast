@@ -141,7 +141,7 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
   const o = [base(), `<path class="band b${lv || 0}" d="${M.band}"/>`, ...routes, ...roads, ...marks, `<circle class="stn" cx="${sx}" cy="${sy}" r="8"/>`, text(staAt, sta, "sta"), ...nums];
   const aria = `${t("mapH")}: ${sta} → ${course.map((s, i) => `${i + 1} ${v(s.name)}`).join(" → ")}`;
   const lg = [
-    `<span><i class="k1"></i>${esc(v("여유"))}</span>`, `<span><i class="k2"></i>${esc(v("보통"))}</span>`, `<span><b class="kx" aria-hidden="true">✕</b>${esc(v("만석"))}</span>`,
+    `<span><i class="k1"></i>${esc(v("빈자리 많음"))}</span>`, `<span><i class="k2"></i>${esc(v("빈자리 조금"))}</span>`, `<span><b class="kx" aria-hidden="true">✕</b>${esc(v("만석"))}</span>`,
     ring ? `<span><i class="kr"></i>${esc(t("fullBy"))}</span>` : "",
     mains.length ? `<span><i class="ksq"></i>${esc(t("mapBig"))}</span>` : "",
     course.length ? `<span><i class="kln"></i>${esc(t("mapWalk"))}</span>` : "",
