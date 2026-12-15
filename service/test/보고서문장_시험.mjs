@@ -62,8 +62,8 @@ const R = core("r1234"); const K = R.call("claim", "a", { rm: true }).keys;
 let r = await brief("1234", off);
 ok("꺼짐: 200·정해진 문장·AI 표시 없음", r.status === 200 && r.fallback === true && r.reason === "AI 연결 전" && Array.isArray(r.ai) && r.ai.length === 0, r);
 // 첫 줄 두괄식(#63 점검 4): 가장 붐빈 시각 실제(예보 +19%와 헷갈리지 않게 「실제」) → 골목 가게로 간 팀 → 그 시각 예보와 실제 차이(%p, 평소 대비 % 차이라 %p)
-ok("꺼짐: 첫 줄 「종로·을지로 22시 실제 인구 평소 금요일보다 +18%(붐빔, 이 밤 가장 높음), 코스를 받은 팀은 아직 없음, 22시 1시간 전 예보는 실제와 1%p 차이」", /^종로·을지로 \d+시 실제 인구 평소 금요일보다 [+-]\d+%\((매우 붐빔|붐빔|평소 수준|한산), 이 밤 가장 높음\), 코스를 받은 팀은 아직 없음, \d+시 (1시간 전 예보|낮 12시 예보)는 실제와 \d+%p 차이\(예보 [+-]\d+%, 실제 [+-]\d+%\)$/.test(r.lead), r.lead);
-ok("꺼짐: 잘된 곳 「아직 티켓·쿠폰 기록 없음」(서울시 판에 「이 방」 같은 시연 말 안 씀, #63 점검 15)", r.good === "아직 티켓·쿠폰 기록 없음", r.good);
+ok("꺼짐: 첫 줄 「종로·을지로 22시 실제 인구 평소 금요일보다 +18%(붐빔, 이 밤 가장 높음), 코스를 받은 팀은 아직 없음, 22시 1시간 전 예보는 실제와 1%p 차이」", /^종로·을지로 \d+시 실제 인구 평소 금요일보다 [+-]\d+%\((붐빔|약간 붐빔|보통|여유), 이 밤 가장 높음\), 코스를 받은 팀은 아직 없음, \d+시 (1시간 전 예보|낮 12시 예보)는 실제와 \d+%p 차이\(예보 [+-]\d+%, 실제 [+-]\d+%\)$/.test(r.lead), r.lead);
+ok("꺼짐: 잘된 곳 「아직 티켓·쿠폰 기록 없음」(서울시 판에 「이 방」 같은 시연 말 안 씀, #63 점검 15)", r.good === "아직 쿠폰 기록 없음", r.good);
 ok("꺼짐: 걱정되는 곳은 규칙 문장", r.worry === "걱정할 것 없음" || /매우 붐빔, 손님을 더 보내지 않고 안전 관리$/.test(r.worry) || /붐빔, 골목 가게로 나눠 보낼 시각\(\+30% 넘으면 안전 관리\)$/.test(r.worry), r.worry);
 ok("꺼짐: 모델 0번", log.length === 0, log.length);
 
@@ -141,8 +141,8 @@ const fake = (over) => ({ ...snap, ...over });
 const fc30 = { ...snap.fc, a: snap.fc.a.map((x, j) => (j === 2 ? 42 : x)) };
 const noRec = { tickets: 0, people: 0, used: 0, amount: 0, off: 0, fee: 0, per: Object.fromEntries(Object.keys(snap.cp.per).map((k) => [k, { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: 10 }])) };
 let tp = briefTpl(fake({ fc: fc30, cp: noRec, prop: null, rides: { people: 0, matched: 0, waiting: 0 } }));
-ok("규칙: 평소보다 +42%면 걱정 = 안전 관리", tp.worry === `${snap.fc.h[2]}시 평소보다 +42%로 매우 붐빔, 손님을 더 보내지 않고 안전 관리`, tp.worry);
-ok("규칙: 첫 줄 가장 붐빈 시각 +42% 매우 붐빔", tp.lead.startsWith(`종로·을지로 ${snap.fc.h[2]}시 실제 인구 평소 금요일보다 +42%(매우 붐빔, 이 밤 가장 높음)`), tp.lead);
+ok("규칙: 평소보다 +42%면 걱정 = 안전 관리", tp.worry === `${snap.fc.h[2]}시 평소보다 +42%로 붐빔, 손님을 더 보내지 않고 안전 관리`, tp.worry);
+ok("규칙: 첫 줄 가장 붐빈 시각 +42% 매우 붐빔", tp.lead.startsWith(`종로·을지로 ${snap.fc.h[2]}시 실제 인구 평소 금요일보다 +42%(붐빔, 이 밤 가장 높음)`), tp.lead);
 const full = { ...noRec, tickets: 10, people: 30, per: { ...noRec.per, na: { issued: 10, used: 7, fee: 7000, amount: 420000, off: 50000, left: 0 } } };
 tp = briefTpl(fake({ cp: full, prop: null, rides: { people: 0, matched: 0, waiting: 0 } }));
 ok("규칙: 10장 다 쓴 가게가 먼저", tp.worry === "솥밥 골목집: 쿠폰 10장 다 씀, 뒤에 온 팀은 할인 없음", tp.worry);

@@ -51,7 +51,7 @@ ok("판 기록에 「장면 2」", R.call("snapshot", "v", { rm: true }).events.
 const l1 = R.call("stage", "a", { rm: true, admin: A, lang: "th" });
 ok("태국어로: lang th, n 1", l1.stage.lang === "th" && l1.stage.n === 1 && st().lang === "th", l1);
 ok("언어 바꿔도 장면은 그대로", st().scene === 2 && st().sc === 2);
-ok("판 기록에 「손님 폰 태국어로」", R.call("snapshot", "v", { rm: true }).events.some((e) => e.text === "손님 폰 태국어로"));
+ok("판 기록에 「손님 폰 태국어로」", R.call("snapshot", "v", { rm: true }).events.some((e) => e.text === "손님 앱 태국어로"));
 R.call("stage", "a", { rm: true, admin: A, lang: "" });
 ok("원래 언어로: lang 빈 값, n 2", st().lang === "" && st().n === 2, st());
 R.call("stage", "a", { rm: true, admin: A, lang: "en" });

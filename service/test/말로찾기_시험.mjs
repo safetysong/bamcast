@@ -65,7 +65,7 @@ ok("태국어: 까닭이 그대로 옴(숫자 2000·4는 사실 칸에 있음)",
 const req0 = log[0], tool = req0.tools[0];
 ok("부름: 도구 strict·여섯 칸 필수·추가 칸 없음", tool.name === "find_course" && tool.strict === true && tool.input_schema.required.join() === "people,menu,budget,quiet,soup,mild" && tool.input_schema.additionalProperties === false, tool.input_schema);
 ok("부름: 메뉴 목록은 골목 가게 메뉴만(치킨·호프 없음)", tool.input_schema.properties.menu.enum.join() === ",한식,고기·구이,이자카야,분식,카페", tool.input_schema.properties.menu.enum);
-ok("부름: 시스템 글에 손님 언어 태국어·지금 22:00·인원 칸 2명", /손님 언어: ภาษาไทย/.test(req0.system) && /지금 22:00, 손님 폰 인원 칸 2명/.test(req0.system), req0.system.slice(-120));
+ok("부름: 시스템 글에 손님 언어 태국어·지금 22:00·인원 칸 2명", /손님 언어: ภาษาไทย/.test(req0.system) && /지금 22:00, 손님 앱 인원 칸 2명/.test(req0.system), req0.system.slice(-120));
 ok("부름: 모델·노력 설정 그대로", req0.model === "claude-opus-5-5" && req0.output_config.effort === "low", req0.model);
 const res1 = JSON.parse(log[1].messages[2].content[0].content);
 // 대표 메뉴(전복 솥밥 등)는 넣되 가게 이름(솥밥 골목집 등)은 없음

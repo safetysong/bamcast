@@ -205,7 +205,7 @@ ok("20시: 다음 시각 21시 혜택이라 붙음", Q.call("ticket", "q", { rm:
   ok("#63 파랑 화면은 다시 안 뜸(찍힌 때 그대로), 취소 표시", w.scan.n === 1 && w.scan.voided === "22:" + hm0(t), w.scan);
   let sv = W.call("snapshot", "c", { rm: true });
   ok("#63 서울시 판 합계에서도 빠짐", sv.cp.used === 0 && sv.cp.fee === 0 && sv.cp.amount === 0 && sv.cp.off === 0 && sv.cp.went === 0 && sv.cp.issued === 1, sv.cp);
-  ok("#63 서울시 판 방금 일어난 일에 계산 취소", sv.events[0].k === "pay" && /계산 취소\(금액이 달라요\): 결제 83,000원, 할인 8,000원, 수수료 1,000원 빠짐/.test(sv.events[0].text), sv.events[0]);
+  ok("#63 서울시 판 방금 일어난 일에 계산 취소", sv.events[0].k === "pay" && /계산 취소\(금액이 달라요\): 결제 83,000원, 할인 8,000원, 중개 수수료 1,000원 빠짐/.test(sv.events[0].text), sv.events[0]);
   let mt = W.call("snapshot", "v", { rm: true, ticket: tk.id }).myTicket.stops[0].coupon;
   ok("#63 손님 티켓: used null, voided {at, ms, amount}", mt.used === null && mt.amount === null && mt.off === null && mt.voided.at === "22:" + hm0(t) && mt.voided.amount === 83000 && mt.voided.ms === t, mt);
   ok("#63 취소한 계산은 다시 취소 못 함", W.call("unpay", "o", { rm: true, shop: "na", key: WK.na, code: tk.id }).status === 404);

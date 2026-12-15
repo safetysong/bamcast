@@ -76,7 +76,7 @@ const rt = R.call("ticket", "b", { rm: true, people: 2, stops: ["da"], lang: "ko
 ok("손님 티켓 받음", rt.ticket && rt.ticket.stops[0].id === "da", rt);
 const d2 = snap();
 ok("티켓 4팀 · 가상은 그대로 3팀", d2.cp.tickets === 4 && d2.cp.fake === 3, d2.cp);
-ok("손님 티켓은 일어난 일에 적힘", /^티켓 2명: 인쇄골목 국밥/.test(d2.events[0].text), d2.events[0]);
+ok("손님 티켓은 일어난 일에 적힘", /^쿠폰 받음 2명: 인쇄골목 국밥/.test(d2.events[0].text), d2.events[0]);
 ok("인쇄골목 남은 빈자리 8 − 3 − 2 = 3", freeSeats(d2, d2.shops.find((s) => s.id === "da")) === 3);
 
 // 5 계산하면 오는 중에서 빠짐(자리가 다시 남음): 손님 티켓으로 인쇄골목 계산
