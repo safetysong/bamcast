@@ -920,6 +920,12 @@ export default {
       try { rec = (await env.ASSETS.fetch(new Request(new URL("/rec/demo.mp4", u), { method: "HEAD" }))).ok; } catch { /* 못 읽으면 없음 */ }
       return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO, live: !!env.LIVE, seoul: !!env.SEOUL_API_KEY, rec });
     }
+    // 메인 주소 「/」: 방 번호·app·lang이 없으면 주소를 그대로 두고 서비스 첫 화면을 보여 줌(12/15 기획자 지시)
+    // 「/」은 wrangler.toml run_worker_first로 여기까지 옴, 주소 뒤 #pay·#t는 서버가 못 보므로 start.html이 손님 앱으로 넘김
+    if (u.pathname === "/" && !/^\d{4}$/.test(u.searchParams.get("r") || "") && !u.searchParams.has("app") && !u.searchParams.has("lang")) {
+      const r = await env.ASSETS.fetch(new Request(new URL("/start", u), { method: req.method, headers: req.headers }));
+      if (r.ok) return r;
+    }
     return env.ASSETS.fetch(req);
   },
 };
