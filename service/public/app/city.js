@@ -293,7 +293,7 @@ function today() {
   const d = S.snap, H = S.D.night.h, hi = H.indexOf(d.clock), ni = Math.min(hi + 1, H.length - 1), h = H[ni];
   const lv = {}, rows = Object.keys(S.D.org).map((a) => { const p = fcOf(a, ni); lv[a] = lvOf(p).lv; return { a, p }; }).sort((x, y) => (y.p ?? -1e9) - (x.p ?? -1e9));
   const p = fcOf(AREA, ni), L = lvOf(p), pv = sumOf(AREA, "r", ni) ?? sumOf(AREA, "n", ni);
-  // 예보 바뀜: 1시간 뒤 시각을 밤에 다시 예보한 값이 낮 12시 예보와 3%p 넘게 다름(손님 첫 화면·사장님 화면과 같은 규칙)
+  // 예보 바뀜: 1시간 뒤 시각을 밤에 다시 예보한 값이 낮 12시 예보와 3%p 넘게 다름(손님 첫 화면·사장님 앱과 같은 규칙)
   const cr = ni !== hi ? pctOf(AREA, "r", ni) : null, cn = pctOf(AREA, "n", ni), chg = cr != null && cn != null && Math.abs(cr - cn) >= 3 ? { r: cr, n: cn } : null;
   const shops = d.shops, open = shops.filter((s) => s.status !== "만석" && s.offer > 0 && s.hours.includes(h)).length;
   const want = ni !== hi ? candOf(d, h).length : 0;

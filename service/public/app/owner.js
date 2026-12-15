@@ -3,7 +3,7 @@
 // 주소: /shop?r=방&s=가게&k=가게 열쇠(시연 진행판에서 받음), 로그인 없음
 // 자리(#63 사장님 점검 3): 맨 위는 QR과 세 단추로 고정, 손님 따라 생기고 없어지는 줄(오는 중·빈자리·되돌리기·오류)은 단추 아래나 이름 줄 안에만,
 //   구청 제안·「아직 만석인가요?」처럼 가끔 오는 물음은 아래에서 올라오는 판 하나(#dock)로
-// 18시 준비 때(진행판 「18시 · 사장님 준비」)는 맨 위가 18시 할인 제안(까닭·질문·돈·단추 네 줄, 설계서 8-2) + 손님 화면 미리 보기(다섯 말) + 낮 12시 예보 띠:
+// 18시 준비 때(진행판 「18시 · 사장님 준비」)는 맨 위가 18시 할인 제안(까닭·질문·돈·단추 네 줄, 설계서 8-2) + 손님 앱 미리 보기(다섯 말) + 낮 12시 예보 띠:
 //   할인 금액·장수·빈 시각은 서버가 예보로 셈, AI는 손님 카드에 붙는 문구 한 줄과 번역만(/api/offer), 올리기·오늘은 안 함·구청 제안 답·할인 멈추기는 누른 뒤 3초 되돌리기
 import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, level, discount, stName } from "./ui.js";
 import { tIn, wonIn, vIn, LANGS } from "./i18n.js";
@@ -82,7 +82,7 @@ function awakeBtn() {
   const on = S.snd && (S.lock || S.noLock);
   return `<button class="awake${on ? " on" : ""}" data-act="wake" id="awake" aria-pressed="${on}"><i></i>${S.snd && S.lock ? "화면·소리 켜 둠" : S.snd && S.noLock ? "소리 켜 둠" : "화면·소리 켜기"}</button>`;
 }
-// QR은 가운데 크게, 번호는 바로 아래(손님 화면 「QR 아래 번호 6자리」와 같은 자리), 남은 초 막대·글은 뺌(앞 두 번호까지 받으니 서두를 까닭 없음, #63 점검 11), 번호가 바뀔 때만 0.3초 빛남
+// QR은 가운데 크게, 번호는 바로 아래(손님 앱 「QR 아래 번호 6자리」와 같은 자리), 남은 초 막대·글은 뺌(앞 두 번호까지 받으니 서두를 까닭 없음, #63 점검 11), 번호가 바뀔 때만 0.3초 빛남
 const qrBlock = (m) => `<section class="qr" aria-label="계산대 QR">
     <div class="qrbox">${qrHtml}</div>
     <p class="code${Date.now() - S.codeAt < 400 ? " flash" : ""}" aria-label="번호 ${m.code}">${m.code.slice(0, 3)} ${m.code.slice(3)}</p>
@@ -97,7 +97,7 @@ function seatBlock(m) {
     <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${dis}><i style="background:${col}"></i>${stName(s)}</button>`).join("")}</div>
   </section>`;
 }
-// 시각은 「방금 · N분 전」으로(손님 화면과 같은 방식): 진행판이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
+// 시각은 「방금 · N분 전」으로(손님 앱과 같은 방식): 진행판이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
 const agoOf = (at) => { const n = Math.max(0, Math.floor((Date.now() + S.off - at) / 60e3)); return n < 1 ? "방금" : n < 60 ? `${n}분 전` : `${Math.floor(n / 60)}시간 전`; };
 const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "");
 // 오는 중 칸은 늘 두 줄(높이 고정): 위 오는 팀, 아래 새 손님에게 남은 빈자리(#43 오는 손님 몫을 뺌, #63 점검 13), 만석이면 다시 물을 때
@@ -149,7 +149,7 @@ function aiNow(m) {
     const A = aheadTop(P);
     if (A) xs.push({ k: "busy", did: `같은 때 앞으로 사흘 밤도 예보, ${A.top.p > 10 ? `${A.lab(A.top)} 밤이 가장 붐빔(${sign(A.top.p)})` : "사흘 모두 보통 이하"}` });
     const pitch = P.pitch || (P.plan !== "y" ? S.pitch : null);
-    if (pitch && pitch.ko) xs.push({ k: "claude", did: "손님 화면에 보일 혜택 문구를 5개 말로 씀" });
+    if (pitch && pitch.ko) xs.push({ k: "claude", did: "손님 앱에 보일 혜택 문구를 5개 말로 씀" });
   } else {
     const F = S.fc, i = F ? F.h.indexOf(m.clock) + 1 : 0;
     if (F && F.src !== "rt" && i > 0 && i < F.h.length) {
@@ -183,8 +183,8 @@ function paintDock() {
   dockKind = kind;
   $app.style.paddingBottom = $dock.offsetHeight ? $dock.offsetHeight + 12 + "px" : "";
 }
-// 손님 질문(A안 12/15, 손님 폰과 같은 「밤예보 대화」 모양): 손님 말풍선(한국어 + 외국어 손님은 원문 작게) → AI 추천 답 3개(첫 추천은 달빛 단추, 까닭 한 줄),
-//   한 번 누르면 그 틀이 손님 폰에 손님 말로 감(사장님은 글을 쓰지 않음), 기다리는 질문이 여럿이면 오래 기다린 것부터 하나씩
+// 손님 질문(A안 12/15, 손님 앱과 같은 「밤예보 대화」 모양): 손님 말풍선(한국어 + 외국어 손님은 원문 작게) → AI 추천 답 3개(첫 추천은 달빛 단추, 까닭 한 줄),
+//   한 번 누르면 그 틀이 손님 앱에 손님 말로 감(사장님은 글을 쓰지 않음), 기다리는 질문이 여럿이면 오래 기다린 것부터 하나씩
 const LANG_KO = { ko: "한국어", en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
 const agoT = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? "방금" : `${Math.floor(s / 60)}분 전`; };
 function dmSheet(m) {
@@ -362,13 +362,13 @@ function offerBlock(m) {
     ${act}
   </section>${preview(m, per, rate)}`;
 }
-// 손님 화면 미리 보기: 손님 코스 카드의 할인 줄과 같은 말(5개 언어 번역표), 그 아래 AI 문구 한 줄
+// 손님 앱 미리 보기: 손님 코스 카드의 할인 줄과 같은 말(5개 언어 번역표), 그 아래 AI 문구 한 줄
 //   다섯 말 칩을 늘 보이고 누른 말 하나로 보여 줌(「번역 보기」를 눌러야 보이던 것, #63 점검 9)
 function preview(m, per, rate) {
   const P = m.prep, pitch = P.pitch || (P.plan !== "y" ? S.pitch : null), l = S.pl;
   const nm = vIn(l, m.name), line = pitch?.[l] ? `<span class="pt"><span class="aim" title="AI가 쓴 문장">AI</span> ${esc(pitch[l])}</span>`
     : S.wait ? `<span class="pt" role="status"><i class="spin" aria-hidden="true"></i>AI가 문구를 쓰는 중</span>` : "";
-  return `<section class="pv" aria-label="손님 화면 미리 보기"><p class="pvh">손님 화면 미리 보기</p>
+  return `<section class="pv" aria-label="손님 앱 미리 보기"><p class="pvh">손님 앱 미리 보기</p>
     <div class="lcs" role="group" aria-label="손님 말">${LANGS.map(([c, x]) => `<button class="lc" data-act="pl" data-l="${c}" lang="${c}" aria-pressed="${l === c}">${x}</button>`).join("")}</div>
     <div class="vc"><div class="vr" lang="${l}"><b class="vn">${esc(nm)}</b>${nm !== m.name ? `<span class="vk" lang="ko">${esc(m.name)}</span>` : ""}
       <span class="vd">${esc(tIn(l, "deal")(rate))}</span><span class="vcap">${esc(tIn(l, "cap")(wonIn(l, per)))}</span>${line}</div></div></section>`;
@@ -475,7 +475,7 @@ function ding(n) {
 let resT = 0;
 function showScan(r, sound = true) {
   S.res = r; S.resLeft = CLOSE_S;
-  // 취소를 묻는 판이 떠 있을 때 새 손님이 찍으면 그 판은 닫음(계산대 앞 손님 화면이 먼저, 판이 파랑을 가리지 않게)
+  // 취소를 묻는 판이 떠 있을 때 새 손님이 찍으면 그 판은 닫음(계산대 앞 손님 앱이 먼저, 판이 파랑을 가리지 않게)
   if (sound && S.cx && !S.busy) { S.cx = null; paintCx(); }
   paintRes();
   clearInterval(resT);

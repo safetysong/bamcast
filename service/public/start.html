@@ -130,7 +130,7 @@ h1 { font-size: clamp(30px, 2.9vw, 42px); line-height: 1.2; letter-spacing: -0.0
 .prev b { font-size: 21px; } .prev span { font-size: 19px; color: var(--t2); }
 .cp { display: inline-block; font-size: 18px; font-weight: 800; padding: 3px 10px; border-radius: 8px; background: rgba(45,212,191,.16); color: #8FF0E2; }
 
-/* 장면 4: 손님 폰 + 골목 그림(빈자리만큼 나눠 보냄) */
+/* 장면 4: 손님 앱 + 골목 그림(빈자리만큼 나눠 보냄) */
 .g4p { left: 64px; top: 170px; width: 340px; height: 470px; }
 .noti { border-radius: 16px; padding: 12px 14px; background: #1E2850; border: 1px solid rgba(157,178,255,.45); }
 .noti small { display: block; font-size: 16px; font-weight: 700; color: var(--moon2); }
@@ -357,7 +357,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 
         <!-- 장면 3 (낮 12시 10분): 사장님 시간표, 큰길이 붐빌 때 가게 한산한 시간대에 할인 켜기 -->
         <div class="g" id="g3">
-          <div class="ph lt o3 o" id="o3"><p class="lbl"><em>사장님 폰</em>오늘 밤 시간표</p><div class="scr">
+          <div class="ph lt o3 o" id="o3"><p class="lbl"><em>사장님 앱</em>오늘 밤 시간표</p><div class="scr">
             <p class="k" id="oK">낮 12시 AI 예보</p><p class="h">오늘 밤 시간표</p>
             <div class="tt" id="oT"></div>
             <span class="big1" id="oB">한산한 시간대에 할인 켜기</span>
@@ -367,9 +367,9 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
           <div class="prev o" id="prev"><i>손님 앱</i><b id="pvN">골목 가게</b><span class="cp" id="pvC">할인</span></div>
         </div>
 
-        <!-- 장면 4 (밤 9시 40분): 손님 폰 알림 + 큰길 손님을 골목 빈자리만큼 나눠 보냄 -->
+        <!-- 장면 4 (밤 9시 40분): 손님 앱 알림 + 큰길 손님을 골목 빈자리만큼 나눠 보냄 -->
         <div class="g" id="g4">
-          <div class="ph dk g4p o" id="g4p"><p class="lbl"><em>손님 폰</em>골목 코스와 할인</p><div class="scr">
+          <div class="ph dk g4p o" id="g4p"><p class="lbl"><em>손님 앱</em>골목 코스와 할인</p><div class="scr">
             <div class="noti o" id="noti"><small>밤예보 AI · 지금</small><b id="gH">곧 큰길이 붐벼요, 골목 가게로 가요</b></div>
             <p class="k" id="gK">빈자리 있는 골목 가게</p>
             <div id="gC"></div>
@@ -385,7 +385,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 
         <!-- 장면 5 (밤 9시 50분): 외국인 손님이 묻고, 사장님은 AI 추천 답을 누름 -->
         <div class="g" id="g5">
-          <div class="ph dk q1 o" id="q1"><p class="lbl"><em>손님 폰</em>영어</p><div class="scr">
+          <div class="ph dk q1 o" id="q1"><p class="lbl"><em>손님 앱</em>영어</p><div class="scr">
             <div class="hd"><span class="av">A</span><div><b id="qN">Alley shop</b><span>Replies in your language</span></div></div>
             <p class="bb me o" id="b1">How long is the wait right now?</p>
             <p class="bb op o" id="b2">Come now and you can sit right away.</p>
@@ -393,7 +393,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
             <p class="bb op okb o" id="b4">Table for 4 held. Please come within 10 min.</p>
           </div></div>
           <div class="mid"><p class="ar o" id="ar">사장님은 글을 쓰지 않고<br><b>AI 추천 답을 한 번 눌러요</b></p><p class="sec o" id="sec">4<small>초 만에 답</small></p></div>
-          <div class="ph lt q2 o" id="q2"><p class="lbl"><em>사장님 폰</em>한국어</p><div class="scr">
+          <div class="ph lt q2 o" id="q2"><p class="lbl"><em>사장님 앱</em>한국어</p><div class="scr">
             <div class="hd"><span class="av">손</span><div><b>손님 4명 · 영어</b><span>방금 할인 티켓 받음</span></div></div>
             <p class="bb op o" id="oq">지금 가면 얼마나 기다려요?<small>영어로 온 질문을 옮김</small></p>
             <div class="aiR o" id="aiR"><p>AI 추천 답 · 누르면 영어로 가요</p><span id="r1">지금 오시면 바로 앉으실 수 있어요<small id="qS">빈자리 있음</small></span><span id="qA">23시 전에 오시면 안 기다려요<small>AI 예보</small></span></div>
@@ -453,8 +453,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
   <section class="screens">
     <h2>화면 바로 열기</h2>
     <div class="cards">
-      <a class="card" href="/?app=1"><p>손님 폰</p><b>골목 코스·할인·묻기</b><span>1시간 뒤 붐빔 예보, 빈자리 가게, 계산대 QR, 같이 타기</span></a>
-      <button class="card" type="button" data-act="owner"><p>사장님 폰</p><b>오늘 밤 시간표·빈자리</b><span id="ownerTxt">낮 12시 예보, 시간대 할인, 손님 질문에 추천 답</span></button>
+      <a class="card" href="/?app=1"><p>손님 앱</p><b>골목 코스·할인·묻기</b><span>1시간 뒤 붐빔 예보, 빈자리 가게, 계산대 QR, 같이 타기</span></a>
+      <button class="card" type="button" data-act="owner"><p>사장님 앱</p><b>오늘 밤 시간표·빈자리</b><span id="ownerTxt">낮 12시 예보, 시간대 할인, 손님 질문에 추천 답</span></button>
       <a class="card" href="/city"><p>서울시 판</p><b>오늘 밤 한눈에</b><span>발달상권 붐빔과 실제, 골목으로 간 손님, 아침 보고서</span></a>
       <a class="card" href="/ai"><p>AI 검증 결과</p><b>AI가 학습하지 않은 48주로 검증한 성적</b><span>실시간 보기, 시연 진행판도 여기서</span></a>
     </div>

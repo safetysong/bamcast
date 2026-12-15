@@ -42,7 +42,7 @@ function picture(d) {
   OPEN = (d.shops || []).filter((x) => x.status !== "만석").map((x) => ({ x, f: freeSeats(d, x) })).filter((o) => o.f > 0);
   const seats = OPEN.reduce((t, o) => t + o.f, 0);
 
-  // 장면 3 사장님 폰: 낮 12시 예보를 같은 붐빔끼리 묶은 시간표, 가게 할인 시각은 따로 한 줄(사장님 화면 ttRows와 같은 규칙)
+  // 장면 3 사장님 앱: 낮 12시 예보를 같은 붐빔끼리 묶은 시간표, 가게 할인 시각은 따로 한 줄(사장님 앱 ttRows와 같은 규칙)
   const shop = OPEN[0] && OPEN[0].x;
   if (shop && Array.isArray(fc.n)) {
     const on = (h) => (shop.hours || []).includes(h), rows = [];
@@ -63,7 +63,7 @@ function picture(d) {
     }
   }
 
-  // 장면 4 손님 폰: 다음 시각 예보와 빈자리 있는 골목 가게 둘, 골목 그림은 빈자리 많은 셋
+  // 장면 4 손님 앱: 다음 시각 예보와 빈자리 있는 골목 가게 둘, 골목 그림은 빈자리 많은 셋
   const nx = nextHour(fc, d.clock), i = fc.h.indexOf(nx), p = i >= 0 ? (fc.r?.[i] ?? fc.n?.[i]) : null;
   if (p != null) {
     $("gH").textContent = `${hrT(nx)} 큰길이 ${level(p).lv >= 3 ? "붐벼요" : "보통이에요"}(평소보다 ${sign(p)}), 골목 가게로 가요`;
@@ -113,7 +113,7 @@ function proof(v) {
   all("n3").forEach((el) => { el.textContent = SC.pct(e.ai.인원정확도); });
 }
 
-/* ---------- 사장님 화면 열기(시연 방을 새로 열고 첫 가게 열쇠로 들어감) ---------- */
+/* ---------- 사장님 앱 열기(시연 방을 새로 열고 첫 가게 열쇠로 들어감) ---------- */
 async function openOwner() {
   const t = $("ownerTxt"), err = $("err"), was = t ? t.textContent : "";
   if (t) t.textContent = "가게 여는 중";
@@ -283,7 +283,7 @@ function build() {
   inn($("s3b"), 23.5, { dx: 30, dy: 0 });
   inn($("prev"), 24.3, { dy: 12, s: 0.96 });
 
-  /* 장면 4 (27~37초): 손님 폰에 알림, 큰길 손님 점이 골목 빈자리 비율대로 나뉘어 감 */
+  /* 장면 4 (27~37초): 손님 앱에 알림, 큰길 손님 점이 골목 빈자리 비율대로 나뉘어 감 */
   inn($("g4p"), 27.3, { dy: 24 });
   inn($("map"), 27.6, { dx: 30, dy: 0 });
   base($("noti"), { o: 0, y: -24 }); T($("noti"), 28.1, 0.5, { o: 1, y: 0 });
@@ -321,7 +321,7 @@ function build() {
     ems.forEach((em, k) => { const s = `${got[k]}명`; if (em && em.textContent !== s) em.textContent = s; });
   });
 
-  /* 장면 5 (37~47초): 손님 질문 → 사장님 폰에 한국어로 → AI 추천 답 누름 → 손님 폰에 영어로 */
+  /* 장면 5 (37~47초): 손님 질문 → 사장님 앱에 한국어로 → AI 추천 답 누름 → 손님 앱에 영어로 */
   inn($("q1"), 37.3, { dy: 24 }); inn($("q2"), 37.5, { dy: 24 });
   inn($("ar"), 37.9, { dy: 10, b: 0 });
   inn($("b1"), 38.1, { dy: 10, b: 0 });

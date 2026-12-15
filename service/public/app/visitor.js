@@ -271,7 +271,7 @@ const walkFrom = (stops, i) => (i ? walkMin(stops[0].id, stops[i].id) : null);
 function homeView() {
   const d = S.snap, fc = d.fc, h = d.clock, { nx, hi, p, lvl } = nextFc();
   const [, mo, da] = fc.night.split("-").map(Number);
-  // 예보 바뀜: 맨 위 시각의 1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다르면 「낮 12시 예보(+7%)보다 더 붐빌 듯」(서울시 판·사장님 화면과 같은 규칙)
+  // 예보 바뀜: 맨 위 시각의 1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다르면 「낮 12시 예보(+7%)보다 더 붐빌 듯」(서울시 판·사장님 앱과 같은 규칙)
   const chg = fc.r[hi] != null && fc.n[hi] != null && Math.abs(fc.r[hi] - fc.n[hi]) >= 3 ? { up: fc.r[hi] > fc.n[hi], n: fc.n[hi] } : null;
   // 막대: 다음 시각까지는 맨 위 제목과 같은 1시간 전 예보, 그 뒤는 낮 12시 예보(같은 시각 숫자가 두 곳에서 다르지 않게)
   const from = fc.h.indexOf(h), upto = Math.max(hi, from);
@@ -545,7 +545,7 @@ function nextBtns(paidName) {
 function resultView() {
   const r = S.result;
   if (r.kind === "ok") {
-    // #69 기획자 고름 A 영수증형: 「n원 할인 받았어요」 한 줄 크게, 움직이는 시계 칩(캡처 막기), 영수증 세 줄, 사장님 폰 같은 금액 한 줄
+    // #69 기획자 고름 A 영수증형: 「n원 할인 받았어요」 한 줄 크게, 움직이는 시계 칩(캡처 막기), 영수증 세 줄, 사장님 앱 같은 금액 한 줄
     const how = r.off === r.people * r.per ? t("howR", r.people, won(r.per)) : t("capHow", r.rate);
     return `<div class="res ok rcpt" role="dialog" aria-label="${esc(t("okL"))}"><div class="in">
       <div class="rhd"><b>${t("okHead")}</b><span>${esc(v(r.shop))}</span></div>

@@ -1,4 +1,4 @@
-// 함께 둘러보기(tour.html): 여덟 단계마다 왼쪽에 실제 서비스 화면(손님 폰·사장님 폰·서울시 판), 오른쪽에 「여기서 볼 것 · AI가 한 일 · 좋은 점(숫자)」
+// 함께 둘러보기(tour.html): 여덟 단계마다 왼쪽에 실제 서비스 화면(손님 앱·사장님 앱·서울시 판), 오른쪽에 「여기서 볼 것 · AI가 한 일 · 좋은 점(숫자)」
 // 이 둘러보기만의 시연 방을 새로 열어 씀(진행판과 같은 방 열기, 열쇠는 이 기기에만), 큰 단추는 화면 속 실제 단추를 대신 누름
 // 화면은 같은 주소(origin)의 iframe이라 안의 단추를 찾아 누르고 주황 점선을 얹음(서비스 화면은 점선을 쓰지 않아 안내로 구별됨)
 // AI라고 부르는 것은 셋뿐: 붐빔 예보 AI(서울 생활인구), 귀가 예보 AI(서울 생활이동), Claude(문구·판단 첫 줄), 나눠 보냄·할인 셈은 「규칙」
@@ -52,7 +52,7 @@ async function firstStop() {
 const NAMES = ["owner", "guest", "city"];
 const F = Object.fromEntries(NAMES.map((n) => [n, { fr: $("f-" + n), box: $("f-" + n).querySelector(".box"), lab: $("l-" + n), ifr: null, src: "" }]));
 const doc = (n) => { try { return F[n].ifr?.contentDocument || null; } catch { return null; } };
-// 사장님 폰은 단계마다 그 칸만 보이게(shop.html body[data-tf], 12/15 기획자 지시)
+// 사장님 앱은 단계마다 그 칸만 보이게(shop.html body[data-tf], 12/15 기획자 지시)
 function focus(n, tf) {
   F[n].tf = tf || "";
   const b = doc(n)?.body;
@@ -142,7 +142,7 @@ async function waitFor(n, sel, ms = 10000) {
   for (;;) {
     const d = doc(n), el = d?.body ? find(d, sel) : null;
     if (el && el.getBoundingClientRect().height > 0) return el;
-    if (Date.now() - t0 > ms) throw new Error(`${n === "owner" ? "사장님 폰" : n === "guest" ? "손님 폰" : "서울시 판"} 화면이 아직 안 바뀌었어요`);
+    if (Date.now() - t0 > ms) throw new Error(`${n === "owner" ? "사장님 앱" : n === "guest" ? "손님 앱" : "서울시 판"} 화면이 아직 안 바뀌었어요`);
     await sleep(150);
   }
 }
@@ -176,7 +176,7 @@ const B = {
 };
 const offAI = () => (T.ai ? "" : " · 본선 전까지 꺼 둬서 지금은 정해진 틀로 보여요");
 const ownerUrl = (id) => `/shop?r=${ROOM}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(mine.keys[id])}`;
-// 사장님 폰 가게: 18시 할인 제안이 있는 첫 가게(제안은 서버가 낮 12시 예보로 셈)
+// 사장님 앱 가게: 18시 할인 제안이 있는 첫 가게(제안은 서버가 낮 12시 예보로 셈)
 async function pickShop() {
   if (T.shop) return T.shop;
   for (const id of Object.keys(mine.keys)) {
@@ -189,16 +189,16 @@ async function pickShop() {
 const hrs = (hs) => `${hs[0]}시~${(hs[hs.length - 1] + 1) % 24 === 0 ? "밤 12" : (hs[hs.length - 1] + 1) % 24}시`;
 
 const STEPS = [
-  { c: "낮 12시 예보", who: "사장님 폰",
+  { c: "낮 12시 예보", who: "사장님 앱",
     t: "낮 12시, 사장님이 오늘 밤을 미리 봐요",
-    see: "사장님 폰 「낮 12시 AI 예보」 띠, 오늘 밤 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
+    see: "사장님 앱 「낮 12시 AI 예보」 띠, 오늘 밤 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
     ai: () => [[B.ai1, "서울 생활인구(서울 열린데이터광장)로 배운 AI가 낮 12시에 그 밤 19시~3시를 시각마다 예보해요"], [null, "이 예보에서 「우리 가게 한산한 시간대」을 찾아 18시 할인 제안을 만들어요"]],
     good: () => { const h = SC.pick(T.V, /낮 12시/); if (h && h.지속성) return { n: SC.pct(SC.hit(h.ai)), u: "적중률", cap: `낮 12시에 낸 「오늘 밤 붐빔」 예보 적중률 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE} ${SC.pct(SC.hit(h.지속성))}`, short: `붐빔 예보 적중률 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE_SHORT} ${SC.pct(SC.hit(h.지속성))}`, sub: `잘못된 경보는 ${SC.BASE}의 ${SC.part(h.ai.오보, h.지속성.오보)}(${num(h.ai.오보)}번 대 ${num(h.지속성.오보)}번) · AI가 학습하지 않은 ${T.V.가을.이름}로 검증` };
       return null; },
     enter: async () => {
       await setClock(18);
       const s = await pickShop();
-      label("owner", `사장님 폰 · ${s.name}`);
+      label("owner", `사장님 앱 · ${s.name}`);
       show(["owner"]);
       await setSrc("owner", ownerUrl(s.id));
       focus("owner", "fc");
@@ -206,39 +206,39 @@ const STEPS = [
     },
     acts: [{ l: "우리 가게 한산한 시간대 짚어 보기", run: async () => { await mark("owner", ".fct li.on", `시간표의 「우리 가게는 보통 한가한 때」 ${hrs(T.shop.hours)}`); } }] },
 
-  { c: "사장님 준비", who: "사장님 폰",
+  { c: "사장님 준비", who: "사장님 앱",
     t: "18시, 할인 제안을 한 번에 등록해요",
-    see: "예보로 찾은 한산한 시간대에만 결제 금액 할인, 쿠폰 장수와 손님 화면에 보일 줄을 미리 보고 「할인 등록」 한 번",
+    see: "예보로 찾은 한산한 시간대에만 결제 금액 할인, 쿠폰 장수와 손님 앱에 보일 줄을 미리 보고 「할인 등록」 한 번",
     ai: () => [[B.ai1, "한산한 시간대는 낮 12시 예보에서 찾아요"], [B.cl, `손님 카드에 붙는 혜택 문구 한 줄과 4개 외국어 번역${offAI()}`], [B.rule, "할인 %·1인 최대·쿠폰 장수는 서버가 규칙으로 셈, 문구에 숫자를 넣지 않음"]],
     good: () => T.shop ? { n: T.shop.hours.length, u: "시간", cap: `비는 ${hrs(T.shop.hours)}에만 쿠폰 ${T.shop.n}장, 결제 금액의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "수수료는 쓰인 쿠폰 1장에 1,000원(가게 부담), 손님이 안 오면 0원" } : null,
     enter: async () => {
       await setClock(18);
       const s = await pickShop();
-      label("owner", `사장님 폰 · ${s.name}`);
+      label("owner", `사장님 앱 · ${s.name}`);
       show(["owner"]);
       await setSrc("owner", ownerUrl(s.id));
       focus("owner", "offer");
       await mark("owner", "section.offer, .plandone", "18시 할인 제안(예보에서 찾은 한산한 시간대)");
     },
     acts: [{ l: "「할인 등록」 누르기", skip: () => !!doc("owner")?.querySelector(".plandone"),
-      run: async () => { await tap("owner", '[data-act="up"]', "할인 등록"); await waitFor("owner", ".plandone", 9000); await mark("owner", "section.pv", "손님 화면에 이렇게 보여요(다섯 말)"); } }] },
+      run: async () => { await tap("owner", '[data-act="up"]', "할인 등록"); await waitFor("owner", ".plandone", 9000); await mark("owner", "section.pv", "손님 앱에 이렇게 보여요(다섯 말)"); } }] },
 
-  { c: "밤 예보", who: "손님 폰",
-    t: "밤 10시, 손님 폰 맨 위는 1시간 뒤 예보",
+  { c: "밤 예보", who: "손님 앱",
+    t: "밤 10시, 손님 앱 맨 위는 1시간 뒤 예보",
     see: "손님 앱 맨 위에 23시 이 동네 붐빔 예보와 골목 가게 빈자리 수, 평소보다 몇 %, 낮 12시 예보보다 올랐는지 내렸는지",
     ai: () => [[B.ai1, "저녁 6시에 그 밤을 다시 예보하고, 밤에는 1시간마다 지금 인구를 넣어 고쳐요"], [null, "시연은 서울 생활인구로 지난 9월 11일(금) 밤을 다시 보는 것"]],
     good: () => { const h = SC.pick(T.V); if (h && h.지속성) return { n: `${SC.cut(h)}%`, u: "틀린 예보 적음", cap: `${SC.BASE}와 견줌, ${SC.line(h)}`, short: `틀린 예보 ${SC.cut(h)}% 적음` };
       const a = VR().find((r) => r.종류 === "ai"), f = VR().find((r) => r.이름 === "흐름 따라가기"); return a && f ? { n: `10번 중 ${Math.round(a.맞음 / 10)}`, u: "번 맞음", cap: `저녁 6시 「오늘 밤 붐빔」 예보가 맞은 비율 ${a.맞음}%, AI 없이 흐름만 따라가면 ${f.맞음}%`, short: `「붐빔」 예보 맞은 비율 ${a.맞음}%, 흐름만은 ${f.맞음}%`, sub: `잘못된 경보 ${a.헛경보}번 대 ${f.헛경보}번 · 처음 보는 ${T.V.가을.이름}` } : null; },
     enter: async () => {
       await setClock(22);
-      label("guest", "손님 폰 · 종로·을지로");
+      label("guest", "손님 앱 · 종로·을지로");
       show(["guest"]);
       await setSrc("guest", `/?r=${ROOM}`);
       await mark("guest", "section.hero", "1시간 뒤 붐빔 AI 예보");
     },
     acts: [{ l: "시간대별 흐름 보기", run: async () => { await mark("guest", ".stripw", "시각마다 평소보다 몇 %, 점선은 낮 12시 예보"); } }] },
 
-  { c: "골목 추천", who: "손님 폰",
+  { c: "골목 추천", who: "손님 앱",
     t: "손님을 빈자리 있는 골목 가게로 나눠요",
     see: "큰길 대신 사장님이 「빈자리 많음」을 누른 골목 가게로 1차·2차 코스, 앞 팀이 자리를 채운 가게는 다음 팀 코스에서 빠짐",
     ai: () => [[B.rule, "나눠 보냄은 규칙, 가게마다 남은 빈자리만큼만 보내요"], [B.cl, `코스 고른 까닭 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 위 지도에 23시 큰길 붐빔 예보"]],
@@ -251,7 +251,7 @@ const STEPS = [
     },
     enter: async () => {
       await setClock(22);
-      label("guest", "손님 폰 · 종로·을지로");
+      label("guest", "손님 앱 · 종로·을지로");
       show(["guest"]);
       await setSrc("guest", `/?r=${ROOM}`);
       await mark("guest", "ol.course, .tk, .tkt", "오늘 밤 코스: 빈자리 있는 골목 가게");
@@ -268,16 +268,16 @@ const STEPS = [
         } },
     ] },
 
-  { c: "가게에 묻기", who: "손님 폰 + 사장님 폰",
+  { c: "가게에 묻기", who: "손님 앱 + 사장님 앱",
     t: "가기 전에 가게에 묻고 자리를 잡아요",
-    see: "손님은 추천 질문을 누르기만, 사장님은 추천 답 하나를 누르기만 해요, 외국어 손님이면 손님 폰은 손님 말로·사장님 폰은 한국어로",
+    see: "손님은 추천 질문을 누르기만, 사장님은 추천 답 하나를 누르기만 해요, 외국어 손님이면 손님 앱은 손님 말로·사장님 앱은 한국어로",
     ai: () => [[B.ai1, "추천 답은 오늘 밤 붐빔 AI 예보와 빈자리·할인으로 골라요, 예보를 쓴 답에 「AI 예보」"], [B.rule, "글 대신 정해진 말 틀만 주고받아, 받는 쪽 화면이 자기 말(5개 말)로 보여 줘요"], [null, "자리 잡기는 10분·20분 뒤 도착, 사장님이 한 번 눌러 확인"]],
-    good: () => T.dm?.a ? { n: `${T.dm.a}초`, u: "만에 답", cap: `손님이 질문을 누르고 가게 답이 손님 폰에 닿기까지 ${T.dm.a}초, 사장님은 추천 답 한 번 누르기`, sub: "사장님이 쓴 글자 0자, 손님 말로 바꾸는 일도 화면이 해요" } : null,
+    good: () => T.dm?.a ? { n: `${T.dm.a}초`, u: "만에 답", cap: `손님이 질문을 누르고 가게 답이 손님 앱에 닿기까지 ${T.dm.a}초, 사장님은 추천 답 한 번 누르기`, sub: "사장님이 쓴 글자 0자, 손님 말로 바꾸는 일도 화면이 해요" } : null,
     enter: async () => {
       await setClock(22);
       const c1 = await firstStop();
-      label("guest", "손님 폰");
-      label("owner", `사장님 폰 · ${c1.name}`);
+      label("guest", "손님 앱");
+      label("owner", `사장님 앱 · ${c1.name}`);
       show(["guest", "owner"]);
       await Promise.all([setSrc("guest", `/?r=${ROOM}`), setSrc("owner", ownerUrl(c1.id))]);
       focus("owner", "dm");
@@ -301,7 +301,7 @@ const STEPS = [
           await tap("owner", '.dmo [data-act="dmr"][data-i="0"]', "추천 답 누르기");
           await waitFor("guest", ".dmr.op .dmb:not(.typing)", 15000);
           T.dm.a = Math.max(1, Math.round((Date.now() - T.dm.t0) / 1000)); save();
-          await mark("guest", (d) => [...d.querySelectorAll(".dmr.op .dmb:not(.typing)")].at(-1), `가게 답이 손님 폰에(${T.dm.a}초)`);
+          await mark("guest", (d) => [...d.querySelectorAll(".dmr.op .dmb:not(.typing)")].at(-1), `가게 답이 손님 앱에(${T.dm.a}초)`);
         } },
       { l: "10분 뒤 도착으로 자리 잡기", skip: () => !!doc("guest")?.querySelector(".dmb.ok"),
         run: async () => {
@@ -315,16 +315,16 @@ const STEPS = [
         } },
     ] },
 
-  { c: "계산대 할인", who: "손님 폰 + 사장님 폰",
+  { c: "계산대 할인", who: "손님 앱 + 사장님 앱",
     t: "계산대 QR을 찍으면 할인이 바로",
     see: "손님이 계산대 QR을 찍고 결제 금액을 넣으면 할인이 바로 셈, 두 폰이 함께 파랑으로 바뀜",
-    ai: () => [[B.rule, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`], [null, "사장님 폰에는 손님이 오기 전부터 「오는 중」 인원이 떠요"]],
+    ai: () => [[B.rule, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`], [null, "사장님 앱에는 손님이 오기 전부터 「오는 중」 인원이 떠요"]],
     good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, short: `${c.people}명이 ${c.name}에서 68,000원 낼 때`, sub: "사장님은 쓰인 쿠폰 1장에 수수료 1,000원, 서울시 판에 계산 1건이 바로 쌓임" }; },
     enter: async () => {
       const c1 = await firstStop();
       doc("guest")?.querySelector('.sheet.dm [data-act="close"]')?.click(); // 앞 단계 묻기 창이 열려 있으면 닫음
-      label("guest", "손님 폰");
-      label("owner", `사장님 폰 · ${c1.name} 계산대`);
+      label("guest", "손님 앱");
+      label("owner", `사장님 앱 · ${c1.name} 계산대`);
       show(["guest", "owner"]);
       await Promise.all([setSrc("guest", `/?r=${ROOM}`), setSrc("owner", ownerUrl(c1.id))]);
       focus("owner", "qr");
@@ -338,7 +338,7 @@ const STEPS = [
           await sleep(500);
           await tap("guest", '[data-act="code"]', "카메라 대신 번호로");
           const code = ((await waitFor("owner", ".code")).textContent || "").replace(/\D/g, "");
-          if (code.length < 4) throw new Error("사장님 폰 번호를 못 읽었어요");
+          if (code.length < 4) throw new Error("사장님 앱 번호를 못 읽었어요");
           await digits("guest", "dig", code);
           await waitFor("guest", "#amt", 8000);
           await mark("guest", "#amt", "결제 금액 넣기");
@@ -374,7 +374,7 @@ const STEPS = [
       T.cp = (await snap())?.cp || T.cp;
     } }] },
 
-  { c: "같이 타기", who: "손님 폰",
+  { c: "같이 타기", who: "손님 앱",
     t: "막차 즈음엔 같은 방향끼리 택시 같이 타기",
     see: "집 방향과 성별을 고르면 같은 방향·같은 성별 2~3명을 묶고 1인 요금을 보여 줌",
     ai: () => [[B.ai2, `서울 생활이동(서울 열린데이터광장)으로 배운 AI가 오늘 밤 1시쯤 이 동네에서 구마다 갈 사람 수를 예보해, 많은 방향부터 보여 줘요`], [B.rule, "묶기는 같은 방향·같은 성별·같은 시각, 동의한 뒤에만, 타면 지움"]],
@@ -382,7 +382,7 @@ const STEPS = [
     enter: async () => {
       const d = await setClock(0);
       T.dir = d?.dirs?.[0] || null;
-      label("guest", "손님 폰 · 0시");
+      label("guest", "손님 앱 · 0시");
       show(["guest"]);
       await setSrc("guest", `/?r=${ROOM}`, true);
       await mark("guest", (dd) => dd.querySelector('[data-act="ride"]'), "막차 전: 같이 타기");
@@ -433,7 +433,7 @@ function chips() {
 }
 const side = () => (matchMedia("(max-width: 900px)").matches ? "아래" : "왼쪽");
 function endGuide() {
-  const links = [[`/?r=${ROOM}`, "손님 화면"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 화면"], [`/city?r=${ROOM}`, "서울시 판"], ["/ai", "AI 검증 결과"], ["/now", "실시간 보기"]].filter((x) => x[0]);
+  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 판"], ["/ai", "AI 검증 결과"], ["/now", "실시간 보기"]].filter((x) => x[0]);
   show([]);
   $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>낮 12시 예보에서 아침 보고서까지, 같은 방(${esc(ROOM)}번)에서 실제로 누른 기록이에요</p>
     <div class="links">${links.map(([u, t], j) => `<a class="${j === 3 ? "main1" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>

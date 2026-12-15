@@ -1,4 +1,4 @@
-// 공용 저장소(본선 MVP, 12/08): 방문객 폰·사장님 폰·서울시 PC가 같은 값을 봄, Cloudflare Durable Object 하나(이름 "live") 안의 SQLite
+// 공용 저장소(본선 MVP, 12/08): 방문객 폰·사장님 앱·서울시 PC가 같은 값을 봄, Cloudflare Durable Object 하나(이름 "live") 안의 SQLite
 //   가게 상태: 골목 참여 가게(shops.json street 골목)마다 사장님 앱이 올린 여유·보통·만석, 빈자리, 혜택, 혜택 시간
 //   쿠폰: 방문객이 받으면 그 가게 빈자리를 인원만큼 잡아 둠, 사장님 앱이 QR(또는 글자 6개)을 찍으면 사용 완료와 청구 1,000원
 //   귀가: 같은 방향·출발편·성별 신청을 2~3명씩 묶음(동의한 방향·성별만 받음, 6시간 지나면 지움, 서울시 판에는 성별 안 보임)
@@ -8,7 +8,7 @@
 import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
-import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 폰과 같은 코스 규칙
+import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
 import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·자리 잡기(A안, 12/15): 정해진 틀만 주고받음
@@ -16,7 +16,7 @@ const LANG_KO = { ko: "", en: "영어 ", th: "태국어 ", ja: "일본어 ", zh:
 
 const H = AI.night.h; // 19~03시
 const LANGS = ["ko", "en", "ja", "zh", "es", "th"]; // 쿠폰·티켓이 같은 목록을 씀
-const SHOW = ["th", "en", "ja", "zh"], SHOW_NAME = { th: "태국어", en: "영어", ja: "일본어", zh: "중국어" }; // 진행판이 손님 폰을 바꿀 수 있는 언어
+const SHOW = ["th", "en", "ja", "zh"], SHOW_NAME = { th: "태국어", en: "영어", ja: "일본어", zh: "중국어" }; // 진행판이 손님 앱을 바꿀 수 있는 언어
 export const STATUS = ["여유", "보통", "만석"];
 export const OFFER = [2000, 1000, 0];
 export const SLOTS = ["1:00", "1:30", "2:00"];
@@ -81,7 +81,7 @@ const SEOUL_GU = new Set(Object.values(AI.dongs).map((d) => d[1]));
 export const fare = (k, out = false) => { const m = k * 1000; return Math.round((m <= 1600 ? 6700 : 6700 + Math.ceil((m - 1600) / 131) * 140) * (out ? 1.2 : 1)); };
 // 묶어 타면 1인: 미터 요금을 사람 수로 나눈 몫 + 1인 3,000원(호출료 2,000원은 기사, 1,000원은 플랫폼), 둘러보기·AI 도구와 같은 셈
 export const each = (top, n) => Math.round(top / n / 10) * 10 + 3000;
-// 방향마다 손님 화면이 바로 쓰는 값: 혼자 택시(alone), 2명·3명이 나눌 때 1인(two·three), 새벽 1시대 그 구로 간 사람 예보(fc, 생활이동 예보 시험 밤 HOME_NIGHT)
+// 방향마다 손님 앱이 바로 쓰는 값: 혼자 택시(alone), 2명·3명이 나눌 때 1인(two·three), 새벽 1시대 그 구로 간 사람 예보(fc, 생활이동 예보 시험 밤 HOME_NIGHT)
 export const HOME_NIGHT = AI.home?.night || null;
 export const DIRS = (AI.home?.g?.[AREA]?.["1"] || [["강서구"], ["은평구"], ["관악구"], ["고양 덕양구"]]).slice(0, 4).map(([gu, , f]) => {
   const xy = center(gu), k = xy ? Math.round(km(AI.org[AREA], xy) * 10) / 10 : 8, out = !SEOUL_GU.has(gu), top = fare(k, out);
@@ -416,7 +416,7 @@ export class LiveCore {
   // ---------- 읽기(모든 앱이 2~3초마다): v가 같으면 짧게 ----------
   snapshot({ v, coupon, ride, ticket, shop, key } = {}) {
     const cur = this.v;
-    // 사장님 화면은 계산대 번호가 30초마다 바뀌므로 판 번호가 같아도 번호를 줌
+    // 사장님 앱은 계산대 번호가 30초마다 바뀌므로 판 번호가 같아도 번호를 줌
     if (v !== undefined && +v === cur) return shop ? { v: cur, same: true, myShop: this.ownerView(shop, key) } : { v: cur, same: true };
     const all = this.sql.exec("SELECT shop, count(*) AS n, sum(CASE WHEN used IS NOT NULL THEN 1 ELSE 0 END) AS u FROM coupon GROUP BY shop");
     const per = Object.fromEntries(all.map((r) => [r.shop, { issued: r.n, used: r.u || 0 }]));
@@ -469,7 +469,7 @@ export class LiveCore {
     if (name === "rtDump") return this.rtDump(body);
     if (name === "scanGet") return this.scanGet(body);
     if (name === "keys") return { keys: this.keys() }; // 입구가 운영 비밀번호를 확인한 뒤에만 부름
-    // 18시 혜택 문구: 입구(/api/offer)만 부름(LIVE_POST에 없어 손님 폰이 직접 못 부름), 문구는 서버가 AI로 만든 것만 저장
+    // 18시 혜택 문구: 입구(/api/offer)만 부름(LIVE_POST에 없어 손님 앱이 직접 못 부름), 문구는 서버가 AI로 만든 것만 저장
     if (name === "offerFacts") return this.offerFacts(body);
     if (name === "planDraft") return this.planDraft(body);
     const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, mode: this.setMode, stage: this.setStage, reset: (b) => this.reset(false, b),
@@ -582,14 +582,14 @@ export class LiveCore {
 
   // 서울시 판: 시연 시각(19~03시) 바꾸기
   setClock({ h, admin }) {
-    // 시험용 방은 그 방을 연 진행판만 시각을 바꿈(손님 폰이 바꾸면 모두의 화면이 바뀜)
+    // 시험용 방은 그 방을 연 진행판만 시각을 바꿈(손님 앱이 바꾸면 모두의 화면이 바뀜)
     if (this.get("room") && (!admin || admin !== this.get("admin"))) return { error: "진행판에서만 시각을 바꿔요", status: 403 };
     if (this.liveH != null) return { error: "지금 실제는 19~3시에 시각이 저절로 가요", status: 409 };
     // 18시 = 사장님 준비 때: 영업 전이라 시계는 19시, 가게 할인은 기본값으로 돌리고 사장님이 오늘 할인을 새로 고름(자리 상태는 그대로)
     if (h === PREP_H) {
       this.sql.exec("DELETE FROM meta WHERE k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%'");
       for (const s of ALLEY) this.putShop(s.id, { offer: BASE[s.id].offer, hours: BASE[s.id].hours });
-      this.set("prep", String(this.now())); this.putClock(H[0]); // 값 = 준비를 시작한 때(18시를 다시 누르면 사장님 폰이 새 준비로 알아봄)
+      this.set("prep", String(this.now())); this.putClock(H[0]); // 값 = 준비를 시작한 때(18시를 다시 누르면 사장님 앱이 새 준비로 알아봄)
       this.log("clock", "18:00 사장님 준비(오늘 할인 고르기)");
       return { clock: PREP_H };
     }
@@ -600,7 +600,7 @@ export class LiveCore {
     return { clock: h };
   }
 
-  // 진행판: 지금 장면(1~3, 서울시 판이 그 탭으로 넘어감)과 손님 폰 언어(태국어로 바꾸기 → 이 방 손님 폰이 모두 그 언어로, ""는 각자 원래 언어로)
+  // 진행판: 지금 장면(1~3, 서울시 판이 그 탭으로 넘어감)과 손님 앱 언어(태국어로 바꾸기 → 이 방 손님 앱이 모두 그 언어로, ""는 각자 원래 언어로)
   setStage({ admin, scene, lang }) {
     if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 바꿔요", status: 403 };
     if (scene !== undefined) {
@@ -611,7 +611,7 @@ export class LiveCore {
     if (lang !== undefined) {
       if (!["", ...SHOW].includes(lang)) return { error: "언어를 골라 주세요", status: 400 };
       this.set("slang", lang); this.set("sn", (+this.get("sn") || 0) + 1);
-      this.log("stage", lang ? `손님 폰 ${SHOW_NAME[lang]}로` : "손님 폰 원래 언어로");
+      this.log("stage", lang ? `손님 앱 ${SHOW_NAME[lang]}로` : "손님 앱 원래 언어로");
     }
     return { stage: this.stageView() };
   }
@@ -625,7 +625,7 @@ export class LiveCore {
     this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp"); this.sql.exec("DELETE FROM tkfake"); this.sql.exec("DELETE FROM dm");
     this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%' OR k LIKE 'full:%' OR k LIKE 'stt:%'");
     this.set("clkh", "[]"); this.putClock(22); this.set("scene", 1);
-    if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 폰도 원래 언어로
+    if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 앱도 원래 언어로
     this.set("v", (first ? 0 : this.v) + 1);
     this.log("reset", "시연 처음 상태(가게 기본값, 22:00)");
     return { ok: true, v: this.v };
@@ -725,7 +725,7 @@ export class LiveCore {
     if (!fake) this.log("ticket", `티켓 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
     return { ticket: this.ticketView(id) };
   }
-  // 진행판: 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음, 손님 폰과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
+  // 진행판: 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음, 손님 앱과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
   //   한식 가게가 모두 차면 그 팀은 아무 메뉴로, 그래도 없으면 못 보냄, 숫자 칸마다 「가상 N팀 포함」
   crowd({ admin }) {
     if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 보내요", status: 403 };
@@ -759,7 +759,7 @@ export class LiveCore {
     return { id: k.id, people: k.people, lang: k.lang, t: this.dt(k.t), ms: k.t, stops, dm: Object.fromEntries(stops.map((x) => [x.id, this.dmThread(k.id, x.id)])) };
   }
 
-  // 방문객: 계산대 QR(가게.6자리) 또는 6자리 번호를 찍음 → 맞으면 금액 넣을 5분 표(hold), 이미 씀·다른 가게는 사장님 폰에도 띄움
+  // 방문객: 계산대 QR(가게.6자리) 또는 6자리 번호를 찍음 → 맞으면 금액 넣을 5분 표(hold), 이미 씀·다른 가게는 사장님 앱에도 띄움
   check({ ticket, code }) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(ticket || ""))[0];
     if (!k) return { error: "티켓이 없어요", status: 404 };
@@ -791,7 +791,7 @@ export class LiveCore {
     this.sql.exec("UPDATE cp SET hold=?, holdT=? WHERE code=?", hold, this.now(), c.code);
     return { ok: true, kind: "ready", hold, shop: { id: shop, name: s.name }, people: c.people, per: c.per, rate: c.rate };
   }
-  // 방문객: 결제 금액을 넣음 → 할인 셈, 사용 완료, 사장님 폰 파랑 화면, 자리 상태 한 칸 가볍게(되돌리기 있음)
+  // 방문객: 결제 금액을 넣음 → 할인 셈, 사용 완료, 사장님 앱 파랑 화면, 자리 상태 한 칸 가볍게(되돌리기 있음)
   pay({ ticket, hold, amount }) {
     if (!Number.isInteger(amount) || amount < 1000 || amount > 3000000) return { error: "결제 금액(1,000원~300만 원)을 넣어 주세요", status: 400 };
     const c = this.sql.exec("SELECT * FROM cp WHERE ticket=? AND hold=? AND hold IS NOT NULL", String(ticket || ""), String(hold || ""))[0];
@@ -864,7 +864,7 @@ export class LiveCore {
     return { at: this.dt(f.at), ask: String(ah).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"), due: Math.max(real, room) >= FULL_ASK };
   }
   // 사장님 「금액이 달라요」(#63): 손님이 금액을 잘못 넣은 계산을 10분 안에 취소, 쿠폰은 다시 안 쓴 것으로(손님은 같은 표로 5분 안에 금액을 다시 넣음)
-  //   할인·수수료·매출 합계는 cp 표에서 세므로 저절로 빠짐(사장님 폰·서울시 판·진행판·보고서 모두), 이 계산으로 한 칸 가벼워진 자리는 그대로면 되돌림
+  //   할인·수수료·매출 합계는 cp 표에서 세므로 저절로 빠짐(사장님 앱·서울시 판·진행판·보고서 모두), 이 계산으로 한 칸 가벼워진 자리는 그대로면 되돌림
   unpay({ shop, key, code }) {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
     const c = /^[A-Z0-9]{8}$/.test(String(code || "")) && this.sql.exec("SELECT * FROM cp WHERE code=? AND shop=?", code, shop)[0];
@@ -916,7 +916,7 @@ export class LiveCore {
     this.log("shop", `${s.name} 되돌림 → ${u.status}`);
     return { myShop: this.ownerView(shop, key) };
   }
-  // 사장님 화면: 계산대 번호(이번 30초 칸, 끝나는 시각), 가게 상태, 오는 중, 오늘 쿠폰·수수료, 마지막으로 찍힌 결과
+  // 사장님 앱: 계산대 번호(이번 30초 칸, 끝나는 시각), 가게 상태, 오는 중, 오늘 쿠폰·수수료, 마지막으로 찍힌 결과
   //   #63: paid = 오늘 계산 목록(새것 먼저, fix = 10분 안이라 「금액이 달라요」로 취소할 수 있음), voided = 취소하고 아직 다시 계산 안 한 것,
   //   full = 만석 다시 묻기, statusT = 자리 상태를 바꾼 때(없으면 null), 가게 열쇠가 맞는 사장님에게만
   // ================= 손님·사장님 묻기·자리 잡기(A안, 12/15) =================
@@ -997,7 +997,7 @@ export class LiveCore {
       scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && now - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop), dm: this.dmInbox(shop) };
   }
 
-  // ================= 구청 제안(서울시 판 → 사장님 폰) =================
+  // ================= 구청 제안(서울시 판 → 사장님 앱) =================
   // 서울시 판의 「지금 할 일」 단추: 1시간 뒤 시각에 골목 혜택을 아직 안 연 가게(만석·혜택 없음 빼고)에 「그 시각 혜택 열기」 제안을 보냄
   // 방은 그 방을 연 진행판 열쇠(admin)만, 기본 공용 판은 보내지 않음(심사위원 누구나 누르면 모든 화면이 바뀜)
   propose({ admin }) {
@@ -1100,7 +1100,7 @@ export class LiveCore {
       그_시각_이_동네_낮12시_예보: o.hours.map((h, j) => ({ 시각: h + "시", 평소_같은_요일보다: sg(o.fc[j]) })),
     } };
   }
-  // 입구(/api/offer)만: 숫자 지킴이를 통과한 문구 초안을 둠(올리기를 누르면 손님 화면으로)
+  // 입구(/api/offer)만: 숫자 지킴이를 통과한 문구 초안을 둠(올리기를 누르면 손님 앱으로)
   planDraft({ shop, key, pitch }) {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
     if (!pitch || typeof pitch !== "object" || typeof pitch.ko !== "string") { this.sql.exec("DELETE FROM meta WHERE k=?", "pd:" + shop); return { ok: true }; }

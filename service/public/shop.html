@@ -6,11 +6,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5F6F8">
 <meta name="robots" content="noindex">
-<title>밤예보 AI · 사장님 계산대</title>
+<title>밤예보 AI · 사장님 앱</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
-/* 사장님 화면 글씨: 판단에 쓰는 글은 18px 이상·숫자 굵게(#63 점검 14), 규칙·출처 줄만 17px, 누르는 곳은 모두 56px 이상(점검 16) */
+/* 사장님 앱 글씨: 판단에 쓰는 글은 18px 이상·숫자 굵게(#63 점검 14), 규칙·출처 줄만 17px, 누르는 곳은 모두 56px 이상(점검 16) */
 .awake { height: 56px; padding: 0 16px; border-radius: 16px; background: #fff; border: 1.5px solid var(--lln); font-size: 17px; font-weight: 800; color: var(--l1); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .awake i { width: 10px; height: 10px; border-radius: 50%; background: var(--l3); }
 .awake.on { border-color: var(--k1); }
@@ -85,7 +85,7 @@
 .toast.err { background: #FDECEE; color: #8E1630; border: 1px solid #F1B9C3; }
 #dock .prop { margin: 8px 0 0; box-shadow: 0 -6px 28px rgba(17,19,24,.22); }
 /* 손님 질문(A안 12/15): 카톡 모양, 하늘색 대화 바탕·손님 흰 말풍선(왼쪽 얼굴)·내 답은 노란 말풍선 단추 */
-/* 손님 질문: 손님 폰 대화 판(index.html .dm*)과 같은 「밤예보 대화」 모양(12/15 기획자 지시): 남색 둥근 네모 얼굴, 상대는 흰 말풍선, 내 답은 달빛, 첫 추천은 달빛 단추 */
+/* 손님 질문: 손님 앱 대화 판(index.html .dm*)과 같은 「밤예보 대화」 모양(12/15 기획자 지시): 남색 둥근 네모 얼굴, 상대는 흰 말풍선, 내 답은 달빛, 첫 추천은 달빛 단추 */
 .dmo { margin-top: 8px; border-radius: 18px; overflow: hidden; background: #F1F3F9; box-shadow: 0 -6px 28px rgba(17,19,24,.22); }
 .dmo .dk { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #E3E6EF; }
 .dmo .dk b { font-size: 19px; font-weight: 800; } .dmo .dk span { font-size: 15px; color: var(--l3); font-weight: 600; }
@@ -184,7 +184,7 @@
 .plandone b { display: block; font-size: 20px; font-weight: 800; color: var(--l1); }
 .redo { flex: none; height: 56px; padding: 0 18px; border-radius: 14px; background: #fff; border: 1.5px solid var(--lln); font-size: 18px; font-weight: 800; color: var(--ink); }
 .nooffer { margin: 18px 20px 0; padding-bottom: 14px; border-bottom: 1px solid var(--lln); font-size: 18px; font-weight: 700; color: var(--l2); }
-/* 손님 화면 미리 보기(손님 폰과 같은 남색 판), 다섯 말 칩은 늘 보임 */
+/* 손님 앱 미리 보기(손님 앱과 같은 남색 판), 다섯 말 칩은 늘 보임 */
 .pv { margin: 18px 20px 0; }
 .pvh { font-size: 18px; font-weight: 800; }
 .lcs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -203,7 +203,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-color: var(--moon); } .prop .hb i, .offnow .hb i { transition: none; } }
 
-/* 찍힌 순간(손님 폰과 같은 색), 사장님 쪽 빗금은 멈춘 무늬(사진 속임 막기는 손님 폰에만, 2초 넘는 움직임 금지, #63 점검 6) */
+/* 찍힌 순간(손님 앱과 같은 색), 사장님 쪽 빗금은 멈춘 무늬(사진 속임 막기는 손님 앱에만, 2초 넘는 움직임 금지, #63 점검 6) */
 .res { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: auto; }
 .res .in { position: relative; max-width: 480px; width: 100%; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
 .res.ok { background: #3A4BD6; color: #fff; }
@@ -292,7 +292,7 @@
 .offer.wh .row button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .offer.wh .pw { color: var(--l2); }
 .offer.wh .hb { background: var(--inkbg); } .offer.wh .hb i { background: var(--ink); }
-/* 함께 둘러보기(/tour)는 단계마다 그 칸만 보이게 body에 data-tf를 붙임(12/15 기획자 지시), 사장님 폰을 따로 열면 다 보임 */
+/* 함께 둘러보기(/tour)는 단계마다 그 칸만 보이게 body에 data-tf를 붙임(12/15 기획자 지시), 사장님 앱을 따로 열면 다 보임 */
 body[data-tf]:not([data-tf="dm"]) #dock { display: none !important; }
 body[data-tf="dm"] #app > :not(header.top, .coming) { display: none !important; }
 body[data-tf="fc"] #app > :not(header.top, section.fc:not(.evs, .ahd)) { display: none !important; }

@@ -1,4 +1,4 @@
-// 코스 고르기 규칙: 손님 폰(visitor.js)과 서버 말로 찾기(src/index.js /api/ask)가 같은 규칙을 씀
+// 코스 고르기 규칙: 손님 앱(visitor.js)과 서버 말로 찾기(src/index.js /api/ask)가 같은 규칙을 씀
 // 만석 빼고 남은 빈자리(오는 중 인원을 뺀 값)가 인원 이상·1인 가격이 예산 안, 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 순서를 바꾸지 않음)
 // d = /api/live 스냅샷(shops·clock·fc·cp), 조건 = { people 인원, menu "" 아무거나, budget 1인 예산 원(0 = 상관없음),
 //   quiet 붐비지 않는 곳 = 사장님이 「여유」를 누른 곳만(1·2차 모두), mild 안 매운 = 매운 정도 0만(1·2차 모두), soup 국물 = 1차만(메뉴처럼) }
@@ -21,7 +21,7 @@ export const fullBy = (d, s) => s.status !== "만석" && (s.seats || 0) > 0 && f
 // d(스냅샷)를 주면 남은 빈자리로(second면 2차 빈자리로), 안 주면 사장님이 올린 빈자리로 봄
 export const fits = (s, { people = 2, budget = 0, quiet = false, mild = false } = {}, d = null, second = false) =>
   s.status !== "만석" && (d ? (second ? laterSeats(d, s) : freeSeats(d, s)) : s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);
-// 오는 손님으로 자리가 찬 골목 가게(만석은 아니고 올린 빈자리는 넉넉했는데 오는 중 인원 때문에 빠진 곳), 손님 폰 「자리 찬 곳은 뺐어요」 한 줄과 가상 손님 설명에 씀
+// 오는 손님으로 자리가 찬 골목 가게(만석은 아니고 올린 빈자리는 넉넉했는데 오는 중 인원 때문에 빠진 곳), 손님 앱 「자리 찬 곳은 뺐어요」 한 줄과 가상 손님 설명에 씀
 export const filledBy = (d, cond = {}) => d.shops.filter((s) => s.status !== "만석" && (s.seats || 0) >= (cond.people || 2) && freeSeats(d, s) < (cond.people || 2) && mainOk(s, cond)
   && (!cond.budget || s.price <= cond.budget) && (!cond.quiet || s.status === "여유") && (!cond.mild || !s.spicy));
 // 1차(밥집) 조건: 메뉴·국물

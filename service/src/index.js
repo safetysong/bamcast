@@ -393,10 +393,10 @@ async function once(env, system, input, max) {
   return { text: textOf(r) };
 }
 
-// ---------- 말로 찾기(새 앱 손님 폰): 아무 나라 말 → 인원·메뉴·1인 예산, 코스는 서버 규칙(public/app/course.js)이 고르고 AI는 고른 까닭 한 줄 ----------
+// ---------- 말로 찾기(새 앱 손님 앱): 아무 나라 말 → 인원·메뉴·1인 예산, 코스는 서버 규칙(public/app/course.js)이 고르고 AI는 고른 까닭 한 줄 ----------
 // AI가 하지 않는 일: 순서 정하기(규칙만), 없는 숫자 만들기(까닭 속 숫자는 도구 결과에 있는 것만, 아니면 버리고 정해진 문장)
 const ASK_LANGS = { ko: "한국어", en: "English", th: "ภาษาไทย(태국어)", ja: "日本語(일본어)", zh: "简体中文(중국어 간체)" };
-const ASK_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」 손님 폰의 코스 찾기 비서다. 종로·을지로 골목에 온 손님(외국인 관광객 포함)이 아무 나라 말로 쓴 바람을 읽고 find_course 도구를 한 번 부른 뒤, 고른 까닭을 한 문장 쓴다.
+const ASK_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」 손님 앱의 코스 찾기 비서다. 종로·을지로 골목에 온 손님(외국인 관광객 포함)이 아무 나라 말로 쓴 바람을 읽고 find_course 도구를 한 번 부른 뒤, 고른 까닭을 한 문장 쓴다.
 도구 입력
 - 손님이 말하지 않은 칸은 people 0, menu "", budget 0, quiet·soup·mild false
 - quiet: 붐비지 않는 곳·조용한 곳·한적한 곳을 바라면 true, soup: 국물 요리(국밥·탕·찌개·국수·전골)를 바라면 true, mild: 맵지 않은 것을 바라면 true
@@ -430,7 +430,7 @@ const askTool = (menus) => ({
   },
 });
 // AI·규칙이 뽑은 값 다듬기: 인원 없으면 폰의 인원 칸 그대로, 메뉴는 골목 가게 메뉴만, 예산은 1,000원 이상만
-// heard = 손님 글에서 알아들은 칸(손님 폰이 「알아들은 것」 줄로 보여 줌, 비면 「조건은 그대로예요」)
+// heard = 손님 글에서 알아들은 칸(손님 앱이 「알아들은 것」 줄로 보여 줌, 비면 「조건은 그대로예요」)
 function askCond(x, menus, dflt) {
   const said = Number.isInteger(x.people) && x.people >= 1;
   const people = said ? Math.min(10, x.people) : dflt;
@@ -438,7 +438,7 @@ function askCond(x, menus, dflt) {
   const budget = Number.isInteger(x.budget) && x.budget >= 1000 ? Math.min(1000000, x.budget) : 0;
   const quiet = x.quiet === true, soup = x.soup === true, mild = x.mild === true;
   const heard = [said && "people", menu && "menu", budget && "budget", quiet && "quiet", soup && "soup", mild && "mild"].filter(Boolean);
-  return { people, menu, budget, quiet, soup, mild, heard, over: said && x.people > 10 }; // over: 10명 넘게 말함(10명으로 찾고 손님 폰에 「10명까지」, #64)
+  return { people, menu, budget, quiet, soup, mild, heard, over: said && x.people > 10 }; // over: 10명 넘게 말함(10명으로 찾고 손님 앱에 「10명까지」, #64)
 }
 // AI 없이 규칙으로 뽑기(꺼짐·한도·오류 때): 다섯 언어의 흔한 말만
 const ASK_PPL = [[1, /혼자|혼밥|\balone\b|\bsolo\b|一人で|一个人|คนเดียว/i], [2, /둘이|두\s*명|\btwo\b|\bcouple\b|二人|两个?人|兩個?人|สองคน/i],
@@ -500,7 +500,7 @@ function whyOk(text, facts) {
 }
 async function askAI(env, q, lang, d, dflt) {
   const c = client(env), menus = askMenus(d);
-  const system = ASK_SYSTEM + `\n손님 언어: ${ASK_LANGS[lang]}\n메뉴 목록: ${menus.join(", ")}\n지금 ${hh(d.clock)}, 손님 폰 인원 칸 ${dflt}명`;
+  const system = ASK_SYSTEM + `\n손님 언어: ${ASK_LANGS[lang]}\n메뉴 목록: ${menus.join(", ")}\n지금 ${hh(d.clock)}, 손님 앱 인원 칸 ${dflt}명`;
   const messages = [{ role: "user", content: q }];
   let cond = null, facts = null;
   for (let turn = 0; turn < 3; turn++) {
@@ -574,8 +574,8 @@ async function briefRoute(req, env, u) {
 
 // ---------- 사장님 18시 혜택 문구: 손님 코스 카드의 할인 줄 아래 한 줄, 다섯 언어(설계서 11장) ----------
 // AI가 하지 않는 일: 할인 금액·%·장수·시각 정하기(서버 live.js offerFor가 예보로 셈), 숫자 만들기(사실 칸에 없는 숫자가 있으면 그 언어 줄은 버림)
-// 문구는 사장님 폰이 보낸 글을 받지 않음: 여기서 만든 것만 저장소 초안(pd)에 두고, 사장님이 올리기를 누르면 손님 화면으로 옮김
-const OFFER_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 골목 가게 혜택 문구 비서다. 사장님이 18시에 오늘 밤 시간대 할인을 올릴 때, 손님 폰 코스 카드의 할인 줄 아래 붙는 한 줄을 다섯 언어로 쓴다.
+// 문구는 사장님 앱이 보낸 글을 받지 않음: 여기서 만든 것만 저장소 초안(pd)에 두고, 사장님이 올리기를 누르면 손님 앱으로 옮김
+const OFFER_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 골목 가게 혜택 문구 비서다. 사장님이 18시에 오늘 밤 시간대 할인을 올릴 때, 손님 앱 코스 카드의 할인 줄 아래 붙는 한 줄을 다섯 언어로 쓴다.
 - 이 가게에 가고 싶어지는 까닭 하나만: 메뉴, 역에서 걸어서 가까움, 붐비는 밤에도 골목 안쪽 자리 같은 것
 - 할인 금액·%·장수·할인 시각·가게 이름은 카드에 따로 보이므로 쓰지 않는다
 - 숫자는 사실 칸에 있는 것만 그대로(걸어서 몇 분, 1인 가격), 새로 셈하지 않는다
