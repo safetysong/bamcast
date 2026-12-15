@@ -467,11 +467,17 @@ function acc() {
   const N = V.새붐빔 && (V.새붐빔.전체 || V.새붐빔.겨울봄);
   const xs = [fl, now].filter(Boolean).map((r) => Math.round(r.헛경보 / a.헛경보)), xr = xs.length ? (Math.min(...xs) === Math.max(...xs) ? `${xs[0]}배` : `${Math.min(...xs)}~${Math.max(...xs)}배`) : "";
   const W = V.겨울헛경보;
+  const HN = V.한눈 && V.한눈.때.find((x) => /저녁 6시/.test(x.이름)); // 12/15 기획자 지시
   return `<section class="accp">
     <p class="k">예보 정확도 · 방법은 고르기 기간(${esc(V.가을.고른기간)}) 숫자로만 고르고, 학습에 안 쓴 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 잼 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 번화가")}</p>
-    <h2 class="al">저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(a.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${k}분의 1</h2>
-    <p class="wk">견준 상대: AI 없이 하는 방법 둘(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로), 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
-    <div class="big3">
+    <h2 class="al">${HN ? `밤 붐빔 예보 정확도 ${HN.ai.정확도}%, 서울시 인구 데이터만 볼 때(${HN.서울시만.정확도}%)보다 헛경보 ${Math.round(HN.서울시만.헛경보 / Math.max(HN.ai.헛경보, 1))}분의 1` : `저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(a.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${k}분의 1`}</h2>
+    <p class="wk">${HN ? `견준 상대: 서울시 인구 데이터만(서울 생활인구를 그대로 보고 지금 붐비면 밤에도 붐빈다고 봄), 학습에 안 쓴 ${num(V.한눈.칸)}칸(동·밤) · 아래 표는 ` : "견준 상대: "}AI 없이 하는 방법 둘(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로), 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
+    ${HN ? `<div class="big3">
+      <div><p class="v">${HN.ai.정확도}<small>%</small></p><p class="l">밤 붐빔 예보 맞힘(붐빔·안 붐빔 모두)</p><p class="c">서울시 인구 데이터만 ${HN.서울시만.정확도}%</p></div>
+      <div><p class="v">${HN.ai.인원정확도}<small>%</small></p><p class="l">동네 밤 인원 예보 정확도</p><p class="c">서울시 인구 데이터만 ${HN.서울시만.인원정확도}%</p></div>
+      <div><p class="v dk">${num(HN.ai.헛경보)}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">서울시 인구 데이터만 ${num(HN.서울시만.헛경보)}번</p></div>
+    </div>` : ""}
+    <div class="big3"${HN ? ' hidden' : ''}>
       <div><p class="v">${a.맞음}<small>%</small></p><p class="l">「붐빔」이라 한 예보가 맞음</p><p class="c">흐름 따라가기 ${fl.맞음}%</p></div>
       <div><p class="v dk">${num(a.헛경보)}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">${Number.isFinite(V.저녁6시.풀린) ? `6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중` : `동 ${V.가을.곳}곳 · ${num(V.가을.밤)}밤`} · 흐름 따라가기 ${num(fl.헛경보)}번</p></div>
       ${N ? `<div><p class="v dk">${num(N.ai)}<small>칸</small></p><p class="l">새로 붐빌 곳을 저녁 6시에 미리 잡음</p><p class="c">${esc(N.이름 || "겨울·봄 24주")} · 흐름 따라가기 ${num(N.흐름)}칸, 지금 그대로 ${num(N.그대로)}칸</p></div>` : ""}

@@ -37,6 +37,13 @@ function picture(d) {
 }
 
 function proof(v) {
+  // 12/15 기획자 지시: verify.json 「한눈」 저녁 6시 줄
+  const e = v && v.한눈 && v.한눈.때.find((x) => /저녁 6시/.test(x.이름));
+  if (e) {
+    const k = Math.round(e.서울시만.헛경보 / Math.max(e.ai.헛경보, 1));
+    $("proof").innerHTML = `밤 붐빔 예보 정확도 <b>${e.ai.정확도}%</b>, 서울시 인구 데이터만 볼 때(${e.서울시만.정확도}%)보다 헛경보 <b>${k}분의 1</b> · 학습에 안 쓴 ${esc(v.가을.이름)}`;
+    return;
+  }
   const rows = v && v.저녁6시 && v.저녁6시.줄;
   const ai = rows && rows.find((r) => r.종류 === "ai"), fl = rows && rows.find((r) => r.이름 === "흐름 따라가기");
   if (!ai || !fl) { $("proof").textContent = "학습에 안 쓴 밤으로 잰 예보 성적은 AI 검증 결과에서 봐요"; return; }
