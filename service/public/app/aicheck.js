@@ -111,7 +111,7 @@ function scanSec(S) {
     <div class="big3${E ? "" : " k2"}">
       <div><p class="v">${num(U.size)}<small>개</small></p><p class="l">번화가 ${A.length}곳에서 찾은 행사</p><p class="c">${A.slice(0, 4).map(([a, n]) => `${esc(a)} ${n}`).join(" · ")} · 밤마다 세면 ${num(S.events.length)}건</p></div>
       <div><p class="v">${c2[0]}<small>${c2[1]}</small></p><p class="l">${c2[2]}</p><p class="c">${c2[3]}</p></div>
-      ${E ? `<div><p class="v">+${r1(E.chg)}<small>%</small></p><p class="l">큰 행사 밤, 그 동네 인구가 평소보다</p><p class="c">지난 47개월 서울 생활인구로 잼${E.n ? ` · ${num(E.n)}밤` : ""}</p></div>` : ""}
+      ${E ? `<div><p class="v">+${r1(E.chg)}<small>%</small></p><p class="l">큰 행사 밤, 그 동네 인구가 평소보다</p><p class="c">지난 약 4년치 서울 생활인구로 잼${E.n ? ` · ${num(E.n)}밤` : ""}</p></div>` : ""}
     </div>
     <p class="note">생활인구는 닷새 늦게 공개돼 오늘 밤 행사를 자료로는 미리 알 수 없음, 그래서 <b>AI가 하루 두 번 웹을 검색해 그날 밤 행사를 찾아 번화가 붐빔 예보 곁에 붙임</b> · <a href="/now#scan">실시간 보기에서 행사 목록 보기</a></p>
   </section>`;

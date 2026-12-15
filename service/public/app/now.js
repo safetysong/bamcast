@@ -50,7 +50,7 @@ function scanBlock(S) {
   const who = S.src === "server" ? `서버가 오늘 ${esc(String(S.t || "").slice(11))}에 Claude로 웹을 ${num(S.searches || 0)}번 검색해 찾음`
     : S.src === "pre" ? `미리 찾아 둔 판 · ${esc(String(S.t || "").slice(5, 10).replace("-", "/"))} ${esc(String(S.t || "").slice(11))} Claude 웹 검색`
     : "아직 조사 전";
-  const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) ? `<p class="sef">지난 47개월 서울 생활인구로 잰 행사 효과: 큰 행사 밤 그 동네 인구가 평소보다 ${sg(Math.round(S.effect.큰.chg * 10) / 10)}%${S.effect.큰.n ? `(${num(S.effect.큰.n)}밤)` : ""}</p>` : "";
+  const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) ? `<p class="sef">지난 약 4년치 서울 생활인구로 잰 행사 효과: 큰 행사 밤 그 동네 인구가 평소보다 ${sg(Math.round(S.effect.큰.chg * 10) / 10)}%${S.effect.큰.n ? `(${num(S.effect.큰.n)}밤)` : ""}</p>` : "";
   // 같은 번화가·같은 이름은 한 줄(여러 날 이어지는 전시·공연), 큰 행사 먼저, 12줄까지
   const G = new Map();
   for (const e of S.events) {
