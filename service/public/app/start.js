@@ -53,7 +53,7 @@ function picture(d) {
     });
     const W = { 1: "한산해요", 2: "평소만큼", 3: "붐벼요", 4: "많이 붐벼요" }, DO = { 1: "재료·일손 줄여도 돼요", 2: "재료·일손 평소대로", 3: "재료 넉넉히", 4: "재료 넉넉히, 일손 한 명 더" };
     $("oK").textContent = `낮 12시 AI 예보 · ${shop.name}`;
-    $("oT").innerHTML = rows.slice(0, 3).map((r) => `<div class="o${r.on ? " on2" : ""}"><b>${esc(hrsT(r.hs))} · ${r.on ? "한가한 때" : W[r.lv]}</b><span>${r.on ? "할인으로 손님 모으기" : DO[r.lv]}</span></div>`).join("");
+    $("oT").innerHTML = rows.slice(0, 3).map((r) => `<div class="o${r.on ? " on2" : ""}"><b>${esc(hrsT(r.hs))} · ${r.on ? "우리 가게 빈 시각" : W[r.lv]}</b><span>${r.on ? "큰길 붐빌 때, 할인으로 손님 받기" : DO[r.lv]}</span></div>`).join("");
     if (shop.hours && shop.hours.length) {
       $("oB").textContent = `${hrT(shop.hours[0])}부터 할인 켜기`;
       $("oB").dataset.done = `할인 켜짐 · ${hrT(shop.hours[0])}부터`;
@@ -93,12 +93,9 @@ function picture(d) {
   const last = fc.last && fc.last.평일;
   if (last) { const [hh, mm] = String(last[0]).split(":").map(Number); $("cL").innerHTML = `${esc(hrT(hh))} <small>${mm}분</small>`; }
   $("rT").textContent = `${md(fc.night)}(${dw}) 밤 ${area}`;
-  const busyL = (v) => v != null && level(v).lv >= 3;
-  const pred = fc.h.filter((h, k) => busyL(fc.r?.[k] ?? fc.n?.[k])), hits = pred.filter((h) => busyL(fc.a?.[fc.h.indexOf(h)]));
   const lines = [];
   const av = fc.h.map((h, k) => fc.a?.[k] ?? -1e9), apk = av.indexOf(Math.max(...av));
   if (fc.a?.[pk] != null) lines.push(apk === pk ? `<b>가장 붐빌 시각 ${esc(hrT(fc.h[pk]))}, 맞힘</b><span>예보 ${esc(sign(vals[pk]))}, 실제 ${esc(sign(fc.a[pk]))}</span>` : `<b>${esc(hrT(fc.h[pk]))} 붐빔 예보</b><span>예보 ${esc(sign(vals[pk]))}, 실제 ${esc(sign(fc.a[pk]))}</span>`);
-  if (pred.length && hits.length === pred.length) lines.push(`<b>「붐빔」 예보한 ${pred.length}시간 모두 실제로 붐빔</b><span>서울 생활인구로 확인</span>`);
   if (OPEN.length) lines.push(`<b>골목 가게 빈자리 ${seats}석</b><span>${OPEN.length}곳이 손님 앱에 알림</span>`);
   $("rL").innerHTML = lines.map((x) => `<li class="o">${x}</li>`).join("");
 }
@@ -198,7 +195,7 @@ const fly = (tok, a, b, t, t0, fd, lift = 60) => {
 const CH = [
   [0, "데이터 읽기", "AI가 서울시 데이터 110달 치를 읽어요", "낮 12:00", 0],
   [9, "오늘 밤 예보", "오늘 밤 붐빌 시간을 미리 알려요", "낮 12:00", 0],
-  [19, "사장님 할인", "사장님은 예보를 보고 한가한 시간에만 할인해요", "낮 12:10", 0],
+  [19, "사장님 할인", "큰길이 붐빌 때, 자리가 빈 가게는 할인을 켜요", "낮 12:10", 0],
   [27, "손님 골목으로", "붐비기 전에 손님을 골목 빈자리로 나눠 보내요", "밤 9:40", 1],
   [37, "묻고 자리 잡기", "외국인 손님도 가게에 묻고 자리를 잡아요", "밤 9:50", 1],
   [47, "서울시 보고", "서울시는 예보와 실제를 아침 보고서로 받아요", "아침 7:00", 0],
@@ -444,7 +441,11 @@ box.addEventListener("click", (e) => {
   const path = e.composedPath();
   if (path.includes(pl) || path.includes($("goS"))) return;
   toggle();
+  const bp = box.querySelector(".bigp"); if (bp) bp.innerHTML = playing ? ICON.play : ICON.pause;
+  box.classList.remove("flash"); void box.offsetWidth; box.classList.add("flash");
+  clearTimeout(flashT); flashT = setTimeout(() => box.classList.remove("flash"), 650);
 });
+let flashT = 0;
 pl.addEventListener("focusin", () => wake());
 // 화면 밖에 있거나 탭이 가려지면 시간을 멈춤(돌아오면 이어서)
 let vis = true;
