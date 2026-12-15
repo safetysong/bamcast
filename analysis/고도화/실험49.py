@@ -255,13 +255,13 @@ with np.errstate(all='ignore'):
     X['작년다음주밤비'] = np.nanmean(np.stack([shift(NLV, k) for k in range(357, 364)]), axis=0)[n_, d_]  # 작년 이맘때 다음 이레(지금 기준으로는 이미 지난 날)
 YOY = ['작년같은시비', '작년밤비', '작년다음주밤비']
 # ── 2단계 새 변수 묶음 ──
-EVT, WX2F, EVTD = [], [], []
-EVT_DIR, WX2 = os.environ.get('EVT_DIR'), os.environ.get('WX2')
-if EVT_DIR or WX2:  # 새변수48.py 가 EVT·WX2F 목록과 X 칸을 채움
+EVT, WX2F, EVTD, SUBF = [], [], [], []
+EVT_DIR, WX2, SUB = os.environ.get('EVT_DIR'), os.environ.get('WX2'), os.environ.get('SUB')
+if EVT_DIR or WX2 or SUB:  # 새변수48.py 가 EVT·WX2F 목록과 X 칸을 채움
     exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '새변수48.py'), encoding='utf-8').read())
 rng = np.random.default_rng(7)
 X['무작위1'] = rng.normal(size=len(D))
-GROUPS = {'base': BASE, 'flow': FLOW, 'shape': SHAPE, 'clean': CLEAN, 'lvl': LVL, 'cal2': CAL2, 'yoy': YOY, 'age': AGE, 'space': SPACE, 'rnd1': ['무작위1'], 'evt': EVT, 'wx2': WX2F, 'evtd': EVTD}
+GROUPS = {'base': BASE, 'flow': FLOW, 'shape': SHAPE, 'clean': CLEAN, 'lvl': LVL, 'cal2': CAL2, 'yoy': YOY, 'age': AGE, 'space': SPACE, 'rnd1': ['무작위1'], 'evt': EVT, 'wx2': WX2F, 'evtd': EVTD, 'sub': SUBF}
 X = pd.DataFrame(X)
 D['y'] = D['인구'] / D['가운데4']
 D['붐빔'] = D['인구'] > D['평균4'] * 1.1
@@ -279,7 +279,7 @@ for c in ['명절까지', '명절뒤', '개강뒤', '기준속쉼']: D[c] = X[c]
 D['주'] = ((D['밤'] - SEL0).dt.days // 7).astype(int)
 D['기간'] = np.where((D['밤'] >= SEL0) & (D['밤'] <= SEL1), '고르기', np.where((D['밤'] >= FIN0) & (D['밤'] <= FIN1), '최종', '배움만'))
 if os.environ.get('DRY') == '1':  # 변수만 만들어 보고 멈춤(새 변수 읽기 점검용)
-    for g in ('evt', 'evtd', 'wx2'):
+    for g in ('evt', 'evtd', 'wx2', 'sub'):
         for f in GROUPS[g]:
             v = X[f]; sel = (D['밤'] >= SEL0) & (D['밤'] <= SEL1); fin = (D['밤'] >= FIN0) & (D['밤'] <= FIN1)
             print(f'  {g} {f}: 빈칸 {v.isna().mean():.3f}, 고르기 기간 평균 {v[sel.values].mean():.3f}, 최종 기간 평균 {v[fin.values].mean():.3f}, 0 아닌 줄 {(v.fillna(0) != 0).mean():.4f}')
