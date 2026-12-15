@@ -209,7 +209,7 @@ const STEPS = [
   { c: "사장님 준비", who: "사장님 앱",
     t: "18시, 할인 제안을 한 번에 등록해요",
     see: "예보로 찾은 한산한 시간대에만 결제 금액 할인, 쿠폰 장수와 손님 앱에 보일 줄을 미리 보고 「할인 등록」 한 번",
-    ai: () => [[B.ai1, "한산한 시간대는 낮 12시 예보에서 찾아요"], [B.cl, `손님 카드에 붙는 할인 안내 문구 한 줄과 4개 외국어 번역${offAI()}`], [B.rule, "할인 %·1인 최대·쿠폰 장수는 서버가 규칙으로 셈, 문구에 숫자를 넣지 않음"]],
+    ai: () => [[B.ai1, "한산한 시간대는 낮 12시 예보에서 찾아요"], [B.cl, `손님 카드에 붙는 할인 안내 문구 한 줄과 4개 외국어 번역${offAI()}`], [B.rule, "할인 %·1인 최대·쿠폰 장수는 서버가 규칙으로 계산, 문구에 숫자를 넣지 않음"]],
     good: () => T.shop ? { n: T.shop.hours.length, u: "시간", cap: `비는 ${hrs(T.shop.hours)}에만 쿠폰 ${T.shop.n}장, 결제 금액의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "중개 수수료는 쓰인 쿠폰 1장에 1,000원(가게 부담), 손님이 안 오면 0원" } : null,
     enter: async () => {
       await setClock(18);
@@ -227,7 +227,7 @@ const STEPS = [
     t: "밤 10시, 손님 앱 맨 위는 1시간 뒤 예보",
     see: "손님 앱 맨 위에 23시 이 동네 붐빔 예보와 골목 가게 빈자리 수, 평소보다 몇 %, 낮 12시 예보보다 올랐는지 내렸는지",
     ai: () => [[B.ai1, "저녁 6시에 그 밤을 다시 예보하고, 밤에는 1시간마다 지금 인구를 넣어 고쳐요"], [null, "시연은 서울 생활인구로 지난 9월 11일(금) 밤을 다시 보는 것"]],
-    good: () => { const h = SC.pick(T.V); if (h && h.지속성) return { n: `${SC.cut(h)}%`, u: "틀린 예보 적음", cap: `${SC.BASE}와 견줌, ${SC.line(h)}`, short: `틀린 예보 ${SC.cut(h)}% 적음` };
+    good: () => { const h = SC.pick(T.V); if (h && h.지속성) return { n: `${SC.cut(h)}%`, u: "틀린 예보 적음", cap: `${SC.BASE}와 비교, ${SC.line(h)}`, short: `틀린 예보 ${SC.cut(h)}% 적음` };
       const a = VR().find((r) => r.종류 === "ai"), f = VR().find((r) => r.이름 === "흐름 따라가기"); return a && f ? { n: `10번 중 ${Math.round(a.맞음 / 10)}`, u: "번 맞음", cap: `저녁 6시 「오늘 밤 붐빔」 예보가 맞은 비율 ${a.맞음}%, AI 없이 흐름만 따라가면 ${f.맞음}%`, short: `「붐빔」 예보 맞은 비율 ${a.맞음}%, 흐름만은 ${f.맞음}%`, sub: `잘못된 경보 ${a.헛경보}번 대 ${f.헛경보}번 · 처음 보는 ${T.V.가을.이름}` } : null; },
     enter: async () => {
       await setClock(22);
@@ -241,7 +241,7 @@ const STEPS = [
   { c: "골목 추천", who: "손님 앱",
     t: "손님을 빈자리 있는 골목 가게로 나눠요",
     see: "큰길 대신 사장님이 「빈자리 많음」을 누른 골목 가게로 1차·2차 코스, 앞 팀이 자리를 채운 가게는 다음 팀 코스에서 빠짐",
-    ai: () => [[B.rule, "나눠 보냄은 규칙, 가게마다 남은 빈자리만큼만 보내요"], [B.cl, `코스 고른 까닭 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 위 지도에 23시 큰길 붐빔 예보"]],
+    ai: () => [[B.rule, "나눠 보냄은 규칙, 가게마다 남은 빈자리만큼만 보내요"], [B.cl, `코스 고른 이유 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 위 지도에 23시 큰길 붐빔 예보"]],
     good: () => {
       const t = (T.crowd || []).filter((x) => x.stops?.length);
       if (!t.length) return { n: "3팀", u: "먼저", cap: "큰 단추로 다른 손님 3팀(4·3·2명)을 먼저 보내 봐요", sub: "자리가 찬 가게는 다음 팀 코스에서 빠져요" };
@@ -317,7 +317,7 @@ const STEPS = [
 
   { c: "계산대 할인", who: "손님 앱 + 사장님 앱",
     t: "계산대 QR을 찍으면 할인이 바로",
-    see: "손님이 계산대 QR을 찍고 결제 금액을 넣으면 할인이 바로 셈, 두 폰이 함께 파랑으로 바뀜",
+    see: "손님이 계산대 QR을 찍고 결제 금액을 넣으면 할인이 바로 계산되고, 두 폰이 함께 파랑으로 바뀜",
     ai: () => [[B.rule, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`], [null, "사장님 앱에는 손님이 오기 전부터 「오는 중」 인원이 떠요"]],
     good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, short: `${c.people}명이 ${c.name}에서 68,000원 낼 때`, sub: "사장님은 쓰인 쿠폰 1장에 중개 수수료 1,000원, 서울시 화면에 계산 1건이 바로 쌓임" }; },
     enter: async () => {
@@ -358,7 +358,7 @@ const STEPS = [
   { c: "서울시 화면", who: "서울시 화면",
     t: "그 밤 기록이 다음 날 일일 보고서로",
     see: "서울시 화면에 예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 모여 아침에 A4 한 장",
-    ai: () => [[B.ai1, "그 밤 예보와 실제를 견줘요"], [B.cl, `보고서 판단 첫 줄${offAI()}, 숫자는 이 방 기록에서만`]],
+    ai: () => [[B.ai1, "그 밤 예보와 실제를 비교해요"], [B.cl, `보고서 판단 첫 줄${offAI()}, 숫자는 이 방 기록에서만`]],
     good: () => { const cp = T.cp; if (!cp) return null; const w = wentOf(cp); return { n: w == null ? `${cp.used}건` : `${w}%`, u: w == null ? "쿠폰 계산" : "골목 가게로", cap: `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀이 골목 가게에서 계산, 골목 가게 매출 ${won(cp.amount)}`, sub: `가상 손님 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}` }; },
     enter: async () => {
       await setClock(22);
@@ -442,7 +442,7 @@ function endGuide() {
     <div class="ai"><p class="gk">이 서비스의 AI 셋</p>
       <p><span class="badge ai1">붐빔 예보 AI</span>서울 생활인구로 배움, 낮 12시·저녁 6시·밤 1시간마다</p>
       <p><span class="badge ai2">귀가 예보 AI</span>서울 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
-      <p><span class="badge cl">Claude</span>할인 문구·번역, 코스 까닭, 보고서 첫 줄${esc(offAI())}</p></div>
+      <p><span class="badge cl">Claude</span>할인 문구·번역, 코스 이유, 보고서 첫 줄${esc(offAI())}</p></div>
     <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기</a>
       <div class="nav2"><button data-act="prev">← 앞 단계</button><button data-act="again">새 방에서 다시</button></div></div>`;
   chips();

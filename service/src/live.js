@@ -62,7 +62,7 @@ const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seat
 // 밤 시계 셋(#25, 설계서 「밤 시계 셋」, 시연 관리자 화면에서 고름): replay = 9월 11일 다시 보기(생활인구, 기본이자 자료·와이파이가 안 될 때 대본 몫),
 //   yday = 어젯밤 다시 보기, live = 지금 실제(둘 다 서울 실시간 인구 rt로 셈)
 export const MODES = ["replay", "yday", "live"];
-const SEQ = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3]; // 낮 12시 예보를 1시간씩 이어 셈
+const SEQ = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3]; // 낮 12시 예보를 1시간씩 이어 계산
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
 const PAST = 28; // 평소 = 그 밤 앞 4주 안의 밤들
 const kstT = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
@@ -515,7 +515,7 @@ export class LiveCore {
     const s = this.shopRow(shop);
     if (!s) return { error: "먼저 내 가게를 골라 주세요", status: 400 };
     const m = String(code || "").toUpperCase().match(/BAMCAST:([A-Z0-9]{6})|^\s*([A-Z0-9]{6})\s*$/);
-    if (!m) return { ok: false, why: "밤캐스트 쿠폰이 아니에요" };
+    if (!m) return { ok: false, why: "밤예보 쿠폰이 아니에요" };
     const c = this.sql.exec("SELECT * FROM coupon WHERE code=?", m[1] || m[2])[0];
     if (!c) return { ok: false, why: "없는 쿠폰이에요(글자를 다시 확인해 주세요)" };
     if (c.shop !== s.id) return { ok: false, why: `다른 가게(${this.shopRow(c.shop)?.name}) 쿠폰이에요` };

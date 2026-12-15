@@ -164,7 +164,7 @@ function fcNow(m) {
   if (!F || i < 1 || i >= F.h.length) return "";
   const r = F.r[i], n = F.n[i], p = r ?? n;
   if (p == null) return "";
-  const chg = r != null && n != null && Math.abs(r - n) >= 3, ai = F.src === "rt" ? "" : "AI "; // 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈(#38)
+  const chg = r != null && n != null && Math.abs(r - n) >= 3, ai = F.src === "rt" ? "" : "AI "; // 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 계산(#38)
   return `<div class="fcnow"><p><b>1시간 뒤 ${F.h[i]}시 이 동네 생활인구 평소보다 ${sign(p)}</b></p><p>${chg ? `낮 12시 ${ai}예보(${sign(n)})보다 ${r > n ? "늘었어요" : "줄었어요"}` : r != null ? `1시간 전 ${ai}예보` : `낮 12시 ${ai}예보`}</p></div>`;
 }
 
