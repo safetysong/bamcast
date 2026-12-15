@@ -57,3 +57,39 @@ if WX2:
             if v is None: continue
             X['wx_' + c] = v.reindex(ts).values; WX2F.append('wx_' + c)
     print('wx2 변수', WX2F, flush=True)
+if SUB:
+    # sub: 지하철 하차(12/15, 환경 변수 SUB = 번화가_하루.csv·번화가_저녁몫.csv 폴더), 동 → 번화가로 이어 붙임
+    # 모두 지난 자료만 씀(하루 자료는 7일 앞까지, 달 자료는 지난달까지): 낮 12시에 미리 알 수 있는 값
+    SD = pd.read_csv(os.path.join(SUB, '번화가_하루.csv'), encoding='utf-8-sig', parse_dates=['날'])
+    PV = SD.pivot(index='날', columns='번화가', values='하차_연속역').astype(float)
+    dr = pd.date_range(NIGHTS[0] - pd.Timedelta(days=800), NIGHTS[-1], freq='D')
+    PV = PV.reindex(dr)
+    ORGS = sorted(set(code2org.values())); OI = {o: i for i, o in enumerate(ORGS)}
+    M = PV.reindex(columns=ORGS).values  # 날 × 번화가
+    p0 = dr.get_loc(NIGHTS[0])
+    def S(lag):  # 밤 × 번화가, lag일 전 하차
+        return M[p0 - lag: p0 - lag + NN]
+    def MS(a, b):  # lag a~b일 전 평균(양끝 포함)
+        return np.nanmean(np.stack([S(k) for k in range(a, b + 1)]), axis=0)
+    o_ = np.array([OI[code2org[c]] for c in DONGS])[d_]
+    with np.errstate(all='ignore'):
+        wk4 = np.nanmean(np.stack([S(k) for k in (7, 14, 21, 28)]), axis=0)
+        F = {
+            '지하_지난주비': S(7) / wk4,
+            '지하_추세': MS(7, 13) / MS(14, 41),
+            '지하_요일비': wk4 / MS(7, 34),
+            '지하_작년비': S(364) / np.nanmean(np.stack([S(k) for k in (371, 378, 385, 392)]), axis=0),
+            '지하_작년주비': np.nanmean(np.stack([S(k) for k in range(361, 368)]), axis=0) / MS(371, 398),
+            '지하_재작년비': S(728) / np.nanmean(np.stack([S(k) for k in (735, 742, 749, 756)]), axis=0),
+        }
+    sm = pd.read_csv(os.path.join(SUB, '번화가_저녁몫.csv'), encoding='utf-8-sig')
+    sm['달'] = pd.PeriodIndex(sm['달'], freq='M')
+    SM = sm.pivot(index='달', columns='번화가', values='몫_21_24_연속역').reindex(columns=ORGS)
+    mon = NIGHTS.to_period('M')
+    prev = SM.reindex(mon - 1).values; prev13 = SM.reindex(mon - 13).values
+    with np.errstate(all='ignore'):
+        F['지하_밤몫'] = prev
+        F['지하_밤몫작년비'] = prev / prev13
+    for k, v in F.items():
+        X[k] = v[n_, o_]; SUBF.append(k)
+    print('sub 변수', SUBF, flush=True)
