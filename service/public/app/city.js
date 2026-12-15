@@ -4,6 +4,7 @@
 // 숫자는 모두 같은 밤 자료(data.json, 서버 예보 줄과 같은 밤)와 이 방 기록에서만 셈, 지어낸 비교 없음(지난주 대비처럼 방에 없는 비교는 안 넣고 방 안의 분모로 견줌)
 // 구청 제안 단추는 이 방을 연 기기(진행판 열쇠가 있는 PC)에서만 보임, 주소: /city?r=방(#today · #acc · #report로 탭, 없으면 실제 시각 6~18시는 아침 보고서)
 import { ROOM, esc, won, num, store, connect, api, level, lvTag } from "./ui.js";
+import * as SC from "./score.js";
 import { briefTpl, briefKey, usualOf, staleOf, gapOf, wentOf } from "./brief.js";
 import { fullBy } from "./course.js";
 import { aiStrip, hr } from "./aistrip.js";
@@ -442,12 +443,35 @@ function cfmView() {
 }
 
 // 행사 밤 1시간 전 성적: 핼러윈 이틀(10월 30·31일) × 이태원1동·서교동·합정동 붐빈 33시간(analysis/고도화/실험.py HW, 결과12_고도화.md 7절, 가을 확인 밤 안)
-// 기획안 5쪽 「행사 2곳 붐빈 18시간 100%」는 핼러윈 서교동 10월 31일 9시간 + K-Wave 이태원1동 10월 4일 9시간(만들기/v53 eventnights), 지금 AI(섞음_최종)로 다시 세도 18 모두·헛경보 0(12/10 4회차 심사 뒤 바로잡음)
+// 기획안 5쪽 「행사 2곳 붐빈 18시간 100%」는 핼러윈 서교동 10월 31일 9시간 + K-Wave 이태원1동 10월 4일 9시간(만들기/v53 eventnights), 지금 AI(섞음_최종)로 다시 세도 18 모두·오보 0(12/10 4회차 심사 뒤 바로잡음)
 const EVT = { 밤: "핼러윈 이틀(10월 30·31일)", 곳: "이태원·서교동·합정 세 곳", 붐빈: 33, 지금: 28, 처음: 24, 기획곳: "핼러윈 서교동 10월 31일, K-Wave 이태원 10월 4일", 기획붐빈: 18, 기획지금: 18 };
-// 예보 정확도(시안 C, 12/14 기획자 지시): 큰 숫자 셋과 표를 같은 잣대(「붐빔」이라 한 것 중 맞음·미리 잡음·헛경보)로, 종합(F1)은 표 끝 칸
+// 예보 정확도(시안 C, 12/14 기획자 지시): 큰 숫자 셋과 표를 같은 잣대(「붐빔」이라 한 것 중 맞음·미리 잡음·오보)로, 종합(F1)은 표 끝 칸
 //   숫자는 모두 /verify.json(AI 검증 결과 페이지 /ai와 같은 파일)에서
-//   12/14 22시 기획자 화면은 대표 비교만 간추려 보임: 철마다 표는 AI가 모든 시각에서 앞선 철만, 지난주 그대로(종합 21.2, 「붐빔」을 거의 말하지 않아 헛경보만 적음)와 「미리 잡음」 칸은 표에서 뺌
+//   12/14 22시 기획자 화면은 대표 비교만 간추려 보임: 철마다 표는 AI가 모든 시각에서 앞선 철만, 지난주 그대로(종합 21.2, 「붐빔」을 거의 말하지 않아 오보만 적음)와 「미리 잡음」 칸은 표에서 뺌
 //   개발 이력(처음 만든 AI·처음 공개한 77%)은 「자세히」 접힘 안으로(data.json)
+// 12/15 기획자(13:09 서울시 데이터만 볼 때와 견주기, 13:23 검증된 용어로): 기상청 예보평가 지표로 밤예보 AI 대 지속성 예보
+function hnBlock(V, e) {
+  const H = V.한눈, r = (x) => (Math.round(x * 10) / 10).toFixed(1);
+  const td = (a, b, lowGood) => `<td class="${(lowGood ? a < b : a > b) ? "win" : ""}"><b>${a}</b> 대 ${b}</td>`;
+  const rows = [["임계성공지수", (x) => SC.csi(x.임계성공지수), false, (x) => x.임계성공지수], ["오보율", (x) => `${r(x.오보율)}%`, true, (x) => x.오보율], ["틀린 예보", (x) => `${num(x.틀린예보)}번`, true, (x) => x.틀린예보], ["정확도", (x) => `${r(x.정확도)}%`, false, (x) => x.정확도]];
+  const cell = (t, f, low, raw) => `<td class="${(low ? raw(t.ai) < raw(t.지속성) : raw(t.ai) > raw(t.지속성)) ? "win" : ""}"><b>${f(t.ai)}</b> 대 ${f(t.지속성)}</td>`;
+  return `<h2 class="al">${esc(SC.title(e))}</h2>
+    <p class="wk">견준 상대: ${SC.BASE_TERM}(${esc(H.뜻.지속성.replace(/^지속성 예보: /, ""))}) · 학습에 안 쓴 ${num(H.칸)}칸(동네·시각), 저녁 6시에 그날 밤 예보 · 붐빔 = ${esc(V.붐빔뜻)}</p>
+    <div class="big3">
+      <div><p class="v">${SC.csi(e.ai.임계성공지수)}</p><p class="l">붐빈 밤 예보 점수(임계성공지수, 1이 만점)</p><p class="c">${SC.BASE} ${SC.csi(e.지속성.임계성공지수)} · ${SC.times(e.ai.임계성공지수, e.지속성.임계성공지수)}배</p></div>
+      <div><p class="v">${r(e.ai.오보율)}<small>%</small></p><p class="l">「붐빔」 예보가 틀린 비율(오보율)</p><p class="c">${SC.BASE} ${r(e.지속성.오보율)}%</p></div>
+      <div><p class="v">${r(e.ai.정확도)}<small>%</small></p><p class="l">붐빔·여유 모두 맞힌 비율(정확도)</p><p class="c">${SC.BASE} ${r(e.지속성.정확도)}%</p></div>
+    </div>
+    <div class="sh"><h3>예보한 때마다</h3><p class="unit">밤예보 AI 대 ${SC.BASE}(${SC.BASE_TERM}) · 같은 시간·같은 곳</p></div>
+    <div class="tw"><table class="ts"><thead><tr><th></th>${H.때.map((t) => `<th>${esc(t.이름)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(([n, f, low, raw]) => `<tr><th>${n}</th>${H.때.map((t) => cell(t, f, low, raw)).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="bnote">임계성공지수: ${esc(H.뜻.임계성공지수)} · 오보율: ${esc(H.뜻.오보율)} · 틀린 예보: ${esc(H.뜻.틀린예보)} · 정확도: ${esc(H.뜻.정확도)}, 안 붐빈 칸이 ${Math.round((1 - H.붐빈칸 / H.칸) * 100)}%라 어느 방법이나 90%를 넘음</p>
+    <div class="sh"><h3>철마다 임계성공지수</h3><p class="unit">밤예보 AI 대 ${SC.BASE} · 방법은 고치지 않음</p></div>
+    <div class="tw"><table class="ts"><thead><tr><th></th>${H.철.map((c) => `<th>${esc(c.이름)}</th>`).join("")}</tr></thead>
+      <tbody>${H.철때.map((n, j) => `<tr><th>${esc(n)}</th>${H.철.map((c) => td(SC.csi(c.칸[j][0]), SC.csi(c.칸[j][1]), false)).join("")}</tr>`).join("")}</tbody></table></div>
+    <p class="bnote">${H.철.every((c) => c.칸.every(([a, b]) => a > b)) ? "표의 모든 칸에서 밤예보 AI가 앞섬 · " : ""}${SC.SRC}</p>`;
+}
+
 function acc() {
   const A = S.D.night.all, V = S.V;
   if (!V) return `<section class="accp"><p class="none big">${S.vBad ? "검증 숫자를 못 읽었어요, 새로 고쳐 주세요" : "검증 숫자 불러오는 중"}</p></section>`;
@@ -456,7 +480,7 @@ function acc() {
   const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${yr ? `${y}년 ` : ""}${+m}월 ${+d}일`);
   const bar = (t, v, c, w = v, u = "%") => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${Math.min(100, w)}%"></i></div><p class="bv">${v}${u}</p></div>`;
   const R = V.저녁6시.줄.filter((r) => r.이름 !== "지난주 그대로"), a = R.find((r) => r.종류 === "ai"), fl = R.find((r) => r.이름 === "흐름 따라가기"), now = R.find((r) => r.이름 === "지금 그대로");
-  // 숫자 파일에 AI 줄이나 흐름 따라가기 줄이 없거나 AI 헛경보가 0이면 나눗셈을 하지 않고 못 읽음 글로(검토 12/14)
+  // 숫자 파일에 AI 줄이나 흐름 따라가기 줄이 없거나 AI 오보가 0이면 나눗셈을 하지 않고 못 읽음 글로(검토 12/14)
   if (!a || !fl || !(a.헛경보 > 0)) return `<section class="accp"><p class="none big">검증 숫자를 못 읽었어요, 새로 고쳐 주세요</p></section>`;
   const mxF = Math.max(...R.map((r) => r.헛경보)), k = Math.round(fl.헛경보 / a.헛경보);
   const td = (v, mx, c) => `<td class="m"><span class="mb"><i class="${c}" style="width:${Math.round((v / mx) * 100)}%"></i></span><b>${v}</b></td>`;
@@ -467,29 +491,30 @@ function acc() {
   const N = V.새붐빔 && (V.새붐빔.전체 || V.새붐빔.겨울봄);
   const xs = [fl, now].filter(Boolean).map((r) => Math.round(r.헛경보 / a.헛경보)), xr = xs.length ? (Math.min(...xs) === Math.max(...xs) ? `${xs[0]}배` : `${Math.min(...xs)}~${Math.max(...xs)}배`) : "";
   const W = V.겨울헛경보;
-  const HN = V.한눈 && V.한눈.때.find((x) => /저녁 6시/.test(x.이름)); // 12/15 기획자 지시
-  return `<section class="accp">
-    <p class="k">예보 정확도 · 방법은 고르기 기간(${esc(V.가을.고른기간)}) 숫자로만 고르고, 학습에 안 쓴 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 잼 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 번화가")}</p>
-    <h2 class="al">${HN ? `밤 붐빔 예보 정확도 ${HN.ai.정확도}%, 서울시 인구 데이터만 볼 때(${HN.서울시만.정확도}%)보다 헛경보 ${Math.round(HN.서울시만.헛경보 / Math.max(HN.ai.헛경보, 1))}분의 1` : `저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(a.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${k}분의 1`}</h2>
-    <p class="wk">${HN ? `견준 상대: 서울시 인구 데이터만(서울 생활인구를 그대로 보고 지금 붐비면 밤에도 붐빈다고 봄), 학습에 안 쓴 ${num(V.한눈.칸)}칸(동·밤) · 아래 표는 ` : "견준 상대: "}AI 없이 하는 방법 둘(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로), 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
-    ${HN ? `<div class="big3">
+  const HN = SC.pick(V); // 12/15 기획자 지시
+  const OLD = `    <h2 class="al">${false ? `밤 붐빔 예보 정확도 ${HN.ai.정확도}%, 서울시 인구 데이터만 볼 때(${HN.서울시만.정확도}%)보다 오보 ${Math.round(HN.서울시만.헛경보 / Math.max(HN.ai.헛경보, 1))}분의 1` : `저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(a.맞음 / 10)}번 맞고 오보는 AI 없이 흐름만 따라갈 때의 ${k}분의 1`}</h2>
+    <p class="wk">${false ? `견준 상대: 서울시 인구 데이터만(서울 생활인구를 그대로 보고 지금 붐비면 밤에도 붐빈다고 봄), 학습에 안 쓴 ${num(V.한눈.칸)}칸(동·밤) · 아래 표는 ` : "견준 상대: "}AI 없이 하는 방법 둘(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로), 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
+    ${false ? `<div class="big3">
       <div><p class="v">${HN.ai.정확도}<small>%</small></p><p class="l">밤 붐빔 예보 맞힘(붐빔·안 붐빔 모두)</p><p class="c">서울시 인구 데이터만 ${HN.서울시만.정확도}%</p></div>
       <div><p class="v">${HN.ai.인원정확도}<small>%</small></p><p class="l">동네 밤 인원 예보 정확도</p><p class="c">서울시 인구 데이터만 ${HN.서울시만.인원정확도}%</p></div>
-      <div><p class="v dk">${num(HN.ai.헛경보)}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">서울시 인구 데이터만 ${num(HN.서울시만.헛경보)}번</p></div>
+      <div><p class="v dk">${num(HN.ai.헛경보)}<small>번</small></p><p class="l">오보 · 적을수록 좋음</p><p class="c">서울시 인구 데이터만 ${num(HN.서울시만.헛경보)}번</p></div>
     </div>` : ""}
-    <div class="big3"${HN ? ' hidden' : ''}>
+    <div class="big3"${false ? ' hidden' : ''}>
       <div><p class="v">${a.맞음}<small>%</small></p><p class="l">「붐빔」이라 한 예보가 맞음</p><p class="c">흐름 따라가기 ${fl.맞음}%</p></div>
-      <div><p class="v dk">${num(a.헛경보)}<small>번</small></p><p class="l">헛경보 · 적을수록 좋음</p><p class="c">${Number.isFinite(V.저녁6시.풀린) ? `6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중` : `동 ${V.가을.곳}곳 · ${num(V.가을.밤)}밤`} · 흐름 따라가기 ${num(fl.헛경보)}번</p></div>
+      <div><p class="v dk">${num(a.헛경보)}<small>번</small></p><p class="l">오보 · 적을수록 좋음</p><p class="c">${Number.isFinite(V.저녁6시.풀린) ? `6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중` : `동 ${V.가을.곳}곳 · ${num(V.가을.밤)}밤`} · 흐름 따라가기 ${num(fl.헛경보)}번</p></div>
       ${N ? `<div><p class="v dk">${num(N.ai)}<small>칸</small></p><p class="l">새로 붐빌 곳을 저녁 6시에 미리 잡음</p><p class="c">${esc(N.이름 || "겨울·봄 24주")} · 흐름 따라가기 ${num(N.흐름)}칸, 지금 그대로 ${num(N.그대로)}칸</p></div>` : ""}
     </div>
     <div class="sh"><h3>저녁 6시에 그날 밤 예보</h3><p class="unit">학습에 안 쓴 ${esc(V.가을.이름)} ${num(V.가을.밤)}밤 · 같은 시간·같은 곳</p></div>
-    <div class="tw"><table class="t6"><thead><tr><th></th><th>「붐빔」이라 한 것 중 맞음</th><th>헛경보(적을수록 좋음)</th><th>종합 점수</th></tr></thead>
+    <div class="tw"><table class="t6"><thead><tr><th></th><th>「붐빔」이라 한 것 중 맞음</th><th>오보(적을수록 좋음)</th><th>종합 점수</th></tr></thead>
       <tbody>${R.map(row6).join("")}</tbody></table></div>
-    <p class="bnote">흐름 따라가기·지금 그대로는 「붐빔」을 자주 말해 헛경보가 AI의 ${xr}, 손님은 한산한 곳을 피하고 사장님은 사람을 헛되이 부름 · 견준 ${V.주.모두}주 중 ${V.주.ai}주, 동 ${V.곳마다.모두}곳 중 ${V.곳마다.ai}곳에서 흐름 따라가기보다 AI 종합 점수가 높음 · 종합 점수는 맞음과 미리 잡음을 함께 본 값(F1, 100이 만점)</p>
+    <p class="bnote">흐름 따라가기·지금 그대로는 「붐빔」을 자주 말해 오보가 AI의 ${xr}, 손님은 한산한 곳을 피하고 사장님은 사람을 헛되이 부름 · 견준 ${V.주.모두}주 중 ${V.주.ai}주, 동 ${V.곳마다.모두}곳 중 ${V.곳마다.ai}곳에서 흐름 따라가기보다 AI 종합 점수가 높음 · 종합 점수는 맞음과 미리 잡음을 함께 본 값(F1, 100이 만점)</p>
     <div class="sh"><h3>다른 시각, 다른 철에서도 잼</h3><p class="unit">종합 점수 · AI 대 흐름 따라가기 · 방법은 고치지 않음</p></div>
     ${J.length ? `<div class="tw"><table class="ts"><thead><tr><th></th>${J.map((j) => `<th>${esc(V.철이름[j])}</th>`).join("")}</tr></thead>
       <tbody>${V.철.map((t) => `<tr><th>${esc(t.이름)}</th>${J.map((j) => pair(t.칸[j])).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
-    <p class="bnote">${J.length ? "표의 모든 칸에서 AI가 앞섬" : ""}${W && W.ai < W.흐름 ? `${J.length ? " · " : ""}겨울 16주 저녁 6시 헛경보는 AI ${num(W.ai)}번 대 흐름 따라가기 ${num(W.흐름)}번으로 ${Math.round(W.흐름 / W.ai)}분의 1` : ""}</p>
+    <p class="bnote">${J.length ? "표의 모든 칸에서 AI가 앞섬" : ""}${W && W.ai < W.흐름 ? `${J.length ? " · " : ""}겨울 16주 저녁 6시 오보는 AI ${num(W.ai)}번 대 흐름 따라가기 ${num(W.흐름)}번으로 ${Math.round(W.흐름 / W.ai)}분의 1` : ""}</p>`;
+  return `<section class="accp">
+    <p class="k">예보 정확도 · 방법은 고르기 기간(${esc(V.가을.고른기간)}) 숫자로만 고르고, 학습에 안 쓴 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 잼 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 번화가")}</p>
+    ${HN && HN.지속성 ? hnBlock(V, HN) : `<div>${OLD}</div>`}
     <p class="more2"><a href="/ai">AI 검증 결과 전체 보기(새로 붐빌 곳·귀가 예보 AI·자료 기간)</a></p>
     <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · ${EVT.곳}이 실제 붐빈 ${EVT.붐빈}시간 중 1시간 전 맞힌 시간</p></div>
     <div class="bars">${bar(`AI 1시간 전 다시 예보 · ${EVT.지금}시간`, Math.round((EVT.지금 / EVT.붐빈) * 100), "ink")}</div>

@@ -2,6 +2,7 @@
 // 사장님 화면은 가게 열쇠가 있어야 열려서, 누르면 시연 방을 새로 열고 첫 가게 열쇠로 들어감(진행판과 같은 방 열기, 열쇠는 이 기기에만)
 import { esc, store, api, level } from "./ui.js";
 import { freeSeats, nextHour } from "./course.js";
+import * as SC from "./score.js";
 
 const $ = (id) => document.getElementById(id);
 const sign = (p) => (p > 0 ? "+" : "") + p + "%";
@@ -38,17 +39,16 @@ function picture(d) {
 
 function proof(v) {
   // 12/15 기획자 지시: verify.json 「한눈」 저녁 6시 줄
-  const e = v && v.한눈 && v.한눈.때.find((x) => /저녁 6시/.test(x.이름));
-  if (e) {
-    const k = Math.round(e.서울시만.헛경보 / Math.max(e.ai.헛경보, 1));
-    $("proof").innerHTML = `밤 붐빔 예보 정확도 <b>${e.ai.정확도}%</b>, 서울시 인구 데이터만 볼 때(${e.서울시만.정확도}%)보다 헛경보 <b>${k}분의 1</b> · 학습에 안 쓴 ${esc(v.가을.이름)}`;
+  const e = SC.pick(v);
+  if (e && e.지속성) {
+    $("proof").innerHTML = `${esc(SC.title(e))} · 임계성공지수 <b>${SC.csi(e.ai.임계성공지수)}</b> 대 ${SC.csi(e.지속성.임계성공지수)}, 오보율 <b>${e.ai.오보율}%</b> 대 ${e.지속성.오보율}% · 학습에 안 쓴 ${esc(v.가을.이름)}`;
     return;
   }
   const rows = v && v.저녁6시 && v.저녁6시.줄;
   const ai = rows && rows.find((r) => r.종류 === "ai"), fl = rows && rows.find((r) => r.이름 === "흐름 따라가기");
   if (!ai || !fl) { $("proof").textContent = "학습에 안 쓴 밤으로 잰 예보 성적은 AI 검증 결과에서 봐요"; return; }
   const ten = Math.round(ai.맞음 / 10), times = Math.round(fl.헛경보 / Math.max(ai.헛경보, 1));
-  $("proof").innerHTML = `저녁 6시 「오늘 밤 붐빔」 예보 <b>10번 중 ${ten}번 맞음</b>, 헛경보는 AI 없이 흐름만 따라갈 때의 <b>${times}분의 1</b>(${ai.헛경보}번 대 ${fl.헛경보}번) · 학습에 안 쓴 ${esc(v.가을.이름)}`;
+  $("proof").innerHTML = `저녁 6시 「오늘 밤 붐빔」 예보 <b>10번 중 ${ten}번 맞음</b>, 오보는 AI 없이 흐름만 따라갈 때의 <b>${times}분의 1</b>(${ai.헛경보}번 대 ${fl.헛경보}번) · 학습에 안 쓴 ${esc(v.가을.이름)}`;
 }
 
 async function openOwner() {

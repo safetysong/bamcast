@@ -444,18 +444,15 @@ ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 
 // 예보 정확도·아침 보고서
 await tap(city, '[data-act="tab"][data-t="acc"]');
 await city.waitForSelector(".accp");
-// 시안 C(12/14): 맨 위 결론 한 줄 + 큰 숫자 셋(맞음·헛경보·앞선 주) + 같은 잣대 표 둘(저녁 6시 다섯 방법, 철마다), 숫자는 /verify.json
-const VJ = await (await fetch(`${BASE}/verify.json`)).json(), VA = VJ.저녁6시.줄.find((r) => r.종류 === "ai"), VF = VJ.저녁6시.줄.find((r) => r.이름 === "흐름 따라가기");
-ok((await city.innerText(".accp .al")) === `저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(VA.맞음 / 10)}번 맞고 헛경보는 AI 없이 흐름만 따라갈 때의 ${Math.round(VF.헛경보 / VA.헛경보)}분의 1`, `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
+// 12/15 기획자(13:09 서울시 데이터만 볼 때와 견주기, 13:23 검증된 용어로): 맨 위 한 줄 + 큰 숫자 셋(임계성공지수·오보율·정확도) + 표 둘(예보한 때마다, 철마다), 숫자는 /verify.json 「한눈」
+const VJ = await (await fetch(`${BASE}/verify.json`)).json(), HN = VJ.한눈.때.find((x) => /저녁 6시/.test(x.이름));
+const cut6 = Math.round((1 - HN.ai.틀린예보 / HN.지속성.틀린예보) * 100);
+ok((await city.innerText(".accp .al")) === `밤 붐빔 예보, 서울시 생활인구만 볼 때보다 틀린 예보 ${cut6}% 적음`, `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
 const b3 = (await city.innerText(".accp .big3")).replace(/\s+/g, " ");
-ok(b3.includes(`${VA.맞음}% 「붐빔」이라 한 예보가 맞음`) && b3.includes(`${VA.헛경보}번 헛경보 · 적을수록 좋음`) && b3.includes(`흐름 따라가기 ${VF.헛경보.toLocaleString("ko-KR")}번`), `정확도 큰 숫자 셋(맞음·헛경보·새로 붐빌 곳) ${b3}`);
-const VN = VJ.새붐빔.전체 || VJ.새붐빔.겨울봄;
-ok(b3.includes(`${VN.ai.toLocaleString("ko-KR")}칸 새로 붐빌 곳을 저녁 6시에 미리 잡음`) && b3.includes(`흐름 따라가기 ${VN.흐름.toLocaleString("ko-KR")}칸`), `큰 숫자 셋째: 새로 붐빌 곳 AI ${VN.ai}칸 대 흐름 ${VN.흐름}칸`);
-// 12/14 22시 기획자 화면은 대표 비교만 간추려 보임: 지난주 그대로 줄·「미리 잡음」 칸은 빼고, 철마다 표는 AI가 모든 시각에서 앞선 철만
-const winCols = VJ.철이름.filter((_, j) => VJ.철.every((t) => t.칸[j][0] >= t.칸[j][1])).length;
-ok(await city.locator(".accp table.t6 tbody tr").count() === VJ.저녁6시.줄.filter((r) => r.이름 !== "지난주 그대로").length && await city.locator(".accp table.t6 tbody tr.ai").count() === 1 && await city.locator(".accp table.t6 thead th").count() === 4 && await city.locator(".accp table.ts tbody tr").count() === VJ.철.length && await city.locator(".accp table.ts thead th").count() === 1 + winCols, "정확도 표: 저녁 6시 네 방법(맞음·헛경보·종합)·철마다 표는 AI가 앞선 철만");
+ok(b3.includes(`${(HN.ai.임계성공지수 / 100).toFixed(2)} 붐빈 밤 예보 점수(임계성공지수, 1이 만점)`) && b3.includes(`${HN.ai.오보율}% 「붐빔」 예보가 틀린 비율(오보율)`) && b3.includes(`서울시 생활인구만 볼 때 ${HN.지속성.오보율}%`), `정확도 큰 숫자 셋(임계성공지수·오보율·정확도) ${b3}`);
+ok(await city.locator(".accp table.ts").count() === 2 && await city.locator(".accp table.ts").first().locator("tbody tr").count() === 4 && await city.locator(".accp table.ts").nth(1).locator("tbody tr").count() === VJ.한눈.철때.length && await city.locator(".accp table.ts td.win").count() === await city.locator(".accp table.ts td").count(), "정확도 표 둘: 예보한 때마다 지표 넷, 철마다 임계성공지수, 모든 칸 AI 앞섬");
+ok(!/헛경보|흐름 따라가기|지금 그대로/.test(await city.innerText(".accp")), "정확도 칸에 옛 이름(헛경보·흐름 따라가기·지금 그대로) 없음");
 ok(!/뒤진|뒤짐|AI 몫이 작|더 많이 잡지만|지난주 그대로/.test(await city.innerText(".accp")) && await city.locator(".accp table.ts td.lose").count() === 0, "정확도 칸에 대표 비교만");
-ok((await city.innerText(".accp .seoul")).includes(VJ.서울시예측.한줄) && /헛경보/.test(VJ.서울시예측.한줄), "서울시 인구 예측과 견주기 한 줄(verify.json 서울시예측.한줄)");
 ok(await city.locator('.accp .more2 a[href="/ai"]').count() === 1, "AI 검증 결과 전체 보기 링크");
 ok(!/기획안|심사|이 시연|배점/.test(await city.innerText(".accp")), "정확도 화면에 대회 말 없음");
 ok(await city.evaluate(() => !document.querySelector(".accp details.more").open), "처음 만든 AI 견줌은 「자세히」 접힘 안(처음 닫힘)");
@@ -707,7 +704,7 @@ const sc1 = await pc.innerText('[data-act="scene"][data-n="1"]');
 ok(/\d+월 \d+일 밤, (큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
-ok(/\d+번 대 \d+번/.test(say1) && /헛경보 [\d,]+번 대 [\d,]+번/.test(say1) && say1.includes(`학습에 안 쓴 ${VJ.가을.이름}`), `장면 1 좋은 점: 저녁 6시 예보 맞은 수·헛경보 AI 대 흐름 따라가기(시안 B, /verify.json) ${say1.slice(-120)}`);
+ok(/틀린 예보 \d+% 적음/.test(say1) && /임계성공지수 [\d.]+ 대 [\d.]+/.test(say1) && /오보율 [\d.]+% 대 [\d.]+%/.test(say1), `장면 1 좋은 점: 밤예보 AI 대 서울시 생활인구만 볼 때(지속성 예보), 기상청 지표(/verify.json 한눈) ${say1.slice(-160)}`);
 ok(await pc.locator('[data-act="rec"]').count() === 0, "녹화본 파일 없으면 단추 안 보임");
 // 영상이 빠졌는지 발표 전에 알게 회색 「녹화본 없음」(#63 점검 22)
 ok((await pc.innerText(".norec").catch(() => "")) === "녹화본 없음", "녹화본 파일 없으면 회색 「녹화본 없음」");
