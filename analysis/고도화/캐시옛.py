@@ -28,6 +28,8 @@ def read1(raw):
     d = pd.read_csv(io.StringIO(txt), dtype=str, low_memory=False, header=None, skiprows=1,
                     names=list(range(max(n, K))), usecols=list(range(n)), index_col=False)
     d.columns = head
+    for c in head[:3]:  # 기준일ID·시간대구분·행정동코드: 2018-11 한 줄은 따옴표가 값 안에 남음(「20181130"」)
+        d[c] = d[c].str.replace('"', '', regex=False).str.strip()
     return d
 
 

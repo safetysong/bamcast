@@ -13,17 +13,25 @@ code2org = {c: k for k, v in org.items() for c in v['codes']}
 
 
 def load(folder):
-    allp, agep = [], []
+    # 달마다 읽으며 대상 동만 남기고 서울·자치구 합계는 그 자리에서 더함(424개 동 9년치를 한꺼번에 들면 메모리가 모자람, 12/15)
+    allp, agep, sp, gp = [], [], [], []
     for f in sorted(glob.glob(os.path.join(folder, '*.pkl'))):
-        m = pd.read_pickle(f); allp.append(m['all']); agep.append(m['age'])
-    A = pd.concat(allp, ignore_index=True); G = pd.concat(agep, ignore_index=True)
-    for X in (A, G):
-        X['날'] = pd.to_datetime(X['일자'], format='%Y%m%d'); X.drop(columns='일자', inplace=True)
-        X['행정동코드'] = X['행정동코드'].astype(str)
-    return A, G
+        m = pd.read_pickle(f)
+        for k in ('all', 'age'):
+            X = m[k]
+            X['날'] = pd.to_datetime(X['일자'].astype(str).str.replace('"', '', regex=False), format='%Y%m%d')
+            X.drop(columns='일자', inplace=True)
+            X['행정동코드'] = X['행정동코드'].astype(str)
+        a = m['all']; a['구'] = a['행정동코드'].str[:5]
+        sp.append(a.groupby(['날', '시'], as_index=False)['생활인구합계'].sum())
+        gp.append(a.groupby(['날', '시', '구'], as_index=False)['생활인구합계'].sum())
+        allp.append(a[a['행정동코드'].isin(code2org)].drop(columns='구')); agep.append(m['age'])
+        del m, a
+    cat = lambda L: pd.concat(L, ignore_index=True)
+    return cat(allp), cat(agep), {'seoul': cat(sp), 'gu': cat(gp)}
 
 
-Ao, Go = load(OLD); An, Gn = load(NEW)
+Ao, Go, To = load(OLD); An, Gn, Tn = load(NEW)
 ov_start = max(Ao['날'].min(), An['날'].min()); ov_end = min(Ao['날'].max(), An['날'].max())
 first_new = An['날'].min()
 print('옛', Ao['날'].min().date(), '~', Ao['날'].max().date(), '새', An['날'].min().date(), '~', An['날'].max().date(), '겹침', ov_start.date(), '~', ov_end.date(), flush=True)
@@ -36,7 +44,7 @@ def ov(X): return X[(X['날'] >= ov_start) & (X['날'] <= ov_end)]
 
 
 # 1) 동·시각·주말 비율(대상 19개 동)
-o = ov(Ao[Ao['행정동코드'].isin(code2org)]).copy(); n = ov(An[An['행정동코드'].isin(code2org)]).copy()
+o = ov(Ao).copy(); n = ov(An).copy()
 for X in (o, n): X['주말'] = wk(X['날']); X['달'] = X['날'].dt.strftime('%Y%m')
 m = o.merge(n, on=['날', '시', '행정동코드', '주말', '달'], suffixes=('_옛', '_새'))
 key = ['행정동코드', '시', '주말']
@@ -83,19 +91,16 @@ Go_p['주말'] = wk(Go_p['날']); Go_p = Go_p.merge(R[key + ['비율']], on=key,
 for c in ['생활인구합계', '20대', '30대', '여20_34', '10대후반', '40_50대']: Go_p[c] *= Go_p['비율']
 Go_p = Go_p.drop(columns=['주말', '비율'])
 # 서울·자치구 합계: 겹침으로 시각·주말 비율
-def tot(A, by):
-    return A.groupby(['날', '시'] + by, as_index=False)['생활인구합계'].sum()
-An['구'] = An['행정동코드'].str[:5]; Ao['구'] = Ao['행정동코드'].str[:5]
 out_tot = {}
 for name, by in (('seoul', []), ('gu', ['구'])):
-    to, tn = tot(Ao, by), tot(An, by)
+    to, tn = To[name], Tn[name]
     x = ov(to).merge(ov(tn), on=['날', '시'] + by, suffixes=('_옛', '_새')); x['주말'] = wk(x['날'])
     rr = x.groupby(['시', '주말'] + by).apply(lambda g: g['생활인구합계_새'].sum() / g['생활인구합계_옛'].sum()).rename('비율').reset_index()
     tp = pre(to); tp['주말'] = wk(tp['날']); tp = tp.merge(rr, on=['시', '주말'] + by, how='left'); tp['생활인구합계'] *= tp['비율']
     out_tot[name] = pd.concat([tp.drop(columns=['주말', '비율']), tn], ignore_index=True).sort_values(['날', '시'] + by).reset_index(drop=True)
 
 # 3) 합친 캐시(대상 동 밖 'all'은 옛 앞부분을 넣지 않음: 실험은 대상 동과 서울·자치구 합계만 씀)
-A = pd.concat([Ao_t[['날', '시', '행정동코드', '생활인구합계']], An[An['행정동코드'].isin(code2org)][['날', '시', '행정동코드', '생활인구합계']]], ignore_index=True)
+A = pd.concat([Ao_t[['날', '시', '행정동코드', '생활인구합계']], An[['날', '시', '행정동코드', '생활인구합계']]], ignore_index=True)
 G = pd.concat([Go_p, Gn], ignore_index=True)
 A['행정동코드'] = A['행정동코드'].astype('category')
 old_days = sorted(Ao_t['날'].dt.date.unique())
