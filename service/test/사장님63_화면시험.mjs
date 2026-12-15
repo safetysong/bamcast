@@ -3,7 +3,7 @@
 //   ② 파랑 결제 화면: 큰 숫자는 받을 돈 하나, 할인 줄, 인원, 20%에 걸리면 셈 한 줄(점검 1·2), 「다음 손님」(점검 6)
 //   ③ 오늘 계산 목록: 세 칸·쿠폰 10장 줄·펼치면 계산마다 한 줄(점검 4)
 //   ④ 「금액이 달라요」로 계산 취소: 묻고 → 취소 → 쿠폰은 안 쓴 것·수수료 빠짐 → 손님이 같은 표로 다시 넣으면 다시 파랑(점검 5)
-//   ⑤ 만석 다시 묻기: 방 시계 30분 뒤 아래 판 「아직 만석인가요?」, 「아직 만석」·「자리 생김 → 보통」(점검 12)
+//   ⑤ 만석 다시 묻기: 방 시계 30분 뒤 아래 판 「아직 만석인가요?」, 「아직 만석」·「자리 생김 → 빈자리 조금」(점검 12)
 //   ⑥ 할인 멈추기도 3초 되돌리기(점검 16), 누르는 곳 56px, 15px 아래 글 없음, 가로 넘침 없음, 색 채운 단추 하나
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/사장님63_화면시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
 // 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
@@ -180,11 +180,11 @@ ok((await own()).myShop.today.used === 1 && /^쿠폰 10장 중 사용 1 · 오�
 const bad = await post("unpay", ROOM, { shop: SHOP, key: R.keys.cha, code: (await own()).myShop.paid[0]?.code });
 ok(!!bad.error, "다른 가게 열쇠로 취소 막음", bad);
 
-// ⑤ 만석 → 방 시계 23시(30분 넘음) → 「아직 만석인가요?」 → 아직 만석 → 0시 → 자리 생김 → 보통
+// ⑤ 만석 → 방 시계 23시(30분 넘음) → 「아직 만석인가요?」 → 아직 만석 → 0시 → 자리 생김 → 빈자리 조금
 await o.locator('.seg [data-s="만석"]').click();
 await o.waitForSelector('.seg .sel:has-text("만석")');
 ok(segTop === await o.evaluate(() => Math.round(document.querySelector(".seg").getBoundingClientRect().top + scrollY)), "만석을 눌러도 세 단추 자리 그대로");
-ok(/^되돌리기 → (여유|보통)$/.test(await txt(o, '.sech [data-act="undo"]')), "되돌리기는 제목 줄 오른쪽", await txt(o, '.sech [data-act="undo"]'));
+ok(/^되돌리기 → (빈자리 많음|빈자리 조금)$/.test(await txt(o, '.sech [data-act="undo"]')), "되돌리기는 제목 줄 오른쪽", await txt(o, '.sech [data-act="undo"]'));
 ok(/^만석이라 추천에서 빠져 있어요, \d\d:\d\d에 다시 문의해요$/.test(await txt(o, ".seatl")), "만석 줄: 다시 물을 시각", await txt(o, ".seatl"));
 ok(await o.locator(".ask").count() === 0, "바로는 안 물음");
 await look(o, "만석 누름");
@@ -203,7 +203,7 @@ ok(f1.status === "만석" && f1.full && !f1.full.due && f1.full.ask !== at0.ask,
 await post("clock", ROOM, { admin: R.admin, h: 0 });
 ok(await o.waitForSelector("#dock .ask", { timeout: 10000 }).then(() => true).catch(() => false), "다시 30분 넘음 → 또 물음");
 await o.locator('.ask [data-act="free"]').click();
-ok(await until(o, () => !document.querySelector(".ask") && document.querySelector(".seg .sel")?.textContent.includes("빈자리 조금")), "「자리 생김 → 보통」 → 빈자리 조금(보통), 판 닫힘");
+ok(await until(o, () => !document.querySelector(".ask") && document.querySelector(".seg .sel")?.textContent.includes("빈자리 조금")), "「자리 생김 → 빈자리 조금」 → 빈자리 조금(보통), 판 닫힘");
 ok((await own()).myShop.status === "보통" && (await own()).myShop.full === null, "서버: 보통, 다시 물을 것 없음", (await own()).myShop.full);
 await post("clock", ROOM, { admin: R.admin, h: 22 });
 await until(o, () => /할인 결제 금액의/.test(document.body.innerText));

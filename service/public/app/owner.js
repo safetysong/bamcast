@@ -93,7 +93,7 @@ const qrBlock = (m) => `<section class="qr" aria-label="계산대 QR">
 function seatBlock(m) {
   const dis = S.busy ? "disabled" : "";
   return `<section class="sec seat">
-    <div class="sech"><b>지금 자리</b>${m.undo ? `<button class="undo" data-act="undo" ${dis}>되돌리기 → ${esc(m.undo)}</button>` : `<span id="stt">${stLabel(m)}</span>`}</div>
+    <div class="sech"><b>지금 자리</b>${m.undo ? `<button class="undo" data-act="undo" ${dis}>되돌리기 → ${esc(stName(m.undo))}</button>` : `<span id="stt">${stLabel(m)}</span>`}</div>
     <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${dis}><i style="background:${col}"></i>${stName(s)}</button>`).join("")}</div>
   </section>`;
 }
@@ -222,7 +222,7 @@ function fullSheet(m) {
   if (!f || !f.due || m.status !== "만석") return "";
   const dis = S.busy ? "disabled" : "";
   return `<section class="ask" aria-label="만석 다시 묻기"><p class="ah">아직 만석인가요?</p><p class="aw">${esc(f.at)}에 만석으로 바꾼 뒤 추천에서 빠져 있어요</p>
-    <div class="ab"><button data-act="still" ${dis}>아직 만석</button><button data-act="free" ${dis}>자리 생김 → 보통</button></div></section>`;
+    <div class="ab"><button data-act="still" ${dis}>아직 만석</button><button data-act="free" ${dis}>자리 생김 → 빈자리 조금</button></div></section>`;
 }
 
 // ---------- 18시 준비 ----------
@@ -508,7 +508,7 @@ function paintRes() {
         <p class="tot"><span>받을 금액</span><b>${won(r.amount - r.off)}</b></p>
       </div>
       <div class="rchips">${left != null ? `<span>${I.tk || ""}남은 쿠폰 ${left}장</span>` : ""}<span>중개 수수료 ${won(r.fee ?? m?.fee ?? 1000)}(가게 부담)</span></div>
-      ${r.step ? `<p class="rstep">자리 ${esc(r.step[0])} → ${esc(r.step[1])}로 바꿈${m && m.undo ? ` <button class="resundo" data-act="undo">되돌리기</button>` : ""}</p>` : ""}</div>
+      ${r.step ? `<p class="rstep">자리 ${esc(stName(r.step[0]))} → ${esc(stName(r.step[1]))}으로 바꿈${m && m.undo ? ` <button class="resundo" data-act="undo">되돌리기</button>` : ""}</p>` : ""}</div>
       <div class="resbtn col">${close}${fix ? `<button class="resfix" data-act="void" data-code="${esc(r.cp)}">금액이 달라요</button>` : ""}</div></div></div>`;
   } else if (r.kind === "used") {
     $layer.innerHTML = `<div class="res used" role="alertdialog" aria-label="이미 쓴 쿠폰"><div class="in"><div class="resbody">

@@ -123,7 +123,7 @@ await look(v, "손님 금액");
 await tap(v, '[data-act="pay"]');
 await v.waitForSelector(".res.ok");
 const vRes = (await v.innerText(".res")).replace(/\s+/g, " ");
-ok(/8,000원 할인 받았어요/.test(vRes) && /결제 금액\s*68,000원/.test(vRes) && /−8,000원/.test(vRes) && /−8,000원\s*결제 금액\s*60,000원/.test(vRes), `#69 손님 영수증: 8,000원 할인 받았어요·결제 금액 68,000원 − 8,000원 = 결제 금액 60,000원 ${vRes}`);
+ok(/8,000원 할인 받았어요/.test(vRes) && /결제 금액\s*68,000원/.test(vRes) && /−8,000원/.test(vRes) && /−8,000원\s*최종 결제 금액\s*60,000원/.test(vRes), `#69 손님 영수증: 8,000원 할인 받았어요·결제 금액 68,000원 − 8,000원 = 결제 금액 60,000원 ${vRes}`);
 await shot(v, "6_손님_할인확인");
 await look(v, "손님 할인 확인");
 await o.waitForSelector(".res.ok", { timeout: 15000 }).catch(() => {});
@@ -209,7 +209,7 @@ if (c2) {
   await o3.waitForSelector('.seg .sel:has-text("만석")');
   ok(await o3.locator('[data-act="undo"]').count() === 1, "되돌리기 단추");
   // #63 점검 3·13: 되돌리기는 제목 줄 오른쪽(세 단추 자리 그대로), 만석 뜻은 오는 중 칸 아래 줄
-  ok(/되돌리기 → (여유|보통)/.test(await o3.innerText('[data-act="undo"]')), "되돌리기 단추에 돌아갈 상태");
+  ok(/되돌리기 → (빈자리 많음|빈자리 조금)/.test(await o3.innerText('[data-act="undo"]')), "되돌리기 단추에 돌아갈 상태");
   ok(/만석이라 추천에서 빠져 있어요, \d\d:\d\d에 다시 문의해요/.test(await o3.innerText(".seatl")), "만석 줄 「만석이라 추천에서 빠져 있어요, HH:MM에 다시 문의해요」");
   await tap(o3, '[data-act="undo"]');
   await o3.waitForFunction(() => !document.querySelector('.seg .sel')?.textContent.includes("만석"));

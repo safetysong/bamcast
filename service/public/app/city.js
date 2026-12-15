@@ -618,7 +618,7 @@ function advice(d) {
     const by = {};
     for (const x of X.late) by[x.동] = (by[x.동] || 0) + 1;
     rows.push(["소음", X.late.length ? `0~2시 평소보다 10% 넘게 붐빈 동·시간 ${X.late.length}개(${Object.entries(by).map(([n, k]) => `${esc(n)} ${k}개`).join(", ")}) → 그 동 골목상권에는 늦은 밤 보내는 인원 줄임`
-      : "0~2시 평소보다 10% 넘게 붐빈 동 없음 → 늦은 밤 보내는 인원 그대로", `서울 생활인구(OA-23016) ${esc(day)} 밤 실제, 칸 = 동 하나 × 1시간`]);
+      : "0~2시 평소보다 10% 넘게 붐빈 동 없음 → 늦은 밤 보내는 인원 그대로", `서울 생활인구(OA-23016) ${esc(day)} 밤 실제, 동·시간 = 동 하나 × 1시간`]);
   } else rows.push(["소음", "0~2시 동마다 붐빔은 동마다 나눈 생활인구 밤(9월 11일 다시 보기)에서 계산", "서울 실시간 도시데이터는 발달상권마다 장소 하나라 동마다 못 나눔"]);
   return `<ol class="adv">${rows.map(([k, t, s]) => `<li><i class="tg">${k}</i><p>${t}<small>${s}</small></p></li>`).join("")}</ol>`;
 }
