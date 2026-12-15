@@ -292,6 +292,11 @@
 .offer.wh .row button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .offer.wh .pw { color: var(--l2); }
 .offer.wh .hb { background: var(--inkbg); } .offer.wh .hb i { background: var(--ink); }
+/* 함께 둘러보기(/tour)는 단계마다 그 칸만 보이게 body에 data-tf를 붙임(12/15 기획자 지시), 사장님 폰을 따로 열면 다 보임 */
+body[data-tf] #dock { display: none !important; }
+body[data-tf="fc"] #app > :not(header.top, section.fc:not(.evs, .ahd)) { display: none !important; }
+body[data-tf="offer"] #app > :not(header.top, section.offer, .plandone, .pv, .nooffer) { display: none !important; }
+body[data-tf="qr"] #app > :not(header.top, section.qr, .coming, .lockno) { display: none !important; }
 </style>
 </head>
 <body class="light">

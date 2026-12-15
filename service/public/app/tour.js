@@ -43,6 +43,12 @@ const ticket = () => store.get("t." + ROOM);
 const NAMES = ["owner", "guest", "city"];
 const F = Object.fromEntries(NAMES.map((n) => [n, { fr: $("f-" + n), box: $("f-" + n).querySelector(".box"), lab: $("l-" + n), ifr: null, src: "" }]));
 const doc = (n) => { try { return F[n].ifr?.contentDocument || null; } catch { return null; } };
+// 사장님 폰은 단계마다 그 칸만 보이게(shop.html body[data-tf], 12/15 기획자 지시)
+function focus(n, tf) {
+  F[n].tf = tf || "";
+  const b = doc(n)?.body;
+  if (b) { if (tf) b.dataset.tf = tf; else delete b.dataset.tf; }
+}
 function setSrc(n, src, force = false) {
   const f = F[n];
   if (f.ifr && f.src === src && !force) return Promise.resolve();
@@ -55,7 +61,7 @@ function setSrc(n, src, force = false) {
   }
   f.src = src;
   return new Promise((res) => {
-    f.ifr.onload = () => { const d = doc(n); d?.addEventListener("scroll", () => draw(n), true); res(); };
+    f.ifr.onload = () => { const d = doc(n); d?.addEventListener("scroll", () => draw(n), true); focus(n, f.tf); res(); };
     if (force && f.ifr.getAttribute("src") === src) f.ifr.contentWindow.location.reload(); else f.ifr.src = src;
     setTimeout(res, 8000);
   });
@@ -178,13 +184,15 @@ const STEPS = [
     t: "낮 12시, 사장님이 오늘 밤을 미리 봐요",
     see: "사장님 폰 「낮 12시 AI 예보」 띠, 오늘 밤 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
     ai: () => [[B.ai1, "서울 생활인구(열린데이터)로 배운 AI가 낮 12시에 그 밤 19시~3시를 시각마다 예보해요"], [null, "이 예보에서 「우리 가게 빈 시각」을 찾아 18시 할인 제안을 만들어요"]],
-    good: () => { const c = T.V?.케이스?.["낮 12시"] || T.V?.철?.[1]?.칸?.[0]; return c ? { n: pct(c[0]), u: "점", cap: `낮 12시 예보 맞힘 점수(F1, 100점 만점), AI 없이 지난 흐름만 따라가면 ${pct(c[1])}점`, short: `AI 없이 흐름만 따라가면 ${pct(c[1])}점`, sub: `학습에 안 쓴 ${T.V.가을.이름}(${T.V.가을.밤}밤·동 ${T.V.가을.곳}곳)으로 잼` } : null; },
+    good: () => { const h = SC.pick(T.V, /낮 12시/); if (h && h.지속성) return { n: SC.nOf(SC.hit(h.ai)), u: "맞음", cap: `낮 12시에 낸 「오늘 밤 붐빔」 경보가 실제로 맞은 비율 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE} ${SC.nOf(SC.hit(h.지속성))}(${SC.pct(SC.hit(h.지속성))})`, short: `「붐빔」 경보 ${SC.nOf(SC.hit(h.ai))} 맞음, ${SC.BASE_SHORT} ${SC.nOf(SC.hit(h.지속성))}`, sub: `잘못된 경보는 ${SC.BASE}의 ${SC.part(h.ai.오보, h.지속성.오보)}(${num(h.ai.오보)}번 대 ${num(h.지속성.오보)}번) · 학습에 안 쓴 ${T.V.가을.이름}으로 잼` };
+      return null; },
     enter: async () => {
       await setClock(18);
       const s = await pickShop();
       label("owner", `사장님 폰 · ${s.name}`);
       show(["owner"]);
       await setSrc("owner", ownerUrl(s.id));
+      focus("owner", "fc");
       await mark("owner", "section.fc", "낮 12시 AI 예보: 오늘 밤 시각마다 평소보다 몇 %");
     },
     acts: [{ l: "우리 가게 빈 시각 짚어 보기", run: async () => { await mark("owner", ".band", `띠 아래 「우리 가게 빈 시각」 ${hrs(T.shop.hours)}`); } }] },
@@ -200,6 +208,7 @@ const STEPS = [
       label("owner", `사장님 폰 · ${s.name}`);
       show(["owner"]);
       await setSrc("owner", ownerUrl(s.id));
+      focus("owner", "offer");
       await mark("owner", "section.offer, .plandone", "18시 할인 제안(예보에서 찾은 빈 시각)");
     },
     acts: [{ l: "「할인 등록」 누르기", skip: () => !!doc("owner")?.querySelector(".plandone"),
@@ -265,6 +274,7 @@ const STEPS = [
       label("owner", `사장님 폰 · ${c1.name} 계산대`);
       show(["guest", "owner"]);
       await Promise.all([setSrc("guest", `/?r=${ROOM}`), setSrc("owner", ownerUrl(c1.id))]);
+      focus("owner", "qr");
       await mark("owner", ".qrbox", `계산대 QR(30초마다 바뀜) · 오는 중 ${T.cshop.people}명`);
       await mark("guest", '[data-act="scan"], .res', "계산할 때 찍기");
     },
