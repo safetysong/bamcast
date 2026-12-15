@@ -108,7 +108,7 @@ export function sugA(q, c) {
     ? [A("holdOk", { n: c.n, m: c.m || 10 }, `빈자리 ${c.free}석, ${c.n}명`), A("holdLater", { m: 20 }, "지금 바쁠 때"), no]
     : [A("holdLater", { m: 20 }, `빈자리 ${c.free}석뿐`), no, A("holdOk", { n: c.n, m: c.m || 10 }, "곧 자리 나면")];
   if (q === "seat") return ok
-    ? [A("seatYes", { n: c.n, m: 10 }, `빈자리 ${c.free}석, ${c.n}명`), soon, no]
+    ? [A("seatYes", { n: c.n, m: 10 }, `빈자리 ${c.free}석, ${c.n}명`), soon, c.offer ? A("bestDeal", { hs: c.hs, off: c.offer }, "오늘 할인도 알려 줌") : A("waitShort", { m: 10 }, "주문이 밀릴 때")]
     : [no, A("waitShort", { m: 20 }, `빈자리 ${c.free}석뿐`), A("seatYes", { n: c.n, m: 10 }, "곧 자리 나면")];
   if (q === "wait") return ok
     ? [A("waitNone", {}, `빈자리 ${c.free}석`), c.busyH != null ? A("waitBefore", { h: c.busyH }, `AI 예보 ${c.busyH}시 평소보다 +${c.busyP}%`, true) : A("seatYes", { n: c.n, m: 10 }, `빈자리 ${c.free}석`), A("waitShort", { m: 10 }, "주문이 밀릴 때")]

@@ -10,8 +10,9 @@ import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 폰과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
-import AHEAD from "./ahead.json";
-import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·자리 잡기(A안, 12/15): 정해진 틀만 주고받음 // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
+import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
+import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·자리 잡기(A안, 12/15): 정해진 틀만 주고받음
+const LANG_KO = { ko: "", en: "영어 ", th: "태국어 ", ja: "일본어 ", zh: "중국어 " };
 
 const H = AI.night.h; // 19~03시
 const LANGS = ["ko", "en", "ja", "zh", "es", "th"]; // 쿠폰·티켓이 같은 목록을 씀
@@ -932,7 +933,7 @@ export class LiveCore {
     if (hold && th.some((x) => x.who === "g" && x.k === "hold" && !th.some((y) => y.re === x.n))) return { error: "자리 잡기 답을 기다리는 중이에요", status: 409 };
     const p = hold ? { n: k.people, m } : { n: k.people };
     this.sql.exec("INSERT INTO dm (ticket, shop, who, k, p, re, t) VALUES (?, ?, 'g', ?, ?, NULL, ?)", k.id, shop, q, JSON.stringify(p), this.now());
-    this.log("dm", `${k.lang === "ko" ? "" : "외국어 "}손님 ${k.people}명 → ${this.shopRow(shop).name}: ${dmText("ko", q, p)}`);
+    this.log(hold ? "hold" : "dm", hold ? `자리 잡기 요청: ${LANG_KO[k.lang] || ""}손님 ${k.people}명 → ${this.shopRow(shop).name}, ${m}분 안에 도착` : `${LANG_KO[k.lang] || ""}손님 ${k.people}명 → ${this.shopRow(shop).name}: ${dmText("ko", q, p)}`);
     return { ticket: this.ticketView(k.id) };
   }
   // 사장님: 가장 오래 기다린 질문(또는 고른 티켓의 질문)에 추천 답 i번째(0~2)를 보냄, 추천 답은 서버가 다시 셈(화면이 보낸 글은 받지 않음)
@@ -944,7 +945,8 @@ export class LiveCore {
     const a = w.sug[i];
     this.sql.exec("INSERT INTO dm (ticket, shop, who, k, p, re, t) VALUES (?, ?, 'o', ?, ?, ?, ?)", ticket, shop, a.k, JSON.stringify(a.p), w.wait.n, this.now());
     const s = this.shopRow(shop);
-    this.log("dm", `${s.name} 사장님 답(${w.lang === "ko" ? "한국어" : "손님 말로"}): ${dmText("ko", a.k, a.p)}`);
+    const hk = HOLD_ANS[a.k];
+    this.log(hk ? "hold" : "dm", hk ? `${s.name} 자리 잡기 답: ${hk === "ok" ? `${w.people}명 자리 잡음` : hk === "later" ? `${a.p.m}분 뒤 자리` : "오늘은 어려움, 근처 가게 안내"}${w.lang === "ko" ? "" : `(${LANG_KO[w.lang].trim()}로 보냄)`}` : `${s.name} 사장님 답${w.lang === "ko" ? "" : `(${LANG_KO[w.lang].trim()}로 보냄)`}: ${dmText("ko", a.k, a.p)}`);
     return { myShop: this.ownerView(shop, key) };
   }
   dmThread(ticket, shop) {

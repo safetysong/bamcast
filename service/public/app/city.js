@@ -321,7 +321,7 @@ function today() {
   const l0 = (ls.각역 || [[ls.역.split(", ")[0], ls.평일[0], ls.토요일[0]]]).map(([s, a, b]) => [s, sat ? b : a]).sort((a, b) => late(a[1]).localeCompare(late(b[1])))[0];
   // #64(심사 둘): 같은 분에 같은 코스를 받은 두 팀이 똑같은 줄 두 개로 보여 「중복 집계」로 읽힘 → 잇달아 같은 줄은 한 줄에 「· 2팀」, 남는 자리에 다른 일(계산 등)
   const evs = [];
-  for (const e of d.events.filter((x) => ["ticket", "pay", "shop", "ride", "prop", "check"].includes(x.k))) {
+  for (const e of d.events.filter((x) => ["ticket", "pay", "shop", "ride", "prop", "check", "hold"].includes(x.k))) {
     const p = evs[evs.length - 1];
     if (p && p.k === e.k && p.t === e.t && p.text === e.text) p.n++;
     else if (evs.length < 3) evs.push({ ...e, n: 1 });

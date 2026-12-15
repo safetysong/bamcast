@@ -374,7 +374,7 @@ function ticketView() {
       : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", c.rate)}</p><p class="s capl">${t("cap", won(c.per))} · ${t("teamMax", tk.people, won(tk.people * c.per))}</p>`;
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
-      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided ? `<span class="mine">${t("seatMe", tk.people)}</span>` : ""}</p>${line}
+      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided && !dmHeld(s.id) ? `<span class="mine">${t("seatMe", tk.people)}</span>` : ""}</p>${line}
       ${dmHoldPill(s.id)}<span class="minis">${now ? `<button class="mini" data-act="route" data-id="${esc(s.id)}">${I.pin}${t("route")}</button>` : ""}<button class="mini ask" data-act="dm" data-id="${esc(s.id)}">${I.chat}${ui(L, "ask")}${dmUnread(s.id) ? `<i class="dot" aria-label="${esc(ui(L, "newR"))}"></i>` : ""}</button>${now && foreign() ? `<button class="mini" data-act="staff">${t("staffBtn")}</button>` : ""}</span></div>
       ${used ? `<span class="stamp" aria-label="${esc(t("usedAt", c.used))}"><b>${t("stamp")}</b><em>${c.used}</em></span>` : ""}</div>`;
   };
@@ -666,6 +666,7 @@ const dmLastO = (id) => dmMsgs(id).filter((x) => x.who === "o").at(-1);
 const dmUnread = (id) => { const o = dmLastO(id); return !!o && (dmSeen()[id] || 0) < o.n && S.dmShop !== id; };
 const dmWait = (id) => { const ms = dmMsgs(id); return ms.filter((x) => x.who === "g" && !ms.some((y) => y.re === x.n)); };
 // 자리 잡기 마지막 답: 티켓 가게 줄에 잡힘(초록)·나중·어려움 한 줄
+const dmHeld = (id) => { const ms = dmMsgs(id), h = ms.filter((x) => x.who === "g" && x.k === "hold").at(-1), a = h && ms.find((y) => y.re === h.n); return !!a && HOLD_ANS[a.k] === "ok"; };
 function dmHoldPill(id) {
   const ms = dmMsgs(id), h = ms.filter((x) => x.who === "g" && x.k === "hold").at(-1);
   if (!h) return "";
