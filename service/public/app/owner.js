@@ -183,7 +183,7 @@ function paintDock() {
   dockKind = kind;
   $app.style.paddingBottom = $dock.offsetHeight ? $dock.offsetHeight + 12 + "px" : "";
 }
-// 손님 질문(A안 12/15, 카톡 모양): 손님 말풍선(한국어 + 외국어 손님은 원문 작게) → AI 추천 답 3개(노란 말풍선 단추, 까닭 한 줄),
+// 손님 질문(A안 12/15, 손님 폰과 같은 「밤예보 대화」 모양): 손님 말풍선(한국어 + 외국어 손님은 원문 작게) → AI 추천 답 3개(첫 추천은 달빛 단추, 까닭 한 줄),
 //   한 번 누르면 그 틀이 손님 폰에 손님 말로 감(사장님은 글을 쓰지 않음), 기다리는 질문이 여럿이면 오래 기다린 것부터 하나씩
 const LANG_KO = { ko: "한국어", en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
 const agoT = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? "방금" : `${Math.floor(s / 60)}분 전`; };
@@ -227,25 +227,35 @@ function fullSheet(m) {
 
 // ---------- 18시 준비 ----------
 // 낮 12시 예보: 판단 먼저(장보기·일손 한마디), 띠 막대 높이는 %에 맞춤(모두 「평소」 색이라도 많은 시각이 보이게, #63 점검 15), 빈 시각(18시 제안 시각)은 띠에 표시
-const LV_T = { 1: "한산(평소보다 10% 넘게 적음)", 2: "평소(위아래 10% 안)", 3: "붐빔(10% 넘게 많음)", 4: "매우 붐빔(30% 넘게 많음)" };
+// 오늘 밤 시간표(12/15 기획자 지시): 막대 9칸 대신
+//   붐빔 정도가 같고 이어진 시각을 한 줄로 묶어 「몇 시~몇 시 · 동네 사람 쉬운 말 · 할 일」, % 숫자는 작게, 우리 가게 빈 시각은 따로 한 줄(할인으로 손님 모으기)
+const TT_W = { 0: "자료 없음", 1: "한산해요", 2: "평소만큼", 3: "붐벼요", 4: "많이 붐벼요" };
+const TT_DO = { 0: "", 1: "재료·일손 줄여도 돼요", 2: "재료·일손 평소대로", 3: "재료 넉넉히", 4: "재료 넉넉히, 일손 한 명 더" };
+function ttRows(P) {
+  const o = P.offer, on = (h) => !!(o && o.hours.includes(h)), out = [];
+  P.h.forEach((h, j) => {
+    const p = P.n[j], lv = p == null ? 0 : level(p).lv, last = out[out.length - 1];
+    // 같은 붐빔·이어진 시각은 한 줄, 우리 가게 빈 시각은 붐빔이 달라도 한 줄(가장 붐빈 말), 자료 없는 시각은 앞 줄에 붙임
+    if (last && last.on === on(h) && (last.lv === lv || last.on || lv === 0)) { last.hs.push(h); if (p != null) { last.ps.push(p); last.lv = Math.max(last.lv, lv); } }
+    else out.push({ lv, on: on(h), hs: [h], ps: p == null ? [] : [p] });
+  });
+  return out;
+}
 function fcBlock(P) {
   const o = P.offer, mx = P.max, us = esc(usualOf(P)); // 평소 금요일(9월 11일) · 평소 금·토 밤(실시간 밤)
   const head = mx.p > 10 ? `오늘 밤 ${us}보다 붐벼요, 재료·일손을 넉넉히 준비하세요` : mx.p >= -10 ? `오늘 밤은 ${us} 수준이에요, 재료·일손은 평소대로` : `오늘 밤 ${us}보다 한산해요, 재료·일손을 줄여도 돼요`;
   const top = P.h.filter((h, j) => P.n[j] === mx.p).join("·");
-  const vs = P.n.filter((x) => x != null), lo = Math.min(0, ...vs), hi = Math.max(1, ...vs);
-  const bh = (p) => Math.round(6 + ((p - lo) / (hi - lo || 1)) * 34);
-  const cells = P.h.map((h, j) => `<span class="c${o && o.hours.includes(h) ? " on" : ""}"><span class="pp">${P.n[j] == null ? "–" : (P.n[j] > 0 ? "+" : "") + P.n[j]}</span><span class="bw">${P.n[j] == null ? "" : `<i class="b lv${level(P.n[j]).lv}" style="height:${bh(P.n[j])}px"></i>`}</span><span class="hh">${h}</span></span>`).join("");
-  const lab = o ? `<span class="vac" style="grid-column:${P.h.indexOf(o.hours[0]) + 1} / span ${o.hours.length}">${o.hours.length >= 3 ? "우리 가게 빈 시각" : "빈 시각"}</span>` : "";
-  const aria = "평소 대비 " + P.h.map((h, j) => `${h}시 ${P.n[j] == null ? "자료 없음" : sign(P.n[j])}`).join(", ") + (o ? `, 우리 가게 빈 시각 ${hrsT(o.hours)}` : "");
+  // 작은 % 줄(12/15 처음 보는 AI 「평소만큼이라면서 +7%」 헷갈림): 평소 범위(위아래 10% 안)는 「비슷」, 넘으면 「많음·적음」을 말로
+  const pc = (ps, lv) => { if (!ps.length) return ""; const a = Math.min(...ps), b = Math.max(...ps), f = (x) => (x > 0 ? "+" : "") + x, r = a === b ? f(a) : `${f(a)}~${f(b)}`;
+    return lv === 2 ? `${us}과 비슷(${r}%)` : lv >= 3 ? `${us}보다 ${r}% 많음` : `${us}보다 ${a === b ? -a : `${-b}~${-a}`}% 적음`; };
+  const rows = ttRows(P).map((r) => `<li class="lv${r.lv}${r.on ? " on" : ""}"><span class="tr1"><span class="tt">${hrsT(r.hs)}</span><b class="tw">${TT_W[r.lv]}</b></span><span class="td">${r.on ? `<em class="vac">우리 가게는 보통 한가한 때</em> · 할인으로 손님 모으기` : TT_DO[r.lv]}</span>${r.ps.length ? `<small class="tp">${pc(r.ps, r.lv)}</small>` : ""}</li>`).join("");
   const fk = `낮 12시 ${P.src === "rt" ? "" : "AI "}예보`; // 실시간 밤은 낮 12시 실제 × 지난 4주 같은 요일 변화라 AI 모델 아님(#38)
-  const used = [...new Set(vs.map((x) => level(x).lv))].sort();
   return `<section class="fc" aria-label="${fk}">
     <p class="fck">${fk} · ${esc(dayOf(P.night, P.w))}</p>
     <p class="fch">${head}</p>
     <p class="fcs">${esc(P.area)} 가장 많을 때 ${sign(mx.p)} (${top}시)</p>
-    <div class="band" role="img" aria-label="${esc(aria)}">${cells}${lab}</div>
-    <p class="lgd" aria-hidden="true">${used.map((k) => `<span><i class="b lv${k}"></i>${LV_T[k]}</span>`).join("")}</p>
-    <p class="fcl">띠 숫자: 이 동네 유동인구가 ${us}보다 몇 % 많은지</p>
+    <p class="fct-h">오늘 밤 시간표 · 이 동네에 오가는 사람</p>
+    <ol class="fct">${rows}</ol>
     <p class="fcl">${P.src === "rt" ? "자료: 서울 열린데이터광장 실시간 도시데이터 인구(낮 12시 값 × 생활인구 지난 4주 같은 요일 시각별 변화)" : "자료: 서울 열린데이터광장 서울 생활인구"}</p>
   </section>`;
 }
@@ -347,7 +357,7 @@ function offerBlock(m) {
     <div class="irs">
       ${bill ? irow(I.users, `4명 ${won(bill)}이면 ${won(discount(4, per, bill, rate))} 할인`, `쓰인 쿠폰 1장에 수수료 ${won(m.fee || 1000)}(가게 부담)`) : ""}
       ${irow(I.tk, `쿠폰 ${o.n}장`, `${hrsT(o.hours).split("~")[1]}에 저절로 끝나요`)}
-      ${irow(I.spark, whySub(P), `낮 12시 ${P.src === "rt" ? "" : "AI "}예보, 아래 띠에서 시각별로 봐요`)}
+      ${irow(I.spark, whySub(P), `낮 12시 ${P.src === "rt" ? "" : "AI "}예보, 아래 시간표에서 시각별로 봐요`)}
     </div>
     ${act}
   </section>${preview(m, per, rate)}`;

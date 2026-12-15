@@ -195,7 +195,7 @@ const STEPS = [
       focus("owner", "fc");
       await mark("owner", "section.fc", "낮 12시 AI 예보: 오늘 밤 시각마다 평소보다 몇 %");
     },
-    acts: [{ l: "우리 가게 빈 시각 짚어 보기", run: async () => { await mark("owner", ".band", `띠 아래 「우리 가게 빈 시각」 ${hrs(T.shop.hours)}`); } }] },
+    acts: [{ l: "우리 가게 빈 시각 짚어 보기", run: async () => { await mark("owner", ".fct li.on", `시간표의 「우리 가게는 보통 한가한 때」 ${hrs(T.shop.hours)}`); } }] },
 
   { c: "사장님 준비", who: "사장님 폰",
     t: "18시, 할인 제안을 한 번에 등록해요",
