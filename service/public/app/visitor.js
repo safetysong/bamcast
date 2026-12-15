@@ -656,8 +656,8 @@ function toast(msg) {
   toastT = setTimeout(() => el.remove(), 2200);
 }
 
-// ---------- 묻기·자리 잡기(A안, 12/15): 티켓에 담은 가게 사장님과 인스타 DM 모양 대화 ----------
-// 손님은 정해진 질문(추천 3개)과 「N명 자리 잡기 · M분 안에 도착」만 보냄(자유 글 없음), 사장님 답은 서버가 고른 틀 키로 와서 이 폰 언어로 그림
+// ---------- 묻기·방문 예약(A안, 12/15): 티켓에 담은 가게 사장님과 인스타 DM 모양 대화 ----------
+// 손님은 정해진 질문(추천 3개)과 「N명 방문 예약 · M분 안에 도착」만 보냄(자유 글 없음), 사장님 답은 서버가 고른 틀 키로 와서 이 폰 언어로 그림
 const dmMsgs = (id) => S.ticket?.dm?.[id] || [];
 const dmNm = (l, x) => vIn(l, x);
 const dmSeenKey = () => "dmseen." + (S.tk || "");
@@ -665,7 +665,7 @@ const dmSeen = () => { const o = store.get(dmSeenKey()); return o && typeof o ==
 const dmLastO = (id) => dmMsgs(id).filter((x) => x.who === "o").at(-1);
 const dmUnread = (id) => { const o = dmLastO(id); return !!o && (dmSeen()[id] || 0) < o.n && S.dmShop !== id; };
 const dmWait = (id) => { const ms = dmMsgs(id); return ms.filter((x) => x.who === "g" && !ms.some((y) => y.re === x.n)); };
-// 자리 잡기 마지막 답: 티켓 가게 줄에 잡힘(초록)·나중·어려움 한 줄
+// 방문 예약 마지막 답: 티켓 가게 줄에 잡힘(초록)·나중·어려움 한 줄
 const dmHeld = (id) => { const ms = dmMsgs(id), h = ms.filter((x) => x.who === "g" && x.k === "hold").at(-1), a = h && ms.find((y) => y.re === h.n); return !!a && HOLD_ANS[a.k] === "ok"; };
 function dmHoldPill(id) {
   const ms = dmMsgs(id), h = ms.filter((x) => x.who === "g" && x.k === "hold").at(-1);

@@ -1,6 +1,6 @@
-// 손님·사장님 묻기·자리 잡기(A안, 기획자 12/15 12시 47분·56분 지시)
+// 손님·사장님 묻기·방문 예약(A안, 기획자 12/15 12시 47분·56분 지시)
 // - 자유 글은 받지 않음: 정해진 질문·답 틀(키)과 숫자만 주고받고, 글은 받는 쪽 화면이 자기 언어로 그림(번역 틀림·나쁜 말이 끼지 않음, Claude 없이도 돎)
-// - 손님 앱(5개 언어)·사장님 앱(한국어)·서버(src/live.js, 추천 답 셈과 기록) 셋이 이 파일 하나를 씀, 화면 기능(DOM)은 쓰지 않음
+// - 손님 앱(5개 언어)·사장님 앱(한국어)·서버(src/live.js, 추천 답변 셈과 기록) 셋이 이 파일 하나를 씀, 화면 기능(DOM)은 쓰지 않음
 // - 글 한 줄 = [한, 영, 태, 일, 중], {n} 인원, {m} 분, {h} 시, {alt} 다른 가게, {sig} 대표 메뉴, {price}·{off}·{tot} 원, {hs} 할인 시각
 export const DL = ["ko", "en", "th", "ja", "zh"];
 const li = (l) => Math.max(0, DL.indexOf(l));
@@ -13,9 +13,9 @@ export const QS = {
   menu: ["외국어 메뉴판 있어요?", "Do you have an English menu?", "มีเมนูภาษาอังกฤษไหมคะ?", "日本語のメニューはありますか?", "有中文菜单吗？"],
   deal: ["할인은 계산할 때 받으면 돼요?", "Do we get the discount when we pay?", "ส่วนลดได้ตอนจ่ายเงินใช่ไหมคะ?", "割引は会計のときですか?", "折扣是结账时给吗？"],
   card: ["카드 결제 돼요?", "Do you take cards?", "จ่ายด้วยบัตรได้ไหมคะ?", "カードは使えますか?", "可以刷卡吗？"],
-  hold: ["{n}명 자리 잡아 주세요, {m}분 안에 갈게요", "Please hold a table for {n}. We'll be there in {m} min.", "ขอจองที่ {n} คนค่ะ จะไปถึงภายใน {m} นาที", "{n}人の席をお願いします。{m}分以内に行きます", "请帮我们留{n}人的位子，{m}分钟内到。"],
+  hold: ["{n}명 방문 예약 부탁해요, {m}분 안에 도착해요", "Please hold a table for {n}. We'll be there in {m} min.", "ขอจองที่ {n} คนค่ะ จะไปถึงภายใน {m} นาที", "{n}人の席をお願いします。{m}分以内に行きます", "请帮我们留{n}人的位子，{m}分钟内到。"],
 };
-// 사장님 답(추천 답 칩과 보낸 말풍선)
+// 사장님 답(추천 답변 칩과 보낸 말풍선)
 export const AS = {
   seatYes: ["네, 지금 {n}명 자리 있어요, {m}분 안에 오세요", "Yes, we have a table for {n}. Please come within {m} min.", "มีค่ะ ตอนนี้มีที่สำหรับ {n} คน มาภายใน {m} นาทีนะคะ", "はい、今{n}人の席があります。{m}分以内にお越しください", "有的，现在有{n}人的位子，请{m}分钟内过来。"],
   seatSoon: ["지금은 돼요, {h}부터 붐비니 바로 오세요", "Yes for now. It gets busy from {h}, so come soon.", "ตอนนี้ได้ค่ะ ตั้งแต่ {h} คนจะเยอะ รีบมานะคะ", "今なら大丈夫です。{h}から混むので早めにどうぞ", "现在可以，{h}开始人多，请尽快过来。"],
@@ -32,11 +32,11 @@ export const AS = {
   dealCap: ["{n}명이면 최대 {tot} 할인돼요", "For {n}, up to {tot} off.", "{n} คน ลดได้สูงสุด {tot}", "{n}人なら最大{tot}引きです", "{n}个人最多减{tot}。"],
   cardYes: ["네, 카드 다 돼요", "Yes, all cards are fine.", "ได้ค่ะ รับบัตรทุกประเภท", "はい、カードは全部使えます", "可以，所有卡都能刷。"],
   cardAll: ["카드·현금 모두 돼요, 할인은 같이 받으세요", "Card or cash, both fine, with the discount.", "จ่ายบัตรหรือเงินสดก็ได้ ได้ส่วนลดเหมือนกัน", "カードも現金も大丈夫、割引も一緒にどうぞ", "刷卡现金都行，折扣照样有。"],
-  holdOk: ["{n}명 자리 잡았어요, {m}분 안에 오세요", "Table for {n} held. Please come within {m} min.", "จองที่ {n} คนแล้วค่ะ มาภายใน {m} นาทีนะคะ", "{n}人の席を取りました。{m}分以内にお越しください", "{n}人的位子留好了，请{m}分钟内到。"],
+  holdOk: ["{n}명 예약 확정됐어요, {m}분 안에 오세요", "Table for {n} held. Please come within {m} min.", "จองที่ {n} คนแล้วค่ะ มาภายใน {m} นาทีนะคะ", "{n}人の席を取りました。{m}分以内にお越しください", "{n}人的位子留好了，请{m}分钟内到。"],
   holdLater: ["{m}분 뒤면 자리 나요, 그때 오세요", "A table opens in {m} min. Come then.", "อีก {m} นาทีจะมีที่ค่ะ มาตอนนั้นนะคะ", "{m}分後に席が空きます。その頃お越しください", "{m}分钟后有位子，那时过来吧。"],
   holdNo: ["오늘은 어려워요, 근처 {alt}에 자리 있어요", "Sorry, not tonight. {alt} nearby has seats.", "ขอโทษค่ะ คืนนี้ไม่ได้ ร้าน {alt} ใกล้ๆ มีที่", "今日は難しいです。近くの{alt}なら席があります", "今天不行，附近的{alt}有位子。"],
 };
-// 자리 잡기 답은 손님 티켓에 표시(잡힘·나중·안 됨)
+// 방문 예약 답은 손님 티켓에 표시(잡힘·나중·안 됨)
 export const HOLD_ANS = { holdOk: "ok", holdLater: "later", holdNo: "no" };
 export const QIDS = Object.keys(QS).filter((k) => k !== "hold");
 export const HOLD_MIN = [10, 20];
@@ -64,21 +64,21 @@ export function dmText(l, k, p = {}, nm = (_, x) => x) {
 
 // 손님 앱 화면 글
 export const UI = {
-  ask: ["묻기", "Ask", "ถาม", "質問", "提问"],
+  ask: ["문의하기", "Ask", "ถาม", "質問", "提问"],
   sugQ: ["추천 질문 · 이 가게 자리와 오늘 밤 예보로 골랐어요", "Suggested · picked from this shop's seats and tonight's forecast", "คำถามแนะนำ · เลือกจากที่นั่งร้านนี้และพยากรณ์คืนนี้", "おすすめの質問 · この店の空席と今夜の予報から", "推荐问题 · 根据本店空位和今晚预报挑选"],
-  hold: ["{n}명 자리 잡기", "Hold a table for {n}", "จองที่ {n} คน", "{n}人の席を取る", "留{n}人的位子"],
+  hold: ["{n}명 방문 예약", "Hold a table for {n}", "จองที่ {n} คน", "{n}人の席を取る", "留{n}人的位子"],
   holdIn: ["{m}분 안에 도착", "Arrive in {m} min", "ถึงภายใน {m} นาที", "{m}分以内に到着", "{m}分钟内到"],
-  sent: ["사장님 앱에 바로 떴어요 · 사장님은 AI 추천 답을 한 번 눌러 답해요", "Shown on the owner's phone now · they reply with one tap on AI-suggested answers", "ขึ้นที่มือถือเจ้าของร้านแล้ว · เจ้าของร้านตอบด้วยคำตอบที่ AI แนะนำในแตะเดียว", "店主のスマホにすぐ届きました · 店主はAIのおすすめ回答をタップして返信します", "已显示在老板手机上 · 老板点一下AI推荐回答即可回复"],
+  sent: ["사장님 앱에 바로 떴어요 · 사장님은 AI 추천 답변을 한 번 눌러 답해요", "Shown on the owner's phone now · they reply with one tap on AI-suggested answers", "ขึ้นที่มือถือเจ้าของร้านแล้ว · เจ้าของร้านตอบด้วยคำตอบที่ AI แนะนำในแตะเดียว", "店主のスマホにすぐ届きました · 店主はAIのおすすめ回答をタップして返信します", "已显示在老板手机上 · 老板点一下AI推荐回答即可回复"],
   owner: ["사장님", "Owner", "เจ้าของร้าน", "店主", "老板"],
   you: ["나", "You", "ฉัน", "自分", "我"],
   trans: ["사장님은 한국어로 답하고, 내 언어로 바뀌어 와요", "The owner replies in Korean; you see it in your language", "เจ้าของร้านตอบเป็นภาษาเกาหลี แล้วแปลเป็นภาษาของคุณ", "店主は韓国語で返信し、あなたの言語で届きます", "老板用韩语回复，你看到的是你的语言"],
-  empty: ["이 가게 사장님께 물어보세요", "Ask the owner of this shop", "ถามเจ้าของร้านนี้ได้เลย", "この店の店主に聞いてみましょう", "问问这家店的老板"],
-  held: ["자리 잡힘 · {m}분 안", "Table held · within {m} min", "จองแล้ว · ภายใน {m} นาที", "席確保 · {m}分以内", "已留位 · {m}分钟内"],
+  empty: ["이 가게 사장님께 문의하세요", "Ask the owner of this shop", "ถามเจ้าของร้านนี้ได้เลย", "この店の店主に聞いてみましょう", "问问这家店的老板"],
+  held: ["예약 확정 · {m}분 안", "Table held · within {m} min", "จองแล้ว · ภายใน {m} นาที", "席確保 · {m}分以内", "已留位 · {m}分钟内"],
   later: ["{m}분 뒤 자리", "Table in {m} min", "อีก {m} นาทีมีที่", "{m}分後に席", "{m}分钟后有位"],
   no: ["오늘은 자리 없음", "No table tonight", "คืนนี้ไม่มีที่", "今日は満席", "今晚没位"],
   waitH: ["답 기다리는 중", "Waiting for reply", "รอคำตอบ", "返信待ち", "等待回复"],
   newR: ["사장님 답이 왔어요", "The owner replied", "เจ้าของร้านตอบแล้ว", "店主から返信が来ました", "老板回复了"],
-  holdWait: ["자리 잡기는 답이 온 뒤 다시 눌러요", "Wait for the reply before holding again", "รอคำตอบก่อนจองอีกครั้ง", "返信が来てから、もう一度押せます", "等回复后再留位"],
+  holdWait: ["방문 예약은 답이 온 뒤 다시 눌러요", "Wait for the reply before holding again", "รอคำตอบก่อนจองอีกครั้ง", "返信が来てから、もう一度押せます", "等回复后再留位"],
 };
 export const ui = (l, k, p = {}) => (UI[k] ? UI[k][li(l)] : k).replace(/\{(\w+)\}/g, (_, x) => (p[x] == null ? "" : String(p[x])));
 
@@ -97,7 +97,7 @@ export function sugQ(c, asked = []) {
   for (const k of want) if (out.length < 3 && !out.includes(k)) out.push(k);
   return out.slice(0, 3);
 }
-// 사장님 추천 답 3개: 지금 빈자리(사장님이 올린 빈자리 − 다른 오는 손님), 다음 붐빌 시각(붐빔 예보 AI), 대표 메뉴·값·할인, 근처 여유 가게
+// 사장님 추천 답변 3개: 지금 빈자리(사장님이 올린 빈자리 − 다른 오는 손님), 다음 붐빌 시각(붐빔 예보 AI), 대표 메뉴·값·할인, 근처 여유 가게
 //   c = { n, free, busyH, busyP, sig, price, offer, hs, alt, rate }, 답마다 why(사장님만 보는 까닭 한 줄)와 ai(예보를 썼으면 true)
 export function sugA(q, c) {
   const ok = c.free >= c.n;

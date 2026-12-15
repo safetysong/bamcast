@@ -174,7 +174,7 @@ function three(V) {
     <div class="ai3">
       <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 서울시 실시간 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울 실시간 도시데이터로 배움)</p>
         <p class="n">${V.저녁6시.줄[0].맞음}%<small>적중률</small></p><p class="c">위 표 · 저녁 6시 붐빔 예보 적중률, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p></div>
-      <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}로 배움, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 같이 타기 출발편을 엶</p>
+      <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}로 배움, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
         <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 연 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · ${esc(G.시험)} · ${esc(G.가정)}</p></div>
       <div class="card"><span class="badge cl">Claude</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(5개 언어)·코스 까닭·아침 보고서 첫 줄을 씀</p>
         <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 본선 전까지 꺼 둬서 지금은 미리 찾아 둔 판과 정해진 틀로 보여요</p></div>

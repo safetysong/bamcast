@@ -104,7 +104,7 @@ const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "");
 function comingBlock(m) {
   const c = m.coming, f = m.full, full = m.status === "만석", fill = !full && m.seats > 0 && c.people >= m.seats;
   const l1 = c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명${c.fake ? `<small>가상 ${c.fake}팀</small>` : ""}</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 쿠폰 받음</span>` : `<b>오는 중 없음</b>`;
-  const l2 = full ? `만석이라 추천에서 빠져 있어요${f ? (f.due ? `, ${esc(f.at)}부터` : `, ${esc(f.ask)}에 다시 물어요`) : ""}`
+  const l2 = full ? `만석이라 추천에서 빠져 있어요${f ? (f.due ? `, ${esc(f.at)}부터` : `, ${esc(f.ask)}에 다시 문의해요`) : ""}`
     : fill ? "오는 손님으로 곧 만석, 새 손님은 다른 가게로 안내해요"
     : `새 손님 받을 빈자리 ${Math.max(0, m.seats - c.people)}석(${m.seats}석 중)`;
   return `<div class="coming${c.teams ? "" : " none"}"><p class="c1">${l1}</p><p class="seatl${full || fill ? " full" : ""}">${l2}</p></div>`;
@@ -183,7 +183,7 @@ function paintDock() {
   dockKind = kind;
   $app.style.paddingBottom = $dock.offsetHeight ? $dock.offsetHeight + 12 + "px" : "";
 }
-// 손님 질문(A안 12/15, 손님 앱과 같은 「밤예보 대화」 모양): 손님 말풍선(한국어 + 외국어 손님은 원문 작게) → AI 추천 답 3개(첫 추천은 달빛 단추, 까닭 한 줄),
+// 손님 질문(A안 12/15, 손님 앱과 같은 「밤예보 대화」 모양): 손님 말풍선(한국어 + 외국어 손님은 원문 작게) → AI 추천 답변 3개(첫 추천은 달빛 단추, 까닭 한 줄),
 //   한 번 누르면 그 틀이 손님 앱에 손님 말로 감(사장님은 글을 쓰지 않음), 기다리는 질문이 여럿이면 오래 기다린 것부터 하나씩
 const LANG_KO = { ko: "한국어", en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
 const agoT = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? "방금" : `${Math.floor(s / 60)}분 전`; };
@@ -197,9 +197,9 @@ function dmSheet(m) {
     ? `<div class="kr me"><p class="kb">${esc(dmText("ko", x.k, x.p))}</p></div>`
     : `<div class="kr"><span class="kav" aria-hidden="true">${I.users}</span><div><p class="kn">손님 ${c.people}명${fl ? ` · ${LANG_KO[c.lang]}` : ""}</p><p class="kb">${esc(dmText("ko", x.k, x.p))}</p>${fl ? `<p class="korig" lang="${esc(c.lang)}">${esc(dmText(c.lang, x.k, x.p, vIn))}</p>` : ""}</div></div>`;
   return `<section class="dmo" data-t="${esc(c.ticket)}${w.n}" aria-label="손님 질문">
-    <p class="dk"><b>${w.k === "hold" ? "자리 잡기 요청" : "손님 질문"}</b><span>${agoT(m.now - w.ms)}${all.length > 1 ? ` · 기다리는 질문 ${all.length}개` : ""}</span></p>
+    <p class="dk"><b>${w.k === "hold" ? "방문 예약 요청" : "손님 질문"}</b><span>${agoT(m.now - w.ms)}${all.length > 1 ? ` · 기다리는 질문 ${all.length}개` : ""}</span></p>
     <div class="kth">${prev.map(bub).join("")}${bub(msg)}</div>
-    <p class="dsug"><span class="aim">AI</span>추천 답 · 한 번 누르면 ${fl ? `${LANG_KO[c.lang]}로 바뀌어` : "바로"} 가요</p>
+    <p class="dsug"><span class="aim">AI</span>추천 답변 · 한 번 누르면 ${fl ? `${LANG_KO[c.lang]}로 바뀌어` : "바로"} 가요</p>
     <div class="dans">${c.sug.map((a, i) => `<button data-act="dmr" data-t="${esc(c.ticket)}" data-i="${i}" ${dis}><b>${esc(dmText("ko", a.k, a.p))}</b><small>${a.ai ? `<span class="aim">AI 예보</span>` : ""}${esc(a.why)}</small></button>`).join("")}</div>
   </section>`;
 }

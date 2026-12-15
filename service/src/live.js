@@ -11,7 +11,7 @@ import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
-import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·자리 잡기(A안, 12/15): 정해진 틀만 주고받음
+import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·방문 예약(A안, 12/15): 정해진 틀만 주고받음
 const LANG_KO = { ko: "", en: "영어 ", th: "태국어 ", ja: "일본어 ", zh: "중국어 " };
 
 const H = AI.night.h; // 19~03시
@@ -919,8 +919,8 @@ export class LiveCore {
   // 사장님 앱: 계산대 번호(이번 30초 칸, 끝나는 시각), 가게 상태, 오는 중, 오늘 쿠폰·수수료, 마지막으로 찍힌 결과
   //   #63: paid = 오늘 계산 목록(새것 먼저, fix = 10분 안이라 「금액이 달라요」로 취소할 수 있음), voided = 취소하고 아직 다시 계산 안 한 것,
   //   full = 만석 다시 묻기, statusT = 자리 상태를 바꾼 때(없으면 null), 가게 열쇠가 맞는 사장님에게만
-  // ================= 손님·사장님 묻기·자리 잡기(A안, 12/15) =================
-  // 손님: 티켓에 담은 가게에만 묻고 자리 잡기(인원은 티켓 인원), 질문은 정해진 틀(QIDS)만, 답을 기다리는 자리 잡기가 있으면 또 못 보냄
+  // ================= 손님·사장님 묻기·방문 예약(A안, 12/15) =================
+  // 손님: 티켓에 담은 가게에만 묻고 방문 예약(인원은 티켓 인원), 질문은 정해진 틀(QIDS)만, 답을 기다리는 방문 예약이 있으면 또 못 보냄
   dmAsk({ ticket, shop, q, m }) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(ticket || ""))[0];
     if (!k) return { error: "받은 쿠폰이 없어요", status: 404 };
@@ -930,13 +930,13 @@ export class LiveCore {
     if (hold && !HOLD_MIN.includes(m)) return { error: "도착 시간을 골라 주세요", status: 400 };
     const th = this.sql.exec("SELECT * FROM dm WHERE ticket=? AND shop=? ORDER BY n", k.id, shop);
     if (th.length >= 30) return { error: "이 가게에는 질문을 더 못 보내요", status: 429 };
-    if (hold && th.some((x) => x.who === "g" && x.k === "hold" && !th.some((y) => y.re === x.n))) return { error: "자리 잡기 답을 기다리는 중이에요", status: 409 };
+    if (hold && th.some((x) => x.who === "g" && x.k === "hold" && !th.some((y) => y.re === x.n))) return { error: "방문 예약 답을 기다리는 중이에요", status: 409 };
     const p = hold ? { n: k.people, m } : { n: k.people };
     this.sql.exec("INSERT INTO dm (ticket, shop, who, k, p, re, t) VALUES (?, ?, 'g', ?, ?, NULL, ?)", k.id, shop, q, JSON.stringify(p), this.now());
-    this.log(hold ? "hold" : "dm", hold ? `자리 잡기 요청: ${LANG_KO[k.lang] || ""}손님 ${k.people}명 → ${this.shopRow(shop).name}, ${m}분 안에 도착` : `${LANG_KO[k.lang] || ""}손님 ${k.people}명 → ${this.shopRow(shop).name}: ${dmText("ko", q, p)}`);
+    this.log(hold ? "hold" : "dm", hold ? `방문 예약 요청: ${LANG_KO[k.lang] || ""}손님 ${k.people}명 → ${this.shopRow(shop).name}, ${m}분 안에 도착` : `${LANG_KO[k.lang] || ""}손님 ${k.people}명 → ${this.shopRow(shop).name}: ${dmText("ko", q, p)}`);
     return { ticket: this.ticketView(k.id) };
   }
-  // 사장님: 가장 오래 기다린 질문(또는 고른 티켓의 질문)에 추천 답 i번째(0~2)를 보냄, 추천 답은 서버가 다시 셈(화면이 보낸 글은 받지 않음)
+  // 사장님: 가장 오래 기다린 질문(또는 고른 티켓의 질문)에 추천 답변 i번째(0~2)를 보냄, 추천 답변은 서버가 다시 셈(화면이 보낸 글은 받지 않음)
   dmReply({ shop, key, ticket, i }) {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
     if (![0, 1, 2].includes(i)) return { error: "답을 골라 주세요", status: 400 };
@@ -946,14 +946,14 @@ export class LiveCore {
     this.sql.exec("INSERT INTO dm (ticket, shop, who, k, p, re, t) VALUES (?, ?, 'o', ?, ?, ?, ?)", ticket, shop, a.k, JSON.stringify(a.p), w.wait.n, this.now());
     const s = this.shopRow(shop);
     const hk = HOLD_ANS[a.k];
-    this.log(hk ? "hold" : "dm", hk ? `${s.name} 자리 잡기 답: ${hk === "ok" ? `${w.people}명 자리 잡음` : hk === "later" ? `${a.p.m}분 뒤 자리` : "오늘은 어려움, 근처 가게 안내"}${w.lang === "ko" ? "" : `(${LANG_KO[w.lang].trim()}로 보냄)`}` : `${s.name} 사장님 답${w.lang === "ko" ? "" : `(${LANG_KO[w.lang].trim()}로 보냄)`}: ${dmText("ko", a.k, a.p)}`);
+    this.log(hk ? "hold" : "dm", hk ? `${s.name} 방문 예약 답: ${hk === "ok" ? `${w.people}명 예약 확정` : hk === "later" ? `${a.p.m}분 뒤 자리` : "오늘은 어려움, 근처 가게 안내"}${w.lang === "ko" ? "" : `(${LANG_KO[w.lang].trim()}로 보냄)`}` : `${s.name} 사장님 답${w.lang === "ko" ? "" : `(${LANG_KO[w.lang].trim()}로 보냄)`}: ${dmText("ko", a.k, a.p)}`);
     return { myShop: this.ownerView(shop, key) };
   }
   dmThread(ticket, shop) {
     return this.sql.exec("SELECT n, who, k, p, re, t FROM dm WHERE ticket=? AND shop=? ORDER BY n", ticket, shop)
       .map((x) => ({ n: x.n, who: x.who, k: x.k, p: JSON.parse(x.p || "{}"), re: x.re, at: this.dt(x.t), ms: x.t }));
   }
-  // 추천 답에 쓰는 값: 지금 빈자리(사장님이 올린 빈자리 − 이 팀 말고 오는 손님), 다음 붐빌 시각(붐빔 예보 AI, 평소보다 +10% 넘는 첫 시각), 근처 여유 가게(빈자리 가장 많은 골목 가게)
+  // 추천 답변에 쓰는 값: 지금 빈자리(사장님이 올린 빈자리 − 이 팀 말고 오는 손님), 다음 붐빌 시각(붐빔 예보 AI, 평소보다 +10% 넘는 첫 시각), 근처 여유 가게(빈자리 가장 많은 골목 가게)
   dmCtx(shop, tk) {
     const s = this.shopRow(shop), per = this.cpStats(), st = per[shop];
     const mine = this.sql.exec("SELECT c.shop FROM cp c WHERE c.ticket=? AND c.used IS NULL AND c.vd IS NULL AND c.t > ? ORDER BY c.ord LIMIT 1", tk.id, this.now() - 2 * 3600e3)[0];
@@ -966,7 +966,7 @@ export class LiveCore {
       .filter((y) => y.f >= tk.people).sort((a, b) => b.f - a.f)[0];
     return { n: tk.people, free, busyH, busyP, sig: s.sig || s.menu, price: s.price, offer: s.offer || 0, hs: s.hours || [], alt: alt ? alt.x.name : null, altFree: alt ? alt.f : 0 };
   }
-  // 사장님 받은 질문함: 3시간 안 대화, 답을 기다리는 것 먼저(그 질문의 추천 답 3개를 함께), 그다음 최근 대화
+  // 사장님 받은 질문함: 3시간 안 대화, 답을 기다리는 것 먼저(그 질문의 추천 답변 3개를 함께), 그다음 최근 대화
   dmInbox(shop) {
     const ids = this.sql.exec("SELECT ticket, max(n) AS last FROM dm WHERE shop=? AND t > ? GROUP BY ticket ORDER BY last DESC LIMIT 8", shop, this.now() - 3 * 3600e3);
     return ids.map(({ ticket }) => {
@@ -976,7 +976,7 @@ export class LiveCore {
       return { ticket, people: tk.people, lang: tk.lang, msgs, wait: w ? { n: w.n, k: w.k, ms: w.ms } : null, sug: w ? sugA(w.k, { ...this.dmCtx(shop, tk), m: w.p.m }) : null };
     }).filter(Boolean).sort((a, b) => (a.wait ? 0 : 1) - (b.wait ? 0 : 1) || (a.wait && b.wait ? a.wait.ms - b.wait.ms : 0));
   }
-  // 서울시 판: 오늘 밤 묻기·자리 잡기 수, 사장님이 답한 수와 걸린 시간(초, 가운데값), 외국어 손님 질문 수
+  // 서울시 판: 오늘 밤 묻기·방문 예약 수, 사장님이 답한 수와 걸린 시간(초, 가운데값), 외국어 손님 질문 수
   dmStats() {
     const g = this.sql.exec("SELECT d.n, d.k, d.t, t.lang FROM dm d LEFT JOIN tk t ON t.id = d.ticket WHERE d.who='g'");
     const o = this.sql.exec("SELECT re, k, t FROM dm WHERE who='o'"), by = new Map(o.map((x) => [x.re, x]));

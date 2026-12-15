@@ -268,11 +268,11 @@ const STEPS = [
         } },
     ] },
 
-  { c: "가게에 묻기", who: "손님 앱 + 사장님 앱",
+  { c: "가게에 문의하기", who: "손님 앱 + 사장님 앱",
     t: "가기 전에 가게에 묻고 자리를 잡아요",
-    see: "손님은 추천 질문을 누르기만, 사장님은 추천 답 하나를 누르기만 해요, 외국어 손님이면 손님 앱은 손님 말로·사장님 앱은 한국어로",
-    ai: () => [[B.ai1, "추천 답은 오늘 밤 붐빔 AI 예보와 빈자리·할인으로 골라요, 예보를 쓴 답에 「AI 예보」"], [B.rule, "글 대신 정해진 말 틀만 주고받아, 받는 쪽 화면이 자기 말(5개 말)로 보여 줘요"], [null, "자리 잡기는 10분·20분 뒤 도착, 사장님이 한 번 눌러 확인"]],
-    good: () => T.dm?.a ? { n: `${T.dm.a}초`, u: "만에 답", cap: `손님이 질문을 누르고 가게 답이 손님 앱에 닿기까지 ${T.dm.a}초, 사장님은 추천 답 한 번 누르기`, sub: "사장님이 쓴 글자 0자, 손님 말로 바꾸는 일도 화면이 해요" } : null,
+    see: "손님은 추천 질문을 누르기만, 사장님은 추천 답변 하나를 누르기만 해요, 외국어 손님이면 손님 앱은 손님 말로·사장님 앱은 한국어로",
+    ai: () => [[B.ai1, "추천 답변은 오늘 밤 붐빔 AI 예보와 빈자리·할인으로 골라요, 예보를 쓴 답에 「AI 예보」"], [B.rule, "글 대신 정해진 말 틀만 주고받아, 받는 쪽 화면이 자기 말(5개 말)로 보여 줘요"], [null, "방문 예약은 10분·20분 뒤 도착, 사장님이 한 번 눌러 확인"]],
+    good: () => T.dm?.a ? { n: `${T.dm.a}초`, u: "만에 답", cap: `손님이 질문을 누르고 가게 답이 손님 앱에 닿기까지 ${T.dm.a}초, 사장님은 추천 답변 한 번 누르기`, sub: "사장님이 쓴 글자 0자, 손님 말로 바꾸는 일도 화면이 해요" } : null,
     enter: async () => {
       await setClock(22);
       const c1 = await firstStop();
@@ -281,12 +281,12 @@ const STEPS = [
       show(["guest", "owner"]);
       await Promise.all([setSrc("guest", `/?r=${ROOM}`), setSrc("owner", ownerUrl(c1.id))]);
       focus("owner", "dm");
-      await mark("guest", (d) => d.querySelector(`[data-act="dm"][data-id="${c1.id}"]`) || d.querySelector(".sheet.dm"), "가게에 묻기");
+      await mark("guest", (d) => d.querySelector(`[data-act="dm"][data-id="${c1.id}"]`) || d.querySelector(".sheet.dm"), "가게에 문의하기");
     },
     acts: [
-      { l: "「묻기」 열고 추천 질문 누르기", skip: () => !!T.dm?.q,
+      { l: "「문의하기」 열고 추천 질문 누르기", skip: () => !!T.dm?.q,
         run: async () => {
-          if (!doc("guest")?.querySelector(".sheet.dm")) await tap("guest", `[data-act="dm"][data-id="${T.cshop.id}"]`, "가게에 묻기");
+          if (!doc("guest")?.querySelector(".sheet.dm")) await tap("guest", `[data-act="dm"][data-id="${T.cshop.id}"]`, "가게에 문의하기");
           await waitFor("guest", '[data-act="dmq"]');
           await mark("guest", ".dmchips", "추천 질문: 이 가게 빈자리·할인·오늘 밤 예보로 골라요");
           await sleep(1200);
@@ -294,24 +294,24 @@ const STEPS = [
           await tap("guest", '[data-act="dmq"]', "질문 누르기");
           T.dm = { q: 1, t0 }; save();
           await waitFor("owner", '.dmo [data-act="dmr"]', 15000);
-          await mark("owner", ".dmo", "손님 질문과 추천 답 3개");
+          await mark("owner", ".dmo", "손님 질문과 추천 답변 3개");
         } },
-      { l: "사장님: 추천 답 하나 누르기", skip: () => !!T.dm?.a,
+      { l: "사장님: 추천 답변 하나 누르기", skip: () => !!T.dm?.a,
         run: async () => {
-          await tap("owner", '.dmo [data-act="dmr"][data-i="0"]', "추천 답 누르기");
+          await tap("owner", '.dmo [data-act="dmr"][data-i="0"]', "추천 답변 누르기");
           await waitFor("guest", ".dmr.op .dmb:not(.typing)", 15000);
           T.dm.a = Math.max(1, Math.round((Date.now() - T.dm.t0) / 1000)); save();
           await mark("guest", (d) => [...d.querySelectorAll(".dmr.op .dmb:not(.typing)")].at(-1), `가게 답이 손님 앱에(${T.dm.a}초)`);
         } },
-      { l: "10분 뒤 도착으로 자리 잡기", skip: () => !!doc("guest")?.querySelector(".dmb.ok"),
+      { l: "10분 뒤 도착으로 방문 예약", skip: () => !!doc("guest")?.querySelector(".dmb.ok"),
         run: async () => {
           await tap("guest", '[data-act="dmh"][data-m="10"]', "10분 안에 도착");
           await waitFor("owner", '.dmo [data-act="dmr"]', 15000);
-          await mark("owner", ".dmo", "자리 잡기 요청");
+          await mark("owner", ".dmo", "방문 예약 요청");
           await sleep(900);
-          await tap("owner", '.dmo [data-act="dmr"][data-i="0"]', "자리 잡아 두기");
+          await tap("owner", '.dmo [data-act="dmr"][data-i="0"]', "방문 예약 받기");
           await waitFor("guest", ".dmb.ok", 15000);
-          await mark("guest", ".dmb.ok", "자리 잡힘");
+          await mark("guest", ".dmb.ok", "예약 확정");
         } },
     ] },
 
@@ -374,8 +374,8 @@ const STEPS = [
       T.cp = (await snap())?.cp || T.cp;
     } }] },
 
-  { c: "같이 타기", who: "손님 앱",
-    t: "막차 즈음엔 같은 방향끼리 택시 같이 타기",
+  { c: "택시 합승", who: "손님 앱",
+    t: "막차 즈음엔 같은 방향끼리 택시 합승",
     see: "집 방향과 성별을 고르면 같은 방향·같은 성별 2~3명을 묶고 1인 요금을 보여 줌",
     ai: () => [[B.ai2, `서울 생활이동(서울 열린데이터광장)으로 배운 AI가 오늘 밤 1시쯤 이 동네에서 구마다 갈 사람 수를 예보해, 많은 방향부터 보여 줘요`], [B.rule, "묶기는 같은 방향·같은 성별·같은 시각, 동의한 뒤에만, 타면 지움"]],
     good: () => { const x = T.dir; return x?.fc ? { n: `${num(x.fc)}명`, u: "", cap: `오늘 밤 1시쯤 종로·을지로에서 ${x.gu}로 갈 사람 AI 예보`, sub: `택시 같이 타면 1인 ${won(x.three)}(혼자 ${won(x.alone)}) · 배차·요금은 택시 앱과 이을 예정` } : null; },
@@ -385,18 +385,18 @@ const STEPS = [
       label("guest", "손님 앱 · 0시");
       show(["guest"]);
       await setSrc("guest", `/?r=${ROOM}`, true);
-      await mark("guest", (dd) => dd.querySelector('[data-act="ride"]'), "막차 전: 같이 타기");
+      await mark("guest", (dd) => dd.querySelector('[data-act="ride"]'), "막차 전: 택시 합승");
     },
     acts: [
-      { l: "「같이 타기」 열기", skip: () => !!doc("guest")?.querySelector('[data-act="rdir"], [data-act="rgo"]'),
-        run: async () => { await tap("guest", '[data-act="ride"]', "같이 타기"); await waitFor("guest", '[data-act="rdir"]'); await mark("guest", (d) => d.querySelector('[data-act="rdir"]')?.parentElement, "AI 예보로 사람 많은 방향부터"); } },
+      { l: "「택시 합승」 열기", skip: () => !!doc("guest")?.querySelector('[data-act="rdir"], [data-act="rgo"]'),
+        run: async () => { await tap("guest", '[data-act="ride"]', "택시 합승"); await waitFor("guest", '[data-act="rdir"]'); await mark("guest", (d) => d.querySelector('[data-act="rdir"]')?.parentElement, "AI 예보로 사람 많은 방향부터"); } },
       { l: "방향·성별 고르고 신청", skip: () => !!doc("guest")?.querySelector('[data-act="rfake"], .plate'),
         run: async () => {
           await tap("guest", '[data-act="rdir"]:not([data-v="@other"])', "집 방향");
           await sleep(300);
           await tap("guest", '[data-act="rgen"][data-v="여"]', "성별");
           await sleep(300);
-          await tap("guest", '[data-act="rgo"]', "같이 타기 신청");
+          await tap("guest", '[data-act="rgo"]', "택시 합승 신청");
           await sleep(900);
         } },
       { l: "같은 방향 손님 한 명 들어오기", skip: () => !!doc("guest")?.querySelector(".plate"),
