@@ -32,7 +32,7 @@ if EVT_DIR:
         B[dc2] = pd.to_datetime(B[dc2]); B = B[B[dc2].isin(NI) & B[cc].isin(DI)]
         ALL = np.zeros((NN, ND))
         kinds = B[kc].value_counts() if kc else pd.Series(dtype=int)
-        for k in [k for k, cnt in kinds.items() if cnt >= 20][:8]:
+        for k in [k for k, cnt in kinds.items() if cnt >= 20][:int(os.environ.get('EVT_TOPK', '8'))]:  # EVT_TOPK: 종류 칸 수(12/15 3판에서 종류가 늘어 더 둘 수 있게, 없으면 8로 예전과 같음)
             Z = np.zeros((NN, ND)); s = B[B[kc] == k]
             Z[s[dc2].map(NI).values, s[cc].map(DI).values] = 1
             X['동행사_' + str(k)] = Z[n_, d_]; EVT.append('동행사_' + str(k))
@@ -41,6 +41,7 @@ if EVT_DIR:
         X['기준속동행사'] = sum(shift(ALL, k) for k in (7, 14, 21, 28))[n_, d_]; EVT.append('기준속동행사')
         # 동마다 큰 행사(자료 일꾼 되짚기: 불꽃·제야 타종·핼러윈 금토·잠실 큰 공연·거리축제·대학축제 밤은 붐빈 시간 비율이 크게 높음), evtd 묶음 = 큰 행사 + 야구(잠실 쪽 동)
         BIG = {'불꽃축제', '연말타종', '핼러윈주말', '공연', '거리축제', '대학축제'}
+        BIG |= {x for x in os.environ.get('EVT_BIG_ADD', '').split(',') if x}  # EVT_BIG_ADD: 큰 행사에 더할 종류(쉼표, 12/15 3판 시험용)
         Z = np.zeros((NN, ND)); s = B[B[kc].isin(BIG)]; np.add.at(Z, (s[dc2].map(NI).values, s[cc].map(DI).values), 1)
         X['동큰행사'] = Z[n_, d_]; EVT.append('동큰행사'); EVTD.append('동큰행사')
         X['기준속동큰행사'] = sum(shift(Z, k) for k in (7, 14, 21, 28))[n_, d_]; EVT.append('기준속동큰행사'); EVTD.append('기준속동큰행사')
