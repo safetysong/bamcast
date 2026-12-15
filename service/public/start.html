@@ -44,6 +44,12 @@ h1 { font-size: clamp(30px, 2.9vw, 42px); line-height: 1.2; letter-spacing: -0.0
 .st { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; font-size: 20px; cursor: default; }
 .st .bgd { position: absolute; inset: 0; background-image: radial-gradient(rgba(157,178,255,.10) 1.3px, transparent 1.5px); background-size: 32px 32px;
   -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000, transparent 90%); mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000, transparent 90%); }
+/* 하늘: 이야기 속 시각마다 바탕이 바뀜(낮 12시 파란 낮 · 밤 9시 깊은 밤과 달빛 · 아침 7시 새벽빛) */
+.sky { position: absolute; inset: 0; pointer-events: none; }
+.sky.d { background: radial-gradient(circle at 90% 0%, rgba(253,230,138,.30), rgba(253,230,138,0) 34%), linear-gradient(180deg, #23397E 0%, #172656 48%, #101A3A 100%); }
+.sky.n { background: radial-gradient(circle at 90% 2%, rgba(201,213,255,.20), rgba(201,213,255,0) 28%), linear-gradient(180deg, #04060E 0%, #070B1A 60%, #0B1026 100%); }
+.sky.m { background: radial-gradient(ellipse 70% 55% at 85% -8%, rgba(253,186,116,.55), rgba(253,186,116,0) 72%), radial-gradient(ellipse 60% 50% at 10% 115%, rgba(251,146,60,.40), rgba(251,146,60,0) 70%), linear-gradient(180deg, #3B3266 0%, #2B2A5E 45%, #3A2D57 100%); }
+.clk.am i { background: #FDBA74; box-shadow: 0 0 16px rgba(253,186,116,.7); }
 .g { position: absolute; inset: 0; }
 .st .o, .st .g { will-change: transform, opacity; }
 /* 무대 위: 장면 제목(바뀌면 살짝 올라오며), 이야기 속 시각 */
@@ -150,6 +156,23 @@ h1 { font-size: clamp(30px, 2.9vw, 42px); line-height: 1.2; letter-spacing: -0.0
 .shp span { font-size: 19px; font-weight: 700; color: var(--t2); }
 .shp span em { font-style: normal; color: #8FF0E2; }
 .mnote { position: absolute; left: 24px; right: 24px; bottom: 22px; font-size: 21px; font-weight: 700; }
+.map.wide { left: 64px; width: 1152px; }
+.map.wide .noti { position: absolute; right: 24px; top: 16px; width: 480px; z-index: 2; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
+.ph4 { position: absolute; left: 24px; top: 146px; display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px 0 12px; border-radius: 21px; font-size: 22px; font-weight: 800; white-space: nowrap; }
+.ph4::before { content: ""; width: 20px; height: 20px; border-radius: 50%; flex: none; }
+.ph4.bad { background: rgba(214,31,105,.2); color: #FFB3D3; } .ph4.bad::before { background: var(--c4); }
+.ph4.good { background: rgba(45,212,191,.16); color: #8FF0E2; } .ph4.good::before { background: var(--c1); }
+.map.wide .shops { top: 206px; gap: 20px; }
+.map.wide .shp { position: relative; padding: 16px 20px; }
+.map.wide .shp .seat { grid-template-columns: repeat(4, 36px); gap: 9px; }
+.map.wide .shp .que { position: absolute; left: 216px; top: 58px; margin: 0; flex-wrap: wrap; width: 110px; height: auto; }
+.map.wide .shp .seat i { width: 36px; height: 36px; border-radius: 9px; }
+.shp .que { display: flex; gap: 8px; height: 22px; margin-top: 10px; align-items: center; }
+.shp .que i { width: 22px; height: 22px; border-radius: 50%; }
+.shp .que i.w { background: var(--c4); box-shadow: 0 0 0 3px rgba(214,31,105,.25); }
+.shp span .wt { color: #FFB3D3; margin-left: 6px; }
+.shp span .wt:empty { display: none; }
+.shp.jam { border-color: rgba(244,114,182,.8); box-shadow: 0 0 0 2px rgba(214,31,105,.35); }
 .mnote em { font-style: normal; color: #8FF0E2; }
 .dotL { position: absolute; inset: 0; pointer-events: none; }
 .dotL i { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #F472B6; opacity: .8; }
@@ -273,7 +296,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .pflow h3 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; }
 .pflow .ls { list-style: none; display: grid; gap: 6px; }
 .pflow .ls li { display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 12px; background: var(--r2); font-size: 16px; font-weight: 700; }
-.pflow .ls li small { font-size: 15px; font-weight: 600; color: var(--t3); white-space: nowrap; }
+.pflow .ls li small { font-size: 15px; font-weight: 600; color: var(--t3); text-align: right; }
+.pflow .ls li > :first-child, .pflow .ls li { min-width: 0; }
 .pflow .mini { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; align-items: end; height: 110px; padding: 8px 10px 0; border-radius: 12px 12px 0 0; background: var(--r2); }
 .pflow .mini i { border-radius: 4px 4px 1px 1px; background: var(--c3); }
 .pflow .mini i.l2 { background: var(--c2); } .pflow .mini i.l1 { background: var(--c1); } .pflow .mini i.l4 { background: var(--c4); }
@@ -289,6 +313,36 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .pflow .t2 b { color: var(--t1); }
 @media (max-width: 640px) { .stageWrap { display: none; } .pflow { display: block; margin-bottom: 8px; } }
 @media (max-width: 400px) { h1 { font-size: 27px; } }
+
+/* 장면 4 실제 지도판(12/15 19시 30분 「이게 뭐냐 퀄리티」로 다시): 을지로3가역 둘레 실제 길·건물(© OpenStreetMap 기여자, ODbL) */
+.mapc { position: absolute; left: 64px; top: 150px; width: 560px; height: 490px; border-radius: 24px; overflow: hidden; border: 1px solid var(--ln); background: #0F1528; box-shadow: 0 18px 40px rgba(0,0,0,.35); }
+.mapc svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mapc .bld { fill: #1A2240; } .mapc .al { fill: none; stroke: #3A4670; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.mapc .big { fill: none; stroke: #4F5B85; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+.mapc .heat { fill: none; stroke: #F0529C; stroke-linecap: round; stroke-linejoin: round; stroke-width: 9; filter: url(#glow); opacity: .7; }
+.mapc .rl { font-size: 7.5px; font-weight: 700; fill: #9AA6C8; paint-order: stroke; stroke: #0F1528; stroke-width: 2.5px; letter-spacing: .02em; }
+.mapc .sta circle { fill: #0F1528; stroke: #EFA22B; stroke-width: 2.2; } .mapc .sta text { font-size: 7px; font-weight: 800; fill: #FFD58A; paint-order: stroke; stroke: #0F1528; stroke-width: 2.5px; }
+.mapc .pin .ring { fill: none; stroke: #2DD4BF; stroke-width: 2; transition: stroke .2s; } .mapc .pin.jam .ring { stroke: #F0529C; stroke-width: 2.6; }
+.mapc .pin .nm { font-size: 7px; font-weight: 800; fill: #EEF2FF; paint-order: stroke; stroke: #0F1528; stroke-width: 2.6px; }
+.mapc .pin .bd { fill: #2DD4BF; } .mapc .pin.jam .bd { fill: #F0529C; } .mapc .pin .bt { font-size: 5.6px; font-weight: 800; fill: #0B1020; }
+.mapc .ppl g { transition: none; } .mapc .ppl .cr { fill: #FFC2DD; } .mapc .ppl g { stroke: #0F1528; stroke-width: .7px; } .mapc .ppl .gs { fill: #5EEAD4; } .mapc .ppl .gw { fill: #FF7AB6; }
+.mapc .roadT { position: absolute; left: 18px; bottom: 16px; margin: 0; padding: 6px 12px; border-radius: 12px; background: rgba(214,31,105,.22); color: #FFB3D3; font-size: 18px; font-weight: 800; border: 1px solid rgba(244,114,182,.45); }
+.mapc .noti { position: absolute; left: 18px; right: 18px; top: 16px; z-index: 2; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
+.side { position: absolute; left: 652px; top: 150px; width: 564px; height: 490px; }
+.side .ph4 { position: absolute; left: 0; top: 0; }
+.side .shops { position: absolute; left: 0; right: 0; top: 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.side .shp { position: relative; display: grid; grid-template-columns: 76px 1fr; column-gap: 16px; align-items: center; padding: 12px 16px; border-radius: 18px; background: var(--r2); border: 1px solid var(--ln); }
+.side .shp img { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 14px; object-fit: cover; }
+.side .shp b { font-size: 20px; }
+.side .shp .seat { display: flex; gap: 6px; margin: 8px 0 6px; grid-template-columns: none; }
+.side .shp .seat i { width: 22px; height: 22px; border-radius: 6px; }
+.side .shp .que { position: absolute; right: 16px; top: 16px; margin: 0; height: auto; gap: 5px; }
+.side .shp .que i { width: 16px; height: 16px; }
+.side .shp > span { font-size: 17px; }
+.side .mnote { position: absolute; left: 0; right: 0; bottom: 0; top: auto; font-size: 20px; }
+.shp u.fr { text-decoration: none; }
+.mapc .trl path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; transition: none; }
+.mapc .trl .t1 { stroke: #FF7AB6; } .mapc .trl .t2 { stroke: #5EEAD4; stroke-width: 2.6; }
 </style>
 </head>
 <body>
@@ -326,6 +380,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
   <div class="stageWrap">
     <div class="box paused" id="box" role="region" aria-label="1분 소개 영상">
       <div class="st" id="st">
+        <div class="sky d" id="skyD"></div><div class="sky n" id="skyN"></div><div class="sky m" id="skyM"></div>
         <div class="bgd"></div>
 
         <!-- 장면 1 (낮 12시): 서울시 데이터 넷을 AI가 읽음 -->
@@ -362,24 +417,23 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
             <div class="tt" id="oT"></div>
             <span class="big1" id="oB">한산한 시간대에 할인 켜기</span>
           </div></div>
-          <div class="say s3a o" id="s3a"><p>AI 예보 → 시간표</p><b>낮 12시 예보로 오늘 밤 장사를 미리 준비해요</b><span>붐빌 때는 재료와 일손을 넉넉히, 가게 한산한 시간대엔 할인</span></div>
-          <div class="say s3b o" id="s3b"><p id="s3bK">할인 켜짐</p><b>큰길에서 넘친 손님을 골목 빈자리로 받아요</b><span>켜는 순간 손님 앱 골목 코스에 바로 보여요</span></div>
+          <div class="say s3a o" id="s3a"><p>AI 예보 → 시간표</p><b>낮 12시에 미리 보는 오늘 밤</b><span>붐빌 때는 재료와 일손을 넉넉히, 한산한 시간대엔 할인</span></div>
+          <div class="say s3b o" id="s3b"><p id="s3bK">할인 켜짐</p><b>골목 가게에도 손님이 찾아와요</b><span>우리 가게가 근처 손님 앱에 할인과 함께 떠요</span></div>
           <div class="prev o" id="prev"><i>손님 앱</i><b id="pvN">골목 가게</b><span class="cp" id="pvC">할인</span></div>
         </div>
 
         <!-- 장면 4 (밤 9시 40분): 손님 앱 알림 + 큰길 손님을 골목 빈자리만큼 나눠 보냄 -->
         <div class="g" id="g4">
-          <div class="ph dk g4p o" id="g4p"><p class="lbl"><em>손님 앱</em>골목 코스와 할인</p><div class="scr">
+          <div class="mapc o" id="map">
+            <svg id="msv" viewBox="116 4 266 252" preserveAspectRatio="xMidYMid slice"></svg>
+            <p class="roadT" id="roadT">붐빔</p>
             <div class="noti o" id="noti"><small>밤예보 AI · 지금</small><b id="gH">곧 큰길이 붐벼요, 골목 가게로 가요</b></div>
-            <p class="k" id="gK">빈자리 있는 골목 가게</p>
-            <div id="gC"></div>
-          </div></div>
-          <div class="map o" id="map">
-            <div class="road"><b>종로 큰길</b><span id="roadT">붐빔</span></div>
-            <p class="alley">골목 가게 · 빈자리</p>
+          </div>
+          <div class="side">
+            <p class="ph4 bad o" id="ph1">한 집에만 몰려 대기 4명</p>
+            <p class="ph4 good o" id="ph2">옆 골목 두 집으로, 대기 0명</p>
             <div class="shops" id="mapS"></div>
             <p class="mnote o" id="mnote">빈자리 <em>비율대로</em> 나눠 보내요, 한 집에 몰리지 않게</p>
-            <div class="dotL" id="dotL"></div>
           </div>
         </div>
 
@@ -392,7 +446,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
             <p class="bb me o" id="b3">Please hold a table for 4. We'll be there in 10 min.</p>
             <p class="bb op okb o" id="b4">Table for 4 held. Please come within 10 min.</p>
           </div></div>
-          <div class="mid"><p class="ar o" id="ar">사장님은 글을 쓰지 않고<br><b>AI 추천 답변을 한 번 눌러요</b></p><p class="sec o" id="sec">4<small>초 만에 답</small></p></div>
+          <div class="mid"><p class="ar o" id="ar"><b>AI가 질문과 답변을 추천해줘요</b></p><p class="sec o" id="sec">4<small>초 만에 답</small></p></div>
           <div class="ph lt q2 o" id="q2"><p class="lbl"><em>사장님 앱</em>한국어</p><div class="scr">
             <div class="hd"><span class="av">손</span><div><b>손님 4명 · 영어</b><span>방금 할인 쿠폰 받음</span></div></div>
             <p class="bb op o" id="oq">지금 가면 얼마나 기다려요?<small>영어로 온 질문을 옮김</small></p>
@@ -414,7 +468,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
           <a class="goS o" id="goS" href="/tour" tabindex="-1">서비스 둘러보기 →</a>
         </div>
 
-        <div class="cap" id="cap"><p id="capK">1 · 읽기</p><h2 id="capH">AI가 서울시 데이터 약 10년치를 읽어요</h2></div>
+        <div class="cap" id="cap"><p id="capK">1 · 읽기</p><h2 id="capH">10년치 데이터가 알려주는 오늘 밤</h2></div>
         <div class="clk" id="clk"><i aria-hidden="true"></i><span id="clkT">낮 12:00</span></div>
         <p class="exm">가게·손님 대화는 시연용 예시</p>
         <div class="cur" id="cur"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 2 L3 22.5 L8.6 17 L12.6 25.6 L16.3 24 L12.3 15.6 L20 15.6 Z" fill="#fff" stroke="#0B1020" stroke-width="1.7" stroke-linejoin="round"/></svg><i class="ck" id="ck"></i></div>
@@ -433,21 +487,21 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
   </div>
 
   <div class="pflow"><div class="flow">
-    <section class="col"><p class="no">1 · 낮 12시</p><h3>AI가 서울시 데이터를 읽어요</h3>
+    <section class="col"><p class="no">1 · 낮 12시</p><h3>10년치 데이터가 알려주는 오늘 밤</h3>
       <ul class="ls"><li>서울 생활인구<small>2017년부터 약 10년치(낮 12시 예보)</small></li><li>실시간 도시데이터<small>지금·서울시 예측</small></li><li>생활이동<small>귀가 방향</small></li><li>행사 일정<small>축제·공연</small></li></ul></section>
-    <section class="col"><p class="no">2 · 낮 12시</p><h3>오늘 밤 붐빌 시간을 미리 알려요</h3>
+    <section class="col"><p class="no">2 · 낮 12시</p><h3>오늘 밤 종로·을지로, 10시에 붐벼요</h3>
       <div class="mini" data-k="mini" aria-hidden="true"></div><div class="hrs" data-k="hrs" aria-hidden="true"></div>
       <div class="bn"><p>붐빔 예보 적중률</p><b data-k="n1">–</b><span data-k="n1s"></span></div>
       <div class="bn"><p>밤 인원 예보 정확도</p><b data-k="n3">–</b><span>AI가 학습하지 않은 48주로 검증</span></div></section>
-    <section class="col"><p class="no">3 · 사장님</p><h3>가게 한산한 시간대에만 할인해요</h3>
-      <p class="t2">큰길이 붐빌 때 자리가 빈 골목 가게가 <b>할인으로 손님을 받아요</b></p></section>
-    <section class="col"><p class="no">4 · 밤 손님</p><h3>큰길 대신 골목 빈자리로 가요</h3>
-      <p class="t2">붐빌 시간 전에 알림을 받고, <b>빈자리 비율대로</b> 골목 가게로 나눠 가요</p></section>
-    <section class="col"><p class="no">5 · 잇기</p><h3>외국인 손님도 묻고 자리를 잡아요</h3>
+    <section class="col"><p class="no">3 · 사장님</p><h3>밤 9시 할인, 버튼 하나로 끝</h3>
+      <p class="t2"><b>한산한 시간대</b>에만 할인이 켜져요</p></section>
+    <section class="col"><p class="no">4 · 밤 손님</p><h3>줄 서지 말고 바로 앉으세요</h3>
+      <p class="t2">큰길이 붐비면 근처 <b>골목 빈자리</b>를 바로 알려 드려요</p></section>
+    <section class="col"><p class="no">5 · 잇기</p><h3>외국인 손님도 번역기 없이 소통이 가능해요</h3>
       <div class="chat"><p class="me">How long is the wait right now?</p><p class="op">Come now and you can sit right away.</p><p class="op okb">Table for 4 held.</p></div>
       <p class="t2">사장님은 AI 추천 답변을 한 번 눌러 <b>4초 만에 답</b></p></section>
-    <section class="col"><p class="no">6 · 다음 날 아침</p><h3>서울시는 예보와 실제를 보고 받아요</h3>
-      <p class="t2">발달상권 붐빔과 골목으로 간 손님을 <b>아침 7시 일일 보고서</b>로</p></section>
+    <section class="col"><p class="no">6 · 다음 날 아침</p><h3>어젯밤 예보, 얼마나 맞았을까?</h3>
+      <p class="t2"><b>매일 아침</b> 어젯밤 예보와 실제 현황 비교를 보고서로</p></section>
   </div></div>
 
   <section class="screens">

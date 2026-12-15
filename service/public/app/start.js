@@ -7,6 +7,7 @@
 import { esc, store, api, level } from "./ui.js";
 import { freeSeats, nextHour } from "./course.js";
 import * as SC from "./score.js";
+import AM from "./alleymap_data.js";
 
 const $ = (id) => document.getElementById(id);
 const all = (k) => document.querySelectorAll(`[data-k="${k}"]`);
@@ -19,6 +20,26 @@ const won = (n) => n.toLocaleString("ko-KR") + "원";
 
 async function getJson(u) {
   try { const r = await fetch(u, { cache: "no-store" }); return r.ok ? await r.json() : null; } catch { return null; }
+}
+
+
+/* ---------- 장면 4 지도(을지로3가역 둘레 실제 길·건물, © OpenStreetMap 기여자, ODbL) ---------- */
+let MAPV = null;
+const ptsOf = (d) => (d.match(/[ML][^ML]+/g) || []).map((seg) => seg.slice(1).trim().split(/\s+/).map(Number));
+function mapDraw(three) {
+  const sv = $("msv"); if (!sv) return;
+  const lab = AM.labels.map((l) => { const c = l.c.find((q) => q[0] > 122 && q[0] < 330 && q[1] > 14 && q[1] < 244) || l.c[0]; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
+  const pins = three.map((o, k) => { const s = AM.shops[o.x.id]; if (!s) return ""; const left = s.x > 330; return `<g class="pin" transform="translate(${s.x},${s.y})"><circle r="9.5" fill="#0F1528"/><image href="/img/${esc(o.x.id)}.jpg" x="-8" y="-8" width="16" height="16" clip-path="url(#pc)" preserveAspectRatio="xMidYMid slice"/><circle class="ring" r="8.6"/><rect class="bd" x="4" y="-13" width="15" height="8" rx="4"/><text class="bt" x="11.5" y="-7.2" text-anchor="middle">0/${Math.min(o.f, 8)}</text><text class="nm" x="${left ? -12 : 12}" y="3" text-anchor="${left ? "end" : "start"}">${esc(o.x.name)}</text></g>`; }).join("");
+  sv.innerHTML = `<defs><clipPath id="pc"><circle r="8"/></clipPath><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
+    <rect x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
+    <path class="heat" id="heat" d="${AM.band}"/>${lab}
+    <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="7" y="-6">을지로3가역</text></g>
+    <g class="ppl" id="ppl"></g>${pins}`;
+  // 큰길 손님 자리: 붐빔 띠 위 고르게(보기 안쪽만)
+  const hp = $("heat"), Lh = hp.getTotalLength(), band = [];
+  for (let d = 0; d < Lh; d += 15) { const q = hp.getPointAtLength(d); if (q.x > 124 && q.x < 368 && q.y > 12 && q.y < 244) band.push([q.x, q.y]); }
+  const paths = three.map((o) => ptsOf(AM.path["@>" + o.x.id] || ""));
+  MAPV = { band, paths, ppl: $("ppl"), heat: hp, pins: [...sv.querySelectorAll(".pin")] };
 }
 
 /* ---------- 기본 판 자료로 채우기 ---------- */
@@ -64,18 +85,20 @@ function picture(d) {
   }
 
   // 장면 4 손님 앱: 다음 시각 예보와 빈자리 있는 골목 가게 둘, 골목 그림은 빈자리 많은 셋
-  const nx = nextHour(fc, d.clock), i = fc.h.indexOf(nx), p = i >= 0 ? (fc.r?.[i] ?? fc.n?.[i]) : null;
+  const nx = fc.h.includes(22) ? 22 : nextHour(fc, d.clock), i = fc.h.indexOf(nx), p = i >= 0 ? (fc.r?.[i] ?? fc.n?.[i]) : null;   // 장면 2 정점과 같은 밤 10시
   if (p != null) {
     $("gH").textContent = `${hrT(nx)} 큰길이 ${level(p).lv >= 3 ? "붐벼요" : "보통이에요"}(평소보다 ${sign(p)}), 골목 가게로 가요`;
     $("roadT").textContent = `${hrT(nx)} ${level(p).lv >= 3 ? "붐빔" : "보통"} ${sign(p)}`;
   }
-  $("gC").innerHTML = OPEN.slice(0, 2).map((o) => `<div class="crd o"><b>${esc(o.x.name)}</b><span>빈자리 ${o.f}석 · 걸어서 ${o.x.walk}분</span>${o.x.offer ? `<span class="cp">1인 ${won(o.x.offer)} 할인</span>` : ""}</div>`).join("");
+  if ($("gC")) $("gC").innerHTML = OPEN.slice(0, 2).map((o) => `<div class="crd o"><b>${esc(o.x.name)}</b><span>빈자리 ${o.f}석 · 걸어서 ${o.x.walk}분</span>${o.x.offer ? `<span class="cp">1인 ${won(o.x.offer)} 할인</span>` : ""}</div>`).join("");
   const three = OPEN.slice(0, 3);
-  $("mapS").innerHTML = three.map((o) => `<div class="shp"><b>${esc(o.x.name)}</b><div class="seat">${'<i></i>'.repeat(Math.min(o.f, 8))}</div><span><em>0명</em> / 빈자리 ${o.f}석</span></div>`).join("");
+  $("mapS").innerHTML = three.map((o) => `<div class="shp" data-id="${esc(o.x.id)}"><img src="/img/${esc(o.x.id)}.jpg" alt=""><b>${esc(o.x.name)}</b><div class="seat">${'<i></i>'.repeat(Math.min(o.f, 8))}</div><span><em>0명</em> / 빈자리 <u class="fr">${o.f}</u>석<b class="wt"></b></span><div class="que"></div></div>`).join("");
+  mapDraw(three);
 
   // 장면 5 잇기: 가게 이름·빈자리·다음 붐빔 예보
-  const qShop = OPEN.find((o) => o.f >= 4) || OPEN[0];
-  if (qShop) { $("qS").textContent = `빈자리 ${qShop.f}석`; $("qN").textContent = qShop.x.name; }
+  const left = (o) => o.f - Math.round(Math.min(o.f, 8) / 2);   // 장면 4에서 빈자리 절반을 채운 뒤 남은 자리
+  const qShop = OPEN.slice(0, 3).find((o) => left(o) >= 4) || OPEN.find((o) => o.f >= 4) || OPEN[0];
+  if (qShop) { $("qS").textContent = `빈자리 ${OPEN.slice(0, 3).includes(qShop) ? left(qShop) : qShop.f}석`; $("qN").textContent = qShop.x.name; }
   const busy = fc.h.map((h, k) => ({ h, v: fc.r?.[k] ?? fc.n?.[k] })).find((x) => x.h !== nx && fc.h.indexOf(x.h) > i && x.v != null && x.v > 10);
   if (busy) $("qA").innerHTML = `${esc(hrT(busy.h))} 전에 오시면 안 기다려요<small>AI 예보 ${esc(hrT(busy.h))} 평소보다 ${esc(sign(busy.v))}</small>`;
 
@@ -193,14 +216,14 @@ const fly = (tok, a, b, t, t0, fd, lift = 60) => {
 
 // 장면: [시작 초, 이름, 무대 제목, 이야기 속 시각, 밤이면 1]
 const CH = [
-  [0, "데이터 읽기", "AI가 서울시 데이터 약 10년치를 읽어요", "낮 12:00", 0],
-  [9, "오늘 밤 예보", "오늘 밤 붐빌 시간을 미리 알려요", "낮 12:00", 0],
-  [19, "사장님 할인", "큰길이 붐빌 때, 자리가 빈 가게는 할인을 켜요", "낮 12:10", 0],
-  [27, "손님 골목으로", "붐비기 전에 손님을 골목 빈자리로 나눠 보내요", "밤 9:40", 1],
-  [37, "문의하고 방문 예약", "외국인 손님도 가게에 묻고 자리를 잡아요", "밤 9:50", 1],
-  [47, "서울시 보고", "서울시는 예보와 실제를 일일 보고서로 받아요", "아침 7:00", 0],
+  [0, "데이터 읽기", "10년치 데이터가 알려주는 오늘 밤", "낮 12:00", 0],
+  [9, "오늘 밤 예보", "오늘 밤 종로·을지로, 10시에 붐벼요", "낮 12:00", 0],
+  [19, "사장님 할인", "밤 9시 할인, 버튼 하나로 끝", "낮 12:10", 0],
+  [27, "손님 골목으로", "줄 서지 말고 바로 앉으세요", "밤 9:40", 1],
+  [39, "문의하고 방문 예약", "외국인 손님도 번역기 없이 소통이 가능해요", "밤 9:50", 1],
+  [49, "서울시 보고", "어젯밤 예보, 얼마나 맞았을까?", "아침 7:00", 0],
 ];
-const END = 56;
+const END = 58;
 const STARTS = CH.map((c) => c[0]);
 const chAt = (t) => { let i = 0; for (let k = 0; k < STARTS.length; k++) if (t >= STARTS[k]) i = k; return i; };
 
@@ -220,11 +243,17 @@ function build() {
     cap.style.opacity = k; cap.style.transform = `translateY(${(1 - eo(k)) * 14}px)`;
     const kk = `${i + 1} · ${CH[i][1]}`;
     if (capK.textContent !== kk) { capK.textContent = kk; capH.textContent = CH[i][2]; }
-    if (clkT.textContent !== CH[i][3]) { clkT.textContent = CH[i][3]; clk.classList.toggle("nt", !!CH[i][4]); }
+    if (clkT.textContent !== CH[i][3]) { clkT.textContent = CH[i][3]; clk.classList.toggle("nt", !!CH[i][4]); clk.classList.toggle("am", i === CH.length - 1); }
   });
 
+  // 하늘: 낮(0~27초) → 밤(27~49초) → 아침(49초~), 장면이 바뀔 때 0.9초 동안 섞임
+  const skyD = $("skyD"), skyN = $("skyN"), skyM = $("skyM");
+  FN.push((t) => {
+    const n = P(t, 26.6, 0.9) * (1 - P(t, 48.6, 0.9)), m = P(t, 48.6, 0.9);
+    skyN.style.opacity = n; skyM.style.opacity = m; skyD.style.opacity = 1 - Math.max(n, m);
+  });
   const exm = document.querySelector(".exm");
-  if (exm) FN.push((t) => { exm.style.opacity = win(t, 19, 47, 0.4); });
+  if (exm) FN.push((t) => { exm.style.opacity = win(t, 19, 49, 0.4); });
   /* 장면 1 (0~9초): 자료 넷이 들어오고, 하나씩 AI로 날아가 앉음 */
   ["s1", "s2", "s3", "s4"].forEach((id, i) => inn($(id), 0.15 + i * 0.3, { dx: -30, dy: 0 }));
   inn($("core"), 0.6, { dy: 0, s: 0.94, b: 8 });
@@ -283,77 +312,125 @@ function build() {
   inn($("s3b"), 23.5, { dx: 30, dy: 0 });
   inn($("prev"), 24.3, { dy: 12, s: 0.96 });
 
-  /* 장면 4 (27~37초): 손님 앱에 알림, 큰길 손님 점이 골목 빈자리 비율대로 나뉘어 감 */
-  inn($("g4p"), 27.3, { dy: 24 });
-  inn($("map"), 27.6, { dx: 30, dy: 0 });
-  base($("noti"), { o: 0, y: -24 }); T($("noti"), 28.1, 0.5, { o: 1, y: 0 });
-  [...$("gC").children].forEach((c, j) => inn(c, 28.8 + j * 0.4, { dy: 12, b: 0 }));
-  inn($("mnote"), 33.8, { dy: 10, b: 0 });
-  const map = $("map"), dotL = $("dotL");
-  const mpos = (el) => { let x = 0, y = 0, e = el; while (e && e !== map) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; } return [x + el.offsetWidth / 2, y + el.offsetHeight / 2]; };
-  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const crowd = Array.from({ length: 34 }, () => ({ x: 40 + rnd() * 690, y: 70 + rnd() * 44, p: rnd() * 6.28 }));
-  // 빈자리 비율대로(모든 가게 같은 비율, 절반): 채운 비율이 가장 낮은 가게부터 한 명씩
-  const shopsEl = [...$("mapS").children], cnt = shopsEl.map(() => 0);
-  const want = shopsEl.map((s) => Math.round(s.querySelectorAll(".seat i").length / 2));
-  const guests = [];
-  for (let n = want.reduce((a, b) => a + b, 0); n > 0; n--) {
-    let best = -1, br = 9;
-    shopsEl.forEach((s, k) => { const r = cnt[k] / Math.max(1, want[k]); if (cnt[k] < want[k] && r < br) { br = r; best = k; } });
-    if (best < 0) break;
-    const cell = shopsEl[best].querySelectorAll(".seat i")[cnt[best]];
-    guests.push({ k: best, cell, from: [60 + rnd() * 650, 72 + rnd() * 40], t0: 29.6 + guests.length * 0.34 });
-    cnt[best]++;
-  }
-  dotL.innerHTML = crowd.map(() => "<i></i>").join("") + guests.map(() => '<i class="gs"></i>').join("");
-  const dEls = [...dotL.children], ems = shopsEl.map((s) => s.querySelector("em"));
-  FN.push((t) => {
-    if (t < 26 || t > 38) return;
-    crowd.forEach((c, j) => { dEls[j].style.transform = `translate(${c.x + 7 * Math.sin(t * 1.4 + c.p)}px,${c.y + 3 * Math.cos(t * 1.1 + c.p)}px)`; });
-    const got = shopsEl.map(() => 0);
-    guests.forEach((g, j) => {
-      const el = dEls[crowd.length + j], to = mpos(g.cell), u = P(t, g.t0, 1.3), e = eio(u);
-      const x = g.from[0] + (to[0] - g.from[0]) * e, y = g.from[1] + (to[1] - g.from[1]) * e + 30 * Math.sin(Math.PI * u);
-      el.style.transform = `translate(${x}px,${y}px)`;
-      el.style.opacity = t < g.t0 - 0.4 ? 0 : u >= 1 ? 0 : P(t, g.t0 - 0.4, 0.3);
-      const inn2 = t >= g.t0 + 1.25; g.cell.classList.toggle("in", inn2); if (inn2) got[g.k]++;
+  /* 장면 4 (27~39초) 반전, 실제 을지로3가 지도 위: ① 한 가게만 알려 주면 큰길 손님이 한 집으로 몰려 가게 앞 대기 줄 ② 빈자리만큼 나눠 알려 주면 세 집에 나뉘어 모두 앉음
+     손님은 큰길(붐빔 띠) 위 사람 모양, 떠나면 큰길에서 빠지고 역 앞을 지나 실제 골목길(오픈스트리트맵 길 위 걷는 길)을 따라 걸어감 */
+  inn($("map"), 27.3, { dy: 24 });
+  inn($("ph1"), 27.9, { dx: -20, dy: 0, b: 0 });
+  base($("ph2"), { o: 0, x: -20 }); T($("ph2"), 33.0, 0.45, { o: 1, x: 0 });
+  T($("ph1"), 32.6, 0.35, { o: 0 });
+  base($("noti"), { o: 0, y: -20 }); T($("noti"), 33.1, 0.5, { o: 1, y: 0 }); T($("noti"), 37.0, 0.5, { o: 0, y: -20 });
+  base($("mnote"), { o: 0 });
+  const MAP = MAPV;
+  if (MAP) {
+    const shopsEl = [...$("mapS").children];
+    const seatsOf = (k) => [...shopsEl[k].querySelectorAll(".seat i")];
+    const want = shopsEl.map((_, k) => Math.round(seatsOf(k).length / 2)), N = want.reduce((a, b) => a + b, 0);
+    let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    // 큰길 손님: 붐빔 띠 위 고른 자리(역에 가까울수록 많이)
+    const crowd = MAP.band.map((q) => ({ x: q[0] + (rnd() - 0.5) * 5, y: q[1] + (rnd() - 0.5) * 5, p: rnd() * 6.28 }));
+    const near = crowd.map((c, j) => [Math.hypot(c.x - AM.sta[0], c.y - AM.sta[1]), j]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+    const pick = (j) => crowd[near[j % near.length]];
+    // 걷는 길: 큰길 자리 → 역 앞 → 실제 길
+    const route = (c, k) => [[c.x, c.y], ...MAP.paths[k]];
+    const lenOf = (pts) => { let L = [0]; for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1])); return L; };
+    const at = (pts, L, d) => { d = Math.max(0, Math.min(L[L.length - 1], d)); let i = 1; while (i < L.length - 1 && L[i] < d) i++; const u = (d - L[i - 1]) / Math.max(1e-6, L[i] - L[i - 1]); return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * u, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * u]; };
+    const mk = (c, k, t0, cut) => { const pts = route(c, k), L = lenOf(pts), tot = L[L.length - 1]; return { c, k, t0, pts, L, end: tot - cut, dur: 0.6 + (tot - cut) / 125 }; };
+    // ① 모두 첫 가게로: 앞 자리 수만큼 들어가고 나머지는 가게 앞 길 위에 줄(6씩 떨어져)
+    const jamK = 0, jamN = seatsOf(jamK).length;
+    const one = Array.from({ length: N }, (_, j) => { const q = j - jamN; return Object.assign(mk(pick(j), jamK, 28.2 + j * 0.16, q >= 0 ? 9 + q * 6.5 : 0), { q: q >= 0, cell: q >= 0 ? null : seatsOf(jamK)[j] }); });
+    const T1 = Math.max(...one.map((g) => g.t0 + g.dur));
+    // ② 줄 선 손님이 알림을 받고 옆 골목 두 집으로 걸어가 바로 앉음, 큰길 손님도 더 빠짐(한 번에 이어지는 이야기, 사람 수가 맞음)
+    const others = shopsEl.map((_, k) => k).filter((k) => k !== jamK), cnt = shopsEl.map(() => 0);
+    const mk2 = (c, pts, k, t0) => { const L = lenOf(pts), end = L[L.length - 1]; return { c, k, t0, pts, L, end, dur: 0.5 + end / 150, cell: seatsOf(k)[cnt[k]++] }; };
+    const two = [];
+    one.filter((g) => g.q).forEach((g, i) => {
+      let idx = 1; while (idx < g.L.length - 1 && g.L[idx] < g.end) idx++;
+      const back = g.pts.slice(1, idx).reverse(), k = others[i % others.length];
+      g.mv = two.length; two.push(mk2(g.c, [at(g.pts, g.L, g.end), ...back, ...MAP.paths[k]], k, 33.5 + i * 0.25));
     });
-    ems.forEach((em, k) => { const s = `${got[k]}명`; if (em && em.textContent !== s) em.textContent = s; });
-  });
+    const T2 = 33.5;
+    [0, 0, 0, 1].forEach((o, n) => { const k = others[o % others.length], c = pick(N + n); two.push(mk2(c, route(c, k), k, 34.0 + n * 0.3)); });
+    const ppl = MAP.ppl, heat = MAP.heat, pins = MAP.pins;
+    const P1 = `<path d="M-2.9 3.2 C-2.9 -0.6 -1.6 -1.6 0 -1.6 C1.6 -1.6 2.9 -0.6 2.9 3.2Z"/><circle cy="-3.9" r="2"/>`;
+    // 지나간 길 자국(멈춘 그림에서도 손님이 어디서 어디로 갔는지 보이게)
+    const NS = "http://www.w3.org/2000/svg", trl = document.createElementNS(NS, "g");
+    trl.setAttribute("class", "trl"); ppl.parentNode.insertBefore(trl, ppl);
+    const dOf = (pts, upto) => pts.map((q, i) => `${i ? "L" : "M"}${q[0].toFixed(1)} ${q[1].toFixed(1)}`).join(" ");
+    const mkT = (g, cls) => { const e = document.createElementNS(NS, "path"); e.setAttribute("d", dOf(g.pts)); e.setAttribute("class", cls); e.style.strokeDasharray = `${g.L[g.L.length - 1]}`; trl.appendChild(e); return e; };
+    const tr1 = one.map((g) => mkT(g, "t1")), tr2 = two.map((g) => mkT(g, "t2"));
+    ppl.innerHTML = crowd.map(() => `<g class="cr">${P1}</g>`).join("") + one.map((g) => `<g class="${g.q ? "gw" : "gs"}">${P1}</g>`).join("") + two.map(() => `<g class="gs">${P1}</g>`).join("");
+    const pe = [...ppl.children], ems = shopsEl.map((x) => x.querySelector("em")), frs = shopsEl.map((x) => x.querySelector(".fr")), wts = shopsEl.map((x) => x.querySelector(".wt")), ques = shopsEl.map((x) => x.querySelector(".que"));
+    const allCells = shopsEl.flatMap((_, k) => seatsOf(k));
+    const place = (el, x, y, o, sc = 1) => { el.setAttribute("transform", `translate(${x.toFixed(1)},${y.toFixed(1)}) scale(${sc})`); el.style.opacity = o; };
+    const walk = (g, el, t, keep) => {
+      if (t < g.t0) { el.style.opacity = 0; return 0; }
+      const u = eio(P(t, g.t0, g.dur)), [x, y] = at(g.pts, g.L, g.end * u);
+      const done = t >= g.t0 + g.dur, fade = keep ? 1 : 1 - P(t, g.t0 + g.dur - 0.15, 0.3);
+      place(el, x, y - Math.abs(Math.sin(t * 9 + g.c.p)) * (done ? 0 : 0.8), fade, 1.35);
+      return done ? 1 : 0;
+    };
+    const trace = (e, g, t, o) => { const L = g.L[g.L.length - 1], u = t < g.t0 ? 0 : eio(P(t, g.t0, g.dur)) * (g.end / L); e.style.strokeDashoffset = `${(L * (1 - u)).toFixed(1)}`; e.style.opacity = u > 0 ? o : 0; };
+    FN.push((t) => {
+      if (t < 26 || t > 40) return;
+      const p2 = t >= T2;
+      const gone = new Set([...one, ...two].filter((g) => t >= g.t0 && !(g.mv === undefined && two.includes(g) && false)).map((g) => g.c));
+      crowd.forEach((c, j) => place(pe[j], c.x + 1.6 * Math.sin(t * 1.3 + c.p), c.y + 1.2 * Math.cos(t * 1.1 + c.p), gone.has(c) ? 0 : 0.95, 1.25));
+      const left = gone.size / crowd.length;
+      heat.style.opacity = (0.95 - 0.9 * left).toFixed(3);
+      heat.style.stroke = p2 ? `color-mix(in srgb, #F0529C ${Math.round(100 - 100 * P(t, T2, 3.5))}%, #F5B942)` : "";
+      allCells.forEach((c) => c.classList.remove("in"));
+      const got = shopsEl.map(() => 0); let waiting = 0;
+      one.forEach((g, j) => {
+        const el = pe[crowd.length + j];
+        trace(tr1[j], g, t, p2 ? 0.25 : 0.6);
+        const moved = g.q && t >= two[g.mv].t0;
+        if (moved) { el.style.opacity = 0; return; }
+        if (walk(g, el, t, g.q)) { if (g.q) waiting++; else { got[g.k]++; g.cell && g.cell.classList.add("in"); } }
+      });
+      two.forEach((g, j) => { const el = pe[crowd.length + one.length + j]; trace(tr2[j], g, t, 0.7); if (walk(g, el, t, false)) { got[g.k]++; g.cell && g.cell.classList.add("in"); } });
+      ems.forEach((em, k) => { const s = `${got[k]}명`; if (em && em.textContent !== s) em.textContent = s; });
+      frs.forEach((f, k) => { const s = `${Math.max(0, seatsOf(k).length - got[k])}`; if (f && f.textContent !== s) f.textContent = s; });
+      wts.forEach((w, k) => { const s = k === jamK && waiting ? `대기 ${waiting}명` : ""; if (w && w.textContent !== s) w.textContent = s; });
+      ques.forEach((q, k) => { const n = k === jamK ? waiting : 0; if (q.childElementCount !== n) q.innerHTML = '<i class="w"></i>'.repeat(n); });
+      const jam = waiting > 0 && t >= T1 - 0.6;
+      if (shopsEl[jamK]) shopsEl[jamK].classList.toggle("jam", jam);
+      pins.forEach((pn, k) => { pn.classList.toggle("jam", k === jamK && jam); const bt = pn.querySelector(".bt"); const s = `${got[k]}/${seatsOf(k).length}`; if (bt.textContent !== s) bt.textContent = s; });
+    });
+  }
 
-  /* 장면 5 (37~47초): 손님 질문 → 사장님 앱에 한국어로 → AI 추천 답변 누름 → 손님 앱에 영어로 */
-  inn($("q1"), 37.3, { dy: 24 }); inn($("q2"), 37.5, { dy: 24 });
-  inn($("ar"), 37.9, { dy: 10, b: 0 });
-  inn($("b1"), 38.1, { dy: 10, b: 0 });
-  inn($("oq"), 39.4, { dy: 10, b: 0 });
-  inn($("aiR"), 40.0, { dy: 10, b: 0 });
-  inn($("b2"), 42.4, { dy: 10, b: 0 });
-  inn($("sec"), 42.6, { s: 0.8, dy: 0, b: 0 });
-  inn($("b3"), 43.4, { dy: 10, b: 0 });
-  inn($("oo"), 44.3, { dy: 10, b: 0 });
-  inn($("b4"), 45.0, { dy: 10, b: 0 });
+  /* 장면 5 (39~49초): 손님 질문 → 사장님 앱에 한국어로 → AI 추천 답변 누름 → 손님 앱에 영어로 */
+  inn($("q1"), 39.3, { dy: 24 }); inn($("q2"), 39.5, { dy: 24 });
+  inn($("ar"), 39.9, { dy: 10, b: 0 });
+  inn($("b1"), 40.1, { dy: 10, b: 0 });
+  inn($("oq"), 41.4, { dy: 10, b: 0 });
+  inn($("aiR"), 42, { dy: 10, b: 0 });
+  inn($("b2"), 44.4, { dy: 10, b: 0 });
+  inn($("sec"), 44.6, { s: 0.8, dy: 0, b: 0 });
+  inn($("b3"), 45.4, { dy: 10, b: 0 });
+  inn($("oo"), 46.3, { dy: 10, b: 0 });
+  inn($("b4"), 47, { dy: 10, b: 0 });
   const r1 = $("r1");
   FN.push((t) => {
-    fly($("kq"), pos($("b1"), t), pos($("oq"), t), t, 38.6, 0.9, 80);
-    fly($("ka"), pos(r1, t), pos($("b2"), t), t, 41.6, 0.9, 80);
-    r1.classList.toggle("pick", t >= 41.45 && t < 47);
+    fly($("kq"), pos($("b1"), t), pos($("oq"), t), t, 40.6, 0.9, 80);
+    fly($("ka"), pos(r1, t), pos($("b2"), t), t, 43.6, 0.9, 80);
+    r1.classList.toggle("pick", t >= 43.45 && t < 49);
   });
 
-  /* 장면 6 (47~56초): 예보와 실제 막대, 빈자리·막차, 일일 보고서, 둘러보기 단추 */
-  inn($("city"), 47.3, { dy: 20 });
+  /* 장면 6 (49~58초): 예보와 실제 막대, 빈자리·막차, 일일 보고서, 둘러보기 단추 */
+  inn($("city"), 49.3, { dy: 20 });
   [...$("vs").children].forEach((row, k) => {
     row.querySelectorAll(".bx").forEach((bx, j) => {
-      const i = bx.querySelector("i"), em = bx.querySelector("em"), w = +bx.dataset.w, t0 = 47.9 + k * 0.3 + j * 0.12;
+      const i = bx.querySelector("i"), em = bx.querySelector("em"), w = +bx.dataset.w, t0 = 49.9 + k * 0.3 + j * 0.12;
       FN.push((t) => { const v = w * eo(P(t, t0, 0.7)); i.style.width = `${v}%`; em.style.left = `calc(${v}% + 10px)`; em.style.opacity = P(t, t0 + 0.4, 0.3); });
     });
   });
-  inn($("t1"), 49.3, { dy: 10, b: 0 }); inn($("t2"), 49.6, { dy: 10, b: 0 });
-  inn($("rep"), 50.2, { dx: 30, dy: 0 });
-  [...$("rL").children].forEach((li, j) => inn(li, 50.8 + j * 0.4, { dy: 8, b: 0 }));
-  inn($("goS"), 52.4, { s: 0.9, dy: 0, b: 0 });
+  inn($("t1"), 51.3, { dy: 10, b: 0 }); inn($("t2"), 51.6, { dy: 10, b: 0 });
+  inn($("rep"), 52.2, { dx: 30, dy: 0 });
+  [...$("rL").children].forEach((li, j) => inn(li, 52.8 + j * 0.4, { dy: 8, b: 0 }));
+  inn($("goS"), 54.4, { s: 0.9, dy: 0, b: 0 });
 
   /* 마우스(장면 3·5): 갈 곳을 시각마다 적고, 누를 때 고리 */
-  const MV = [[21.5, 0, [1010, 700]], [21.7, 1.0, oB], [40.2, 0, [660, 700]], [40.4, 1.0, r1]], CK = [22.9, 41.4], SHOW = [[21.4, 24.0], [40.1, 42.2]];
+  const MV = [[21.5, 0, [1010, 700]], [21.7, 1.0, oB], [42.2, 0, [660, 700]], [42.4, 1.0, r1]], CK = [22.9, 43.4], SHOW = [[21.4, 24.0], [42.1, 44.2]];
   const cur = $("cur"), ck = $("ck");
   FN.push((t) => {
     let p = [1010, 700];
@@ -471,6 +548,6 @@ window.__render = (x) => { t = x; render(x); paintPlay(); };   // 시험용: 원
 const q = new URLSearchParams(location.search), qs = +q.get("s"), qt = q.get("t");
 if (qs >= 1 && qs <= CH.length) seek((CH[qs] ? CH[qs][0] : END) - 0.6, false);
 else if (qt != null && qt !== "" && Number.isFinite(+qt)) seek(+qt, false);
-else if (RM) seek(54, false);
+else if (RM) seek(56, false);
 else { render(0); setPlay(true); }
 paintPlay(); wake(3500);
