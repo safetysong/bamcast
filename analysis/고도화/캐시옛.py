@@ -3,7 +3,7 @@
 # 옛 칸 이름(총생활인구수, 남자20세부터24세생활인구수 …)을 새 칸 이름(생활인구합계, 20대 …)으로 바꿔 둠
 # 실행: python3 -I analysis/고도화/캐시옛.py <zip 폴더> <data.json> <출력 폴더> [지우기]
 #   지우기를 붙이면 다 읽은 zip은 지움(자리 아끼기)
-import sys, os, glob, zipfile, json, io, csv
+import sys, os, glob, zipfile, json, io, csv, re
 import numpy as np, pandas as pd
 ZD, DJ, OD = sys.argv[1:4]
 DEL = '지우기' in sys.argv[4:]
@@ -21,7 +21,7 @@ def read1(raw):
     except UnicodeDecodeError: txt = raw.decode('cp949')
     # 같은 파일 안에서도 줄 끝 빈 칸 수가 중간에 바뀜(2018-11: 32칸 → 38칸), 머리 칸 수만큼만 읽음
     head = next(csv.reader(io.StringIO(txt.split('\n', 1)[0])))
-    head = [c.strip().replace('"', '').lstrip('﻿') for c in head]
+    head = [re.sub(r'^[^0-9A-Za-z가-힣]+', '', c.strip().replace('"', '')) for c in head]  # 2025-09 파일은 맨 앞에 「?」가 붙음
     head = [c for c in head if c]
     n = len(head)
     K = max(l.count(',') for l in txt.split('\n')) + 1  # 값 안에 쉼표 없음(숫자·코드뿐)
