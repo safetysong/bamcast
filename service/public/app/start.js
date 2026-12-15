@@ -103,13 +103,13 @@ function picture(d) {
 function proof(v) {
   const e = SC.pick(v);
   if (!e || !e.ai) return;
-  const n1 = SC.nOf(SC.hit(e.ai));
-  $("n1").innerHTML = `${esc(n1)}<small>맞음</small>`;
-  if (e.지속성) $("n1s").textContent = `${SC.BASE} ${SC.nOf(SC.hit(e.지속성))}`;
+  const n1 = SC.pct(SC.hit(e.ai));
+  $("n1").innerHTML = `${esc(n1)}`;
+  if (e.지속성) $("n1s").textContent = `${SC.BASE} ${SC.pct(SC.hit(e.지속성))}`;
   if (e.지속성) $("n2").textContent = SC.part(e.ai.오보, e.지속성.오보);
   $("n3").textContent = SC.pct(e.ai.인원정확도);
-  all("n1").forEach((el) => { el.textContent = `${n1} 맞음`; });
-  if (e.지속성) all("n1s").forEach((el) => { el.textContent = `${SC.BASE} ${SC.nOf(SC.hit(e.지속성))}`; });
+  all("n1").forEach((el) => { el.textContent = n1; });
+  if (e.지속성) all("n1s").forEach((el) => { el.textContent = `${SC.BASE} ${SC.pct(SC.hit(e.지속성))}`; });
   all("n3").forEach((el) => { el.textContent = SC.pct(e.ai.인원정확도); });
 }
 

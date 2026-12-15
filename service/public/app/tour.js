@@ -193,7 +193,7 @@ const STEPS = [
     t: "낮 12시, 사장님이 오늘 밤을 미리 봐요",
     see: "사장님 폰 「낮 12시 AI 예보」 띠, 오늘 밤 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
     ai: () => [[B.ai1, "서울 생활인구(서울 열린데이터광장)로 배운 AI가 낮 12시에 그 밤 19시~3시를 시각마다 예보해요"], [null, "이 예보에서 「우리 가게 빈 시각」을 찾아 18시 할인 제안을 만들어요"]],
-    good: () => { const h = SC.pick(T.V, /낮 12시/); if (h && h.지속성) return { n: SC.nOf(SC.hit(h.ai)), u: "맞음", cap: `낮 12시에 낸 「오늘 밤 붐빔」 경보가 실제로 맞은 비율 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE} ${SC.nOf(SC.hit(h.지속성))}(${SC.pct(SC.hit(h.지속성))})`, short: `「붐빔」 경보 ${SC.nOf(SC.hit(h.ai))} 맞음, ${SC.BASE_SHORT} ${SC.nOf(SC.hit(h.지속성))}`, sub: `잘못된 경보는 ${SC.BASE}의 ${SC.part(h.ai.오보, h.지속성.오보)}(${num(h.ai.오보)}번 대 ${num(h.지속성.오보)}번) · 학습에 안 쓴 ${T.V.가을.이름}으로 잼` };
+    good: () => { const h = SC.pick(T.V, /낮 12시/); if (h && h.지속성) return { n: SC.pct(SC.hit(h.ai)), u: "적중률", cap: `낮 12시에 낸 「오늘 밤 붐빔」 예보 적중률 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE} ${SC.pct(SC.hit(h.지속성))}`, short: `붐빔 예보 적중률 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE_SHORT} ${SC.pct(SC.hit(h.지속성))}`, sub: `잘못된 경보는 ${SC.BASE}의 ${SC.part(h.ai.오보, h.지속성.오보)}(${num(h.ai.오보)}번 대 ${num(h.지속성.오보)}번) · AI가 학습하지 않은 ${T.V.가을.이름}로 검증` };
       return null; },
     enter: async () => {
       await setClock(18);

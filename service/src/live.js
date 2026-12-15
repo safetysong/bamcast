@@ -299,7 +299,7 @@ export class LiveCore {
       let fcs = [];
       try { fcs = JSON.parse(cur.fc || "[]"); } catch { fcs = []; }
       const fc = fcs[0];
-      // 2시간 뒤 단계: 붐빔 예보 AI가 서울시 실시간 인구 예측를 받아 서울시 실제 단계 기준으로 다시 판단(src/lvai.js, 결과14)
+      // 2시간 뒤 단계: 붐빔 예보 AI가 서울시 실시간 인구 예측을 받아 서울시 실제 단계 기준으로 다시 판단(src/lvai.js, 결과14)
       const ai = lvAt(cur, fcs, 2);
       return { place: p, t: cur.t, now: mid(cur), lvl: cur.lvl, usual: past.length ? past.reduce((s, x) => s + x.m, 0) / past.length : null, days: past.length, same, next: fc ? { t: fc[0].slice(11), v: (fc[1] + fc[2]) / 2, lvl: fc[3] } : null,
         ai: ai ? { t: ai.t.slice(11), lvl: ai.lvl, seoul: ai.seoul, hot: ai.hot } : null };

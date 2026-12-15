@@ -351,7 +351,7 @@ function homeView() {
   <section class="sect fcinfo">
     <div class="stripw"><p class="sh"><span>${t("stripH")}</span>${mixed ? `<span class="sleg"><i aria-hidden="true"></i>${t("stripOld")}</span>` : ""}</p><div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div></div>
     ${urgent ? "" : band || `<p class="note">${t("noteLast", stations)}</p>`}
-    <details class="how" ${S.howOpen ? "open" : ""}><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", num(56), fc.acc)}</p>`}</details>
+    <details class="how" ${S.howOpen ? "open" : ""}><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", 48, 88.8)}</p>`}</details>
     <p class="src">${t(fc.src === "rt" ? "srcRt" : "srcFc")}</p>
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}

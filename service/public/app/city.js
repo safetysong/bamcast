@@ -380,7 +380,7 @@ function today() {
       <div class="chart" id="chart">${chartSvg(hi, ni)}<div class="ctip" id="ctip" hidden></div></div>
       <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 전 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보</span>`}<span><i class="ln u"></i>${esc(usual())}</span>${eb ? `<span><i class="bd"></i>옅은 띠: 1시간 전 예보 평균 오차 ±${(eb.e * 100).toFixed(1)}%(${ebN})</span>` : ""}</p>
       ${dongLine(A, hi)}
-      ${rtOn() ? rtAcc(d, hi) : `<p class="acc">붐비는 시간 적중률, 학습에 안 쓴 가을 ${S.D.night.all.밤}밤 · 10곳이 붐빈 ${num(S.D.night.all.한시간앞.붐빈)}번 중: 1시간 전 예보 <b>${S.D.night.all.한시간앞.맞힘}%</b> · 지난주 그대로 ${S.D.night.all.지난주.맞힘}%<br>이 밤 예보도 주마다 그 앞 밤 자료로만 다시 배운 AI가 냄, 이 밤 자료는 배우지 않음</p>`}
+      ${rtOn() ? rtAcc(d, hi) : `<p class="acc">${SC.pick(S.V, /1시간/) ? `1시간 전 붐빔 예보 적중률, ${SC.TESTED}: <b>${SC.pick(S.V, /1시간/).ai.경보맞음}%</b> · ${SC.BASE} ${SC.pick(S.V, /1시간/).지속성.경보맞음}%` : "검증 숫자 불러오는 중"}<br>이 밤 예보도 주마다 그 앞 밤 자료로만 다시 배운 AI가 냄, 이 밤 자료는 배우지 않음</p>`}
     </section>
   </div>`;
 }
@@ -419,7 +419,7 @@ function dongLine(area, hi) {
 function rtAcc(d, hi) {
   const f = d.fc, js = f.h.map((_, i) => i).filter((i) => i <= hi && f.a[i] != null);
   const g = (k) => { const xs = js.filter((i) => f[k][i] != null).map((i) => Math.abs(f.a[i] - f[k][i])); return xs.length ? (xs.reduce((t, x) => t + x, 0) / xs.length).toFixed(1) : "–"; };
-  return js.length ? `<p class="acc">이 밤 예보가 빗나간 폭(19시~${f.h[js.at(-1)]}시 ${js.length}시각 평균, 평소 대비 % 차이): 1시간 전 예보 <b>${g("r")}%p</b> · 낮 12시 예보 ${g("n")}%p · 작을수록 잘 맞음, 하룻밤 값이라 흔들려 여러 밤 성적은 「예보 정확도」</p>`
+  return js.length ? `<p class="acc">이 밤 예보 오차(19시~${f.h[js.at(-1)]}시 ${js.length}시각 평균, 평소 대비 % 차이): 1시간 전 예보 <b>${g("r")}%p</b> · 낮 12시 예보 ${g("n")}%p · 작을수록 잘 맞음, 하룻밤 값이라 흔들려 여러 밤 성적은 「예보 정확도」</p>`
     : `<p class="acc">이 밤 실제 인구는 19시부터 들어옴, 지금은 낮 12시 예보만 있음</p>`;
 }
 // 제안 확인 창: 어느 가게에·얼마를·누가 내는지·까닭을 보고 보내기 또는 취소
@@ -456,13 +456,13 @@ function hnBlock(V, e) {
   const td = (a, b) => `<td class="${a > b ? "win" : ""}"><b>${SC.pct(a)}</b> 대 ${SC.pct(b)}</td>`;
   const cell = (t, f, low, raw) => `<td class="${(low ? raw(t.ai) < raw(t.지속성) : raw(t.ai) > raw(t.지속성)) ? "win" : ""}"><b>${f(t.ai)}</b> 대 ${f(t.지속성)}</td>`;
   return `<h2 class="al">${esc(SC.title(e))}</h2>
-    <p class="wk">견준 상대: ${SC.BASE}(${SC.BASE_HOW}) · 학습에 안 쓴 ${num(H.칸)}칸(동네·시각), 저녁 6시에 그날 밤 예보 · 붐빔 = ${esc(V.붐빔뜻)}</p>
+    <p class="wk">견준 상대: ${SC.BASE}(${SC.BASE_HOW}) · ${SC.TESTED}, ${num(H.칸)}칸(동네·시각), 저녁 6시에 그날 밤 예보 · 붐빔 = ${esc(V.붐빔뜻)}</p>
     <div class="big3">${SC.big3(e, num).map(([v, u, l, c]) => `<div><p class="v">${esc(v)}${u ? `<small>${u}</small>` : ""}</p><p class="l">${esc(l)}</p><p class="c">${esc(c)}</p></div>`).join("")}</div>
     <div class="sh"><h3>예보한 때마다</h3><p class="unit">밤예보 AI 대 ${SC.BASE} · 같은 시간·같은 곳</p></div>
     <div class="tw"><table class="ts"><thead><tr><th></th>${H.때.map((t) => `<th>${esc(t.이름)}</th>`).join("")}</tr></thead>
       <tbody>${SC.ROWS(num).map(([n, , f, raw, low]) => `<tr><th>${n}</th>${H.때.map((t) => cell(t, f, low, raw)).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="bnote">「붐빔」 경보가 맞은 비율: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 틀린 예보: ${esc(H.뜻.틀린예보 || "")}</p>
-    <div class="sh"><h3>철마다 「붐빔」 경보가 맞은 비율</h3><p class="unit">밤예보 AI 대 ${SC.BASE} · 방법은 고치지 않음</p></div>
+    <p class="bnote">붐빔 예보 적중률: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 틀린 예보: ${esc(H.뜻.틀린예보 || "")}</p>
+    <div class="sh"><h3>계절마다 붐빔 예보 적중률</h3><p class="unit">밤예보 AI 대 ${SC.BASE} · 방법은 고치지 않음</p></div>
     <div class="tw"><table class="ts"><thead><tr><th></th>${H.철.map((c) => `<th>${esc(c.이름)}</th>`).join("")}</tr></thead>
       <tbody>${H.철때.map((n, j) => `<tr><th>${esc(n)}</th>${H.철.map((c) => td(c.칸[j][0], c.칸[j][1])).join("")}</tr>`).join("")}</tbody></table></div>
     ${H.철.every((c) => c.칸.every(([a, b]) => a > b)) ? `<p class="bnote">표의 모든 칸에서 밤예보 AI가 앞섬</p>` : ""}`;
@@ -509,7 +509,7 @@ function acc() {
       <tbody>${V.철.map((t) => `<tr><th>${esc(t.이름)}</th>${J.map((j) => pair(t.칸[j])).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
     <p class="bnote">${J.length ? "표의 모든 칸에서 AI가 앞섬" : ""}${W && W.ai < W.흐름 ? `${J.length ? " · " : ""}겨울 16주 저녁 6시 잘못된 경보는 AI ${num(W.ai)}번 대 흐름 따라가기 ${num(W.흐름)}번으로 ${Math.round(W.흐름 / W.ai)}분의 1` : ""}</p>`;
   return `<section class="accp">
-    <p class="k">예보 정확도 · 방법은 고르기 기간(${esc(V.가을.고른기간)}) 숫자로만 고르고, 학습에 안 쓴 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 잼 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 번화가")}</p>
+    <p class="k">예보 정확도 · 방법은 고르기 기간(${esc(V.가을.고른기간)}) 숫자로만 고르고, AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 검증 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 번화가")}</p>
     ${HN && HN.지속성 ? hnBlock(V, HN) : `<div>${OLD}</div>`}
     <p class="more2"><a href="/ai">AI 검증 결과 전체 보기(새로 붐빌 곳·귀가 예보 AI·자료 기간)</a></p>
     <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · ${EVT.곳}이 실제 붐빈 ${EVT.붐빈}시간 중 1시간 전 맞힌 시간</p></div>
@@ -581,12 +581,12 @@ function kpi(d) {
     ["참여 가게 야간 매출", "쿠폰 손님 결제 금액(할인 전)", won(cp.amount), "대조 상권 같은 업종보다 15% 더", `할인 ${won(cp.off)} · 수수료 ${won(cp.fee)}`],
     ["체류 시간 연장", "막차 전 택시 합승 신청 · 매칭된 사람", `${rd.people}명 · ${rd.people - rd.waiting}명`, "귀가 안내 3,000건"],
     ["외국인 이용", "외국어로 받은 티켓", `${cp.foreign}팀`, "QR 쿠폰 300건 · AI 대화 1만 건"],
-    ["예보 정확도", `붐비는 시간 1시간 전 예보 적중률 · 크게 빗나간 시간(학습에 안 쓴 가을 ${A.밤}밤)`, `${A.한시간앞.맞힘}%${A.한시간앞.크게빗나감 != null ? ` · ${A.한시간앞.크게빗나감}%` : ""}`, "붐빈 시간 적중률 80% 이상, 크게 빗나간 시간 1% 이하"],
+    ["예보 정확도", `1시간 전 붐빔 예보 적중률(${SC.TESTED})`, SC.pick(S.V, /1시간/) ? `${SC.pick(S.V, /1시간/).ai.경보맞음}%` : "–", "붐빈 시간 적중률 80% 이상, 오차가 큰 시간 1% 이하"],
   ];
   return `<h3>성과 지표 · 시범 운영 목표(8주)와 나란히</h3>
     <div class="tw"><table class="kpi"><thead><tr><th>지표</th><th>무엇을 셈</th><th>오늘 밤(시연용)</th><th>시범 운영 목표(8주)</th></tr></thead>
       <tbody>${rows.map(([a, b, c, e, n]) => `<tr><td>${a}</td><td>${esc(b)}</td><td><b>${esc(c)}</b>${n ? `<small>${esc(n)}</small>` : ""}</td><td>${esc(e)}</td></tr>`).join("")}</tbody></table></div>
-    <p class="src">오늘 밤 = 시연용 예시 기록(예보 정확도만 가을 ${A.밤}밤 시험), 대조 상권(신촌·이태원)과 견주기는 시범 운영 때 결제·생활인구 자료로</p>`;
+    <p class="src">오늘 밤 = 시연용 예시 기록(예보 정확도만 ${SC.TESTED}), 대조 상권(신촌·이태원)과 견주기는 시범 운영 때 결제·생활인구 자료로</p>`;
 }
 // 붐빈 시각 묶음(「21~23시」): 밤 순서(19시 → 3시)로 이어지면 처음~끝, 끊기면 나열
 function hoursTxt(hs) {
