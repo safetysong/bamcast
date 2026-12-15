@@ -3,7 +3,7 @@
 # 옛 칸 이름(총생활인구수, 남자20세부터24세생활인구수 …)을 새 칸 이름(생활인구합계, 20대 …)으로 바꿔 둠
 # 실행: python3 -I analysis/고도화/캐시옛.py <zip 폴더> <data.json> <출력 폴더> [지우기]
 #   지우기를 붙이면 다 읽은 zip은 지움(자리 아끼기)
-import sys, os, glob, zipfile, json, io
+import sys, os, glob, zipfile, json, io, csv
 import numpy as np, pandas as pd
 ZD, DJ, OD = sys.argv[1:4]
 DEL = '지우기' in sys.argv[4:]
@@ -19,9 +19,16 @@ def age_cols(cols, keys, sex=('남자', '여자')):
 def read1(raw):
     try: txt = raw.decode('utf-8-sig')
     except UnicodeDecodeError: txt = raw.decode('cp949')
-    d = pd.read_csv(io.StringIO(txt), dtype=str, low_memory=False, index_col=False)
-    d.columns = [c.strip().replace('"', '').lstrip('﻿') for c in d.columns]
-    return d[[c for c in d.columns if c and not c.startswith('Unnamed')]]
+    # 같은 파일 안에서도 줄 끝 빈 칸 수가 중간에 바뀜(2018-11: 32칸 → 38칸), 머리 칸 수만큼만 읽음
+    head = next(csv.reader(io.StringIO(txt.split('\n', 1)[0])))
+    head = [c.strip().replace('"', '').lstrip('﻿') for c in head]
+    head = [c for c in head if c]
+    n = len(head)
+    K = max(l.count(',') for l in txt.split('\n')) + 1  # 값 안에 쉼표 없음(숫자·코드뿐)
+    d = pd.read_csv(io.StringIO(txt), dtype=str, low_memory=False, header=None, skiprows=1,
+                    names=list(range(max(n, K))), usecols=list(range(n)), index_col=False)
+    d.columns = head
+    return d
 
 
 def one_csv(raws, ym):
@@ -73,14 +80,21 @@ def walk(z, depth=0):
             bym.setdefault(ym, []).append(nm)
     for ym, nms in sorted(bym.items()):
         if os.path.exists(os.path.join(OD, '달', ym + '.pkl')): continue
-        one_csv([z.read(n) for n in nms], ym)
+        try:
+            one_csv([z.read(n) for n in nms], ym)
+        except Exception as e:
+            global BAD
+            BAD += 1
+            print('실패한 달', ym, type(e).__name__, str(e)[:200], flush=True)
 
 
+BAD = 0
 for Z in sorted(glob.glob(os.path.join(ZD, '*.zip'))):
     try:
         z = zipfile.ZipFile(Z)
     except Exception as e:
         print('건너뜀(깨짐)', Z, e, flush=True); continue
+    b0 = BAD
     walk(z)
-    if DEL:
+    if DEL and BAD == b0:
         os.remove(Z); print('지움', Z, flush=True)
