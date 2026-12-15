@@ -10,7 +10,8 @@ import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 폰과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
-import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
+import AHEAD from "./ahead.json";
+import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·자리 잡기(A안, 12/15): 정해진 틀만 주고받음 // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
 
 const H = AI.night.h; // 19~03시
 const LANGS = ["ko", "en", "ja", "zh", "es", "th"]; // 쿠폰·티켓이 같은 목록을 씀
@@ -141,6 +142,9 @@ export class LiveCore {
     for (const c of ["step TEXT", "vd INTEGER", "vamt INTEGER"]) { try { q("ALTER TABLE cp ADD COLUMN " + c); } catch { /* 이미 있음 */ } }
     // 진행판이 보낸 가상 손님 티켓 번호(숫자 칸마다 「가상 N팀 포함」으로 밝힘, 옛 방의 tk 표를 고치지 않으려고 따로 둠)
     q("CREATE TABLE IF NOT EXISTS tkfake (id TEXT PRIMARY KEY)");
+    // 손님·사장님 대화(A안): 티켓(한 팀)과 가게 사이, who g 손님·o 사장님, k 질문·답 틀 키, p 숫자 값(JSON), re 답한 질문 번호
+    q("CREATE TABLE IF NOT EXISTS dm (n INTEGER PRIMARY KEY AUTOINCREMENT, ticket TEXT, shop TEXT, who TEXT, k TEXT, p TEXT, re INTEGER, t INTEGER)");
+    q("CREATE INDEX IF NOT EXISTS dm_ts ON dm (ticket, shop)");
     if (!this.get("v")) this.reset(true);
   }
   get(k) { const r = this.sql.exec("SELECT v FROM meta WHERE k=?", k)[0]; return r ? r.v : null; }
@@ -429,7 +433,7 @@ export class LiveCore {
       live: this.rtView(),
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
       room: !!this.get("room"), prep: !!this.get("prep"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: this.fc(), main: MAIN,
-      cp: this.cpView(), prop: this.propView(), stage: this.stageView(),
+      cp: this.cpView(), prop: this.propView(), stage: this.stageView(), dm: this.dmStats(),
       modes: { replay: FC_NIGHT, yday: this.rtNight("yday"), live: this.rtNight("live"), lock: this.liveH != null }, // 진행판 밤 시계 단추
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
@@ -468,7 +472,7 @@ export class LiveCore {
     if (name === "offerFacts") return this.offerFacts(body);
     if (name === "planDraft") return this.planDraft(body);
     const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, mode: this.setMode, stage: this.setStage, reset: (b) => this.reset(false, b),
-      claim: this.claim, ticket: (b) => this.ticket(b), crowd: this.crowd, check: this.check, pay: this.pay, unpay: this.unpay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause }[name];
+      claim: this.claim, ticket: (b) => this.ticket(b), crowd: this.crowd, check: this.check, pay: this.pay, unpay: this.unpay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause, dm: this.dmAsk, dmr: this.dmReply }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
     const r = fn.call(this, body);
@@ -617,7 +621,7 @@ export class LiveCore {
     // 방은 그 방을 연 진행판(admin)만, 기본 공용 판은 입구가 운영 비밀번호를 확인함
     if (!first && this.get("room") && (!body || body.admin !== this.get("admin"))) return { error: "진행판에서만 처음으로 되돌려요", status: 403 };
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
-    this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp"); this.sql.exec("DELETE FROM tkfake");
+    this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp"); this.sql.exec("DELETE FROM tkfake"); this.sql.exec("DELETE FROM dm");
     this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%' OR k LIKE 'full:%' OR k LIKE 'stt:%'");
     this.set("clkh", "[]"); this.putClock(22); this.set("scene", 1);
     if (this.get("slang")) { this.set("slang", ""); this.set("sn", (+this.get("sn") || 0) + 1); } // 손님 폰도 원래 언어로
@@ -716,6 +720,7 @@ export class LiveCore {
       for (const o of old) { this.sql.exec("DELETE FROM cp WHERE ticket=?", o); this.sql.exec("DELETE FROM tk WHERE id=?", o); }
     }
     this.sql.exec("DELETE FROM tkfake WHERE id NOT IN (SELECT id FROM tk)");
+    this.sql.exec("DELETE FROM dm WHERE ticket NOT IN (SELECT id FROM tk)");
     if (!fake) this.log("ticket", `티켓 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
     return { ticket: this.ticketView(id) };
   }
@@ -750,7 +755,7 @@ export class LiveCore {
         // voided: 사장님이 「금액이 달라요」로 취소한 뒤 아직 다시 계산 안 함(at 취소 시각, ms, amount 잘못 넣은 금액), 같은 표(hold)로 5분 안 다시 넣을 수 있음(#63)
         coupon: c ? { per: c.per, rate: c.rate, used: c.used ? this.dt(c.used) : null, amount: c.amount, off: c.off, voided: !c.used && c.vd ? { at: this.dt(c.vd), ms: c.vd, amount: c.vamt } : null } : null };
     });
-    return { id: k.id, people: k.people, lang: k.lang, t: this.dt(k.t), ms: k.t, stops };
+    return { id: k.id, people: k.people, lang: k.lang, t: this.dt(k.t), ms: k.t, stops, dm: Object.fromEntries(stops.map((x) => [x.id, this.dmThread(k.id, x.id)])) };
   }
 
   // 방문객: 계산대 QR(가게.6자리) 또는 6자리 번호를 찍음 → 맞으면 금액 넣을 5분 표(hold), 이미 씀·다른 가게는 사장님 폰에도 띄움
@@ -913,6 +918,70 @@ export class LiveCore {
   // 사장님 화면: 계산대 번호(이번 30초 칸, 끝나는 시각), 가게 상태, 오는 중, 오늘 쿠폰·수수료, 마지막으로 찍힌 결과
   //   #63: paid = 오늘 계산 목록(새것 먼저, fix = 10분 안이라 「금액이 달라요」로 취소할 수 있음), voided = 취소하고 아직 다시 계산 안 한 것,
   //   full = 만석 다시 묻기, statusT = 자리 상태를 바꾼 때(없으면 null), 가게 열쇠가 맞는 사장님에게만
+  // ================= 손님·사장님 묻기·자리 잡기(A안, 12/15) =================
+  // 손님: 티켓에 담은 가게에만 묻고 자리 잡기(인원은 티켓 인원), 질문은 정해진 틀(QIDS)만, 답을 기다리는 자리 잡기가 있으면 또 못 보냄
+  dmAsk({ ticket, shop, q, m }) {
+    const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(ticket || ""))[0];
+    if (!k) return { error: "티켓이 없어요", status: 404 };
+    if (!JSON.parse(k.stops).includes(shop)) return { error: "티켓에 담은 가게에만 물어요", status: 400 };
+    const hold = q === "hold";
+    if (!hold && !QIDS.includes(q)) return { error: "없는 질문이에요", status: 400 };
+    if (hold && !HOLD_MIN.includes(m)) return { error: "도착 시간을 골라 주세요", status: 400 };
+    const th = this.sql.exec("SELECT * FROM dm WHERE ticket=? AND shop=? ORDER BY n", k.id, shop);
+    if (th.length >= 30) return { error: "이 가게에는 질문을 더 못 보내요", status: 429 };
+    if (hold && th.some((x) => x.who === "g" && x.k === "hold" && !th.some((y) => y.re === x.n))) return { error: "자리 잡기 답을 기다리는 중이에요", status: 409 };
+    const p = hold ? { n: k.people, m } : { n: k.people };
+    this.sql.exec("INSERT INTO dm (ticket, shop, who, k, p, re, t) VALUES (?, ?, 'g', ?, ?, NULL, ?)", k.id, shop, q, JSON.stringify(p), this.now());
+    this.log("dm", `${k.lang === "ko" ? "" : "외국어 "}손님 ${k.people}명 → ${this.shopRow(shop).name}: ${dmText("ko", q, p)}`);
+    return { ticket: this.ticketView(k.id) };
+  }
+  // 사장님: 가장 오래 기다린 질문(또는 고른 티켓의 질문)에 추천 답 i번째(0~2)를 보냄, 추천 답은 서버가 다시 셈(화면이 보낸 글은 받지 않음)
+  dmReply({ shop, key, ticket, i }) {
+    if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
+    if (![0, 1, 2].includes(i)) return { error: "답을 골라 주세요", status: 400 };
+    const w = this.dmInbox(shop).find((x) => x.ticket === ticket && x.wait);
+    if (!w) return { error: "이미 답한 질문이에요", status: 409, myShop: this.ownerView(shop, key) };
+    const a = w.sug[i];
+    this.sql.exec("INSERT INTO dm (ticket, shop, who, k, p, re, t) VALUES (?, ?, 'o', ?, ?, ?, ?)", ticket, shop, a.k, JSON.stringify(a.p), w.wait.n, this.now());
+    const s = this.shopRow(shop);
+    this.log("dm", `${s.name} 사장님 답(${w.lang === "ko" ? "한국어" : "손님 말로"}): ${dmText("ko", a.k, a.p)}`);
+    return { myShop: this.ownerView(shop, key) };
+  }
+  dmThread(ticket, shop) {
+    return this.sql.exec("SELECT n, who, k, p, re, t FROM dm WHERE ticket=? AND shop=? ORDER BY n", ticket, shop)
+      .map((x) => ({ n: x.n, who: x.who, k: x.k, p: JSON.parse(x.p || "{}"), re: x.re, at: this.dt(x.t), ms: x.t }));
+  }
+  // 추천 답에 쓰는 값: 지금 빈자리(사장님이 올린 빈자리 − 이 팀 말고 오는 손님), 다음 붐빌 시각(붐빔 예보 AI, 평소보다 +10% 넘는 첫 시각), 근처 여유 가게(빈자리 가장 많은 골목 가게)
+  dmCtx(shop, tk) {
+    const s = this.shopRow(shop), per = this.cpStats(), st = per[shop];
+    const mine = this.sql.exec("SELECT c.shop FROM cp c WHERE c.ticket=? AND c.used IS NULL AND c.vd IS NULL AND c.t > ? ORDER BY c.ord LIMIT 1", tk.id, this.now() - 2 * 3600e3)[0];
+    const others = Math.max(0, (st.coming.people || 0) - (mine && mine.shop === shop ? tk.people : 0));
+    const free = s.status === "만석" ? 0 : Math.max(0, (s.seats || 0) - others);
+    const fc = this.fc(), i0 = fc.h.indexOf(this.clock);
+    let busyH = null, busyP = null;
+    for (let i = i0 + 1; i > 0 && i < fc.h.length; i++) { const p = fc.r[i] ?? fc.n[i]; if (p != null && p >= 10) { busyH = fc.h[i]; busyP = p; break; } }
+    const alt = this.shops().filter((x) => x.id !== shop && x.status !== "만석").map((x) => ({ x, f: Math.max(0, (x.seats || 0) - (per[x.id].coming.people || 0)) }))
+      .filter((y) => y.f >= tk.people).sort((a, b) => b.f - a.f)[0];
+    return { n: tk.people, free, busyH, busyP, sig: s.sig || s.menu, price: s.price, offer: s.offer || 0, hs: s.hours || [], alt: alt ? alt.x.name : null, altFree: alt ? alt.f : 0 };
+  }
+  // 사장님 받은 질문함: 3시간 안 대화, 답을 기다리는 것 먼저(그 질문의 추천 답 3개를 함께), 그다음 최근 대화
+  dmInbox(shop) {
+    const ids = this.sql.exec("SELECT ticket, max(n) AS last FROM dm WHERE shop=? AND t > ? GROUP BY ticket ORDER BY last DESC LIMIT 8", shop, this.now() - 3 * 3600e3);
+    return ids.map(({ ticket }) => {
+      const tk = this.sql.exec("SELECT * FROM tk WHERE id=?", ticket)[0];
+      if (!tk) return null;
+      const msgs = this.dmThread(ticket, shop), w = msgs.find((x) => x.who === "g" && !msgs.some((y) => y.re === x.n));
+      return { ticket, people: tk.people, lang: tk.lang, msgs, wait: w ? { n: w.n, k: w.k, ms: w.ms } : null, sug: w ? sugA(w.k, { ...this.dmCtx(shop, tk), m: w.p.m }) : null };
+    }).filter(Boolean).sort((a, b) => (a.wait ? 0 : 1) - (b.wait ? 0 : 1) || (a.wait && b.wait ? a.wait.ms - b.wait.ms : 0));
+  }
+  // 서울시 판: 오늘 밤 묻기·자리 잡기 수, 사장님이 답한 수와 걸린 시간(초, 가운데값), 외국어 손님 질문 수
+  dmStats() {
+    const g = this.sql.exec("SELECT d.n, d.k, d.t, t.lang FROM dm d LEFT JOIN tk t ON t.id = d.ticket WHERE d.who='g'");
+    const o = this.sql.exec("SELECT re, k, t FROM dm WHERE who='o'"), by = new Map(o.map((x) => [x.re, x]));
+    const secs = g.filter((x) => by.has(x.n)).map((x) => Math.round((by.get(x.n).t - x.t) / 1000)).sort((a, b) => a - b);
+    const holds = g.filter((x) => x.k === "hold");
+    return { q: g.length - holds.length, hold: holds.length, held: holds.filter((x) => HOLD_ANS[by.get(x.n)?.k] === "ok").length, ans: secs.length, sec: secs.length ? secs[Math.floor(secs.length / 2)] : null, foreign: g.filter((x) => x.lang && x.lang !== "ko").length };
+  }
   ownerView(shop, key) {
     if (!this.ownerOk(shop, key)) return { bad: true };
     const s = this.shopRow(shop), c = this.codeOf(shop), st = this.cpStats()[shop], now = this.now();
@@ -923,7 +992,7 @@ export class LiveCore {
       .map((x) => ({ at: this.dt(x.vd), ms: x.vd, people: x.people, amount: x.vamt }));
     return { id: s.id, name: s.name, price: s.price, status: s.status, statusT: +this.get("stt:" + shop) || null, seats: s.seats || 0, offer: s.offer, rate: s.rate, hours: s.hours, quota: QUOTA, fee: FEE, paused: !!this.get("pause:" + shop), prep: this.prepView(shop),
       code: c.code, ends: (c.w + 1) * WIN, now, clock: this.clock, today: st, coming: st.coming, paid, voided, fixMs: UNDO_KEEP, full: this.fullView(shop, s.status),
-      scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && now - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop) };
+      scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && now - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop), dm: this.dmInbox(shop) };
   }
 
   // ================= 구청 제안(서울시 판 → 사장님 폰) =================

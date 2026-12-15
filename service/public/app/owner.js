@@ -9,6 +9,7 @@ import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, level, d
 import { tIn, wonIn, vIn, LANGS } from "./i18n.js";
 import { dayOf, usualOf } from "./brief.js";
 import { aiStrip, hr } from "./aistrip.js";
+import { dmText } from "./dm.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer"), $dock = document.getElementById("dock"), $modal = document.getElementById("modal");
 const SHOP = (Q.get("s") || "").replace(/[^a-z]/g, "").slice(0, 3);
@@ -173,7 +174,7 @@ function paintDock() {
   const m = S.me;
   let h = "", kind = "";
   if (m && !S.gone) {
-    const sheet = propSheet(m) || fullSheet(m);
+    const sheet = dmSheet(m) || propSheet(m) || fullSheet(m);
     kind = sheet ? sheet.slice(0, 40) : "";
     h = (S.link === "poll" ? `<p class="toast">연결이 느려요, 10초마다 새로 읽어요</p>` : "") + (S.err ? `<p class="toast err" role="alert">${esc(S.err)}</p>` : "")
       + (sheet ? sheet.replace("<section class=\"", `<section class="${kind !== dockKind ? "rise " : ""}`) : "");
@@ -181,6 +182,26 @@ function paintDock() {
   if (h !== dockHtml) { dockHtml = h; $dock.innerHTML = h; }
   dockKind = kind;
   $app.style.paddingBottom = $dock.offsetHeight ? $dock.offsetHeight + 12 + "px" : "";
+}
+// 손님 질문(A안 12/15, 카톡 모양): 손님 말풍선(한국어 + 외국어 손님은 원문 작게) → AI 추천 답 3개(노란 말풍선 단추, 까닭 한 줄),
+//   한 번 누르면 그 틀이 손님 폰에 손님 말로 감(사장님은 글을 쓰지 않음), 기다리는 질문이 여럿이면 오래 기다린 것부터 하나씩
+const LANG_KO = { ko: "한국어", en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
+const agoT = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? "방금" : `${Math.floor(s / 60)}분 전`; };
+function dmSheet(m) {
+  const all = (m.dm || []).filter((x) => x.wait);
+  if (!all.length) return "";
+  const c = all[0], w = c.wait, msg = c.msgs.find((x) => x.n === w.n), dis = S.busy ? "disabled" : "";
+  const prev = c.msgs.filter((x) => x.n < w.n).slice(-2);
+  const fl = c.lang !== "ko";
+  const bub = (x) => x.who === "o"
+    ? `<div class="kr me"><p class="kb">${esc(dmText("ko", x.k, x.p))}</p></div>`
+    : `<div class="kr"><span class="kav" aria-hidden="true">${I.users}</span><div><p class="kn">손님 ${c.people}명${fl ? ` · ${LANG_KO[c.lang]}` : ""}</p><p class="kb">${esc(dmText("ko", x.k, x.p))}</p>${fl ? `<p class="korig" lang="${esc(c.lang)}">${esc(dmText(c.lang, x.k, x.p, vIn))}</p>` : ""}</div></div>`;
+  return `<section class="dmo" data-t="${esc(c.ticket)}${w.n}" aria-label="손님 질문">
+    <p class="dk"><b>${w.k === "hold" ? "자리 잡기 요청" : "손님 질문"}</b><span>${agoT(m.now - w.ms)}${all.length > 1 ? ` · 기다리는 질문 ${all.length}개` : ""}</span></p>
+    <div class="kth">${prev.map(bub).join("")}${bub(msg)}</div>
+    <p class="dsug"><span class="aim">AI</span>추천 답 · 한 번 누르면 ${fl ? `${LANG_KO[c.lang]}로 바뀌어` : "바로"} 가요</p>
+    <div class="dans">${c.sug.map((a, i) => `<button data-act="dmr" data-t="${esc(c.ticket)}" data-i="${i}" ${dis}><b>${esc(dmText("ko", a.k, a.p))}</b><small>${a.ai ? `<span class="aim">AI 예보</span>` : ""}${esc(a.why)}</small></button>`).join("")}</div>
+  </section>`;
 }
 // 구청 제안(서울시 판에서 보냄): 할인은 가게 몫이라고 밝힘(5회차 심사 보는 사람: 「구청 제안」이라 구청이 보태는 줄 앎), 낮에 정한 규칙대로(#46)
 const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 같음");
@@ -582,5 +603,6 @@ document.addEventListener("click", (e) => {
   else if (a === "cxno") { S.cx = null; paintCx(); }
   else if (a === "wake") wake(true);
   else if (a === "rclose") closeRes();
+  else if (a === "dmr") send("dmr", { ticket: b.dataset.t, i: +b.dataset.i });
 });
 render();

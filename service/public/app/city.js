@@ -357,6 +357,7 @@ function today() {
         <div class="${hot("off")}"><p class="l">할인해 준 돈</p><p class="v">${num(cp.off)}<small>원</small>${up("off", (n) => won(n))}</p><p class="c">${cp.amount ? `결제 금액의 ${Math.round((cp.off / cp.amount) * 100)}%` : "결제 없음"} · 가게가 낸 수수료 ${won(cp.fee)}</p></div>
         <div class="${hot("ride")}"><p class="l">택시 합승</p><p class="v">${rd.matched}<small>건 매칭</small>${up("ride", (n) => `${n}명`)}</p><p class="c">신청 ${rd.people}명 중 ${rd.people - rd.waiting}명 매칭</p></div>
       </div>
+      ${d.dm && (d.dm.q || d.dm.hold) ? `<p class="dmline"><b>손님·사장님 묻기</b> 질문 ${d.dm.q}건 · 자리 잡기 ${d.dm.hold}건(잡힘 ${d.dm.held}) · 외국어 ${d.dm.foreign}건${d.dm.sec != null ? ` · 사장님 답까지 보통 ${d.dm.sec < 60 ? `${d.dm.sec}초` : `${Math.round(d.dm.sec / 60)}분`}` : ""}</p>` : ""}
     </div>
     <div class="evw"><div class="sh"><h3>방금 일어난 일</h3></div>
       ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(e.text)}"><b>${esc(e.t)}</b><span class="tx"><span class="tt">${esc(e.text)}</span>${e.n > 1 ? `<span class="n">${e.k === "ticket" ? `· ${e.n}팀` : `× ${e.n}`}</span>` : ""}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
