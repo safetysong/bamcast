@@ -489,7 +489,8 @@ html:not([lang="ko"]) .thumb b { font-size: 16px; line-height: 1.15; text-align:
 .mtop .amap { margin-top: 10px; }
 .mtop .amap .mh { display: none; }
 .mtop .amap .mw { height: 146px; overflow: hidden; }
-.mtop .amap .mlg { padding: 6px 10px 8px; gap: 2px 8px; font-size: 14px; letter-spacing: -0.02em; } .mtop .amap .mlg span { gap: 4px; }
+.mtop .amap .mlg { padding: 6px 12px 8px; gap: 2px 10px; }
+@media (max-width: 430px) { .mtop .amap .mw { height: 122px; } } /* 폰 폭에서는 범례가 두 줄(빈자리 많음·빈자리 조금)이라 지도를 24px 낮춰 1차 사진·이름이 첫 화면에 */
 .sect .split { margin: 6px 0 2px; font-size: 15px; line-height: 1.4; color: var(--t2); } .sect .split b { color: #1d8a84; font-weight: 800; }
 .secth .askpill[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--moon2); }
 .secth .askpill { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; padding: 6px 12px; }

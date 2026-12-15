@@ -222,7 +222,7 @@ function fullSheet(m) {
   if (!f || !f.due || m.status !== "만석") return "";
   const dis = S.busy ? "disabled" : "";
   return `<section class="ask" aria-label="만석 다시 묻기"><p class="ah">아직 만석인가요?</p><p class="aw">${esc(f.at)}에 만석으로 바꾼 뒤 추천에서 빠져 있어요</p>
-    <div class="ab"><button data-act="still" ${dis}>아직 만석</button><button data-act="free" ${dis}>자리 생김 → 빈자리 조금</button></div></section>`;
+    <div class="ab"><button data-act="still" ${dis}>아직 만석</button><button data-act="free" ${dis}>빈자리 생김</button></div></section>`;
 }
 
 // ---------- 18시 준비 ----------
