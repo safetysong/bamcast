@@ -216,7 +216,7 @@ if (hNow >= 6 && hNow < 19) {
   ok("진행판: 19시 전이라 시각 단추로 미리 봄, 단추 됨", (await say()).includes("19시 전이라 시각 단추로 오늘 밤을 미리 봄") && !(await pc.$eval('[data-act="clock"][data-h="0"]', (b) => b.disabled)), await say());
   await vis.waitForFunction(() => document.querySelector(".eyebrow")?.innerText.startsWith("지금 ·"), null, { timeout: 10000 }).catch(() => {});
   const [, tm, td] = tonight.split("-").map(Number), tw = "일월화수목금토"[dowOf(tonight)];
-  ok("손님: 지금 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)) === `지금 · ${tm}월 ${td}일(${tw}) 밤 서울 실시간 인구`, await vis.$eval(".eyebrow", (e) => e.innerText));
+  ok("손님: 지금 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)) === `지금 · ${tm}월 ${td}일(${tw}) 밤 서울 실시간 인구 · 가게는 시연용 예시`, await vis.$eval(".eyebrow", (e) => e.innerText));
   ok("손님: 띠 숫자 모두 %(낮 12시 예보)", (await vis.$$eval(".strip .v", (xs) => xs.map((x) => x.innerText))).every((t) => /%$/.test(t)));
   await city.waitForFunction(() => document.querySelector(".navr")?.innerText.includes("지금 실제"), null, { timeout: 8000 }).catch(() => {});
   ok("서울시 판: 지금 실제 머리", (await city.$eval(".navr", (e) => e.innerText)).includes(`지금 실제 · ${tm}월 ${td}일(${tw}) 밤 실시간 인구 12:30 받음`), await city.$eval(".navr", (e) => e.innerText));
