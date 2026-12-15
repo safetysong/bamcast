@@ -685,7 +685,7 @@ function aiNow(d) {
   }
   if (S.tab === "report") {
     const X = S.adv && S.adv.key === d.fc.night ? S.adv.data : null, b0 = X?.bus?.night === d.fc.night ? X.bus.list?.[0] : null; // 다른 밤 기준 예보는 「방금」이 아니라 뺌
-    if (b0) xs.push({ k: "home", did: `새벽 1시대 ${AREA}에서 ${b0.도착} 쪽 약 ${num(Math.round(b0.예보 / 10) * 10)}명 귀가 예보, 심야버스 건의에 씀` });
+    if (b0) xs.push({ k: "home", did: `새벽 1시대 ${AREA}에서 ${b0.도착} 쪽 약 ${num(Math.round(b0.예보 / 10) * 10)}명 귀가 예보, 올빼미버스 건의에 씀` });
     const b = S.brief && S.brief.k === briefKey(d) ? S.brief : null;
     if (S.aiOn === true && b?.ai?.length) xs.push({ k: "claude", did: `보고서 판단 문장 ${b.ai.length}개를 씀, 숫자는 앱이 센 값 그대로` });
   }
