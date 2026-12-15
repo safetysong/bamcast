@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
@@ -14,7 +15,7 @@
 body { background: var(--bg); color: var(--t1); }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px) 10px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; }
-.brand i { width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 18%, var(--moon2) 19% 52%, var(--moon) 53%); box-shadow: 0 0 18px rgba(157,178,255,.45); }
+.brand i { width: 26px; height: 26px; background: url(/icon.svg) center/cover no-repeat; border-radius: 7px; box-shadow: none; }
 .nav ul { display: flex; flex-wrap: wrap; gap: 4px; list-style: none; }
 .nav a.l { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--t2); text-decoration: none; }
 .nav a.l:hover, .nav a.on { background: var(--r2); color: var(--t1); }

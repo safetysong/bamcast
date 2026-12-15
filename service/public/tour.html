@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
@@ -16,7 +17,7 @@ html, body { height: 100%; }
 body { background: var(--bg); color: var(--t1); overflow: hidden; }
 .tb { height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 max(2vw, 16px); border-bottom: 1px solid var(--ln); background: var(--bg); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
-.brand i { width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #fff 0 18%, var(--moon2) 19% 52%, var(--moon) 53%); }
+.brand i { width: 22px; height: 22px; background: url(/icon.svg) center/cover no-repeat; border-radius: 7px; box-shadow: none; }
 .brand span { color: var(--t3); font-weight: 600; }
 .chips { display: flex; gap: 6px; margin-left: auto; overflow-x: auto; scrollbar-width: none; }
 .chips::-webkit-scrollbar { display: none; }
