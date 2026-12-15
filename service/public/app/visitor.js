@@ -118,7 +118,7 @@ const conn = connect({ params: () => ({ t: S.tk || "", ride: S.rideId || "" }), 
 function onSnap(d) {
   S.snap = d;
   if (d.noroom) { S.view = "noroom"; stopCam(); return render(); }
-  // 진행판 「태국어로 바꾸기」: 바뀐 번호(n)가 새로 오면 그 언어로, 빈 값이면 이 폰의 원래 언어로(n이 0이면 아직 안 누름)
+  // 시연 관리자 화면 「태국어로 바꾸기」: 바뀐 번호(n)가 새로 오면 그 언어로, 빈 값이면 이 폰의 원래 언어로(n이 0이면 아직 안 누름)
   if (d.stage && d.stage.n !== S.stageN) {
     const was = S.stageN; S.stageN = d.stage.n;
     if (d.stage.n > 0 && (d.stage.lang || was !== undefined)) { const l = d.stage.lang || own(); if (l !== L) setLang(l, false); } // 다른 화면(금액 넣는 중 등)은 다음에 그릴 때 바뀜
@@ -271,7 +271,7 @@ const walkFrom = (stops, i) => (i ? walkMin(stops[0].id, stops[i].id) : null);
 function homeView() {
   const d = S.snap, fc = d.fc, h = d.clock, { nx, hi, p, lvl } = nextFc();
   const [, mo, da] = fc.night.split("-").map(Number);
-  // 예보 바뀜: 맨 위 시각의 1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다르면 「낮 12시 예보(+7%)보다 더 붐빌 듯」(서울시 판·사장님 앱과 같은 규칙)
+  // 예보 바뀜: 맨 위 시각의 1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다르면 「낮 12시 예보(+7%)보다 더 붐빌 듯」(서울시 화면·사장님 앱과 같은 규칙)
   const chg = fc.r[hi] != null && fc.n[hi] != null && Math.abs(fc.r[hi] - fc.n[hi]) >= 3 ? { up: fc.r[hi] > fc.n[hi], n: fc.n[hi] } : null;
   // 막대: 다음 시각까지는 맨 위 제목과 같은 1시간 전 예보, 그 뒤는 낮 12시 예보(같은 시각 숫자가 두 곳에서 다르지 않게)
   const from = fc.h.indexOf(h), upto = Math.max(hi, from);
@@ -284,7 +284,7 @@ function homeView() {
     return `<div class="${i === 0 ? "now" : ""}${from + i === hi && i ? " nx" : ""}${mixed && i >= oldAt ? " old" : ""}"><span class="col lv${l.lv}"><i style="height:${Math.round(5 + Math.min(17, Math.max(0, val || 0) * 0.9))}px"></i></span><span class="v">${val == null ? "–" : `${val > 0 ? "+" : ""}${val}%`}</span><span class="h">${i === 0 ? t("nowLab") : hrS(x)}</span></div>`;
   }).join("");
   const cs = course();
-  // 시안 A(12/14): 제목 둘째 줄 「골목 가게 N곳에 빈자리 S석」, 오는 손님으로 찬 자리는 빼고 빈자리 있는 가게만 셈(진행판 장면 1과 같은 셈)
+  // 시안 A(12/14): 제목 둘째 줄 「골목 가게 N곳에 빈자리 S석」, 오는 손님으로 찬 자리는 빼고 빈자리 있는 가게만 셈(시연 관리자 화면 장면 1과 같은 셈)
   const free = d.shops.filter((s) => s.status !== "만석").map((s) => freeSeats(d, s)).filter((f) => f > 0), seatSum = free.reduce((a, f) => a + f, 0);
   // 말로 찾기 칸은 코스 제목 옆 「말로 찾기」를 눌러야 펼침(첫 화면에서 코스 카드가 먼저 보이게), 묻는 중·물은 뒤에는 펼친 채
   const askShow = S.askOpen || !!S.asking;

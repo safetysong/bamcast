@@ -1,5 +1,5 @@
-// 밤예보 새 앱 공통 도구(손님 index.html·사장님 shop.html·시연 진행판 demo.html이 같이 씀)
-// - 방: 주소의 ?r=4자리면 그 방(시연 진행판이 연 방), 없으면 기본 공용 판
+// 밤예보 새 앱 공통 도구(손님 index.html·사장님 shop.html·시연 관리자 화면 demo.html이 같이 씀)
+// - 방: 주소의 ?r=4자리면 그 방(시연 관리자 화면이 연 방), 없으면 기본 공용 판
 // - 바뀜 알림: 웹소켓으로 판 번호(v)만 받고, 바뀌면 GET /api/live 로 새 판을 읽음, 끊기면 10초마다 읽기
 // - 로그인 없음, 위치는 보내지 않음, 티켓 번호는 이 폰에만 둠
 const PING_MS = 25e3, POLL_MS = 10e3, WAIT_MAX = 30e3, DEBOUNCE_MS = 120, TIMEOUT_MS = 10e3, AWAY_MS = 10e3;

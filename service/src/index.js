@@ -3,11 +3,11 @@
 //   POST /api/plan   방문객(21:00 관광객, 22:00 청년 넷): 「한식, 넷이서 1인 2만 원」 → 밤 예보 도구로 덜 붐비는 동·시각, 맞춤 추천 순서(public/rank.js), 1회용 QR 쿠폰 혜택, 귀가 길
 //   POST /api/report 서울시(다음 날 9:00): 고른 밤의 상권별 실제 붐빔·예보 적중·손님을 나눌 곳·0~2시 소음·귀가 흐름 → 담당자 보고서
 //   GET  /api/live, POST /api/live/{ride|fake|cancel|clock|reset}(옛 shop·coupon·scan은 12/10 #62에서 뺌) 본선 MVP 공용 저장소(src/live.js, Durable Object): 세 앱(방문객·사장님·서울시)이 같은 값을 봄
-//   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|unpay|status|undo|propose|answer}, 모두 ?r=4자리 방 번호를 붙이면 그 방
+//   새 앱(12/08): POST /api/live/room(방 열기), /api/live/{ticket|check|pay|unpay|status|undo|propose|answer}, 모두 ?r=4자리 참여 코드를 붙이면 그 방
 //   POST /api/ask?r=방   손님 말로 찾기(아무 나라 말 → 인원·메뉴·예산, 코스는 규칙, AI는 고른 까닭 한 줄)
-//   POST /api/brief?r=방 서울시 아침 보고서 판단 세 문장(첫 줄·잘된 곳·걱정되는 곳, 숫자는 방 기록·같은 밤 예보에 있는 것만)
+//   POST /api/brief?r=방 서울시 일일 보고서 판단 세 문장(첫 줄·잘된 곳·걱정되는 곳, 숫자는 방 기록·같은 밤 예보에 있는 것만)
 //   POST /api/offer?r=방 사장님 18시 혜택 문구(손님 카드 한 줄 + 영·태·일·중 번역, 할인 숫자는 서버가 셈하고 문구에는 안 넣음)
-//   POST /api/plan에 live: true를 주면 사장님들이 공용 저장소에 올린 값과 서울시 판 시연 시각으로 추천
+//   POST /api/plan에 live: true를 주면 사장님들이 공용 저장소에 올린 값과 서울시 화면 시연 시각으로 추천
 // 예보 숫자는 src/ai.json의 지난 밤 시험 결과(tools/고도화예보_넣기.py): 낮 12시 예보(n), 1시간 전 예보(r, 밤에 1시간마다 실제 인구로 다시 냄), 단순 예측(지난주 같은 요일)(l), 실제(a), 평소(b)
 // 열쇠는 Cloudflare 비밀 값 CLAUDE_API_KEY(옛 이름 ANTHROPIC_API_KEY도 읽음)에만 둠. 열쇠가 없거나 막히면 계산 결과로 만든 예시 답을 돌려줌
 import Anthropic from "@anthropic-ai/sdk";
@@ -229,7 +229,7 @@ function shopInput(body) {
 }
 
 // 서울시 보고서(다음 날 9:00): 고른 밤 하루의 상권별 결과를 서버가 직접 셈(화면에서 숫자를 받지 않음)
-// 상권 하나의 그 밤(reportInput 보고서 입력과 서울시 판 /api/advice가 같이 씀): 칸은 동 하나 × 1시간
+// 상권 하나의 그 밤(reportInput 보고서 입력과 서울시 화면 /api/advice가 같이 씀): 칸은 동 하나 × 1시간
 //   a 실제 붐빈 칸, r·m·l 그중 1시간 전·낮 12시·단순 예측(지난주 같은 요일)가 맞힌 칸, fa 1시간 전 헛경보 칸, peak 실제로 가장 붐빈 동·시각
 //   alt 실제로 가장 붐빈 곳 → 같은 시각 같은 상권이나 근처(길 거리 3km 안) 상권에서 실제로 가장 덜 붐빈 동(다음에 손님을 나눌 곳)
 const busy = (v, b) => v > b * 1.1;
@@ -272,7 +272,7 @@ function reportInput(key) {
   };
 }
 
-// 서울시 판 아침 보고서의 번화가 10곳 표와 서울시 건의(GET /api/advice?night=, #63 점검 5·16): AI 없이 reportInput과 같은 셈, 화면이 쓰기 좋게 숫자로 돌려줌
+// 서울시 화면 일일 보고서의 번화가 10곳 표와 서울시 건의(GET /api/advice?night=, #63 점검 5·16): AI 없이 reportInput과 같은 셈, 화면이 쓰기 좋게 숫자로 돌려줌
 //   areas 상권마다 실제 붐빈 칸·1시간 전 맞힌 칸·가장 붐빈 동과 시각·같은 시각 손님을 나눌 동(서울 생활인구 OA-23016, 그 밤 자료가 있는 밤만)
 //   late 시범 상권(종로·을지로) 동마다 0~2시 실제 붐빈 칸(주민 소음 주의), lateAll 번화가 10곳 합
 //   bus 반딧불이 버스(심야버스) 근거: 시범 상권에서 새벽 1시대 떠나는 사람의 도착 구 귀가 예보(서울 생활이동 OA-22300으로 배운 AI), 귀가 예보는 9월 11일 밤만 있어 그 밤 기준이라고 밝힘
@@ -531,7 +531,7 @@ async function askRoute(req, env, u) {
   const dflt = Number.isInteger(body.people) && body.people >= 1 && body.people <= 10 ? body.people : 2;
   const ip = ipOf(req), room = roomOf(u);
   const d = await liveStub(env, room).call("snapshot", ip, { rm: !!room });
-  if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
+  if (d.noroom) return json({ error: "없는 방이에요(참여 코드를 다시 확인해 주세요)" }, 404);
   const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, diet: ASK_DIET.test(q), ...extra });
   // 같은 말·같은 언어·같은 가게 상태면 같은 답(시연 길은 미리 한 번 돌려 두면 바로 나옴)
   const state = d.shops.map((s) => `${s.id}${s.status}${freeSeats(d, s)}.${laterSeats(d, s)}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(","); // 남은 빈자리(오는 중 인원을 뺀 값)·2차 빈자리가 바뀌면 새로 고름
@@ -540,9 +540,9 @@ async function askRoute(req, env, u) {
     (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why }), room));
 }
 
-// ---------- 아침 보고서 판단 문장(서울시 판): 사실 칸(public/app/brief.js)만 보고 AI가 세 문장, 숫자 지킴이를 통과한 문장만 씀 ----------
+// ---------- 일일 보고서 판단 문장(서울시 화면): 사실 칸(public/app/brief.js)만 보고 AI가 세 문장, 숫자 지킴이를 통과한 문장만 씀 ----------
 // AI가 하지 않는 일: 숫자 만들기(사실 칸에 없는 숫자가 하나라도 있으면 그 문장은 버리고 정해진 문장), 지난주·평소 매출과 견주기(자료 없음)
-const BRIEF_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 서울시 아침 보고서 비서다. 중구·종로구·서울시 담당자가 아침에 결재·보고에 바로 쓸 수 있게, 지난밤 종로·을지로 골목의 사실 칸만 보고 세 문장을 쓴다.
+const BRIEF_SYSTEM = `너는 서울 야간경제 서비스 「밤예보 AI」의 서울시 일일 보고서 비서다. 중구·종로구·서울시 담당자가 아침에 결재·보고에 바로 쓸 수 있게, 지난밤 종로·을지로 골목의 사실 칸만 보고 세 문장을 쓴다.
 - lead: 지난밤 판단 한 문장, 무엇이 일어났고 그래서 무엇을 뜻하는지(예보가 맞았는지, 골목 가게로 손님이 갔는지), 100자 안
 - good: 잘된 곳 하나, 가게나 일 이름으로 시작하고 근거 숫자를 하나 이상, 70자 안
 - worry: 걱정되는 곳 하나, 무엇이 걱정인지와 근거 숫자, 70자 안, 걱정할 것이 없으면 「걱정할 곳 없음」, 안_쓴_쿠폰 칸의 지금 오는 중인 팀은 걱정이 아니고 받고 2시간 넘게 안 쓴 팀만 걱정
@@ -564,7 +564,7 @@ async function briefRoute(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = ipOf(req), room = roomOf(u);
   const d = await liveStub(env, room).call("snapshot", ip, { rm: !!room });
-  if (d.noroom) return json({ error: "없는 방이에요(방 번호를 다시 확인해 주세요)" }, 404);
+  if (d.noroom) return json({ error: "없는 방이에요(참여 코드를 다시 확인해 주세요)" }, 404);
   const facts = briefFacts(d), tpl = briefTpl(d), fk = JSON.stringify(facts);
   // 문장마다: AI 문장이 숫자 지킴이를 통과했으면 그것, 아니면 정해진 문장(ai 칸에 AI가 쓴 문장 이름만)
   const out = (x) => ({ ...Object.fromEntries(BRIEF_KEYS.map((k) => [k, x?.[k] || tpl[k]])), ai: BRIEF_KEYS.filter((k) => x?.[k]) });
@@ -764,7 +764,7 @@ async function cachedObj(keyText, make) {
   }
   return out;
 }
-// AI를 부르거나(열쇠·한도·오류를 살펴) 예시 답으로 감, room은 4자리 방 번호(없으면 기본 판)
+// AI를 부르거나(열쇠·한도·오류를 살펴) 예시 답으로 감, room은 4자리 참여 코드(없으면 기본 판)
 async function run(env, ip, call, fallback, room = null) {
   if (!apiKey(env)) return fallback("AI 연결 전");
   const stop = allow(ip, room);
@@ -776,7 +776,7 @@ async function run(env, ip, call, fallback, room = null) {
   try { return { ...(await call()), model: env.MODEL || "claude-opus-5-5" }; } catch (e) { return fallback("AI 호출이 잠시 안 됨"); }
 }
 
-// 옛 시연판(before.html, 진행판 아래 「옛 시연판」 고리)의 세 주소: AI를 부르지 않고 계산 결과로 만든 예시 답만(본선은 새 앱, 열쇠 없이 한 번에 여러 번 부르는 길을 닫음 #62)
+// 옛 시연판(before.html, 시연 관리자 화면 아래 「옛 시연판」 고리)의 세 주소: AI를 부르지 않고 계산 결과로 만든 예시 답만(본선은 새 앱, 열쇠 없이 한 번에 여러 번 부르는 길을 닫음 #62)
 //   OLD_AI="1"을 둔 때만 예전처럼 AI(node 시험 가짜AI가 씀, 배포 wrangler.toml에는 없음)
 async function handle(req, env, kind) {
   let body;
@@ -805,7 +805,7 @@ async function handle(req, env, kind) {
 }
 
 // ---------- 공용 저장소(본선 MVP): 고르는 값만 받아 Durable Object로 넘김 ----------
-// 방: 주소의 r=4자리면 그 방(진행판이 연 방), 없으면 기본 공용 판 "live"
+// 방: 주소의 r=4자리면 그 방(시연 관리자 화면이 연 방), 없으면 기본 공용 판 "live"
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
 // 옛 MVP 쓰기(shop·coupon·scan)는 뺌: 사장님 열쇠 없이 가게 상태를 바꾸고 쿠폰을 쓸 수 있었음, 지금 화면은 부르지 않음(#62)
@@ -838,7 +838,7 @@ async function live(req, env, u) {
     return json(await liveStub(env, room).call("snapshot", ip, { rm: !!room, v: g("v"), coupon: g("coupon"), ride: g("ride"), ticket: g("t"), shop: g("s"), key: g("k") }));
   }
   const name = u.pathname.slice("/api/live/".length);
-  // 방 열기(진행판): 빈 4자리 번호를 골라 사장님 주소 열쇠와 진행판 열쇠를 줌, 같은 IP는 5분에 몇 번만
+  // 방 열기(시연 관리자 화면): 빈 4자리 번호를 골라 사장님 주소 열쇠와 시연 관리자 화면 열쇠를 줌, 같은 IP는 5분에 몇 번만
   if (req.method === "POST" && name === "room") {
     if (!(await liveStub(env).gate(ip))) return json({ error: "잠시 뒤에 다시 열어 주세요" }, 429);
     for (let i = 0; i < 8; i++) {
@@ -866,7 +866,7 @@ async function live(req, env, u) {
   let body;
   try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
   if (!body || typeof body !== "object" || Array.isArray(body)) return json({ error: "잘못된 요청" }, 400);
-  // 처음 상태로 되돌리기·시각 바꾸기: 기본 판은 운영 비밀번호(ADMIN_PIN 비밀 값)가 있고 맞을 때만(없으면 막음, #62), 방은 진행판 열쇠(admin)를 저장소가 확인
+  // 처음 상태로 되돌리기·시각 바꾸기: 기본 판은 운영 비밀번호(ADMIN_PIN 비밀 값)가 있고 맞을 때만(없으면 막음, #62), 방은 시연 관리자 화면 열쇠(admin)를 저장소가 확인
   if (!room && (name === "reset" || name === "clock") && (!env.ADMIN_PIN || body.pin !== env.ADMIN_PIN)) return json({ error: "운영 비밀번호가 달라요" }, 403);
   const r = await liveStub(env, room).call(name, ip, { ...body, rm: !!room });
   const { status, ...out } = r;
@@ -908,19 +908,19 @@ export default {
     if (req.method === "POST" && u.pathname === "/api/ask") return askRoute(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/brief") return briefRoute(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/offer") return offerRoute(req, env, u);
-    // 서울시 판 보고서 건의·번화가 10곳 표: 저장된 자료로만 셈(AI·방 안 씀), 밤 이름 모양만 받음
+    // 서울시 화면 보고서 건의·번화가 10곳 표: 저장된 자료로만 셈(AI·방 안 씀), 밤 이름 모양만 받음
     if (req.method === "GET" && u.pathname === "/api/advice") {
       const k = u.searchParams.get("night") || DEMO;
       if (!/^\d{4}-\d\d-\d\d$/.test(k)) return json({ error: "밤을 골라 주세요" }, 400);
       return json(adviceOf(k));
     }
     if (u.pathname === "/api/status") {
-      // rec: 진행판 「녹화본 틀기」용, 파일이 없을 때 화면이 404를 직접 받지 않게 서버가 대신 봄
+      // rec: 시연 관리자 화면 「녹화본 틀기」용, 파일이 없을 때 화면이 404를 직접 받지 않게 서버가 대신 봄
       let rec = false;
       try { rec = (await env.ASSETS.fetch(new Request(new URL("/rec/demo.mp4", u), { method: "HEAD" }))).ok; } catch { /* 못 읽으면 없음 */ }
       return json({ ai: !!apiKey(env), model: env.MODEL || "claude-opus-5-5", night: DEMO, live: !!env.LIVE, seoul: !!env.SEOUL_API_KEY, rec });
     }
-    // 메인 주소 「/」: 방 번호·app·lang이 없으면 주소를 그대로 두고 서비스 첫 화면을 보여 줌(12/15 기획자 지시)
+    // 메인 주소 「/」: 참여 코드·app·lang이 없으면 주소를 그대로 두고 서비스 첫 화면을 보여 줌(12/15 기획자 지시)
     // 「/」은 wrangler.toml run_worker_first로 여기까지 옴, 주소 뒤 #pay·#t는 서버가 못 보므로 start.html이 손님 앱으로 넘김
     if (u.pathname === "/" && !/^\d{4}$/.test(u.searchParams.get("r") || "") && !u.searchParams.has("app") && !u.searchParams.has("lang")) {
       const r = await env.ASSETS.fetch(new Request(new URL("/start", u), { method: req.method, headers: req.headers }));

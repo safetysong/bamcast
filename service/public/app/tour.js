@@ -1,5 +1,5 @@
-// 함께 둘러보기(tour.html): 여덟 단계마다 왼쪽에 실제 서비스 화면(손님 앱·사장님 앱·서울시 판), 오른쪽에 「여기서 볼 것 · AI가 한 일 · 좋은 점(숫자)」
-// 이 둘러보기만의 시연 방을 새로 열어 씀(진행판과 같은 방 열기, 열쇠는 이 기기에만), 큰 단추는 화면 속 실제 단추를 대신 누름
+// 함께 둘러보기(tour.html): 여덟 단계마다 왼쪽에 실제 서비스 화면(손님 앱·사장님 앱·서울시 화면), 오른쪽에 「여기서 볼 것 · AI가 한 일 · 좋은 점(숫자)」
+// 이 둘러보기만의 시연 방을 새로 열어 씀(시연 관리자 화면과 같은 방 열기, 열쇠는 이 기기에만), 큰 단추는 화면 속 실제 단추를 대신 누름
 // 화면은 같은 주소(origin)의 iframe이라 안의 단추를 찾아 누르고 주황 점선을 얹음(서비스 화면은 점선을 쓰지 않아 안내로 구별됨)
 // AI라고 부르는 것은 셋뿐: 붐빔 예보 AI(서울 생활인구), 귀가 예보 AI(서울 생활이동), Claude(문구·판단 첫 줄), 나눠 보냄·할인 셈은 「규칙」
 // 숫자: 예보 성적은 /verify.json(분석 결과), 그 밖은 이 방 기록(GET /api/live)에서만, 손으로 쓴 숫자 없음
@@ -83,7 +83,7 @@ function show(list) {
   $("end").hidden = list.length > 0;
   layout();
 }
-// 폰은 가로 390(실제 폰 폭), 세로는 칸 높이에 맞춰 680~844, 글씨가 줄지 않게 되도록 1배, 서울시 판은 가로 980 이상을 칸 폭에 맞춰 줄임
+// 폰은 가로 390(실제 폰 폭), 세로는 칸 높이에 맞춰 680~844, 글씨가 줄지 않게 되도록 1배, 서울시 화면은 가로 980 이상을 칸 폭에 맞춰 줄임
 function layout() {
   const st = $("stage"), narrow = innerWidth <= 900;
   const W = st.clientWidth - 40, H = st.clientHeight - 32 - 32;
@@ -142,7 +142,7 @@ async function waitFor(n, sel, ms = 10000) {
   for (;;) {
     const d = doc(n), el = d?.body ? find(d, sel) : null;
     if (el && el.getBoundingClientRect().height > 0) return el;
-    if (Date.now() - t0 > ms) throw new Error(`${n === "owner" ? "사장님 앱" : n === "guest" ? "손님 앱" : "서울시 판"} 화면이 아직 안 바뀌었어요`);
+    if (Date.now() - t0 > ms) throw new Error(`${n === "owner" ? "사장님 앱" : n === "guest" ? "손님 앱" : "서울시 화면"} 화면이 아직 안 바뀌었어요`);
     await sleep(150);
   }
 }
@@ -221,7 +221,7 @@ const STEPS = [
       await mark("owner", "section.offer, .plandone", "18시 할인 제안(예보에서 찾은 한산한 시간대)");
     },
     acts: [{ l: "「할인 등록」 누르기", skip: () => !!doc("owner")?.querySelector(".plandone"),
-      run: async () => { await tap("owner", '[data-act="up"]', "할인 등록"); await waitFor("owner", ".plandone", 9000); await mark("owner", "section.pv", "손님 앱에 이렇게 보여요(다섯 말)"); } }] },
+      run: async () => { await tap("owner", '[data-act="up"]', "할인 등록"); await waitFor("owner", ".plandone", 9000); await mark("owner", "section.pv", "손님 앱에 이렇게 보여요(다국어 5개)"); } }] },
 
   { c: "밤 예보", who: "손님 앱",
     t: "밤 10시, 손님 앱 맨 위는 1시간 뒤 예보",
@@ -319,7 +319,7 @@ const STEPS = [
     t: "계산대 QR을 찍으면 할인이 바로",
     see: "손님이 계산대 QR을 찍고 결제 금액을 넣으면 할인이 바로 셈, 두 폰이 함께 파랑으로 바뀜",
     ai: () => [[B.rule, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`], [null, "사장님 앱에는 손님이 오기 전부터 「오는 중」 인원이 떠요"]],
-    good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, short: `${c.people}명이 ${c.name}에서 68,000원 낼 때`, sub: "사장님은 쓰인 쿠폰 1장에 중개 수수료 1,000원, 서울시 판에 계산 1건이 바로 쌓임" }; },
+    good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, short: `${c.people}명이 ${c.name}에서 68,000원 낼 때`, sub: "사장님은 쓰인 쿠폰 1장에 중개 수수료 1,000원, 서울시 화면에 계산 1건이 바로 쌓임" }; },
     enter: async () => {
       const c1 = await firstStop();
       doc("guest")?.querySelector('.sheet.dm [data-act="close"]')?.click(); // 앞 단계 묻기 창이 열려 있으면 닫음
@@ -355,20 +355,20 @@ const STEPS = [
         } },
     ] },
 
-  { c: "서울시 판", who: "서울시 판",
-    t: "그 밤 기록이 다음 날 아침 보고서로",
-    see: "서울시 판에 예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 모여 아침에 A4 한 장",
+  { c: "서울시 화면", who: "서울시 화면",
+    t: "그 밤 기록이 다음 날 일일 보고서로",
+    see: "서울시 화면에 예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 모여 아침에 A4 한 장",
     ai: () => [[B.ai1, "그 밤 예보와 실제를 견줘요"], [B.cl, `보고서 판단 첫 줄${offAI()}, 숫자는 이 방 기록에서만`]],
     good: () => { const cp = T.cp; if (!cp) return null; const w = wentOf(cp); return { n: w == null ? `${cp.used}건` : `${w}%`, u: w == null ? "쿠폰 계산" : "골목 가게로", cap: `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀이 골목 가게에서 계산, 골목 가게 매출 ${won(cp.amount)}`, sub: `가상 손님 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}` }; },
     enter: async () => {
       await setClock(22);
       T.cp = (await snap())?.cp || null;
-      label("city", "서울시 판 · 종로·을지로");
+      label("city", "서울시 화면 · 종로·을지로");
       show(["city"]);
       await setSrc("city", `/city?r=${ROOM}#today`);
       await mark("city", "main section:not(.aiband), #app > section:not(.aiband)", "오늘 밤 지금: 예보·실제·골목 가게 빈자리", false);
     },
-    acts: [{ l: "아침 보고서 열기", run: async () => {
+    acts: [{ l: "일일 보고서 열기", run: async () => {
       F.city.ifr.contentWindow.location.hash = "report";
       await mark("city", ".lead", "판단 첫 줄과 그 밤 숫자");
       T.cp = (await snap())?.cp || T.cp;
@@ -433,9 +433,9 @@ function chips() {
 }
 const side = () => (matchMedia("(max-width: 900px)").matches ? "아래" : "왼쪽");
 function endGuide() {
-  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 판"], ["/ai", "AI 검증 결과"], ["/now", "실시간 보기"]].filter((x) => x[0]);
+  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 보기"]].filter((x) => x[0]);
   show([]);
-  $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>낮 12시 예보에서 아침 보고서까지, 같은 방(${esc(ROOM)}번)에서 실제로 누른 기록이에요</p>
+  $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>낮 12시 예보에서 일일 보고서까지, 같은 방(${esc(ROOM)}번)에서 실제로 누른 기록이에요</p>
     <div class="links">${links.map(([u, t], j) => `<a class="${j === 3 ? "main1" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
     <ol class="recap">${STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.t)}</p><p class="rs">${esc(s.ai().filter((x) => x[0]).map((x) => x[0][1]).join(" · "))}</p></div><p class="rn">${r ? `${esc(String(r.n))}${r.u ? ` ${esc(r.u)}` : ""}<small>${esc(r.short || r.cap.split(", ")[0])}</small>` : "–"}</p></li>`; }).join("")}</ol>`;
   $("guide").innerHTML = `<p class="gn">둘러보기 끝</p><h1 class="gt">예보는 AI가, 나눠 보내기와 할인은 규칙이 해요</h1>

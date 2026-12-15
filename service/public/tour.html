@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
 /* 함께 둘러보기(12/14 기획자 지시, 설계 `서비스_첫화면_둘러보기_설계.md`)
-   왼쪽: 실제 서비스 화면(손님 앱·사장님 앱·서울시 판, 이 둘러보기만의 새 방), 오른쪽: 안내(여기서 볼 것 · AI가 한 일 · 좋은 점 숫자)
+   왼쪽: 실제 서비스 화면(손님 앱·사장님 앱·서울시 화면, 이 둘러보기만의 새 방), 오른쪽: 안내(여기서 볼 것 · AI가 한 일 · 좋은 점 숫자)
    큰 단추를 누르면 화면 속 실제 단추를 대신 누름, 칠한 곳(주황 점선)은 화면 밖 안내라 서비스 모양과 구별됨(고용24 guideMark 방식)
    PC(1280~1440) 먼저, 900px 아래는 안내 위 · 화면 아래 */
 html, body { height: 100%; }
@@ -125,7 +125,7 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
   <section class="stage" id="stage" aria-label="실제 서비스 화면">
     <div class="fr" id="f-owner" hidden><p class="fl" id="l-owner"><i></i>사장님 앱</p><div class="box"><div class="wait">사장님 앱 여는 중</div></div></div>
     <div class="fr" id="f-guest" hidden><p class="fl" id="l-guest"><i></i>손님 앱</p><div class="box"><div class="wait">손님 앱 여는 중</div></div></div>
-    <div class="fr wide" id="f-city" hidden><p class="fl" id="l-city"><i></i>서울시 판</p><div class="box"><div class="wait">서울시 판 여는 중</div></div></div>
+    <div class="fr wide" id="f-city" hidden><p class="fl" id="l-city"><i></i>서울시 화면</p><div class="box"><div class="wait">서울시 화면 여는 중</div></div></div>
     <div class="end" id="end" hidden></div>
   </section>
   <aside class="guide" id="guide" aria-live="polite">

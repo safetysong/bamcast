@@ -1,4 +1,4 @@
-// 아침 보고서 판단 문장: 서울시 판(city.js)과 서버(src/index.js /api/brief)가 같은 사실 칸·같은 정해진 문장을 씀
+// 일일 보고서 판단 문장: 서울시 화면(city.js)과 서버(src/index.js /api/brief)가 같은 사실 칸·같은 정해진 문장을 씀
 // d = /api/live 방 스냅샷, 사실은 같은 밤 예보·실제(fc)와 이 방 기록(티켓·계산·할인·택시 합승·구청 제안)만, 지어낸 비교(지난주 대비 등) 없음
 // AI는 이 사실 칸으로 첫 줄 판단·잘된 곳·걱정되는 곳 세 문장을 쓰고, 문장 속 숫자가 사실 칸에 없으면 서버가 버리고 아래 정해진 문장을 씀
 export const AREA = "종로·을지로"; // 서버 src/live.js AREA와 같게(12/10 바꿈)
@@ -31,7 +31,7 @@ export function briefFacts(d) {
     가장_많았던_시각: i < 0 ? "실제 아직 없음" : { 시각: fc.h[i] + "시", 실제: sign(fc.a[i]), 단계: lv(fc.a[i]), ...(fcAt(fc, i) ? { 예보: `${fcAt(fc, i)[0]} ${sign(fcAt(fc, i)[1])}`, 예보와_실제_차이: Math.abs(fcAt(fc, i)[1] - fc.a[i]) + "%p" } : {}) },
     예보가_빗나간_평균_폭_평소대비_퍼센트차이: { 낮12시_예보: gapOf(fc, "n") + "%p", 한시간앞_예보: gapOf(fc, "r") + "%p" },
     골목으로_간_비율: cp.tickets ? { 코스_받은_팀: cp.tickets + "팀", 골목_가게에서_계산한_팀: cp.went + "팀", 비율: wentOf(cp) + "%" } : "코스 받은 팀 없음",
-    이_방_기록: { 티켓: `${cp.tickets}팀 ${cp.people}명${cp.fake ? `(진행판 가상 손님 ${cp.fake}팀 포함)` : ""}`, 골목_가게_쿠폰_계산: cp.used + "건", 결제: won(cp.amount), 할인: won(cp.off), 수수료: won(cp.fee), 쿠폰_한도: `가게마다 ${d.quota}장` },
+    이_방_기록: { 티켓: `${cp.tickets}팀 ${cp.people}명${cp.fake ? `(시연 관리자 화면 가상 손님 ${cp.fake}팀 포함)` : ""}`, 골목_가게_쿠폰_계산: cp.used + "건", 결제: won(cp.amount), 할인: won(cp.off), 수수료: won(cp.fee), 쿠폰_한도: `가게마다 ${d.quota}장` },
     가게마다: rows(d).map(({ s, p }) => ({ 가게: s.name, 지금_자리: s.status, 쿠폰_받음: p.issued + "장", 쿠폰_씀: p.used + "장", 안_쓴_쿠폰: `지금 오는 중 ${p.coming?.teams || 0}팀, 받고 2시간 넘게 안 씀 ${staleOf(p)}팀`, 남은_쿠폰: p.left + "장", 결제: won(p.amount), 할인: won(p.off) })),
     택시_합승: { 신청: rd.people + "명", 매칭: rd.matched + "건", 매칭_기다림: rd.waiting + "건" },
     구청_제안: pr ? { 할인_시각: pr.h + "시", 보낸_가게: pr.n + "곳", 받음: pr.yes + "곳", 안_받음: pr.no + "곳" } : "없음",

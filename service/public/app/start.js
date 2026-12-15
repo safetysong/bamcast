@@ -79,7 +79,7 @@ function picture(d) {
   const busy = fc.h.map((h, k) => ({ h, v: fc.r?.[k] ?? fc.n?.[k] })).find((x) => x.h !== nx && fc.h.indexOf(x.h) > i && x.v != null && x.v > 10);
   if (busy) $("qA").innerHTML = `${esc(hrT(busy.h))} 전에 오시면 안 기다려요<small>AI 예보 ${esc(hrT(busy.h))} 평소보다 ${esc(sign(busy.v))}</small>`;
 
-  // 장면 6 서울시: 같은 밤 AI 예보와 실제(서울 생활인구), 골목 빈자리 합, 막차, 아침 보고서
+  // 장면 6 서울시: 같은 밤 AI 예보와 실제(서울 생활인구), 골목 빈자리 합, 막차, 일일 보고서
   const hs = fc.h.slice(1, 5);
   const vmx = Math.max(...hs.flatMap((h) => { const k = fc.h.indexOf(h); return [Math.abs(fc.r?.[k] ?? 0), Math.abs(fc.a?.[k] ?? 0)]; }), 10);
   $("cK").textContent = `${area} · AI 예보와 실제`;
@@ -198,7 +198,7 @@ const CH = [
   [19, "사장님 할인", "큰길이 붐빌 때, 자리가 빈 가게는 할인을 켜요", "낮 12:10", 0],
   [27, "손님 골목으로", "붐비기 전에 손님을 골목 빈자리로 나눠 보내요", "밤 9:40", 1],
   [37, "문의하고 방문 예약", "외국인 손님도 가게에 묻고 자리를 잡아요", "밤 9:50", 1],
-  [47, "서울시 보고", "서울시는 예보와 실제를 아침 보고서로 받아요", "아침 7:00", 0],
+  [47, "서울시 보고", "서울시는 예보와 실제를 일일 보고서로 받아요", "아침 7:00", 0],
 ];
 const END = 56;
 const STARTS = CH.map((c) => c[0]);
@@ -339,7 +339,7 @@ function build() {
     r1.classList.toggle("pick", t >= 41.45 && t < 47);
   });
 
-  /* 장면 6 (47~56초): 예보와 실제 막대, 빈자리·막차, 아침 보고서, 둘러보기 단추 */
+  /* 장면 6 (47~56초): 예보와 실제 막대, 빈자리·막차, 일일 보고서, 둘러보기 단추 */
   inn($("city"), 47.3, { dy: 20 });
   [...$("vs").children].forEach((row, k) => {
     row.querySelectorAll(".bx").forEach((bx, j) => {

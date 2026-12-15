@@ -1,7 +1,7 @@
-// 시연 진행판(발표자 화면, 진행하는 사람이 PC로 봄, 「시험용 방」은 개발 도구처럼 읽힌다는 2회차 심사로 이름 바꿈 #39): 방을 열면 손님 주소 1개 + 골목 가게 8곳 사장님 주소(QR)를 줌
+// 시연 관리자 화면(발표자 화면, 진행하는 사람이 PC로 봄, 「시험용 방」은 개발 도구처럼 읽힌다는 2회차 심사로 이름 바꿈 #39): 방을 열면 손님 주소 1개 + 골목 가게 8곳 사장님 주소(QR)를 줌
 // 방마다 따로 판이라 여러 사람이 동시에 시험해도 안 섞임, 24시간 뒤 저절로 지워짐, 사장님 열쇠는 방을 연 이 기기에만 둠
 // 방을 연 기기만: 시연 시각(18시·22시·0시·1시) 바꾸기, 택시 합승에 가상 손님 한 명 넣기(혼자 시험할 때 매칭 완료 화면을 보려고)
-// 진행판(발표자만 봄, 설계서 13장): 장면 셋마다 「볼 것 · AI가 한 일 · 좋은 점」 한 줄씩, 장면을 누르면 서울시 판이 그 탭으로,
+// 시연 관리자 화면(발표자만 봄, 설계서 13장): 장면 셋마다 「볼 것 · AI가 한 일 · 좋은 점」 한 줄씩, 장면을 누르면 서울시 화면이 그 탭으로,
 //   「태국어로 바꾸기」는 이 방 손님 앱을 모두 태국어로(다시 누르면 각자 원래 언어로), 「녹화본 틀기」는 /rec/demo.mp4가 있을 때만(없으면 회색 「녹화본 없음」, #63 점검 22)
 // #63 점검(12/10 밤): 손님 QR은 오른쪽에 늘 크게(사장님 QR 8개는 접힌 칸 안, 가게 열쇠가 들어 있어 객석에서 찍지 않게),
 //   장면마다 누를 단추만 순서대로(장면 1·2를 고르면 22시로), 보여 줄 밤은 「설정」 접힘, 처음 상태로·새 방은 아래 회색 줄,
@@ -29,7 +29,7 @@ const SCENES = [
   // 시안 B(12/14 기획자 지시): 제목·세 칸으로 「큰길 붐빔 → 골목 빈자리 → 나눠 보냄」이 3초에 읽히게, 좋은 점 숫자는 검증 숫자 파일(verify.json)에서
   //   붐빔 예보가 붐빔(+10% 넘게)이 아니면 제목이 거짓이 되므로 그때는 「예보와 골목 빈자리」로
   { t: (d) => { const { lvl } = nextFc(d); return `${md(d.fc.night)} 밤, ${lvl.lv >= 3 ? "큰길은 붐비고 골목엔 빈자리" : "붐빔 예보와 골목 빈자리"}`; },
-    see: "서울시 판 「오늘 밤」: 큰길 붐빔 예보와 골목 가게 빈자리",
+    see: "서울시 화면 「오늘 밤」: 큰길 붐빔 예보와 골목 가게 빈자리",
     // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아님(1시간 뒤 = 서울시 실시간 인구 예측, 12/15 결과16 · 낮 12시 = 지난 4주 같은 요일 변화), 발표자가 「AI가 한 일」로 잘못 말하지 않게(#38)
     ai: (d) => rt(d) ? "실시간 밤 1시간 뒤 예보는 서울시 실시간 인구 예측을 받아 씀(낮 12시 예보는 지난 4주 같은 요일 변화로 셈) · AI 모델 예보와 맞힘 성적은 9월 11일 다시 보기" : "낮 12시·저녁 6시에 오늘 밤 붐빌 시간을 미리 예보, 밤에는 1시간마다 다시",
     // 큰 숫자는 AI와 같은 크기의 비교 상대(AI 없이 흐름만 따라가기)를 나란히(시안 심사: 「10번 중 7번」만 두면 「70%면 보통」으로 읽힘)
@@ -37,22 +37,22 @@ const SCENES = [
       const h = SC.pick(V); // 12/15 기획자 지시
       if (h && h.지속성) return { n: `틀린 예보 ${SC.cut(h)}% 적음`, t: `밤 붐빔 예보, 밤예보 AI 대 ${SC.BASE}`, s: SC.line(h) };
       return a && fl ? { n: `${Math.round(a.맞음 / 10)}번 대 ${Math.round(fl.맞음 / 10)}번`, t: "저녁 6시 「오늘 밤 붐빔」 예보 10번 중 맞은 수, AI 대 AI 없이 흐름만 따라가기", s: `잘못된 경보 ${num(a.헛경보)}번 대 ${num(fl.헛경보)}번${NB(V) ? ` · 새로 붐빌 곳을 저녁 6시에 미리 잡음 ${num(NB(V).ai)}칸 대 ${num(NB(V).흐름)}칸(${NB(V).이름 || "겨울·봄 24주"})` : ""} · 학습에 안 쓴 ${V.가을.이름}` } : null; },
-    acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 판 「오늘 밤」 열기</a>`] },
+    acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 화면 「오늘 밤」 열기</a>`] },
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·중개 수수료(할인 규칙은 발표자 말로)
-  { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 앱·서울시 판이 바로 바뀜",
+  { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 앱·서울시 화면이 바로 바뀜",
     ai: (d) => rt(d) ? "외국어 손님 앱은 AI 번역(태국어로 바꾸기), 첫 화면 1시간 뒤 예보는 실시간 밤이라 서울시 실시간 인구 예측을 받아 씀" : "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 앱은 AI 번역(태국어로 바꾸기)",
     // #64: 큰 숫자 옆 제목이 숫자 이름이 아니라 방법 문장이라 따로 놂 → 장면 1·3처럼 제목은 숫자 이름, 방법은 아래 작은 줄
     good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 계산 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 중개 수수료 ${won(d.cp.fee)}` }),
     acts: (d) => [crowdBox(d), `<p class="act tx">오른쪽 QR을 내 폰으로 찍기 → 코스 받고 계산대 QR</p>`,
       `<button class="act" data-act="sclock" data-h="0" aria-pressed="${!d.prep && d.clock === 0}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>0시로 · 막차 전 택시 합승</button>`] },
   // 장면 3: AI가 꺼져 있으면 첫 줄은 정해진 틀이라 「AI가 한 일」을 사실대로(#63 「AI 켜면 채워짐」)
-  { t: () => "아침 보고서", see: "서울시 판 「아침 보고서」 첫 줄과 서울시 건의",
+  { t: () => "일일 보고서", see: "서울시 화면 「일일 보고서」 첫 줄과 서울시 건의",
     ai: () => S.ai ? "그 밤 예보와 실제를 견줘 판단 첫 줄을 씀, 할 일은 오늘 밤 기록에서 뽑음" : "보고서 숫자는 AI 예보와 그 밤 실제를 견줘 셈, 판단 첫 줄은 정해진 틀로 씀",
     good: (d) => { const w = wentOf(d.cp); return { n: w == null ? "–" : `${w}%`, t: "골목 가게로 간 비율", s: d.cp.tickets ? `코스 받은 ${d.cp.tickets}팀 중 ${d.cp.went}팀이 골목 가게에서 계산, 아침에 A4 한 장` : "코스 받은 팀 없음, 아침에 A4 한 장" }; },
-    acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#report" target="_blank" rel="noopener">서울시 판 「아침 보고서」 열기</a>`] },
+    acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#report" target="_blank" rel="noopener">서울시 화면 「일일 보고서」 열기</a>`] },
 ];
 
-const head = () => `<header class="dh"><h1>밤예보 AI · 시연 진행판</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;
+const head = () => `<header class="dh"><h1>밤예보 AI · 시연 관리자 화면</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;
 const visitorUrl = () => `${location.origin}/?r=${ROOM}`;
 const ownerUrl = (id, k) => `${location.origin}/shop?r=${ROOM}&s=${id}&k=${k}`;
 
@@ -80,9 +80,9 @@ function roomPage() {
   $app.innerHTML = `${head()}
   <section class="room">
     <div class="lc">
-      <div class="rhead"><p class="rno">방 번호<b>${esc(ROOM)}</b></p>
+      <div class="rhead"><p class="rno">참여 코드<b>${esc(ROOM)}</b></p>
         <p class="rmeta">${d ? `시연 시각 ${d.prep ? "18시 사장님 준비" : d.clock + "시"} · 가게마다 쿠폰 ${d.quota}장 · 할인은 결제 금액의 ${d.rate}%(1인 최대 금액은 가게마다)` : "불러오는 중"}</p>
-        <div class="rbtn"><a href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 판</a>${mine && d ? langBtn(d) : ""}${S.rec ? `<button data-act="rec">녹화본 틀기</button>` : `<span class="norec">녹화본 없음</span>`}</div></div>
+        <div class="rbtn"><a href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 화면</a>${mine && d ? langBtn(d) : ""}${S.rec ? `<button data-act="rec">녹화본 틀기</button>` : `<span class="norec">녹화본 없음</span>`}</div></div>
       ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
       ${d ? scenes(d) : ""}
       <p class="numh">오늘 밤 지금까지${d ? ` · ${d.prep ? "18시 사장님 준비, 손님 전" : `19시~${d.clock}시`}` : ""}</p>
@@ -142,19 +142,19 @@ const sign = (x) => (x > 0 ? "+" : "") + x;
 // 시안 B: 장면 1에 「큰길 → 골목 빈자리 → 나눠 보냄」 세 칸
 function flow3(d) {
   const { nx, p, n, lvl } = nextFc(d);
-  // 예보 바뀜은 손님·사장님·서울시 판과 같은 규칙(1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다름), 실시간 밤은 AI 모델이 아니라 「AI」를 빼고 씀
+  // 예보 바뀜은 손님·사장님·서울시 화면과 같은 규칙(1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다름), 실시간 밤은 AI 모델이 아니라 「AI」를 빼고 씀
   const chg = p != null && n != null && Math.abs(p - n) >= 3, who = rt(d) ? "낮 12시 예보" : "낮 12시 AI 예보";
   const why = n == null ? "" : chg ? `${who} ${sign(n)}%에서 ${p > n ? "올림" : "내림"}` : `${who} ${sign(n)}% 그대로`;
   const open = d.shops.filter((s) => s.status !== "만석").map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
   // 자리 점: 가게마다 빈자리 수만큼 점(한 줄 = 한 가게)
   const dots = open.map((x) => `<span class="sd">${"<i></i>".repeat(Math.min(x.f, 12))}</span>`).join("");
-  // 나눠 보냄 예: 4·3·2명 팀을 자리가 되는 서로 다른 가게로(진행판 「가상 손님 3팀 보내기」와 같은 팀 크기, 보여 주기용 셈)
+  // 나눠 보냄 예: 4·3·2명 팀을 자리가 되는 서로 다른 가게로(시연 관리자 화면 「가상 손님 3팀 보내기」와 같은 팀 크기, 보여 주기용 셈)
   const used = new Set(), teams = [4, 3, 2].map((k) => { const x = open.find((o) => o.f >= k && !used.has(o.s.id)); if (x) used.add(x.s.id); return { k, nm: x ? x.s.name : "자리 없음" }; });
   return `<div class="flow3"><div class="f1"><b>큰길 · ${hr(nx)} ${esc(lvl.name)} 예상</b><span>평소보다 <em>${p == null ? "–" : sign(p) + "%"}</em></span>${why ? `<span class="sm">${esc(why)}</span>` : ""}</div><i aria-hidden="true">→</i>
     <div class="f2"><b>골목 가게 ${open.length}곳 · 빈자리 ${num(seats)}석</b><span class="dots" aria-hidden="true">${dots}</span><span class="sm">시연용 예시 가게, 사장님 앱이 알림</span></div><i aria-hidden="true">→</i>
     <div class="f3"><b>자리만큼 나눠 보냄</b><ul>${teams.map((x) => `<li><em>${x.k}명</em> → ${esc(x.nm)}</li>`).join("")}</ul><span class="sm">한 가게로 몰리지 않게</span></div></div>`;
 }
-// 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 판이 따라옴), 지금 장면의 세 줄과 그 장면에서 누를 것만 순서대로
+// 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 화면이 따라옴), 지금 장면의 세 줄과 그 장면에서 누를 것만 순서대로
 function scenes(d) {
   const cur = (d.stage && d.stage.scene) || 1, sc = SCENES[cur - 1];
   const step = (x, i) => mine

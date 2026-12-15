@@ -1,9 +1,9 @@
 // 사장님 계산대 화면(밝은 판): 손님이 찍는 QR(30초마다 새 번호), 지금 자리 여유·보통·만석, 오는 중, 오늘 쿠폰 손님·할인·중개 수수료와 계산 목록
 // 손님이 찍고 금액을 넣으면 이 폰에 「30,400원 받으세요」 파랑 화면(띵), 이미 쓴 쿠폰은 검정 ✕, 다른 가게 쿠폰은 흰 !(띵띵)
-// 주소: /shop?r=방&s=가게&k=가게 열쇠(시연 진행판에서 받음), 로그인 없음
+// 주소: /shop?r=방&s=가게&k=가게 열쇠(시연 관리자 화면에서 받음), 로그인 없음
 // 자리(#63 사장님 점검 3): 맨 위는 QR과 세 단추로 고정, 손님 따라 생기고 없어지는 줄(오는 중·빈자리·되돌리기·오류)은 단추 아래나 이름 줄 안에만,
 //   구청 제안·「아직 만석인가요?」처럼 가끔 오는 물음은 아래에서 올라오는 판 하나(#dock)로
-// 18시 준비 때(진행판 「18시 · 사장님 준비」)는 맨 위가 18시 할인 제안(까닭·질문·돈·단추 네 줄, 설계서 8-2) + 손님 앱 미리 보기(다섯 말) + 낮 12시 예보 띠:
+// 18시 준비 때(시연 관리자 화면 「18시 · 사장님 준비」)는 맨 위가 18시 할인 제안(까닭·질문·돈·단추 네 줄, 설계서 8-2) + 손님 앱 미리 보기(다섯 말) + 낮 12시 예보 띠:
 //   할인 금액·장수·빈 시각은 서버가 예보로 셈, AI는 손님 카드에 붙는 문구 한 줄과 번역만(/api/offer), 올리기·오늘은 안 함·구청 제안 답·할인 멈추기는 누른 뒤 3초 되돌리기
 import { Q, ROOM, esc, won, num, kstClock, connect, api, qrSvg, payUrl, level, discount, stName } from "./ui.js";
 import { tIn, wonIn, vIn, LANGS } from "./i18n.js";
@@ -30,7 +30,7 @@ const S = { me: null, link: "", lastMs: null, off: 0, err: "", busy: false, lock
 const PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30], HOLD_MS = 3000;
 
 function gone(h, p) { S.gone = [h, p]; $app.innerHTML = `<div class="gone"><h2>${esc(h)}</h2><p>${esc(p)}</p></div>`; $dock.innerHTML = ""; }
-if (!SHOP || KEY.length < 8) gone("가게 주소가 필요해요", "시연 진행판에서 받은 사장님 주소로 열어 주세요");
+if (!SHOP || KEY.length < 8) gone("가게 주소가 필요해요", "시연 관리자 화면에서 받은 사장님 주소로 열어 주세요");
 
 const conn = S.gone ? null : connect({ params: () => ({ s: SHOP, k: KEY }), onSnap, onLink: (s) => { S.link = s; if (S.me) render(); } });
 
@@ -38,10 +38,10 @@ let nextT = 0;
 function onSnap(d) {
   if (d.noroom) return gone("없는 방이에요", "시연 방은 연 지 24시간 뒤 지워져요. 방을 새로 열어 주세요.");
   const m = d.myShop;
-  if (!m || m.bad) return gone("가게 주소가 맞지 않아요", "시연 진행판에서 받은 사장님 주소로 다시 열어 주세요");
+  if (!m || m.bad) return gone("가게 주소가 맞지 않아요", "시연 관리자 화면에서 받은 사장님 주소로 다시 열어 주세요");
   S.gone = null; S.off = m.now - Date.now(); S.me = m;
   if (d.fc) S.fc = d.fc;
-  // 새로 찍힘은 찍힌 때(ms)로 알아봄: 진행판 「처음 상태로」가 찍힌 수(n)를 0부터 다시 세도 다음 찍힘을 놓치지 않음(12/10 #62)
+  // 새로 찍힘은 찍힌 때(ms)로 알아봄: 시연 관리자 화면 「처음 상태로」가 찍힌 수(n)를 0부터 다시 세도 다음 찍힘을 놓치지 않음(12/10 #62)
   // 「금액이 달라요」로 취소해도 찍힌 때는 그대로라 파랑 화면이 다시 뜨지 않음, 손님이 금액을 다시 넣으면 새 찍힘(#63)
   const ms = m.scan?.ms || 0;
   if (S.lastMs === null) S.lastMs = ms;
@@ -97,7 +97,7 @@ function seatBlock(m) {
     <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${dis}><i style="background:${col}"></i>${stName(s)}</button>`).join("")}</div>
   </section>`;
 }
-// 시각은 「방금 · N분 전」으로(손님 앱과 같은 방식): 진행판이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
+// 시각은 「방금 · N분 전」으로(손님 앱과 같은 방식): 시연 관리자 화면이 시연 시각(18시·22시)을 바꿔도 실제 시계 「15:02」와 엇갈려 보이지 않게
 const agoOf = (at) => { const n = Math.max(0, Math.floor((Date.now() + S.off - at) / 60e3)); return n < 1 ? "방금" : n < 60 ? `${n}분 전` : `${Math.floor(n / 60)}시간 전`; };
 const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "");
 // 오는 중 칸은 늘 두 줄(높이 고정): 위 오는 팀, 아래 새 손님에게 남은 빈자리(#43 오는 손님 몫을 뺌, #63 점검 13), 만석이면 다시 물을 때
@@ -138,7 +138,7 @@ function offNow(m) {
   return `<div class="offnow"><p>${txt}</p>${m.paused || m.offer ? `<button data-act="pause" data-on="${m.paused ? 0 : 1}" ${dis}>${m.paused ? "할인 다시 시작" : "할인 잠시 중지"}</button>` : ""}</div>`;
 }
 const propDone = (m) => (m.prop && m.prop.ans ? `<p class="propdone">구청 제안 ${m.prop.ans === "y" ? `받음 · ${m.prop.h}시 할인 시작` : "안 받음"}</p>` : "");
-// 밤(영업 중): 다음 시각 동네 예보 한 줄은 오늘 합계 아래(지금 할 일이 아니라서, #63 점검 10), 밤에 1시간마다 다시 예보한 값이 낮 12시 예보와 3%p 넘게 다르면 바뀐 것을 함께(손님 첫 화면·서울시 판과 같은 규칙)
+// 밤(영업 중): 다음 시각 동네 예보 한 줄은 오늘 합계 아래(지금 할 일이 아니라서, #63 점검 10), 밤에 1시간마다 다시 예보한 값이 낮 12시 예보와 3%p 넘게 다르면 바뀐 것을 함께(손님 첫 화면·서울시 화면과 같은 규칙)
 // 「AI가 방금 한 일」 띠(app/aistrip.js): 이 화면에서 실제로 돈 AI만
 //   자리: 18시 준비 때는 맨 위(오늘 할인을 고르는 까닭), 밤(영업 중)에는 계산대 QR·세 단추 아래(밤에 사장님이 바로 할 일이 먼저, #63 점검 3)
 //   붐빔 예보 AI는 저장된 AI 예보일 때만(실시간 밤 예보는 지난 4주 같은 요일 변화로 센 규칙, #38), Claude는 혜택 문구가 왔을 때만(꺼져 있으면 문구 없음)
@@ -203,7 +203,7 @@ function dmSheet(m) {
     <div class="dans">${c.sug.map((a, i) => `<button data-act="dmr" data-t="${esc(c.ticket)}" data-i="${i}" ${dis}><b>${esc(dmText("ko", a.k, a.p))}</b><small>${a.ai ? `<span class="aim">AI 예보</span>` : ""}${esc(a.why)}</small></button>`).join("")}</div>
   </section>`;
 }
-// 구청 제안(서울시 판에서 보냄): 할인은 가게 몫이라고 밝힘(5회차 심사 보는 사람: 「구청 제안」이라 구청이 보태는 줄 앎), 낮에 정한 규칙대로(#46)
+// 구청 제안(서울시 화면에서 보냄): 할인은 가게 몫이라고 밝힘(5회차 심사 보는 사람: 「구청 제안」이라 구청이 보태는 줄 앎), 낮에 정한 규칙대로(#46)
 const pctT = (p) => (p > 0 ? `평소보다 +${p}%` : p < 0 ? `평소보다 ${p}%` : "평소와 비슷");
 function propSheet(m) {
   const p = m.prop;

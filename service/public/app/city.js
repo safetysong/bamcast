@@ -1,8 +1,8 @@
-// 서울시 판(PC, 밝은 판): 오늘 밤 · 예보 정확도 · 아침 보고서
+// 서울시 화면(PC, 밝은 판): 오늘 밤 · 예보 정확도 · 일일 보고서
 // 오늘 밤: 「지금 할 일」 띠(판단 · 왜 · 무엇을, 실증 구역 종로·을지로의 1시간 뒤 예보 + 구청 제안 단추), 오늘 밤 지금까지 숫자 넷과 방금 일어난 일,
 //   서울 발달상권 10곳 1시간 뒤 예보 지도·순위, 골목 가게 빈자리, 고른 동네 예보와 실제 그림
 // 숫자는 모두 같은 밤 자료(data.json, 서버 예보 줄과 같은 밤)와 이 방 기록에서만 셈, 지어낸 비교 없음(지난주 대비처럼 방에 없는 비교는 안 넣고 방 안의 분모로 견줌)
-// 구청 제안 단추는 이 방을 연 기기(진행판 열쇠가 있는 PC)에서만 보임, 주소: /city?r=방(#today · #acc · #report로 탭, 없으면 실제 시각 6~18시는 아침 보고서)
+// 구청 제안 단추는 이 방을 연 기기(시연 관리자 화면 열쇠가 있는 PC)에서만 보임, 주소: /city?r=방(#today · #acc · #report로 탭, 없으면 실제 시각 6~18시는 일일 보고서)
 import { ROOM, esc, won, num, store, connect, api, level, lvTag } from "./ui.js";
 import * as SC from "./score.js";
 import { briefTpl, briefKey, usualOf, staleOf, gapOf, wentOf } from "./brief.js";
@@ -15,7 +15,7 @@ const AREA = "종로·을지로"; // 실증 구역(12/10 홍대·합정에서 �
 const FILL = ["#B8BCC6", "#209993", "#A1790C", "#BC3181", "#7B0F31"]; // 0 = 자료 없음
 const LABEL = { "홍대·합정": [-22, -2, "end"], 신촌: [0, -18, "middle"], "종로·을지로": [0, -18, "middle"], 이태원: [-14, 16, "end"], 성수: [0, -18, "middle"],
   건대입구: [14, -10, "start"], 강남역: [16, 5, "start"], 잠실: [16, 5, "start"], 사당: [0, 28, "middle"], 신림: [-16, 5, "end"] };
-const TABS = [["today", "오늘 밤"], ["acc", "예보 정확도"], ["report", "아침 보고서"]];
+const TABS = [["today", "오늘 밤"], ["acc", "예보 정확도"], ["report", "일일 보고서"]];
 const TABSET = { today: 1, acc: 1, report: 1 };
 // 한국 시각(머리줄 받은 시각·보고서 작성 시각·처음 탭), 서버와 이 PC 시각 차이(S.off)를 더해 셈
 const kst = (ms) => new Date(ms + 9 * 3600e3);
@@ -23,7 +23,7 @@ const two = (n) => String(n).padStart(2, "0");
 const hm = (ms) => { const t = kst(ms); return `${two(t.getUTCHours())}:${two(t.getUTCMinutes())}`; };
 const hms = (ms) => `${hm(ms)}:${two(kst(ms).getUTCSeconds())}`;
 const dateOf = (ms) => { const t = kst(ms); return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일(${"일월화수목금토"[t.getUTCDay()]})`; };
-// 주소에 #탭이 없으면 실제 시각 6~18시(아침·낮 업무)는 아침 보고서부터, 그 밖(밤)은 오늘 밤(#63 점검 22: 공무원은 아침 9시에 보고서를 봄)
+// 주소에 #탭이 없으면 실제 시각 6~18시(아침·낮 업무)는 일일 보고서부터, 그 밖(밤)은 오늘 밤(#63 점검 22: 공무원은 아침 9시에 보고서를 봄)
 const tab0 = () => { const h = location.hash.slice(1); if (h in TABSET) return h; const k = kst(Date.now()).getUTCHours(); return k >= 6 && k < 18 ? "report" : "today"; };
 const S = { snap: null, D: null, tab: tab0(), busy: false, err: "", bad: "",
   aiOn: null, brief: null, bkey: "", bwait: false, cfm: false, area: AREA, copied: false, off: 0,
@@ -310,7 +310,7 @@ function today() {
   if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 할인 제안 보냄(낮에 정한 규칙대로)${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
   else if (want && few) act = none(p == null ? `${h}시 예보 자료 없음, 할인 제안 안 함` : `${h}시 이 동네 생활인구가 평소보다 적어 할인 제안 안 함`);
   else if (want && mine) act = `<div class="pgo"><button class="go" data-act="propose" ${S.busy ? "disabled" : ""}>구청 제안: 골목 가게 ${want}곳에 ${h}시 할인</button><span>${safe ? `안전 관리 연락: ${safe}` : "운영 땐 낮에 정한 규칙대로 자동 · 구청 밤 근무 없음"}</span></div>`;
-  // 진행판 열쇠가 없는 화면(다른 PC·심사위원): 구청이 할 일은 보이되 단추는 방을 연 PC에만(방 번호가 무대 화면에 보여 아무나 보내지 않게)
+  // 시연 관리자 화면 열쇠가 없는 화면(다른 PC·심사위원): 구청이 할 일은 보이되 단추는 방을 연 PC에만(참여 코드가 무대 화면에 보여 아무나 보내지 않게)
   else if (want) act = none(`골목 가게 ${want}곳 ${h}시 할인 제안은 규칙대로 자동`, "시연: 발표 PC에서 보냄");
   // 제안할 가게 0곳: 준비 때는 사장님이 고르는 중, 할인 연 가게가 있으면 모두 열림, 없으면 열 가게 없음(만석·할인 0원)
   else if (ni !== hi) act = none(d.prep ? "사장님들이 오늘 할인을 고르는 중" : open ? `${h}시 할인 ${open}곳 열림, 더 제안할 가게 없음` : `${h}시 할인 열 가게 없음(만석이거나 할인 0원)`);
@@ -631,7 +631,7 @@ function tenAreas() {
     <ol class="ten">${X.areas.map((x) => `<li${x.상권 === AREA ? ' class="me"' : ""}><b>${esc(x.상권)}</b><span>${esc(x.가장.동)} ${x.가장.시각}시 ${sign(x.가장.p)}</span><span class="h">${x.붐빈 ? `맞힘 ${x.맞힘}/${x.붐빈}` : "붐빈 칸 없음"}</span></li>`).join("")}</ol>
     <p class="src">가운데 = 평소 대비 가장 붐빈 동과 시각, 오른쪽 = 평소보다 10% 넘게 붐빈 칸(동 하나 × 1시간) 중 1시간 전 예보가 맞힌 칸 · 매주 월요일엔 같은 틀로 한 주(금·토) 합계</p>`;
 }
-// 아침 보고서 = 지난밤 정리(19시~시연 시각까지 이 방 기록), A4 한 장(#63 점검 10)
+// 일일 보고서 = 지난밤 정리(19시~시연 시각까지 이 방 기록), A4 한 장(#63 점검 10)
 function report() {
   const d = S.snap, cp = d.cp, rd = d.rides, pr = d.prop;
   const list = d.shops.map((s) => ({ s, p: cp.per[s.id] }));
@@ -650,8 +650,8 @@ function report() {
   const bad = list.filter(({ s, p }) => !good.includes(s.id) && (p.left === 0 || staleOf(p) > 0 || s.status === "만석")).sort((a, b) => staleOf(b.p) - staleOf(a.p) || a.p.left - b.p.left).slice(0, 2).map(({ s }) => s.id);
   const keep = new Set([...good, ...bad]);
   const now = Date.now() + S.off;
-  return `<section class="rep" aria-label="아침 보고서">
-    <div class="shh"><div><p class="k">아침 보고서 · 지난밤 정리</p><h2>${esc(AREA)} 골목상권 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 19시~${d.clock}시</h2></div>
+  return `<section class="rep" aria-label="일일 보고서">
+    <div class="shh"><div><p class="k">일일 보고서 · 지난밤 정리</p><h2>${esc(AREA)} 골목상권 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 19시~${d.clock}시</h2></div>
       <div class="hb"><button class="pr" data-act="copy" aria-live="polite">${S.copied ? esc(S.copied) : "3줄 복사"}</button><button class="pr" data-act="print">인쇄</button></div></div>
     <p class="meta">작성 ${dateOf(now)} ${hm(now)} · 자료 기준 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 밤예보 AI 자동 작성(${S.brief && S.brief.k === briefKey(d) && S.brief.ai?.length ? "AI 문장은 「AI」 표시" : "숫자는 AI 예보와 그 밤 실제로 셈, 문장은 정해진 틀"})<span class="tag">시연용 예시 기록 포함</span></p>
     ${judge(d)}
@@ -665,7 +665,7 @@ function report() {
     <div class="tw"><table class="shops"><thead><tr><th>가게</th><th>끝날 때 자리</th><th>쿠폰 씀/받음</th><th>결제</th><th>할인 금액</th><th>중개 수수료</th></tr></thead>
       <tbody>${list.map(({ s, p }) => `<tr${keep.has(s.id) ? "" : ' class="pz"'}><td>${esc(s.name)}</td><td>${stCell(d, s)}</td><td>${p.used}/${p.issued}</td><td>${won(p.amount)}</td><td>${won(p.off)}</td><td>${won(p.fee)}</td></tr>`).join("")}</tbody></table></div>
     <p class="po">인쇄본은 잘된 가게·걱정 가게만, 가게 ${list.length}곳 표는 화면에</p>
-    <p class="sum">쿠폰 받은 팀 <b>${cp.tickets}팀 ${cp.people}명</b>${cp.fake ? `(진행판 가상 손님 ${cp.fake}팀 포함)` : ""} · 택시 합승 신청 <b>${rd.people}명</b>, 매칭 <b>${rd.matched}건</b>, 매칭 안 됨 <b>${rd.waiting}건</b>${pr ? ` · 구청 제안(${pr.h}시 할인) <b>${pr.n}곳 중 ${pr.yes}곳 받음</b>` : " · 구청 제안 없음"}</p>
+    <p class="sum">쿠폰 받은 팀 <b>${cp.tickets}팀 ${cp.people}명</b>${cp.fake ? `(시연 관리자 화면 가상 손님 ${cp.fake}팀 포함)` : ""} · 택시 합승 신청 <b>${rd.people}명</b>, 매칭 <b>${rd.matched}건</b>, 매칭 안 됨 <b>${rd.waiting}건</b>${pr ? ` · 구청 제안(${pr.h}시 할인) <b>${pr.n}곳 중 ${pr.yes}곳 받음</b>` : " · 구청 제안 없음"}</p>
     <p class="src">오늘 밤 숫자는 시연용 예시 기록(쿠폰 받기·계산·택시 합승·구청 제안)으로만 셈, 예보·실제는 ${esc(dayOf(d.fc.night, d.fc.w))} 밤 ${rtOn() ? "서울 실시간 도시데이터 인구" : "서울 생활인구"}</p>
     <p class="src">쓰는 서울 열린데이터광장 자료 4종: 생활인구(OA-23016) 붐빔 예보, 생활이동(OA-22300) 택시 합승·귀가 예보, 지하철 첫차·막차(OA-15492) 막차, 실시간 도시데이터(OA-21285) 지금 실제</p>
   </section>`;
@@ -729,7 +729,7 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h i
 fetch("/api/status").then((r) => r.json()).then((x) => { S.aiOn = !!x.ai; render(); }).catch(() => { S.aiOn = false; });
 fetch("/verify.json").then((r) => r.json()).then((V) => { S.V = V; render(); }).catch(() => { S.vBad = true; render(); });
 fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; render(); }).catch(() => { S.bad = "예보 자료를 못 읽었어요, 새로 고쳐 주세요"; render(); });
-// 진행판이 장면을 누르면 이 판도 그 탭으로(장면 1 그 밤 예보와 실제 그림 · 2 오늘 밤 숫자 · 3 아침 보고서, #63 점검 8: 장면 1 제목과 같은 화면), 처음 열 때는 그대로(주소의 #탭 또는 시각)
+// 시연 관리자 화면이 장면을 누르면 이 판도 그 탭으로(장면 1 그 밤 예보와 실제 그림 · 2 오늘 밤 숫자 · 3 일일 보고서, #63 점검 8: 장면 1 제목과 같은 화면), 처음 열 때는 그대로(주소의 #탭 또는 시각)
 const SCENE_TAB = { 1: "today", 2: "today", 3: "report" };
 let sc = null;
 function follow(d) {

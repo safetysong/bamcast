@@ -1,4 +1,4 @@
-// 예보 성적 글 한 벌: 첫 화면·AI 검증·서울시 판·둘러보기·진행판이 같은 말을 씀, 숫자는 verify.json 「한눈」(analysis/고도화/한눈숫자.py)
+// 예보 성적 글 한 벌: 첫 화면·AI 검증·서울시 화면·둘러보기·시연 관리자 화면이 같은 말을 씀, 숫자는 verify.json 「한눈」(analysis/고도화/한눈숫자.py)
 // 12/15 13:36 기획자 지시
 //   큰 숫자는 「4번 중 3번」 「5분의 1」처럼 바로 읽히는 꼴로, 셈은 verify.json 숫자 그대로(내림해서 부풀리지 않음)
 //   견줄 상대: 서울시 생활인구만 볼 때(지금 붐비면 밤에도 붐빈다고 보는 방법, AI 없음)
@@ -20,11 +20,11 @@ export const part = (a, b) => { if (!(b > 0)) return "–"; const r = a / b; for
 export const cut = (e) => Math.round((1 - e.ai.틀린예보 / e.지속성.틀린예보) * 100);
 export const times = (a, b) => (b > 0 ? (Math.round((a / b) * 10) / 10).toFixed(1) : "–");
 export const pct = (x) => `${Math.round(x)}%`;
-// 맨 위 한 줄(첫 화면·검증·서울시 판)
+// 맨 위 한 줄(첫 화면·검증·서울시 화면)
 export const title = (e) => `밤 붐빔 예보, ${BASE}보다 틀린 예보 ${cut(e)}% 적음`;
-// 한 줄 요약(첫 화면·진행판·둘러보기)
+// 한 줄 요약(첫 화면·시연 관리자 화면·둘러보기)
 export const line = (e) => `붐빔 예보 적중률 ${pct(hit(e.ai))}(${BASE} ${pct(hit(e.지속성))}) · 잘못된 경보 ${part(e.ai.오보, e.지속성.오보)}`;
-// 큰 숫자 셋(서울시 판·AI 검증 같은 칸): [큰 글, 작은 단위, 이름표, 아래 비교 줄]
+// 큰 숫자 셋(서울시 화면·AI 검증 같은 칸): [큰 글, 작은 단위, 이름표, 아래 비교 줄]
 export const big3 = (e, num) => [
   [String(Math.round(hit(e.ai))), "%", "붐빔 예보 적중률(「붐빔」 경보가 실제로 맞은 비율)", `${BASE} ${pct(hit(e.지속성))} · ${times(hit(e.ai), hit(e.지속성))}배`],
   [part(e.ai.오보, e.지속성.오보), "", "잘못된 경보(붐빈다 했는데 붐비지 않음)", `${num(e.ai.오보)}번, ${BASE} ${num(e.지속성.오보)}번`],

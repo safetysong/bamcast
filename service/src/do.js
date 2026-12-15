@@ -1,4 +1,4 @@
-// 공용 저장소 Durable Object: 기본 "live" 하나 + 진행판이 여는 방 "r4821"처럼 방마다 하나(24시간 뒤 스스로 지움), 일은 모두 src/live.js(LiveCore)가 함(node 시험과 같은 코드)
+// 공용 저장소 Durable Object: 기본 "live" 하나 + 시연 관리자 화면이 여는 방 "r4821"처럼 방마다 하나(24시간 뒤 스스로 지움), 일은 모두 src/live.js(LiveCore)가 함(node 시험과 같은 코드)
 // 바뀜 알림: 화면들이 웹소켓(잠자는 연결)으로 붙어 있다가 판 번호 {v}만 받고, 그때만 새 판을 읽음(몇 초마다 묻지 않아 무료 한도 안)
 import { DurableObject } from "cloudflare:workers";
 import { LiveCore } from "./live.js";
@@ -18,7 +18,7 @@ export class Live extends DurableObject {
     if (!this._core) this._core = new LiveCore({ exec: (q, ...v) => this.ctx.storage.sql.exec(q, ...v).toArray() });
     return this._core;
   }
-  // 표가 이미 있는지(한 번도 안 연 방 번호면 없음): 없으면 표를 만들지 않고 「없는 방」(안 연 번호를 훑어 무료 쓰기 한도를 쓰지 못하게, #62)
+  // 표가 이미 있는지(한 번도 안 연 참여 코드면 없음): 없으면 표를 만들지 않고 「없는 방」(안 연 번호를 훑어 무료 쓰기 한도를 쓰지 못하게, #62)
   hasDb() {
     if (this._core) return true;
     try { return this.ctx.storage.sql.exec("SELECT 1 FROM sqlite_master WHERE type='table' AND name='meta'").toArray().length > 0; } catch { return true; }
@@ -36,7 +36,7 @@ export class Live extends DurableObject {
     return new Response(null, { status: 101, webSocket: client });
   }
   async call(name, ip, body) {
-    if (body && body.rm && name !== "claim" && !this.hasDb()) return name === "snapshot" ? { noroom: true } : { error: "없는 방이에요(방 번호를 다시 확인해 주세요)", status: 404 };
+    if (body && body.rm && name !== "claim" && !this.hasDb()) return name === "snapshot" ? { noroom: true } : { error: "없는 방이에요(참여 코드를 다시 확인해 주세요)", status: 404 };
     const before = this.core.v;
     if (body && body.rm && this.core.get("room")) await this.pack();
     const r = this.core.call(name, ip, body);
@@ -45,7 +45,7 @@ export class Live extends DurableObject {
     if (this.core.v !== before) this.tell();
     return r;
   }
-  // 안 연 방 번호로 들어와 저장소만 생긴 경우: 10분 뒤 지움(기본 "live"에는 부르지 않음)
+  // 안 연 참여 코드로 들어와 저장소만 생긴 경우: 10분 뒤 지움(기본 "live"에는 부르지 않음)
   async junk() { if (!(await this.ctx.storage.getAlarm())) await this.ctx.storage.setAlarm(Date.now() + JUNK_KEEP); }
   // 방 지키기: 같은 IP가 5분에 20번 넘게 방을 열지 못하게(기본 "live"에서만 부름)
   async gate(ip) { return this.core.allow("room:" + (ip || "x"), ROOM_LIMIT); }

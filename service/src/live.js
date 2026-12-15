@@ -1,8 +1,8 @@
 // 공용 저장소(본선 MVP, 12/08): 방문객 폰·사장님 앱·서울시 PC가 같은 값을 봄, Cloudflare Durable Object 하나(이름 "live") 안의 SQLite
 //   가게 상태: 골목 참여 가게(shops.json street 골목)마다 사장님 앱이 올린 여유·보통·만석, 빈자리, 혜택, 혜택 시간
 //   쿠폰: 방문객이 받으면 그 가게 빈자리를 인원만큼 잡아 둠, 사장님 앱이 QR(또는 글자 6개)을 찍으면 사용 완료와 청구 1,000원
-//   귀가: 같은 방향·출발편·성별 신청을 2~3명씩 묶음(동의한 방향·성별만 받음, 6시간 지나면 지움, 서울시 판에는 성별 안 보임)
-//   시연 시각: 서울시 판에서 바꾸면 모든 폰의 추천·혜택 시간이 그 시각 기준으로 바뀜
+//   귀가: 같은 방향·출발편·성별 신청을 2~3명씩 묶음(동의한 방향·성별만 받음, 6시간 지나면 지움, 서울시 화면에는 성별 안 보임)
+//   시연 시각: 서울시 화면에서 바꾸면 모든 폰의 추천·혜택 시간이 그 시각 기준으로 바뀜
 // 모든 쓰기는 고를 수 있는 값만 받음(자유 글 없음), 한 사람(IP)이 5분에 40번 넘게 쓰면 막음
 // 이 파일은 Cloudflare 전용 기능을 쓰지 않음: sql.exec(쿼리, ...값) → 행 배열만 받으면 돌아가서 node 시험(node:sqlite)에서도 그대로 씀
 import AI from "./ai.json";
@@ -16,7 +16,7 @@ const LANG_KO = { ko: "", en: "영어 ", th: "태국어 ", ja: "일본어 ", zh:
 
 const H = AI.night.h; // 19~03시
 const LANGS = ["ko", "en", "ja", "zh", "es", "th"]; // 쿠폰·티켓이 같은 목록을 씀
-const SHOW = ["th", "en", "ja", "zh"], SHOW_NAME = { th: "태국어", en: "영어", ja: "일본어", zh: "중국어" }; // 진행판이 손님 앱을 바꿀 수 있는 언어
+const SHOW = ["th", "en", "ja", "zh"], SHOW_NAME = { th: "태국어", en: "영어", ja: "일본어", zh: "중국어" }; // 시연 관리자 화면이 손님 앱을 바꿀 수 있는 언어
 export const STATUS = ["여유", "보통", "만석"];
 export const OFFER = [2000, 1000, 0];
 export const SLOTS = ["1:00", "1:30", "2:00"];
@@ -27,8 +27,8 @@ export const FEE = 1000; // 사용 완료 1건 청구
 //   할인 = 1인 금액 × 인원, 단 결제의 20%까지(둘 중 작은 값), 한 팀 최대는 없음(기획자 12/08 19시 24분), 쿠폰 1장 = 한 팀 한 번 계산
 export const RATE = 20;
 export const QUOTA = 10; // 가게마다 오늘 쿠폰 10장(10팀)
-// 18시 사장님 준비: 진행판이 시각 18을 보내면 준비 때(영업 전), 사장님이 고칠 수 있는 1인 금액·결제 %
-// 진행판 「가상 손님 3팀 보내기」: 한식 4·3·2명 팀이 지금 코스를 차례로 받음(앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로)
+// 18시 사장님 준비: 시연 관리자 화면이 시각 18을 보내면 준비 때(영업 전), 사장님이 고칠 수 있는 1인 금액·결제 %
+// 시연 관리자 화면 「가상 손님 3팀 보내기」: 한식 4·3·2명 팀이 지금 코스를 차례로 받음(앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로)
 export const CROWD = [4, 3, 2], CROWD_MENU = "한식";
 export const PREP_H = 18, PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30];
 export const discount = (people, per, amount, rate = RATE) => Math.min(people * per, Math.floor((amount * rate) / 1000) * 10);
@@ -59,7 +59,7 @@ function aheadOf(fc) {
   return { from: fc.night, acc: AHEAD.acc || null, d: xs.map((x) => ({ night: x.night, w: x.w, k: x.k, n: x.n[AREA] })) };
 }
 const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seats: s.seats || 0, offer: s.offer || 0, hours: s.hours || [] }]));
-// 밤 시계 셋(#25, 설계서 「밤 시계 셋」, 진행판에서 고름): replay = 9월 11일 다시 보기(생활인구, 기본이자 자료·와이파이가 안 될 때 대본 몫),
+// 밤 시계 셋(#25, 설계서 「밤 시계 셋」, 시연 관리자 화면에서 고름): replay = 9월 11일 다시 보기(생활인구, 기본이자 자료·와이파이가 안 될 때 대본 몫),
 //   yday = 어젯밤 다시 보기, live = 지금 실제(둘 다 서울 실시간 인구 rt로 셈)
 export const MODES = ["replay", "yday", "live"];
 const SEQ = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3]; // 낮 12시 예보를 1시간씩 이어 셈
@@ -141,7 +141,7 @@ export class LiveCore {
     try { q("ALTER TABLE tk ADD COLUMN prev TEXT"); } catch { /* 이미 있음 */ } // 이 티켓이 바꾼 옛 티켓(같이 가는 사람 폰이 새 티켓으로 따라옴)
     // 사장님 「금액이 달라요」(#63): step = 이 계산으로 자리 상태가 한 칸 가벼워졌으면 [전, 뒤](취소 때 되돌림), vd = 마지막으로 취소한 때, vamt = 그때 잘못 넣은 금액
     for (const c of ["step TEXT", "vd INTEGER", "vamt INTEGER"]) { try { q("ALTER TABLE cp ADD COLUMN " + c); } catch { /* 이미 있음 */ } }
-    // 진행판이 보낸 가상 손님 티켓 번호(숫자 칸마다 「가상 N팀 포함」으로 밝힘, 옛 방의 tk 표를 고치지 않으려고 따로 둠)
+    // 시연 관리자 화면이 보낸 가상 손님 티켓 번호(숫자 칸마다 「가상 N팀 포함」으로 밝힘, 옛 방의 tk 표를 고치지 않으려고 따로 둠)
     q("CREATE TABLE IF NOT EXISTS tkfake (id TEXT PRIMARY KEY)");
     // 손님·사장님 대화(A안): 티켓(한 팀)과 가게 사이, who g 손님·o 사장님, k 질문·답 틀 키, p 숫자 값(JSON), re 답한 질문 번호
     q("CREATE TABLE IF NOT EXISTS dm (n INTEGER PRIMARY KEY AUTOINCREMENT, ticket TEXT, shop TEXT, who TEXT, k TEXT, p TEXT, re INTEGER, t INTEGER)");
@@ -151,13 +151,13 @@ export class LiveCore {
   get(k) { const r = this.sql.exec("SELECT v FROM meta WHERE k=?", k)[0]; return r ? r.v : null; }
   set(k, v) { this.sql.exec("INSERT INTO meta (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v=excluded.v", k, String(v)); }
   get v() { return +this.get("v") || 0; }
-  // 지금 실제(밤 시계 live): 19~3시에는 시연 시각이 실제 시각을 따라감(진행판 시각 단추는 막힘), 낮에는 진행판이 고른 시각
+  // 지금 실제(밤 시계 live): 19~3시에는 시연 시각이 실제 시각을 따라감(시연 관리자 화면 시각 단추는 막힘), 낮에는 시연 관리자 화면이 고른 시각
   get liveH() { if (this.mode !== "live") return null; const h = +kstT(this.now()).slice(11, 13); return H.includes(h) ? h : null; }
   get clock() { const l = this.liveH; if (l != null) return l; const c = +this.get("clock"); return H.includes(c) ? c : 22; }
   // 실제 시각이 다음 시로 넘어가면 판 번호를 올려 모든 화면이 새로 읽게 함(준비 때였으면 영업 중으로)
   liveTick() {
     const l = this.liveH;
-    if (l == null) { if (this.get("lclock") == null) return false; this.sql.exec("DELETE FROM meta WHERE k='lclock'"); return true; } // 밤이 끝남(4시): 진행판이 고른 시각으로, 화면도 새로
+    if (l == null) { if (this.get("lclock") == null) return false; this.sql.exec("DELETE FROM meta WHERE k='lclock'"); return true; } // 밤이 끝남(4시): 시연 관리자 화면이 고른 시각으로, 화면도 새로
     if (String(l) === this.get("lclock")) return false;
     this.set("lclock", l);
     this.sql.exec("DELETE FROM meta WHERE k='prep'");
@@ -165,7 +165,7 @@ export class LiveCore {
     return true;
   }
   // 화면에 보이는 시각(쿠폰 쓴 때·확인 시각·일어난 일): 시는 시연 시계, 분은 실제(두 폰이 같은 방이면 같은 시각, 「22시인데 23:39에 씀」 어긋남 막음), 서울 실시간 자료 받은 시각만 실제 그대로
-  // 시는 그 일이 일어난 때의 시연 시계(진행판이 22시 → 0시로 넘겨도 22시에 쓴 쿠폰은 22시로 남음), 지금 실제 밤은 시계가 실제 시각
+  // 시는 그 일이 일어난 때의 시연 시계(시연 관리자 화면이 22시 → 0시로 넘겨도 22시에 쓴 쿠폰은 22시로 남음), 지금 실제 밤은 시계가 실제 시각
   dt(t) {
     if (this.liveH != null) return kst(t); // 지금 실제 밤은 시계가 실제 시각이라 그때 실제 시각(22:50에 쓴 쿠폰이 23시에 「23:50」으로 보이던 것, #62)
     const hs = this.clockHist(); for (let i = hs.length - 1; i >= 0; i--) if (hs[i][0] <= t) return String(hs[i][1]).padStart(2, "0") + kst(t).slice(2);
@@ -343,7 +343,7 @@ export class LiveCore {
     for (const r of this.sql.exec("SELECT place, h, avg((mn + mx) / 2.0) AS m FROM rt WHERE night=? GROUP BY place, h", night)) cur[r.place + "|" + r.h] = r.m;
     for (const r of this.sql.exec("SELECT place, h, night, wk, avg((mn + mx) / 2.0) AS m FROM rt WHERE night < ? AND night >= ? GROUP BY place, h, night", night, addDay(night, -PAST))) (past[r.place + "|" + r.h] ||= []).push(r);
     const got = this.sql.exec("SELECT max(t) AS t FROM rt WHERE night=?", night)[0];
-    // 장소마다 이 밤 마지막으로 받은 서울시 혼잡도(여유·보통·약간 붐빔·붐빔), 방은 rt가 비어 있어 여기서 같이 넘김(서울시 판 참고 한 줄, 12/11)
+    // 장소마다 이 밤 마지막으로 받은 서울시 혼잡도(여유·보통·약간 붐빔·붐빔), 방은 rt가 비어 있어 여기서 같이 넘김(서울시 화면 참고 한 줄, 12/11)
     const lastLv = {};
     for (const r of this.sql.exec("SELECT place, t, lvl FROM rt WHERE night=? AND lvl IS NOT NULL ORDER BY t DESC", night)) lastLv[r.place] ||= { t: r.t, lvl: r.lvl };
     // 1시간 전 예보(12/15 결과16): 그 시각 한 시간 앞에 받은 줄에 실린 서울시 실시간 인구 예측(FCST_PPLTN)
@@ -383,9 +383,9 @@ export class LiveCore {
     if (this.packCache.size > 4) this.packCache.delete(this.packCache.keys().next().value);
     return p;
   }
-  // 지금 쓰는 밤 예보(손님 예보 줄·사장님 12시 예보·구청 제안·서울시 판·보고서가 모두 이것):
-  //   n·r·a = 시연 상권(AREA) 시각마다 평소 대비 %, 실시간 밤은 abs에 번화가 10곳 사람 수도 같이(서울시 판 지도·그림)
-  //   실시간 자료가 모자라면(평소와 견줄 지난 밤이 없음 등) 9월 11일 다시 보기로 보이고 까닭(short)을 진행판에 보임
+  // 지금 쓰는 밤 예보(손님 예보 줄·사장님 12시 예보·구청 제안·서울시 화면·보고서가 모두 이것):
+  //   n·r·a = 시연 상권(AREA) 시각마다 평소 대비 %, 실시간 밤은 abs에 번화가 10곳 사람 수도 같이(서울시 화면 지도·그림)
+  //   실시간 자료가 모자라면(평소와 견줄 지난 밤이 없음 등) 9월 11일 다시 보기로 보이고 까닭(short)을 시연 관리자 화면에 보임
   fc() {
     const m = this.mode;
     if (m === "replay") return { ...areaFc(this.get("night")), src: "replay", mode: m };
@@ -402,9 +402,9 @@ export class LiveCore {
     return { night: p.night, w: p.w, tag: "", h: H, ...f, last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, src: "rt", mode: m, days: z.days, same: z.same, got: p.got, have, rs: z.rs || null,
       abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r, rs: v.rs || null, lv: v.lv || null, at: (PLACES[k] || []).join(", ") }])) };
   }
-  // 진행판: 밤 시계 고르기(그 방을 연 진행판만, 기본 공용 판은 늘 9월 11일), 지금 실제는 19~3시에 시연 시각이 실제 시각을 따라감
+  // 시연 관리자 화면: 밤 시계 고르기(그 방을 연 시연 관리자 화면만, 기본 공용 판은 늘 9월 11일), 지금 실제는 19~3시에 시연 시각이 실제 시각을 따라감
   setMode({ admin, mode }) {
-    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 바꿔요", status: 403 };
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "시연 관리자 화면에서만 바꿔요", status: 403 };
     if (!MODES.includes(mode)) return { error: "밤 시계를 골라 주세요", status: 400 };
     this.set("mode", mode); this.sql.exec("DELETE FROM meta WHERE k='lclock'");
     if (this.liveH != null) this.sql.exec("DELETE FROM meta WHERE k='prep'");
@@ -435,7 +435,7 @@ export class LiveCore {
       // 새 앱: 가게마다 오늘 쿠폰(남은 장 수·사용·수수료)과 오는 중, 전체 합
       room: !!this.get("room"), prep: !!this.get("prep"), rate: RATE, quota: QUOTA, now: this.now(), night: this.get("night") || null, fc: this.fc(), main: MAIN,
       cp: this.cpView(), prop: this.propView(), stage: this.stageView(), dm: this.dmStats(),
-      modes: { replay: FC_NIGHT, yday: this.rtNight("yday"), live: this.rtNight("live"), lock: this.liveH != null }, // 진행판 밤 시계 단추
+      modes: { replay: FC_NIGHT, yday: this.rtNight("yday"), live: this.rtNight("live"), lock: this.liveH != null }, // 시연 관리자 화면 밤 시계 단추
     };
     if (coupon) out.myCoupon = this.couponView(coupon);
     if (ticket) out.myTicket = this.ticketView(ticket);
@@ -461,8 +461,8 @@ export class LiveCore {
   // 어떤 쓰기든 이 문으로: 지킴이(횟수) → 처리 → 판 번호 올림
   call(name, ip, body = {}) {
     if (!body || typeof body !== "object") return { error: "잘못된 요청", status: 400 };
-    // 방(4자리): 진행판이 연 방만 씀, 안 연 번호·끝난 방은 「없는 방」(rm은 입구 index.js가 주소의 r을 보고 넣음)
-    if (body.rm && !this.get("room") && name !== "claim") return name === "snapshot" ? { noroom: true } : { error: "없는 방이에요(방 번호를 다시 확인해 주세요)", status: 404 };
+    // 방(4자리): 시연 관리자 화면이 연 방만 씀, 안 연 번호·끝난 방은 「없는 방」(rm은 입구 index.js가 주소의 r을 보고 넣음)
+    if (body.rm && !this.get("room") && name !== "claim") return name === "snapshot" ? { noroom: true } : { error: "없는 방이에요(참여 코드를 다시 확인해 주세요)", status: 404 };
     if (this.liveTick()) this.bump();
     if (name === "snapshot") return this.snapshot(body);
     if (name === "shopMap") return this.shopMap();
@@ -546,10 +546,10 @@ export class LiveCore {
     return id;
   }
   // 혼자 시험할 때: 내 묶음에 같은 방향·출발편·성별 가상 신청자 한 명(묶음이 다 차면 안 됨)
-  //   시험용 방 진행판은 방 열쇠(admin)와 묶음 번호(g)로 아무 묶음에나 넣음(손님 신청 번호를 몰라도 됨)
+  //   시험용 방 시연 관리자 화면은 방 열쇠(admin)와 묶음 번호(g)로 아무 묶음에나 넣음(손님 신청 번호를 몰라도 됨)
   fake({ id, admin, g }) {
     if (g !== undefined) {
-      if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 넣어요", status: 403 };
+      if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "시연 관리자 화면에서만 넣어요", status: 403 };
       const m = this.sql.exec("SELECT id FROM ride WHERE grp=? AND fake=0 LIMIT 1", String(g))[0];
       if (!m) return { error: "없는 합승이에요", status: 404 };
       id = m.id;
@@ -561,7 +561,7 @@ export class LiveCore {
     this.sql.exec("INSERT INTO ride (id, dir, slot, gender, grp, fake, t, exp) VALUES (?, ?, ?, ?, ?, 1, ?, ?)", rnd(10), me.dir, me.slot, me.gender, r.grp, this.now(), Math.min(rideExp(this.now(), me.slot), this.now() + RIDE_MAX));
     const v = this.rideView(id);
     this.log("ride", `귀가 ${v.slot} 출발 합승 매칭 ${v.n}명(가상 신청자 포함)`);
-    // 진행판에는 손님 신청 번호를 돌려주지 않음(그 번호로 손님 신청을 지울 수 있어서)
+    // 시연 관리자 화면에는 손님 신청 번호를 돌려주지 않음(그 번호로 손님 신청을 지울 수 있어서)
     return g !== undefined ? { group: { g: String(g), n: v.n, full: v.full } } : { ride: v };
   }
   cancel({ id }) {
@@ -580,10 +580,10 @@ export class LiveCore {
     return { ride: { gone: true } };
   }
 
-  // 서울시 판: 시연 시각(19~03시) 바꾸기
+  // 서울시 화면: 시연 시각(19~03시) 바꾸기
   setClock({ h, admin }) {
-    // 시험용 방은 그 방을 연 진행판만 시각을 바꿈(손님 앱이 바꾸면 모두의 화면이 바뀜)
-    if (this.get("room") && (!admin || admin !== this.get("admin"))) return { error: "진행판에서만 시각을 바꿔요", status: 403 };
+    // 시험용 방은 그 방을 연 시연 관리자 화면만 시각을 바꿈(손님 앱이 바꾸면 모두의 화면이 바뀜)
+    if (this.get("room") && (!admin || admin !== this.get("admin"))) return { error: "시연 관리자 화면에서만 시각을 바꿔요", status: 403 };
     if (this.liveH != null) return { error: "지금 실제는 19~3시에 시각이 저절로 가요", status: 409 };
     // 18시 = 사장님 준비 때: 영업 전이라 시계는 19시, 가게 할인은 기본값으로 돌리고 사장님이 오늘 할인을 새로 고름(자리 상태는 그대로)
     if (h === PREP_H) {
@@ -600,12 +600,12 @@ export class LiveCore {
     return { clock: h };
   }
 
-  // 진행판: 지금 장면(1~3, 서울시 판이 그 탭으로 넘어감)과 손님 앱 언어(태국어로 바꾸기 → 이 방 손님 앱이 모두 그 언어로, ""는 각자 원래 언어로)
+  // 시연 관리자 화면: 지금 장면(1~3, 서울시 화면이 그 탭으로 넘어감)과 손님 앱 언어(태국어로 바꾸기 → 이 방 손님 앱이 모두 그 언어로, ""는 각자 원래 언어로)
   setStage({ admin, scene, lang }) {
-    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 바꿔요", status: 403 };
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "시연 관리자 화면에서만 바꿔요", status: 403 };
     if (scene !== undefined) {
       if (![1, 2, 3].includes(scene)) return { error: "장면 1~3을 골라 주세요", status: 400 };
-      this.set("scene", scene); this.set("scn", (+this.get("scn") || 0) + 1); // 같은 장면을 다시 눌러도 서울시 판이 그 탭으로
+      this.set("scene", scene); this.set("scn", (+this.get("scn") || 0) + 1); // 같은 장면을 다시 눌러도 서울시 화면이 그 탭으로
       this.log("stage", `장면 ${scene}`);
     }
     if (lang !== undefined) {
@@ -619,8 +619,8 @@ export class LiveCore {
 
   // 처음 상태로(가게 기본값, 쿠폰·귀가·기록 지움, 시각 22:00)
   reset(first = false, body = {}) {
-    // 방은 그 방을 연 진행판(admin)만, 기본 공용 판은 입구가 운영 비밀번호를 확인함
-    if (!first && this.get("room") && (!body || body.admin !== this.get("admin"))) return { error: "진행판에서만 처음으로 되돌려요", status: 403 };
+    // 방은 그 방을 연 시연 관리자 화면(admin)만, 기본 공용 판은 입구가 운영 비밀번호를 확인함
+    if (!first && this.get("room") && (!body || body.admin !== this.get("admin"))) return { error: "시연 관리자 화면에서만 처음으로 되돌려요", status: 403 };
     this.sql.exec("DELETE FROM shop"); this.sql.exec("DELETE FROM coupon"); this.sql.exec("DELETE FROM ride"); this.sql.exec("DELETE FROM ev");
     this.sql.exec("DELETE FROM tk"); this.sql.exec("DELETE FROM cp"); this.sql.exec("DELETE FROM tkfake"); this.sql.exec("DELETE FROM dm");
     this.sql.exec("DELETE FROM meta WHERE k LIKE 'cc:%' OR k LIKE 'scan:%' OR k LIKE 'undo:%' OR k = 'prop' OR k LIKE 'propr:%' OR k = 'prep' OR k LIKE 'plan:%' OR k LIKE 'rate:%' OR k LIKE 'pitch:%' OR k LIKE 'pd:%' OR k LIKE 'pause:%' OR k LIKE 'full:%' OR k LIKE 'stt:%'");
@@ -631,7 +631,7 @@ export class LiveCore {
     return { ok: true, v: this.v };
   }
   // ================= 새 앱(12/08): 방·티켓·계산대 QR·결제 금액 할인·사장님 상태 =================
-  // 방 열기(입구가 빈 번호를 골라 부름): 사장님 열쇠(가게마다 비밀 주소)와 진행판 열쇠를 돌려줌
+  // 방 열기(입구가 빈 번호를 골라 부름): 사장님 열쇠(가게마다 비밀 주소)와 시연 관리자 화면 열쇠를 돌려줌
   claim() {
     if (this.get("room")) return { error: "이미 쓰는 방", status: 409 };
     this.set("room", this.now());
@@ -689,7 +689,7 @@ export class LiveCore {
   }
 
   // 방문객: 코스(골목 가게 1~2곳)로 티켓 받기, 지금이나 다음 시각에 혜택이 있고 쿠폰이 남은 가게만 쿠폰이 붙음
-  // fake: 진행판 가상 손님(call 문으로는 못 넘김, crowd만 넘김), 일어난 일은 crowd가 한 줄로 적음
+  // fake: 시연 관리자 화면 가상 손님(call 문으로는 못 넘김, crowd만 넘김), 일어난 일은 crowd가 한 줄로 적음
   //   prev: 이 폰이 전에 받은 티켓, 새 티켓을 받으면 그 티켓의 안 쓴 쿠폰은 지움(쓴 쿠폰은 기록으로 남김, #62)
   // rq: 폰이 만든 다시 누름 번호(답이 끊겨 다시 눌러도 티켓 한 장), prev: 이 폰이 받은 옛 티켓(안 쓴 쿠폰을 돌려놓고, 같이 가는 사람 폰은 새 티켓으로 따라옴)
   ticket({ people, stops, lang, prev, rq }, fake = false) {
@@ -725,10 +725,10 @@ export class LiveCore {
     if (!fake) this.log("ticket", `쿠폰 받음 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
     return { ticket: this.ticketView(id) };
   }
-  // 진행판: 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음, 손님 앱과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
+  // 시연 관리자 화면: 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음, 손님 앱과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
   //   한식 가게가 모두 차면 그 팀은 아무 메뉴로, 그래도 없으면 못 보냄, 숫자 칸마다 「가상 N팀 포함」
   crowd({ admin }) {
-    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 보내요", status: 403 };
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "시연 관리자 화면에서만 보내요", status: 403 };
     if (this.get("prep")) return { error: "18시 준비 때는 영업 전이에요, 22시로 넘긴 뒤 보내 주세요", status: 409 };
     const teams = [];
     for (const people of CROWD) {
@@ -852,7 +852,7 @@ export class LiveCore {
     else this.sql.exec("DELETE FROM meta WHERE k=?", "full:" + shop);
   }
   // 만석 다시 묻기(설계 8-3 「30분 뒤 「아직 만석인가요?」 한 번 물음」, #63): 30분은 방 시계로 셈(시는 시연 시계, 분은 실제, dt와 같은 규칙)
-  //   실제 시간으로만 세면 10분 남짓한 시연에서 다시 묻는 모습이 안 보임, 진행판이 22시 → 23시로 넘기면 그만큼 지난 것으로 봄
+  //   실제 시간으로만 세면 10분 남짓한 시연에서 다시 묻는 모습이 안 보임, 시연 관리자 화면이 22시 → 23시로 넘기면 그만큼 지난 것으로 봄
   //   지금 실제 밤(밤 시계 live)은 시계가 실제 시각이라 실제 30분과 같음, ask = 다시 물을 방 시각(「23:17에 다시 물음」)
   fullView(shop, status) {
     if (status !== "만석") return null;
@@ -864,7 +864,7 @@ export class LiveCore {
     return { at: this.dt(f.at), ask: String(ah).padStart(2, "0") + ":" + String(m % 60).padStart(2, "0"), due: Math.max(real, room) >= FULL_ASK };
   }
   // 사장님 「금액이 달라요」(#63): 손님이 금액을 잘못 넣은 계산을 10분 안에 취소, 쿠폰은 다시 안 쓴 것으로(손님은 같은 표로 5분 안에 금액을 다시 넣음)
-  //   할인·수수료·매출 합계는 cp 표에서 세므로 저절로 빠짐(사장님 앱·서울시 판·진행판·보고서 모두), 이 계산으로 한 칸 가벼워진 자리는 그대로면 되돌림
+  //   할인·수수료·매출 합계는 cp 표에서 세므로 저절로 빠짐(사장님 앱·서울시 화면·시연 관리자 화면·보고서 모두), 이 계산으로 한 칸 가벼워진 자리는 그대로면 되돌림
   unpay({ shop, key, code }) {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
     const c = /^[A-Z0-9]{8}$/.test(String(code || "")) && this.sql.exec("SELECT * FROM cp WHERE code=? AND shop=?", code, shop)[0];
@@ -976,7 +976,7 @@ export class LiveCore {
       return { ticket, people: tk.people, lang: tk.lang, msgs, wait: w ? { n: w.n, k: w.k, ms: w.ms } : null, sug: w ? sugA(w.k, { ...this.dmCtx(shop, tk), m: w.p.m }) : null };
     }).filter(Boolean).sort((a, b) => (a.wait ? 0 : 1) - (b.wait ? 0 : 1) || (a.wait && b.wait ? a.wait.ms - b.wait.ms : 0));
   }
-  // 서울시 판: 오늘 밤 묻기·방문 예약 수, 사장님이 답한 수와 걸린 시간(초, 가운데값), 외국어 손님 질문 수
+  // 서울시 화면: 오늘 밤 묻기·방문 예약 수, 사장님이 답한 수와 걸린 시간(초, 가운데값), 외국어 손님 질문 수
   dmStats() {
     const g = this.sql.exec("SELECT d.n, d.k, d.t, t.lang FROM dm d LEFT JOIN tk t ON t.id = d.ticket WHERE d.who='g'");
     const o = this.sql.exec("SELECT re, k, t FROM dm WHERE who='o'"), by = new Map(o.map((x) => [x.re, x]));
@@ -997,11 +997,11 @@ export class LiveCore {
       scan: JSON.parse(this.get("scan:" + shop) || "null"), undo: u && now - u.at <= UNDO_KEEP ? u.status : null, prop: this.propFor(shop), dm: this.dmInbox(shop) };
   }
 
-  // ================= 구청 제안(서울시 판 → 사장님 앱) =================
-  // 서울시 판의 「지금 할 일」 단추: 1시간 뒤 시각에 골목 혜택을 아직 안 연 가게(만석·혜택 없음 빼고)에 「그 시각 혜택 열기」 제안을 보냄
-  // 방은 그 방을 연 진행판 열쇠(admin)만, 기본 공용 판은 보내지 않음(심사위원 누구나 누르면 모든 화면이 바뀜)
+  // ================= 구청 제안(서울시 화면 → 사장님 앱) =================
+  // 서울시 화면의 「지금 할 일」 단추: 1시간 뒤 시각에 골목 혜택을 아직 안 연 가게(만석·혜택 없음 빼고)에 「그 시각 혜택 열기」 제안을 보냄
+  // 방은 그 방을 연 시연 관리자 화면 열쇠(admin)만, 기본 공용 판은 보내지 않음(심사위원 누구나 누르면 모든 화면이 바뀜)
   propose({ admin }) {
-    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "진행판에서만 제안을 보내요", status: 403 };
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "시연 관리자 화면에서만 제안을 보내요", status: 403 };
     const h = H[H.indexOf(this.clock) + 1];
     if (h === undefined) return { error: "03시 다음 시각이 없어요", status: 409 };
     const shops = this.shops().filter((s) => s.status !== "만석" && s.offer > 0 && !s.hours.includes(h)).map((s) => s.id);
