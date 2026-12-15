@@ -53,7 +53,7 @@ function picture(d) {
     });
     const W = { 1: "여유 있어요", 2: "보통이에요", 3: "약간 붐벼요", 4: "붐벼요" }, DO = { 1: "재료·일손 줄여도 돼요", 2: "재료·일손 평소대로", 3: "재료 넉넉히", 4: "재료 넉넉히, 일손 한 명 더" };
     $("oK").textContent = `낮 12시 AI 예보 · ${shop.name}`;
-    $("oT").innerHTML = rows.slice(0, 3).map((r) => `<div class="o${r.on ? " on2" : ""}"><b>${esc(hrsT(r.hs))} · ${r.on ? "우리 가게 빈 시각" : W[r.lv]}</b><span>${r.on ? "큰길 붐빌 때, 할인으로 손님 받기" : DO[r.lv]}</span></div>`).join("");
+    $("oT").innerHTML = rows.slice(0, 3).map((r) => `<div class="o${r.on ? " on2" : ""}"><b>${esc(hrsT(r.hs))} · ${r.on ? "우리 가게 한산한 시간대" : W[r.lv]}</b><span>${r.on ? "큰길 붐빌 때, 할인으로 손님 받기" : DO[r.lv]}</span></div>`).join("");
     if (shop.hours && shop.hours.length) {
       $("oB").textContent = `${hrT(shop.hours[0])}부터 할인 켜기`;
       $("oB").dataset.done = `할인 켜짐 · ${hrT(shop.hours[0])}부터`;

@@ -1078,7 +1078,7 @@ export class LiveCore {
       return { myShop: this.ownerView(shop, key) };
     }
     const o = this.offerFor(shop);
-    if (!o) return { error: "오늘은 할인할 빈 시각이 없어요", status: 409 };
+    if (!o) return { error: "오늘은 할인할 한산한 시간대가 없어요", status: 409 };
     if (!PLAN_PER.includes(per) || !PLAN_RATE.includes(rate)) return { error: "할인율(10·20·30%)과 1인 최대 할인(1,000·2,000·3,000원)을 골라 주세요", status: 400 };
     this.putShop(shop, { offer: per, hours: o.hours });
     this.set("rate:" + shop, rate); this.set("plan:" + shop, "y");
@@ -1092,7 +1092,7 @@ export class LiveCore {
     if (!this.ownerOk(shop, key)) return { error: "가게 주소가 맞지 않아요", status: 403 };
     if (!this.get("prep")) return { error: "18시 준비 때만 만들어요", status: 409 };
     const o = this.offerFor(shop);
-    if (!o) return { error: "오늘은 할인할 빈 시각이 없어요", status: 409 };
+    if (!o) return { error: "오늘은 할인할 한산한 시간대가 없어요", status: 409 };
     const s = ALLEY.find((x) => x.id === shop), sg = (p) => (p > 0 ? "+" : "") + p + "%";
     return { facts: {
       가게: s.name, 메뉴: s.menu, 일인_가격: won(s.price), 역에서_걸어서: s.walk + "분", 골목: "큰길에서 한 블록 안쪽 골목",

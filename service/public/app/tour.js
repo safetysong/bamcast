@@ -192,7 +192,7 @@ const STEPS = [
   { c: "낮 12시 예보", who: "사장님 폰",
     t: "낮 12시, 사장님이 오늘 밤을 미리 봐요",
     see: "사장님 폰 「낮 12시 AI 예보」 띠, 오늘 밤 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
-    ai: () => [[B.ai1, "서울 생활인구(서울 열린데이터광장)로 배운 AI가 낮 12시에 그 밤 19시~3시를 시각마다 예보해요"], [null, "이 예보에서 「우리 가게 빈 시각」을 찾아 18시 할인 제안을 만들어요"]],
+    ai: () => [[B.ai1, "서울 생활인구(서울 열린데이터광장)로 배운 AI가 낮 12시에 그 밤 19시~3시를 시각마다 예보해요"], [null, "이 예보에서 「우리 가게 한산한 시간대」을 찾아 18시 할인 제안을 만들어요"]],
     good: () => { const h = SC.pick(T.V, /낮 12시/); if (h && h.지속성) return { n: SC.pct(SC.hit(h.ai)), u: "적중률", cap: `낮 12시에 낸 「오늘 밤 붐빔」 예보 적중률 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE} ${SC.pct(SC.hit(h.지속성))}`, short: `붐빔 예보 적중률 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE_SHORT} ${SC.pct(SC.hit(h.지속성))}`, sub: `잘못된 경보는 ${SC.BASE}의 ${SC.part(h.ai.오보, h.지속성.오보)}(${num(h.ai.오보)}번 대 ${num(h.지속성.오보)}번) · AI가 학습하지 않은 ${T.V.가을.이름}로 검증` };
       return null; },
     enter: async () => {
@@ -204,12 +204,12 @@ const STEPS = [
       focus("owner", "fc");
       await mark("owner", "section.fc", "낮 12시 AI 예보: 오늘 밤 시각마다 평소보다 몇 %");
     },
-    acts: [{ l: "우리 가게 빈 시각 짚어 보기", run: async () => { await mark("owner", ".fct li.on", `시간표의 「우리 가게는 보통 한가한 때」 ${hrs(T.shop.hours)}`); } }] },
+    acts: [{ l: "우리 가게 한산한 시간대 짚어 보기", run: async () => { await mark("owner", ".fct li.on", `시간표의 「우리 가게는 보통 한가한 때」 ${hrs(T.shop.hours)}`); } }] },
 
   { c: "사장님 준비", who: "사장님 폰",
     t: "18시, 할인 제안을 한 번에 등록해요",
-    see: "예보로 찾은 빈 시각에만 결제 금액 할인, 쿠폰 장수와 손님 화면에 보일 줄을 미리 보고 「할인 등록」 한 번",
-    ai: () => [[B.ai1, "빈 시각은 낮 12시 예보에서 찾아요"], [B.cl, `손님 카드에 붙는 혜택 문구 한 줄과 4개 외국어 번역${offAI()}`], [B.rule, "할인 %·1인 최대·쿠폰 장수는 서버가 규칙으로 셈, 문구에 숫자를 넣지 않음"]],
+    see: "예보로 찾은 한산한 시간대에만 결제 금액 할인, 쿠폰 장수와 손님 화면에 보일 줄을 미리 보고 「할인 등록」 한 번",
+    ai: () => [[B.ai1, "한산한 시간대는 낮 12시 예보에서 찾아요"], [B.cl, `손님 카드에 붙는 혜택 문구 한 줄과 4개 외국어 번역${offAI()}`], [B.rule, "할인 %·1인 최대·쿠폰 장수는 서버가 규칙으로 셈, 문구에 숫자를 넣지 않음"]],
     good: () => T.shop ? { n: T.shop.hours.length, u: "시간", cap: `비는 ${hrs(T.shop.hours)}에만 쿠폰 ${T.shop.n}장, 결제 금액의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "수수료는 쓰인 쿠폰 1장에 1,000원(가게 부담), 손님이 안 오면 0원" } : null,
     enter: async () => {
       await setClock(18);
@@ -218,7 +218,7 @@ const STEPS = [
       show(["owner"]);
       await setSrc("owner", ownerUrl(s.id));
       focus("owner", "offer");
-      await mark("owner", "section.offer, .plandone", "18시 할인 제안(예보에서 찾은 빈 시각)");
+      await mark("owner", "section.offer, .plandone", "18시 할인 제안(예보에서 찾은 한산한 시간대)");
     },
     acts: [{ l: "「할인 등록」 누르기", skip: () => !!doc("owner")?.querySelector(".plandone"),
       run: async () => { await tap("owner", '[data-act="up"]', "할인 등록"); await waitFor("owner", ".plandone", 9000); await mark("owner", "section.pv", "손님 화면에 이렇게 보여요(다섯 말)"); } }] },

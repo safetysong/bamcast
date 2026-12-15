@@ -1,9 +1,9 @@
 // 실시간 보기(now.html): GET /api/live(기본 판, 읽기만)의 live = 서버가 10분마다 받아 쌓은 서울 실시간 인구(OA-21285)
-//   번화가 10곳: 지금 실제(장소 인구 범위의 가운데) · 평소(같은 시각 지난 밤들) 대비 % · 서울시 실시간 인구 예측(FCST_PPLTN 첫 칸, 받은 시각이 :30 전이면 다음 정각·뒤면 그다음 정각)
+//   발달상권 10곳: 지금 실제(장소 인구 범위의 가운데) · 평소(같은 시각 지난 밤들) 대비 % · 서울시 실시간 인구 예측(FCST_PPLTN 첫 칸, 받은 시각이 :30 전이면 다음 정각·뒤면 그다음 정각)
 //   · 2시간 뒤 단계(붐빔 예보 AI가 서울시 실시간 인구 예측을 받아 다시 판단, src/lvai.js), 아래 카드 숫자는 /verify.json 「서울시예측」
 //   12/14 바꿈: 「1시간 뒤 우리 예보(규칙)」 칸을 뺌, 인구 숫자는 서울시 예측을 그대로 받아 쓰고(결과14) AI는 단계 판단을 맡음
 //   1분마다 다시 읽음, 받은 지 1시간 넘으면 「멈춤」이라고 밝힘
-//   12/14 23시 더함: AI 오늘 밤 조사(GET /api/live/scan, src/scan.js) = Claude가 웹 검색으로 찾은 오늘~사흘 뒤 밤 행사, 번화가 줄에 그날 행사 수, 표 아래 목록
+//   12/14 23시 더함: AI 오늘 밤 조사(GET /api/live/scan, src/scan.js) = Claude가 웹 검색으로 찾은 오늘~사흘 뒤 밤 행사, 발달상권 줄에 그날 행사 수, 표 아래 목록
 import { esc, num } from "/app/ui.js";
 
 const $ = (id) => document.getElementById(id);
@@ -51,7 +51,7 @@ function scanBlock(S) {
     : S.src === "pre" ? `미리 찾아 둔 판 · ${esc(String(S.t || "").slice(5, 10).replace("-", "/"))} ${esc(String(S.t || "").slice(11))} Claude 웹 검색`
     : "아직 조사 전";
   const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) ? `<p class="sef">지난 약 4년치 서울 생활인구로 잰 행사 효과: 큰 행사 밤 그 동네 인구가 평소보다 ${sg(Math.round(S.effect.큰.chg * 10) / 10)}%${S.effect.큰.n ? `(${num(S.effect.큰.n)}밤)` : ""}</p>` : "";
-  // 같은 번화가·같은 이름은 한 줄(여러 날 이어지는 전시·공연), 큰 행사 먼저, 12줄까지
+  // 같은 발달상권·같은 이름은 한 줄(여러 날 이어지는 전시·공연), 큰 행사 먼저, 12줄까지
   const G = new Map();
   for (const e of S.events) {
     const k = e.area + "|" + e.name, g = G.get(k);
@@ -63,8 +63,8 @@ function scanBlock(S) {
   const more = GL.length > 12 ? `<p class="sw">그 밖 ${num(GL.length - 12)}건</p>` : "";
   const li = GL.slice(0, 12).map((e) => `<li><span class="sd">${esc(md(e.d1))}${e.d2 !== e.d1 ? `~${esc(md(e.d2))}` : e.start ? ` ${esc(e.start)}` : ""}</span><span class="sa">${esc(e.area)}</span><span class="sn">${esc(e.name)}<small>${esc([e.venue, e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</small></span>${/^https:\/\//.test(e.url || "") ? `<a class="su" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">출처</a>` : ""}</li>`).join("");
   return `<section class="scan" id="scan" aria-label="AI 오늘 밤 조사"><h2><span class="badge ai1">AI 조사</span>오늘부터 사흘 밤 행사, AI가 웹에서 찾음</h2>
-    <p class="sw">공연·축제·경기처럼 서울 열린데이터광장에 아직 없는 오늘 밤 일을 Claude가 하루 두 번(12시·17시) 웹 검색으로 찾아 번화가마다 묶음 · 출처 주소가 실제 검색 결과에 있던 것만 넣음 · ${who}</p>
-    ${li ? `<ul class="sl">${li}</ul>${more}` : `<p class="sw">${esc(md(S.day))}~${esc(md(S.to || S.day))} 번화가 10곳 근처에서 찾은 큰 행사가 없어요</p>`}${E}</section>`;
+    <p class="sw">공연·축제·경기처럼 서울 열린데이터광장에 아직 없는 오늘 밤 일을 Claude가 하루 두 번(12시·17시) 웹 검색으로 찾아 발달상권마다 묶음 · 출처 주소가 실제 검색 결과에 있던 것만 넣음 · ${who}</p>
+    ${li ? `<ul class="sl">${li}</ul>${more}` : `<p class="sw">${esc(md(S.day))}~${esc(md(S.to || S.day))} 발달상권 10곳 근처에서 찾은 큰 행사가 없어요</p>`}${E}</section>`;
 }
 
 let VJ = null, SC = null, SCt = 0;
@@ -74,15 +74,15 @@ function render(L) {
   const stale = m != null && m > 60;
   const days = Math.min(...A.filter((z) => !z.none && z.days).map((z) => z.days)), same = A.filter((z) => !z.none).every((z) => z.same);
   $("app").innerHTML = `<p class="eb"><i class="dot" aria-hidden="true"></i>실시간 보기 · 서울 실시간 도시데이터</p>
-    <h1>지금 서울 번화가 10곳, 평소보다 얼마나 붐비고 2시간쯤 뒤엔 어떨까</h1>
+    <h1>지금 서울 발달상권 10곳, 평소보다 얼마나 붐비고 2시간쯤 뒤엔 어떨까</h1>
     <p class="how">서버가 서울시 실시간 인구를 10분마다(시연 상권) 또는 30분마다 받아 쌓음 · 마지막 자료 ${got ? esc(got.slice(5, 10).replace("-", "/") + " " + got.slice(11)) : "없음"}${m != null ? `(${m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`})` : ""}${stale ? " · 지금은 받기가 멈춰 있어 마지막 값을 보여요" : ""} · 평소 = 같은 시각 지난 ${Number.isFinite(days) ? `${days}밤` : "밤들"} 평균${same ? "(금·토 밤은 금·토끼리)" : ""}</p>
-    <div class="lst" role="table" aria-label="번화가 10곳 지금과 2시간쯤 뒤">
-      <div class="hd" role="row"><span>번화가</span><span>지금 실제</span><span>평소 대비(왼쪽 여유 · 오른쪽 붐빔)</span><span>서울시 실시간 인구 예측 · 1시간쯤 뒤</span><span><b class="hb">붐빔 예보 AI</b> 2시간쯤 뒤 단계</span></div>
+    <div class="lst" role="table" aria-label="발달상권 10곳 지금과 2시간쯤 뒤">
+      <div class="hd" role="row"><span>발달상권</span><span>지금 실제</span><span>평소 대비(왼쪽 여유 · 오른쪽 붐빔)</span><span>서울시 실시간 인구 예측 · 1시간쯤 뒤</span><span><b class="hb">붐빔 예보 AI</b> 2시간쯤 뒤 단계</span></div>
       ${A.map((z) => row(z, z.area === L.home)).join("")}
     </div>
     ${scanBlock(SC)}
     ${cards(VJ)}
-    <p class="src">자료: 서울 열린데이터광장 서울 실시간 도시데이터(OA-21285) 인구 칸 · 지금 실제는 장소 인구 범위(최소~최대)의 가운데 · 여러 장소인 번화가(홍대·합정 3곳)는 인구를 더하고 단계는 첫 장소(홍대 관광특구) 기준 · 2시간쯤 뒤 단계는 서울시 예측 칸 중 2시간 뒤에 가장 가까운 시각(1시간 30분~2시간 30분 뒤, 표에 시각을 적음) · ${esc(L.bad ? `이번에 못 받은 곳: ${L.bad}` : "")}</p>`;
+    <p class="src">자료: 서울 열린데이터광장 서울 실시간 도시데이터(OA-21285) 인구 칸 · 지금 실제는 장소 인구 범위(최소~최대)의 가운데 · 여러 장소인 발달상권(홍대·합정 3곳)는 인구를 더하고 단계는 첫 장소(홍대 관광특구) 기준 · 2시간쯤 뒤 단계는 서울시 예측 칸 중 2시간 뒤에 가장 가까운 시각(1시간 30분~2시간 30분 뒤, 표에 시각을 적음) · ${esc(L.bad ? `이번에 못 받은 곳: ${L.bad}` : "")}</p>`;
 }
 
 async function load() {

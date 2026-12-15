@@ -97,7 +97,7 @@ function seoul(V) {
 // 실시간 밤 AI 조사(src/scan.js): Claude가 웹 검색으로 찾은 오늘~사흘 밤 행사 수와, 지난 47개월로 잰 큰 행사 밤 효과(있을 때만)
 function scanSec(S) {
   if (!S || !Array.isArray(S.events) || !S.events.length) return "";
-  // 같은 번화가·같은 이름은 행사 하나(여러 밤 이어지는 행사를 밤마다 세지 않음)
+  // 같은 발달상권·같은 이름은 행사 하나(여러 밤 이어지는 행사를 밤마다 세지 않음)
   const U = new Map(); for (const e of S.events) U.set(`${e.area}|${e.name}`, e);
   const by = {}; for (const e of U.values()) by[e.area] = (by[e.area] || 0) + 1;
   const A = Object.entries(by).sort((a, b) => b[1] - a[1]);
@@ -105,15 +105,15 @@ function scanSec(S) {
   const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) && S.effect.큰.chg > 0 ? S.effect.큰 : null;
   const src = S.src === "server" ? "서버가 Claude 웹 검색으로 찾은 판" : "Claude 웹 검색으로 미리 찾아 둔 판";
   const c2 = big ? [num(big), "개", "큰 행사(축제·큰 공연·경기)", "출처 주소는 검색 결과에 실제로 있던 것만 남김"]
-    : today ? [num(today), "개", "오늘 밤 열리는 행사", "실시간 보기의 번화가 줄에 「오늘 밤 행사」로 붙음"]
+    : today ? [num(today), "개", "오늘 밤 열리는 행사", "실시간 보기의 발달상권 줄에 「오늘 밤 행사」로 붙음"]
     : [num(new Set(S.events.map((e) => e.url)).size), "곳", "행사마다 붙인 출처 주소", "검색 결과에 실제로 있던 주소만 남김"];
   return `<section class="sec" id="scan"><div class="sh"><h2>실시간 밤: AI가 웹을 뒤져 오늘 밤 행사를 찾아 예보 곁에 둠</h2><p>${dotd(S.day)}~${dotd(S.to)} 밤 · ${src}${S.t ? ` · ${esc(S.t)}` : ""}</p></div>
     <div class="big3${E ? "" : " k2"}">
-      <div><p class="v">${num(U.size)}<small>개</small></p><p class="l">번화가 ${A.length}곳에서 찾은 행사</p><p class="c">${A.slice(0, 4).map(([a, n]) => `${esc(a)} ${n}`).join(" · ")} · 밤마다 세면 ${num(S.events.length)}건</p></div>
+      <div><p class="v">${num(U.size)}<small>개</small></p><p class="l">발달상권 ${A.length}곳에서 찾은 행사</p><p class="c">${A.slice(0, 4).map(([a, n]) => `${esc(a)} ${n}`).join(" · ")} · 밤마다 세면 ${num(S.events.length)}건</p></div>
       <div><p class="v">${c2[0]}<small>${c2[1]}</small></p><p class="l">${c2[2]}</p><p class="c">${c2[3]}</p></div>
       ${E ? `<div><p class="v">+${r1(E.chg)}<small>%</small></p><p class="l">큰 행사 밤, 그 동네 인구가 평소보다</p><p class="c">지난 약 4년치 서울 생활인구로 잼${E.n ? ` · ${num(E.n)}밤` : ""}</p></div>` : ""}
     </div>
-    <p class="note">생활인구는 닷새 늦게 공개돼 오늘 밤 행사를 자료로는 미리 알 수 없음, 그래서 <b>AI가 하루 두 번 웹을 검색해 그날 밤 행사를 찾아 번화가 붐빔 예보 곁에 붙임</b> · <a href="/now#scan">실시간 보기에서 행사 목록 보기</a></p>
+    <p class="note">생활인구는 닷새 늦게 공개돼 오늘 밤 행사를 자료로는 미리 알 수 없음, 그래서 <b>AI가 하루 두 번 웹을 검색해 그날 밤 행사를 찾아 발달상권 붐빔 예보 곁에 붙임</b> · <a href="/now#scan">실시간 보기에서 행사 목록 보기</a></p>
   </section>`;
 }
 
@@ -174,9 +174,9 @@ function three(V) {
     <div class="ai3">
       <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 서울시 실시간 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울 실시간 도시데이터로 배움)</p>
         <p class="n">${V.저녁6시.줄[0].맞음}%<small>적중률</small></p><p class="c">위 표 · 저녁 6시 붐빔 예보 적중률, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p></div>
-      <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}로 배움, 새벽 1시쯤 번화가에서 구마다 귀가할 사람 수, 같이 타기 출발편을 엶</p>
+      <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}로 배움, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 같이 타기 출발편을 엶</p>
         <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 연 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · ${esc(G.시험)} · ${esc(G.가정)}</p></div>
-      <div class="card"><span class="badge cl">Claude</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 번화가 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(5개 언어)·코스 까닭·아침 보고서 첫 줄을 씀</p>
+      <div class="card"><span class="badge cl">Claude</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(5개 언어)·코스 까닭·아침 보고서 첫 줄을 씀</p>
         <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 본선 전까지 꺼 둬서 지금은 미리 찾아 둔 판과 정해진 틀로 보여요</p></div>
     </div>
     <div class="rulebox"><span class="badge rule">규칙 · AI 아님</span><span>손님을 빈자리만큼 골목 가게로 나눠 보내기, 할인 셈(인원 × 2,000원과 결제의 20% 중 작은 값), 쿠폰 수수료</span></div>
