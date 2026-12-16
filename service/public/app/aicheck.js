@@ -190,7 +190,7 @@ const usd = (x) => (x >= 0.1 ? x.toFixed(2) : x >= 0.01 ? x.toFixed(3) : x.toFix
 function aiCost(M, U) {
   if (!M) return "";
   const G = M.고름, cl = `Claude ${esc(G.모델)} · 노력도 ${esc(G.노력도)}`, R = Object.fromEntries(M.실측.줄.map((u) => [u.kind, u]));
-  const one = (k, est) => (R[k] ? `<b>${usd(R[k].한번)}</b><span>실측 ${R[k].n}번 평균${R[k].web ? `, 웹 검색 ${Math.round(R[k].web / R[k].n)}번씩` : ""}</span>` : `<b>${est}</b><span>추정</span>`);
+  const one = (k, est) => (R[k] ? `<b>${usd(R[k].한번)}</b><span>실측 ${R[k].n}번${R[k].n > 1 ? " 평균" : ""}${R[k].web ? `, 웹 검색 ${Math.round(R[k].web / R[k].n)}번씩` : ""}</span>` : `<b>${est}</b><span>추정</span>`);
   const free = `<b>0달러</b><span>서버에서 바로 계산</span>`;
   const rows = [
     ["붐빔 예보", "낮 12시·저녁 6시·1시간 전, 동네마다", "붐빔 예보 AI", "서울 생활인구로 학습", "학습하지 않은 기간으로 검증(위 표)", free],
