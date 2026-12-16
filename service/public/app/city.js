@@ -558,7 +558,7 @@ function acc() {
 // AI가 켜져 있을 때만 서버에 물음(꺼져 있으면 서버도 같은 정해진 문장이라 묻지 않음), 보고서 탭이 보일 때만, 사실이 바뀌면 1초 뒤 한 번
 let bt = 0;
 function wantBrief() {
-  if (S.aiOn !== true || S.tab !== "report" || !S.snap || S.bad) return;
+  if (S.aiOn !== true || S.tab !== "report" || !S.snap || S.bad || S.snap.smp) return; // 예시 기록을 채운 판은 서버 기록(0)과 달라 AI에 묻지 않고 정해진 문장
   const k = briefKey(S.snap);
   if (k === S.bkey || k === S.bfail) return; // 실패한 판은 판이 바뀔 때까지 다시 안 물음
   S.bkey = k; clearTimeout(bt);
@@ -772,8 +772,18 @@ function follow(d) {
   S.tab = SCENE_TAB[d.stage.scene] || "today"; history.replaceState(null, "", "#" + S.tab);
   S.goto = d.stage.scene === 1 ? "chart" : "top";
 }
+// 방 없이 연 서울시 판(머리줄 「서울시」, 12/17 점검 7): 공용 판에 쿠폰·합승 기록이 하나도 없으면 0원·「–」 대신
+//   시연용 예시 기록(sample_city.json, 로컬 시험 방에서 가상 손님 6팀·합승 신청으로 만든 판)을 채움, 진짜 기록이 생기면 그것을 씀
+//   지금 실제(실시간 오늘 밤)·18시 준비·22시 전에는 채우지 않음(예시 기록 시각이 22:54~22:56이라)
+let SAMPLE = null;
+const blank = (d) => !d.cp.went && !d.cp.issued && !d.rides.people && !d.prop;
+function fill(d) {
+  if (!SAMPLE || ROOM || d.prep || isLive(d) || d.clock < 22 || !blank(d)) return;
+  d.smp = 1; d.cp = SAMPLE.cp; d.rides = SAMPLE.rides; d.events = [...SAMPLE.events.map((e) => ({ ...e, at: d.now - (e.t === "22:56" ? 4 : 6) * 60e3 })), ...d.events];
+}
+if (!ROOM) fetch("/sample_city.json").then((r) => (r.ok ? r.json() : null)).then((j) => { SAMPLE = j; if (S.snap && !S.bad) { fill(S.snap); render(); } }).catch(() => {});
 connect({
-  onSnap: (d) => { if (d.noroom) S.bad = `${ROOM}번 방은 지워졌거나 열린 적이 없어요`; else { S.snap = d; S.off = d.now - Date.now(); S.got = Date.now() + S.off; S.down = false; bumpOf(d); follow(d); } render(); },
+  onSnap: (d) => { if (d.noroom) S.bad = `${ROOM}번 방은 지워졌거나 열린 적이 없어요`; else { fill(d); S.snap = d; S.off = d.now - Date.now(); S.got = Date.now() + S.off; S.down = false; bumpOf(d); follow(d); } render(); },
   onLink: (s) => { S.link = s; navOnly(); },
 });
 // 머리줄만 새로(받은 시각·연결 상태), 판 전체를 다시 그리지 않음

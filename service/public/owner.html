@@ -84,8 +84,12 @@ async function room() {
   store.set("demo." + r.data.room, { keys: r.data.keys, admin: r.data.admin, at: Date.now() });
   const recent = (store.get("demo.list") || []).filter((x) => Date.now() - x.at < 24 * 3600e3);
   store.set("demo.list", [{ room: r.data.room, at: Date.now() }, ...recent].slice(0, 5));
+  await seed(r.data.room, r.data.admin);
   return { room: r.data.room, keys: r.data.keys };
 }
+// 새 방은 기록 0으로 시작해 사장님 계기판이 0·빈칸(12/17 점검 7): 연 김에 가상 손님 6팀을 코스로 보내고 계산까지 해 둠
+//   (진행판 「가상 손님 보내기」와 같은 서버 기능, 서울시 화면에는 「가상 6팀 포함」으로 보임), 못 보내도 가게 화면은 그대로 엶
+const seed = (room, admin) => ["crowd", "crowd", "crowdPay"].reduce((p, k) => p.then(() => fetch(`/api/live/${k}?r=${room}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ admin }) }).catch(() => null)), Promise.resolve());
 const shopUrl = (id) => `/shop?r=${S.room}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(S.keys[id])}`;
 
 function paint() {

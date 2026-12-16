@@ -37,6 +37,13 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .row3 { display: flex; flex-wrap: wrap; gap: 8px 22px; margin-top: 14px; font-size: 16px; color: var(--t2); }
 .row3 b { color: var(--moon); font-size: 18px; }
 .def { margin-top: 8px; font-size: 15px; color: var(--t3); line-height: 1.5; }
+/* 첫 화면과 같은 숫자 셋(12/17 새벽): 맨 위 칸, 첫 화면 카드와 같은 기준 */
+.topk { margin: 4px 0 30px; padding: 18px 26px 16px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); scroll-margin-top: 80px; }
+.topk .tkh { font-size: 16px; font-weight: 700; color: var(--moon2); }
+.topk .big3 { margin-top: 10px; border-bottom: 0; }
+.topk .big3 .l { margin: 0 0 4px; }
+.topk .big3 .v small { font-size: 22px; }
+@media (max-width: 700px) { .topk { padding: 16px 16px 14px; } }
 .big3 .c { font-size: 15px; color: var(--t3); margin-top: 2px; line-height: 1.45; }
 
 .sec { margin-top: 40px; }
