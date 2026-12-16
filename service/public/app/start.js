@@ -547,7 +547,7 @@ try {
   if (A && S && S.헛경보 > A.헛경보) {
     const md = (x) => { const [, m, dd] = x.split("-"); return `${+m}월 ${+dd}일`; };
     $("p1a").textContent = num(S.헛경보); $("p1b").textContent = num(A.헛경보);
-    $("p1c").textContent = `${nights?.length ? `${md(nights[0])}~${md(nights[nights.length - 1]).replace(/^\d+월 /, "")} ` : ""}실시간 ${D.시험밤}밤 · 혼잡 단계 맞힘 ${Math.round(S.같음)}% → ${Math.round(A.같음)}%`;
+    $("p1c").textContent = `${nights?.length ? `${md(nights[0])}~${md(nights[nights.length - 1]).replace(/^\d+월 /, "")} ` : ""}실시간 ${D.시험밤}밤 · 혼잡 단계 맞힘 서울시 ${Math.round(S.같음)}%, 밤예보 AI ${Math.round(A.같음)}%`;
     $("proof1").hidden = false;
   }
 } catch (x) { console.error(x); }

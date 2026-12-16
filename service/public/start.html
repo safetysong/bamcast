@@ -44,11 +44,14 @@ h1 { font-size: clamp(30px, 2.9vw, 42px); line-height: 1.2; letter-spacing: -0.0
 .proof1 { padding: 20px 24px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); }
 .proof1 .p1k { font-size: 16px; font-weight: 700; color: var(--t2); }
 .proof1 .p1l { font-size: 20px; font-weight: 800; margin-top: 6px; }
-.proof1 .p1n { display: flex; align-items: baseline; gap: 6px; }
-.proof1 .p1n b { font-size: clamp(40px, 4vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--moon2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.proof1 .p1n s { text-decoration: none; color: var(--t3); margin-right: 8px; }
-.proof1 .p1n em { font-style: normal; margin-left: 8px; }
-.proof1 .p1n small { font-size: 18px; font-weight: 700; color: var(--t2); }
+.proof1 .p1d { font-size: 14px; font-weight: 600; color: var(--t3); margin-top: 2px; }
+.proof1 .p1n { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 10px; margin-top: 10px; }
+.proof1 .p1n div { padding: 10px 12px; border-radius: 14px; background: rgba(255,255,255,.04); }
+.proof1 .p1n div.me { background: rgba(157,178,255,.14); outline: 1.5px solid var(--moon); }
+.proof1 .p1n span { display: block; font-size: 14px; font-weight: 700; color: var(--t2); }
+.proof1 .p1n b { font-size: clamp(34px, 3.4vw, 48px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--t3); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.proof1 .p1n .me b { color: var(--moon2); }
+.proof1 .p1n small { font-size: 17px; font-weight: 700; margin-left: 2px; }
 .proof1 .p1c { font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 10px; }
 
 /* ── 소개 영상 틀(1280×720 무대를 칸 폭에 맞춰 줄임) ── */
@@ -381,10 +384,11 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <p class="sub">붐비는 큰길 대신 자리가 남은 골목 가게로 손님을 안내해요</p>
       <div class="goRow"><a class="go" href="/tour?q=1">1분 둘러보기</a><a class="go ghost" href="/demo">내 폰으로 체험하기</a><a class="gonote" href="/tour">8단계 모두 보기 · 5분</a></div>
     </div>
-    <aside class="proof1" id="proof1" aria-label="서울시 예측과 견준 결과" hidden>
-      <p class="p1k">서울시 혼잡도 예측과 견줌</p>
+    <aside class="proof1" id="proof1" aria-label="서울시 예측과 비교한 결과" hidden>
+      <p class="p1k">서울시 혼잡도 예측과 비교</p>
       <p class="p1l">잘못된 경보</p>
-      <p class="p1n"><b><s id="p1a"></s>→<em id="p1b"></em></b><small>번</small></p>
+      <p class="p1d">붐빈다 했는데 붐비지 않은 횟수</p>
+      <div class="p1n"><div><span>서울시 예측</span><b id="p1a"></b><small>번</small></div><div class="me"><span>밤예보 AI</span><b id="p1b"></b><small>번</small></div></div>
       <p class="p1c" id="p1c"></p>
     </aside>
   </section>

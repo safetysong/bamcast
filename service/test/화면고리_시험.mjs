@@ -706,7 +706,7 @@ const sc1 = await pc.innerText('[data-act="scene"][data-n="1"]');
 ok(/\d+월 \d+일 밤, (큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
-ok(/틀린 예보 \d+% 적음/.test(say1) && /밤예보 AI [\d,]+번/.test(say1) && /서울시 생활인구만 볼 때 [\d,]+번/.test(say1) && /틀린 예보\(잘못된 경보 \+ 놓친 붐빔\)/.test(say1) && !/오보|임계성공지수/.test(say1), `장면 1 좋은 점: 밤예보 AI 대 서울시 생활인구만 볼 때, 쉬운 말(/verify.json 한눈) ${say1.slice(-160)}`);
+ok(/잘못된 경보 [\d,]+ : [\d,]+/.test(say1) && /서울시 혼잡도 예측 [\d,]+번, 밤예보 AI [\d,]+번 · 실시간 \d+밤/.test(say1) && /밤예보 AI [\d,]+번/.test(say1) && /서울시 혼잡도 예측 [\d,]+번/.test(say1) && /혼잡 단계 맞힘 서울시 \d+%, 밤예보 AI \d+%/.test(say1) && !/오보|임계성공지수/.test(say1), `장면 1 좋은 점: 서울시 혼잡도 예측 대 밤예보 AI 잘못된 경보(12/16 기획자 지시 ④) ${say1.slice(-160)}`);
 ok(await pc.locator('[data-act="rec"]').count() === 0, "녹화본 파일 없으면 단추 안 보임");
 // 영상이 빠졌는지 발표 전에 알게 회색 「녹화본 없음」(#63 점검 22)
 ok((await pc.innerText(".norec").catch(() => "")) === "녹화본 없음", "녹화본 파일 없으면 회색 「녹화본 없음」");

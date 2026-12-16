@@ -188,7 +188,7 @@ await pc.setViewportSize({ width: 1920, height: 1080 });
 await pc.keyboard.press("f");
 ok(await until(pc, () => document.body.classList.contains("pres")), "F 키 → 발표 화면");
 const pz = await pc.evaluate(() => { const q = document.querySelector(".qrp .qrb").getBoundingClientRect(); return { qw: Math.round(q.width), fit: document.scrollingElement.scrollHeight <= innerHeight, big: document.querySelector(".say .big").innerText, bigF: parseFloat(getComputedStyle(document.querySelector(".say .big")).fontSize), btn: [...document.querySelectorAll("button")].filter((b) => b.getBoundingClientRect().height && !b.classList.contains("pexit")).length }; });
-ok(pz.qw >= 400 && pz.fit && pz.bigF >= 72 && /^틀린 예보 \d+% 적음$/.test(pz.big) && pz.btn === 0, `1920 발표 화면: QR 400px 이상·한 화면·「틀린 예보 63% 적음」 72px(12/15 쉬운 말)·조작 단추 없음 ${JSON.stringify(pz)}`);
+ok(pz.qw >= 400 && pz.fit && pz.bigF >= 72 && /^잘못된 경보 [\d,]+ : [\d,]+$/.test(pz.big) && pz.btn === 0, `1920 발표 화면: QR 400px 이상·한 화면·「잘못된 경보 428 : 70」 72px(12/16 ④)·조작 단추 없음 ${JSON.stringify(pz)}`);
 await look(pc, "발표 화면 1920");
 await shot(pc, "d_발표화면_1920");
 await pc.keyboard.press("2");
