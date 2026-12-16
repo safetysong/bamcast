@@ -156,7 +156,7 @@ ok(!/심사위원|기획안|이 시연|배점|이 방 지금까지/.test(await t
 await look(city, "서울시 판 보고서");
 await shot(city, "c_서울시판_보고서");
 await city.emulateMedia({ media: "print" });
-const pr = await city.evaluate(() => ({ pz: [...document.querySelectorAll("tr.pz")].filter((e) => getComputedStyle(e).display !== "none").length, po: getComputedStyle(document.querySelector(".po")).display !== "none", nav: getComputedStyle(document.querySelector(".nav")).display }));
+const pr = await city.evaluate(() => ({ pz: [...document.querySelectorAll("tr.pz")].filter((e) => getComputedStyle(e).display !== "none").length, po: getComputedStyle(document.querySelector(".po")).display !== "none", nav: getComputedStyle(document.querySelector(".snav")).display }));
 ok(pr.pz === 0 && pr.po && pr.nav === "none", `인쇄: 가게 표는 잘된·걱정 가게만, 「가게 8곳 표는 화면에」 ${JSON.stringify(pr)}`);
 const pdf = await city.pdf({ format: "A4", printBackground: true });
 const pages = (pdf.toString("latin1").match(/\/Type\s*\/Page[^s]/g) || []).length;

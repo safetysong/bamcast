@@ -152,6 +152,26 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
   .ss .cl::before { content: attr(data-l); display: block; font-size: 14px; font-weight: 700; color: var(--t3); margin-bottom: 6px; }
   .rules, .ai3, .two { grid-template-columns: minmax(0, 1fr); }
 }
+/* AI 종류별 비교·비용 표 */
+.st.ct td, .st.mt td { font-size: 16px; }
+.st .w { display: block; font-size: 15px; font-weight: 500; color: var(--t3); margin-top: 3px; }
+.st.ct td .badge { display: inline-flex; margin: 0 0 6px; }
+.st.ct td span:not(.badge) { color: var(--t2); }
+.st .why { font-size: 16px; line-height: 1.5; }
+.st td.cv b { font-size: 20px; white-space: nowrap; }
+.st.mt td b { font-size: 18px; white-space: nowrap; }
+.st.mt td b.no { color: #F9A8D4; }
+.st.mt tr.on th, .st.mt tr.on td { background: rgba(157,178,255,.10); }
+.st.mt tr.on th { color: var(--moon2); box-shadow: inset 3px 0 0 var(--moon); }
+.st .pk { display: inline-block; margin-left: 8px; font-size: 15px; font-weight: 800; padding: 1px 10px; border-radius: 999px; background: var(--moon); color: #0B1020; vertical-align: 2px; }
+@media (max-width: 600px) {
+  .st.ct { min-width: 0; }
+  .st.ct thead { display: none; }
+  .st.ct tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 14px 0; border-bottom: 1px solid var(--ln); }
+  .st.ct th, .st.ct td { display: block; padding: 0; border: 0; }
+  .st.ct td.cv { grid-column: 2; grid-row: 1; text-align: right; }
+  .st.ct td:nth-child(2), .st.ct td:nth-child(3) { grid-column: 1 / -1; }
+}
 </style>
 </head>
 <body>

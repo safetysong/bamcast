@@ -178,21 +178,61 @@ function three(V) {
       <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}로 배움, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
         <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 연 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · ${esc(G.시험)} · ${esc(G.가정)}</p></div>
       <div class="card"><span class="badge cl">Claude</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유·일일 보고서 첫 줄을 씀</p>
-        <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 본선 전까지 꺼 둬서 지금은 미리 찾아 둔 판과 정해진 틀로 보여요</p></div>
+        <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 모델·값은 아래 표</p></div>
     </div>
     <div class="rulebox"><span class="badge rule">규칙 · AI 아님</span><span>손님을 빈자리만큼 골목 가게로 나눠 보내기, 할인 계산(인원 × 2,000원과 결제의 20% 중 작은 값), 쿠폰 중개 수수료</span></div>
+  </section>`;
+}
+
+// AI 종류별 비교·비용(12/16 22시 23분 기획자 지시)
+//   M: /aimodels.json(tools/모델비교/화면자료.mjs가 가상 환경 채점·공개 단가·12/16 실측으로 만듦), U: /api/ai-use(서버가 응답마다 적은 실제 토큰, 지난 7일)
+const usd = (x) => (x >= 0.1 ? x.toFixed(2) : x >= 0.01 ? x.toFixed(3) : x.toFixed(4)) + "달러";
+function aiCost(M, U) {
+  if (!M) return "";
+  const G = M.고름, cl = `Claude ${esc(G.모델)} · 노력도 ${esc(G.노력도)}`, R = Object.fromEntries(M.실측.줄.map((u) => [u.kind, u]));
+  const one = (k, est) => (R[k] ? `<b>${usd(R[k].한번)}</b><span>실측 ${R[k].n}번 평균${R[k].web ? `, 웹 검색 ${Math.round(R[k].web / R[k].n)}번씩` : ""}</span>` : `<b>${est}</b><span>추정</span>`);
+  const free = `<b>0달러</b><span>서버에서 바로 계산</span>`;
+  const rows = [
+    ["붐빔 예보", "낮 12시·저녁 6시·1시간 전, 동네마다", "붐빔 예보 AI", "서울 생활인구로 학습", "학습하지 않은 기간으로 검증(위 표)", free],
+    ["실시간 혼잡 단계", "1~3시간 뒤, 발달상권 10곳", "붐빔 예보 AI", "서울 실시간 도시데이터로 학습", "서울시 실시간 예측을 받아 다시 판단", free],
+    ["귀가 예보", "새벽 1시쯤, 구마다", "귀가 예보 AI", "서울 생활이동으로 학습", "택시 합승 출발편을 열 곳을 고름", free],
+    ["손님 말로 찾기·코스 이유", "다국어 5개", "Claude", cl, "아래 6조합 중 모든 검사를 통과한 가장 싼 조합", one("말로 찾기", "약 0.02달러")],
+    ["사장님 혜택 문구", "가게마다", "Claude", cl, "같은 비교", one("혜택 문구", "약 0.01달러")],
+    ["서울시 보고서 첫 줄", "하루 한 번", "Claude", cl, "같은 비교", one("보고서 문장", "약 0.02달러")],
+    ["오늘 밤 행사 조사", "하루 두 번(12시·17시), 웹 검색", "Claude", `Claude ${esc(G.모델)} · 노력도 medium`, "검색 결과에 실제로 있던 주소만 남기도록 깊게 찾음", one("오늘 밤 조사", "약 0.9달러")],
+  ];
+  const scan = R["오늘 밤 조사"];
+  const week = U && Array.isArray(U.days) ? U.days.flatMap((d) => d.kinds || []) : [];
+  const wn = week.reduce((a, k) => a + (k.n || 0), 0), wu = week.reduce((a, k) => a + (k.usd || 0), 0);
+  const badge = (t) => (t === "Claude" ? "cl" : t === "귀가 예보 AI" ? "ai2" : "ai1");
+  const chk = (x) => (x.a === x.b ? `<b>${x.a}/${x.b}</b>` : `<b class="no">${x.a}/${x.b}</b>`);
+  const pc = (v) => (v === 100 ? `<b>100%</b>` : `<b class="no">${r1(v)}%</b>`);
+  return `<section class="sec" id="cost"><div class="sh"><h2>어디에 어떤 AI를 쓰고, 한 번에 얼마 드나</h2><p>값은 공개 단가(100만 토큰당)로 셈</p></div>
+    <div class="stw"><table class="st ct"><thead><tr><th>하는 일</th><th>AI</th><th>고른 까닭</th><th>한 번 값</th></tr></thead><tbody>
+    ${rows.map(([job, when, b, model, why, cost]) => `<tr><th>${esc(job)}<span class="w">${esc(when)}</span></th><td><span class="badge ${badge(b)}">${esc(b)}</span><span>${model}</span></td><td><span class="why">${esc(why)}</span></td><td class="cv">${cost}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="note">늘 드는 값은 하루 두 번 도는 오늘 밤 조사뿐, ${scan ? `하루 약 <b>${usd(scan.한번 * 2)}</b>(한 달 약 ${Math.round(scan.한번 * 2 * 30)}달러, 추정)` : "하루 약 1.8달러(추정)"} · 손님·사장님·보고서는 누를 때만 한 번에 1~2센트 · 같은 판은 저장해 둔 답을 다시 씀${wn ? ` · 서버 기록 지난 7일 <b>${num(wn)}번, ${usd(wu)}</b>` : ""}</p>
+  </section>
+  <section class="sec" id="models"><div class="sh"><h2>Claude 모델·노력도 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · Claude API는 부르지 않은 가상 환경</p></div>
+    <p class="note">${esc(M.방법)}</p>
+    <div class="stw"><table class="st mt"><thead><tr><th>조합</th><th>말로 찾기<br>조건 모두 맞음</th><th>어려운 말<br>(지시 무시·달러 등)</th><th>까닭 문장<br>서버 검사 통과</th><th>혜택 문구<br>길이 지킴</th><th>값(입력/출력)<br>100만 토큰당</th></tr></thead><tbody>
+    ${M.조합.map((r) => `<tr class="${r.고름 ? "on" : ""}"><th>${esc(r.모델)} · ${esc(r.노력도)}${r.고름 ? `<span class="pk">지금 씀</span>` : ""}</th><td>${chk(r.조건)}</td><td>${chk(r.어려운말)}</td><td>${chk(r.까닭)}</td><td>${pc(r.혜택길이)}</td><td><b>${r.값[0]} / ${r.값[1]}달러</b></td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="note"><b>${esc(G.모델)} · ${esc(G.노력도)}</b>를 고른 까닭: 모든 검사를 통과한 두 조합 가운데 생각에 쓰는 토큰이 적어 더 쌈 · 싼 모델은 까닭 문장이 길이를 넘거나 「라멘 = 국물 요리」를 놓쳐, 서버가 그 문장을 버리고 정해진 문장으로 바꿈</p>
   </section>`;
 }
 
 async function main() {
   let V, S = null;
   const sp = fetch("/api/live/scan", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const get = (u) => fetch(u, { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+  const mp = get("/aimodels.json"), up = get("/api/ai-use");
   try { const r = await fetch("/verify.json", { cache: "no-store" }); if (!r.ok) throw new Error(String(r.status)); V = await r.json(); }
   catch (e) { $("app").innerHTML = `<p class="eb">AI 검증 결과</p><h1>검증 숫자를 못 불러왔어요</h1><p class="err">새로고침해 주세요 (${esc(String(e.message || e))})</p>`; return; }
   try {
     S = await sp;
     const HN = SC.pick(V) && SC.pick(V).지속성;
-    $("app").innerHTML = head(V) + (HN ? compareHN(V) : compare(V)) + fresh(V) + seoul(V) + scanSec(S) + (HN ? seasonsHN(V) : seasons(V)) + period(V) + three(V)
+    $("app").innerHTML = head(V) + (HN ? compareHN(V) : compare(V)) + fresh(V) + seoul(V) + scanSec(S) + (HN ? seasonsHN(V) : seasons(V)) + period(V) + three(V) + aiCost(await mp, await up)
       + `<p class="src">판: ${esc(V.판)} · 만든 날 ${esc(V.만든날)} · 방법: ${esc(V.방법)} · 근거: ${V.근거.map(esc).join(", ")}</p>`;
   } catch (e) { $("app").insertAdjacentHTML("beforeend", `<p class="err">일부 숫자가 비어 있어요 (${esc(String(e.message || e))})</p>`); }
 }
