@@ -13,8 +13,8 @@ run_worker_first = ["/"]
 [vars]
 MODEL = "claude-opus-5-5"
 EFFORT = "low"
-# "1"이면 Claude를 부르지 않음(본선 진출하면 "0"으로 바꿔 다시 배포, 열쇠는 그대로 둠)
-AI_OFF = "1"
+# "1"이면 Claude를 부르지 않음(12/16 11시 34분 기획자 지시로 "0", 끌 때는 "1"로 바꿔 다시 배포, 열쇠는 그대로 둠)
+AI_OFF = "0"
 
 # 공용 저장소(가게 상태·쿠폰·귀가 신청을 모든 폰이 함께 봄), SQLite Durable Object는 무료 판에서 됨
 [[durable_objects.bindings]]

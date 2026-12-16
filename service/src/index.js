@@ -767,12 +767,14 @@ async function cachedObj(keyText, make) {
 // AI를 부르거나(열쇠·한도·오류를 살펴) 예시 답으로 감, room은 4자리 참여 코드(없으면 기본 판)
 async function run(env, ip, call, fallback, room = null) {
   if (!apiKey(env)) return fallback("AI 연결 전");
-  const stop = allow(ip, room);
-  if (stop) return fallback(stop);
-  // 하루 전체 상한: 공용 저장소가 안 되면 부르지 않음(상한을 못 세면 막는 쪽)
-  let ok = false;
-  try { ok = !env.LIVE || (await liveStub(env).aiTake(kstDay(), room, AI_DAY_CAP, AI_ROOM_CAP)); } catch { ok = false; }
-  if (!ok) return fallback("오늘 AI 사용 한도를 넘었어요");
+  // 횟수 한도는 두지 않음(12/16 11시 34분 기획자 지시), 같은 판은 저장한 답을 다시 씀, AI_LIMITS="1"이면 옛 한도(시험용)
+  if (env.AI_LIMITS === "1") {
+    const stop = allow(ip, room);
+    if (stop) return fallback(stop);
+    let ok = false;
+    try { ok = !env.LIVE || (await liveStub(env).aiTake(kstDay(), room, AI_DAY_CAP, AI_ROOM_CAP)); } catch { ok = false; }
+    if (!ok) return fallback("오늘 AI 사용 한도를 넘었어요");
+  }
   try { return { ...(await call()), model: env.MODEL || "claude-opus-5-5" }; } catch (e) { return fallback("AI 호출이 잠시 안 됨"); }
 }
 
