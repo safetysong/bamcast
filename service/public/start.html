@@ -292,6 +292,28 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .rep li span { color: #4A5060; }
 .goS { position: absolute; left: 820px; top: 548px; width: 396px; height: 72px; border-radius: 36px; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--moon); color: #0B1020; font-size: 25px; font-weight: 800; text-decoration: none; }
 .goS:hover { background: var(--moon2); }
+/* 장면 7 사업화(12/17 제안 4, 글은 아래 사업화 칸 그대로) */
+.b7c { position: absolute; left: 64px; top: 170px; width: 640px; height: 450px; padding: 24px 28px 18px; border-radius: 24px; background: #10172B; border: 1px solid var(--ln); display: flex; flex-direction: column; }
+.b7c .ch { display: flex; justify-content: space-between; align-items: baseline; }
+.b7c .ch b { font-size: 24px; font-weight: 800; }
+.b7c .lg { display: flex; gap: 14px; font-size: 18px; color: var(--t2); }
+.b7c .lg i { display: inline-block; width: 14px; height: 14px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
+.b7c .rv { background: var(--moon); } .b7c .cs { background: #5B6585; }
+.b7y { flex: 1; display: flex; gap: 18px; padding: 0 4px; border-bottom: 1px solid var(--ln); margin-top: 10px; }
+.b7y .yr { flex: 1; display: flex; align-items: flex-end; justify-content: center; gap: 6px; position: relative; }
+.b7y .yr > i { display: block; width: 36%; border-radius: 8px 8px 0 0; position: relative; height: 0; }
+.b7y .yr > i em { position: absolute; bottom: 100%; left: 50%; transform: translateX(-50%); margin-bottom: 6px; font-style: normal; font-size: 20px; font-weight: 800; white-space: nowrap; }
+.b7y .yr > i.cs em { color: var(--t2); font-weight: 700; font-size: 18px; }
+.b7y .tg { position: absolute; right: 2px; bottom: calc(12.5% + 44px); padding: 3px 12px; border-radius: 999px; background: #2DD4BF; color: #0B1020; font-size: 18px; font-weight: 800; white-space: nowrap; }
+.b7x { display: flex; gap: 18px; padding: 8px 4px 0; }
+.b7x span { flex: 1; text-align: center; font-size: 20px; font-weight: 700; color: var(--t2); }
+.b7k { position: absolute; left: 740px; top: 170px; width: 476px; display: grid; gap: 12px; }
+.b7k > div { padding: 13px 22px; border-radius: 20px; background: #10172B; border: 1px solid var(--ln); display: grid; gap: 2px; }
+.b7k p { font-size: 19px; font-weight: 700; color: var(--t3); }
+.b7k b { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; }
+.b7k span { font-size: 19px; color: var(--t2); }
+.b7k .hi { background: linear-gradient(135deg, rgba(157,178,255,.22), rgba(45,212,191,.12)); border-color: rgba(157,178,255,.5); }
+#g7 .goS { left: 740px; top: 556px; width: 476px; height: 64px; }
 
 /* 마우스 */
 .cur { position: absolute; left: 0; top: 0; z-index: 9; width: 34px; height: 34px; pointer-events: none; opacity: 0; }
@@ -581,6 +603,19 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
             <div class="tiles"><div class="o" id="t1"><span>골목 가게 빈자리</span><b id="cS">–</b></div><div class="o" id="t2"><span>막차(평일)</span><b id="cL">–</b></div></div>
           </div>
           <div class="rep o" id="rep"><p>아침 7시 일일 보고서</p><h3 id="rT">어젯밤 종로·을지로</h3><ul id="rL"></ul></div>
+        </div>
+
+        <div class="g" id="g7">
+          <div class="b7c o" id="b7c">
+            <div class="ch"><b>5년 매출·비용(억 원, 추정)</b><span class="lg"><span><i class="rv"></i>매출</span><span><i class="cs"></i>비용</span></span></div>
+            <div class="b7y" id="b7y"><div class="yr"><i class="rv" data-h="1.0"><em>0.8</em></i><i class="cs" data-h="3.9"><em>3.1</em></i></div><div class="yr"><span class="tg o" id="b7t">흑자 전환</span><i class="rv" data-h="12.5"><em>10.0</em></i><i class="cs" data-h="7.9"><em>6.3</em></i></div><div class="yr"><i class="rv" data-h="36.6"><em>29.4</em></i><i class="cs" data-h="15.6"><em>12.5</em></i></div><div class="yr"><i class="rv" data-h="60.0"><em>48.1</em></i><i class="cs" data-h="24.4"><em>19.6</em></i></div><div class="yr"><i class="rv" data-h="88.0"><em>70.6</em></i><i class="cs" data-h="32.9"><em>26.4</em></i></div></div>
+            <div class="b7x"><span>2027</span><span>2028</span><span>2029</span><span>2030</span><span>2031</span></div>
+          </div>
+          <div class="b7k">
+            <div class="hi o" id="b7a"><p>서울시·자치구 · 먼저</p><b>구당 연 2,000만 원</b><span>밤 골목상권 사업의 성과를 재는 도구</span></div>
+            <div class="o" id="b7b"><p>골목 가게 · 먼저</p><b>보낸 방문객 한 팀 1,000원</b></div>
+            <div class="o" id="b7d"><p>서울시 목표(5년 뒤)</p><b>야간소비 연 5조 원 추가</b></div>
+          </div>
           <a class="goS o" id="goS" href="/tour" tabindex="-1">서비스 둘러보기 →</a>
         </div>
 
@@ -594,8 +629,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <div class="pl" id="pl">
         <button class="pb" id="play" type="button" aria-label="재생" title="재생"></button>
         <button class="pb" id="back" type="button" aria-label="5초 뒤로" title="5초 뒤로"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><text x="12.4" y="15.7" text-anchor="middle" font-size="9.5" font-weight="800" fill="currentColor" stroke="none" font-family="inherit">5</text></svg></button>
-        <span class="ptime" id="ptime" aria-hidden="true">0:00 / 1:04</span>
-        <div class="seek" id="seek" role="slider" tabindex="0" aria-label="소개 재생 위치" aria-valuemin="0" aria-valuemax="65" aria-valuenow="0"><div class="tr" id="trk"></div><span class="kn" id="kn"></span></div>
+        <span class="ptime" id="ptime" aria-hidden="true">0:00 / 1:11</span>
+        <div class="seek" id="seek" role="slider" tabindex="0" aria-label="소개 재생 위치" aria-valuemin="0" aria-valuemax="72" aria-valuenow="0"><div class="tr" id="trk"></div><span class="kn" id="kn"></span></div>
         <button class="pb" id="full" type="button" aria-label="크게 보기" title="크게 보기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
         <button class="pb" id="close" type="button" aria-label="작게 보기" title="작게 보기"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg></button>
       </div>
