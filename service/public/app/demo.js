@@ -36,7 +36,7 @@ const SCENES = [
     // 큰 숫자는 AI와 같은 크기의 비교 상대(AI 없이 흐름만 따라가기)를 나란히(시안 심사: 「10번 중 7번」만 두면 「70%면 보통」으로 읽힘)
     good: () => { const V = S.V, R = V && V.저녁6시 && V.저녁6시.줄, a = R && R.find((r) => r.종류 === "ai"), fl = R && R.find((r) => r.이름 === "흐름 따라가기");
       const h = SC.pick(V); // 12/15 기획자 지시
-      if (h && h.지속성) return { n: `틀린 예보 ${SC.cut(h)}% 적음`, t: `밤 붐빔 예보, 밤예보 AI 대 ${SC.BASE}`, s: SC.line(h), bars: [["밤예보 AI", SC.hit(h.ai)], [SC.BASE, SC.hit(h.지속성)]], bt: "붐빔 예보 적중률" };
+      if (h && h.지속성) return { n: `틀린 예보 ${SC.cut(h)}% 적음`, t: `밤 붐빔 예보, 밤예보 AI 대 ${SC.BASE}`, s: SC.line(h), bars: [["밤예보 AI", h.ai.틀린예보, `${num(h.ai.틀린예보)}번`], [SC.BASE, h.지속성.틀린예보, `${num(h.지속성.틀린예보)}번`]], bt: `틀린 예보(잘못된 경보 + 놓친 붐빔) · ${SC.TESTED}` };
       return a && fl ? { n: `${Math.round(a.맞음 / 10)}번 대 ${Math.round(fl.맞음 / 10)}번`, t: "저녁 6시 「오늘 밤 붐빔」 예보 10번 중 맞은 수, AI 대 AI 없이 흐름만 따라가기", s: `잘못된 경보 ${num(a.헛경보)}번 대 ${num(fl.헛경보)}번${NB(V) ? ` · 새로 붐빌 곳을 저녁 6시에 미리 잡음 ${num(NB(V).ai)}개 대 ${num(NB(V).흐름)}개(${NB(V).이름 || "겨울·봄 24주"})` : ""} · 학습에 안 쓴 ${V.가을.이름}` } : null; },
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 화면 「오늘 밤」 열기</a>`, scanBox()] },
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·중개 수수료(할인 규칙은 발표자 말로)
@@ -154,6 +154,7 @@ function stage1(d) {
   const bars = fc.h.map((h, k) => `<div class="b l${level(vals[k]).lv}${k === ni ? " pk" : ""}"><u>${esc(sign(vals[k]))}%</u><i style="height:${Math.max(4, Math.round((Math.max(vals[k], 0) / mx) * 100))}%"></i><s>${h}시</s></div>`).join("");
   const open = d.shops.filter((s) => s.status !== "만석").map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
   const used = new Set(), teams = [4, 3, 2].map((k) => { const x = open.find((o) => o.f >= k && !used.has(o.s.id) && AM.shops[o.s.id] && !AM.shops[o.s.id].out); if (x) used.add(x.s.id); return { k, x }; });
+  const shown = teams.filter((t) => t.x); // 제목 숫자는 지도에 그린 가게만(12/16 심사 「7곳·45석인데 지도엔 3곳」)
   const lab = AM.labels.map((l) => { const c = l.c.find((q) => q[0] > 122 && q[0] < 330 && q[1] > 14 && q[1] < 244) || l.c[0]; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
   const routes = teams.filter((t) => t.x && AM.path["@>" + t.x.s.id]).map((t) => `<path class="rt" d="${AM.path["@>" + t.x.s.id]}"/>`).join("");
   const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id], left = q.x > 300; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.3)"><circle r="11" class="pb"/><image href="/img/${esc(t.x.s.id)}.jpg" x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#s1c)" preserveAspectRatio="xMidYMid slice"/><circle r="10" class="ring"/><rect class="bd" x="${left ? -40 : 7}" y="-22" width="33" height="13" rx="6.5"/><text class="bt" x="${left ? -23.5 : 23.5}" y="-12.4" text-anchor="middle">${t.k}명</text><text class="nm" x="${left ? -15 : 15}" y="4" text-anchor="${left ? "end" : "start"}">${esc(t.x.s.name)}</text></g>`; }).join("");
@@ -167,8 +168,8 @@ function stage1(d) {
   return `<div class="st1">
     <figure class="s1c"><figcaption><b>${esc(md(fc.night))}(${dw}) 밤 ${esc(d.area || "종로·을지로")}</b><span>평소 ${dw}요일보다</span></figcaption>
       ${ni >= 0 ? `<p class="call"><b>큰길 · ${esc(hr(nx))} ${esc(lvl.name)} 예상</b><em>${p == null ? "–" : esc(sign(p)) + "%"}</em>${why ? `<small>${esc(why)}</small>` : ""}</p>` : ""}
-      <div class="bars">${bars}</div></figure>
-    <figure class="s1m"><figcaption><b>골목 가게 ${open.length}곳 · 빈자리 ${num(seats)}석</b><span>자리만큼 나눠 보냄 · 한 가게로 몰리지 않게</span></figcaption>
+      <div class="bars">${bars}</div><p class="lg" aria-label="막대 색">${[[2, "보통"], [3, "약간 붐빔"], [4, "붐빔"]].map(([v, t]) => `<span class="l${v}"><i></i>${t}</span>`).join("")}</p></figure>
+    <figure class="s1m"><figcaption><b>골목 가게 ${shown.length}곳 · 빈자리 ${num(shown.reduce((a, t) => a + t.x.f, 0))}석</b><span>자리만큼 나눠 보냄 · 한 가게로 몰리지 않게</span></figcaption>
       <div class="mp">${map}<span class="osm">© OpenStreetMap</span><span class="ex">시연용 예시 가게</span></div></figure></div>`;
 }
 // 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 화면이 따라옴), 지금 장면의 세 줄과 그 장면에서 누를 것만 순서대로
@@ -182,7 +183,7 @@ function scenes(d) {
     <h2 class="sct"><i>${cur}</i>${esc(sc.t(d))}</h2>
     ${cur === 1 ? stage1(d) : ""}
     <dl class="say"><dt>볼 것</dt><dd>${esc(sc.see)}</dd><dt>AI가 한 일</dt><dd>${esc(sc.ai(d))}</dd>
-      <dt>좋은 점</dt><dd class="good">${g ? `<b class="big">${esc(g.n)}</b><span class="gt">${esc(g.t)}${g.s && !g.bars ? `<small>${esc(g.s)}</small>` : ""}</span>${g.bars ? `<div class="gb"><p>${esc(g.bt)}</p>${g.bars.map(([k, v], i) => `<div class="${i ? "" : "me"}"><span>${esc(k)}</span><i><b style="width:${Math.max(2, Math.min(100, Math.round(v)))}%"></b></i><em>${Math.round(v)}%</em></div>`).join("")}</div>` : ""}` : "불러오는 중"}</dd></dl>
+      <dt>좋은 점</dt><dd class="good">${g ? `<b class="big">${esc(g.n)}</b><span class="gt">${esc(g.t)}${g.s && !g.bars ? `<small>${esc(g.s)}</small>` : ""}</span>${g.bars ? `<div class="gb"><p>${esc(g.bt)}</p>${g.bars.map(([k, v, tx], i, A) => `<div class="${i ? "" : "me"}"><span>${esc(k)}</span><i><b style="width:${Math.max(2, Math.round((v / Math.max(...A.map((x) => x[1]), 1)) * 100))}%"></b></i><em>${esc(tx)}</em></div>`).join("")}</div>` : ""}` : "불러오는 중"}</dd></dl>
     ${acts.length ? `<ol class="acts" aria-label="이 장면에서 누를 것">${acts.map((a, i) => `<li><i>${"①②③④"[i]}</i>${a}</li>`).join("")}</ol>` : ""}</div>`;
 }
 // 22시 손님 몰림 장면(처음 보는 발표자 「단추가 없어서 무대에서 제일 불안」): 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음,

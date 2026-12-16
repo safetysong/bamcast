@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#141B2E">
 <meta name="robots" content="noindex">
 <title>밤예보 AI · 시연 관리자 화면</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
@@ -43,7 +44,7 @@ body.light { min-height: 100vh; }
 .copy { margin-top: 12px; height: 44px; padding: 0 16px; border-radius: 10px; background: var(--lc); border: 1.5px solid var(--lln); font-size: 15px; font-weight: 700; color: var(--l1); }
 .rhead { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 20px; padding: 18px 0; border-bottom: 1px solid var(--lln); }
 .rno { font-size: 15px; font-weight: 700; color: var(--l2); }
-.rno b { display: block; font-size: 44px; font-weight: 800; color: var(--l1); letter-spacing: .04em; line-height: 1.1; }
+.rno b { display: block; font-size: 28px; font-weight: 800; color: var(--l1); letter-spacing: .04em; line-height: 1.1; }
 .rmeta { font-size: 15px; color: var(--l2); flex: 1; min-width: 200px; }
 .rbtn { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .rbtn button, .rbtn a { height: 48px; padding: 0 18px; border-radius: 12px; background: var(--lc); border: 1.5px solid var(--lln); font-size: 16px; font-weight: 700; color: var(--l1); display: inline-flex; align-items: center; text-decoration: none; }
@@ -263,6 +264,9 @@ body.pres .qrp .url { font-size: 30px; }
 .s1c .call b { display: block; font-size: 15px; color: var(--t2); font-weight: 700; }
 .s1c .call em { display: block; font-style: normal; font-size: 38px; font-weight: 800; color: var(--c3); line-height: 1.1; letter-spacing: -0.02em; }
 .s1c .call small { display: block; font-size: 14px; color: var(--t2); }
+.s1c .lg { display: flex; gap: 14px; margin: 0; font-size: 13px; color: var(--t2); }
+.s1c .lg i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+.s1c .lg .l2 i { background: var(--c2); } .s1c .lg .l3 i { background: var(--c3); } .s1c .lg .l4 i { background: var(--c4); }
 .s1c .bars { flex: 1; min-height: 220px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; align-items: end; padding: 34px 0 28px; }
 .s1c .b { position: relative; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; }
 .s1c .b i { width: 100%; max-width: 38px; border-radius: 7px 7px 3px 3px; background: var(--c2); opacity: .8; }
@@ -293,7 +297,7 @@ body.pres .qrp .url { font-size: 30px; }
 .say .big { display: block; font-size: 34px; color: var(--moon2); }
 .say .gt { display: block; min-width: 0; font-size: 15px; color: var(--t2); margin-top: 4px; }
 .gb { margin-top: 10px; } .gb p { font-size: 13px; color: var(--t2); font-weight: 700; margin-bottom: 4px; }
-.gb > div { display: grid; grid-template-columns: minmax(0, 1fr) 38%  42px; align-items: center; gap: 8px; font-size: 13px; color: var(--t2); margin-top: 3px; }
+.gb > div { display: grid; grid-template-columns: minmax(0, 1fr) 34% 60px; align-items: center; gap: 8px; font-size: 13px; color: var(--t2); margin-top: 3px; }
 .gb > div span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .gb i { height: 10px; border-radius: 5px; background: var(--r3); overflow: hidden; } .gb i b { display: block; height: 100%; border-radius: 5px; background: #5B6488; }
 .gb .me { color: var(--t1); font-weight: 800; } .gb .me i b { background: var(--moon); }

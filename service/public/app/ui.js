@@ -2,7 +2,9 @@
 // - 방: 주소의 ?r=4자리면 그 방(시연 관리자 화면이 연 방), 없으면 기본 공용 판
 // - 바뀜 알림: 웹소켓으로 판 번호(v)만 받고, 바뀌면 GET /api/live 로 새 판을 읽음, 끊기면 10초마다 읽기
 // - 로그인 없음, 위치는 보내지 않음, 티켓 번호는 이 폰에만 둠
-const PING_MS = 25e3, POLL_MS = 10e3, WAIT_MAX = 30e3, DEBOUNCE_MS = 120, TIMEOUT_MS = 10e3, AWAY_MS = 10e3;
+// 둘러보기(/tour) 안 화면은 2초마다 새로 받음(웹소켓이 끊겨도 단계가 빨리 넘어가게, 12/16 #101)
+const IN_TOUR = (() => { try { return window.top !== window && window.top.location.pathname === "/tour"; } catch { return false; } })();
+const PING_MS = 25e3, POLL_MS = IN_TOUR ? 2e3 : 10e3, WAIT_MAX = 30e3, DEBOUNCE_MS = 120, TIMEOUT_MS = 10e3, AWAY_MS = 10e3;
 // 요청마다 10초 시계: 답이 안 오면 끊어 「확인 중」에 멈춰 있지 않게(와이파이가 잠깐 끊긴 폰, 12/10 #62 폰 검토)
 const timed = (o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), TIMEOUT_MS); return [{ ...o, signal: c.signal }, () => clearTimeout(t)]; };
 

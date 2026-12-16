@@ -34,7 +34,7 @@ async function setClock(h) {
   if (d && (h === 18 ? d.prep : !d.prep && d.clock === h)) return d;
   const r = await admin("clock", { h });
   if (!r.ok) throw new Error(r.data.error || "시각을 못 바꿨어요");
-  await sleep(500);
+  await sleep(250);
   return snap();
 }
 const ticket = () => store.get("t." + ROOM);
@@ -160,13 +160,13 @@ const unmark = (...ns) => ns.forEach((n) => { delete MARKS[n]; draw(n); });
 // 큰 단추가 화면 속 단추를 대신 누름: 먼저 점선으로 짚고 잠깐 뒤 누름
 async function tap(n, sel, say = "") {
   const el = await mark(n, sel, say);
-  await sleep(say ? 650 : 350);
+  await sleep(say ? 320 : 140); // 12/16 #101 기획자 지시: 짚고 누르는 틈 줄임
   const cur = find(doc(n), sel) || el;
   if (cur.disabled) throw new Error("화면 속 단추가 아직 눌리지 않아요");
   cur.click();
-  await sleep(250);
+  await sleep(120);
 }
-async function digits(n, act, ds) { for (const c of ds) { await tap(n, `[data-act="${act}"][data-k="${c}"]`); await sleep(60); } }
+async function digits(n, act, ds) { for (const c of ds) { await tap(n, `[data-act="${act}"][data-k="${c}"]`); await sleep(0); } }
 
 // ---------- 여덟 단계 ----------
 const VR = () => T.V?.저녁6시?.줄 || [];
@@ -201,6 +201,7 @@ const STEPS = [
       label("owner", `사장님 앱 · ${s.name}`);
       show(["owner"]);
       await setSrc("owner", ownerUrl(s.id));
+      setSrc("guest", `/?r=${ROOM}`); // 다음 단계 손님 앱을 미리 열어 둠(가려진 채, 12/16 #101 기획자 지시)
       focus("owner", "fc");
       await mark("owner", "section.fc", "낮 12시 AI 예보: 오늘 밤 시각마다 평소보다 몇 %");
     },
@@ -258,10 +259,10 @@ const STEPS = [
     },
     acts: [
       { l: "다른 손님 3팀 먼저 보내기", skip: () => !!T.crowd || !!ticket(),
-        run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "가상 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(1200); await mark("guest", "ol.course", "앞 팀이 채운 가게는 빠지고 코스가 다시 나와요"); } },
+        run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "가상 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(700); await mark("guest", "ol.course", "앞 팀이 채운 가게는 빠지고 코스가 다시 나와요"); } },
       { l: "4명으로 바꾸고 쿠폰 받기", skip: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
         run: async () => {
-          for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]', i ? "" : "인원 4명으로"); await sleep(400); }
+          for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]', i ? "" : "인원 4명으로"); await sleep(200); }
           await tap("guest", '[data-act="take"]', "이 코스로 쿠폰 받기");
           await waitFor("guest", '[data-act="scan"]', 9000);
           await mark("guest", (d) => d.querySelector(".tk") || d.querySelector('[data-act="scan"]'), "가입·전화번호 없이 할인 쿠폰 받기");
@@ -289,7 +290,7 @@ const STEPS = [
           if (!doc("guest")?.querySelector(".sheet.dm")) await tap("guest", `[data-act="dm"][data-id="${T.cshop.id}"]`, "가게에 문의하기");
           await waitFor("guest", '[data-act="dmq"]');
           await mark("guest", ".dmchips", "추천 질문: 이 가게 빈자리·할인·오늘 밤 예보로 골라요");
-          await sleep(1200);
+          await sleep(250);
           const t0 = Date.now();
           await tap("guest", '[data-act="dmq"]', "질문 누르기");
           T.dm = { q: 1, t0 }; save();
@@ -308,7 +309,7 @@ const STEPS = [
           await tap("guest", '[data-act="dmh"][data-m="10"]', "10분 안에 도착");
           await waitFor("owner", '.dmo [data-act="dmr"]', 15000);
           await mark("owner", ".dmo", "방문 예약 요청");
-          await sleep(900);
+          await sleep(200);
           await tap("owner", '.dmo [data-act="dmr"][data-i="0"]', "방문 예약 받기");
           await waitFor("guest", ".dmb.ok", 15000);
           await mark("guest", ".dmb.ok", "예약 확정");
@@ -335,7 +336,7 @@ const STEPS = [
       { l: "계산대 QR 찍기(시연은 번호 6자리로)", skip: () => !!doc("guest")?.querySelector("#amt, .res.ok"),
         run: async () => {
           await tap("guest", '[data-act="scan"]', "계산대 QR 찍기");
-          await sleep(500);
+          await sleep(250);
           await tap("guest", '[data-act="code"]', "카메라 대신 번호로");
           const code = ((await waitFor("owner", ".code")).textContent || "").replace(/\D/g, "");
           if (code.length < 4) throw new Error("사장님 앱 번호를 못 읽었어요");
@@ -346,7 +347,7 @@ const STEPS = [
       { l: "결제 금액 68,000원 넣고 할인 받기", skip: () => !!doc("guest")?.querySelector(".res.ok"),
         run: async () => {
           await digits("guest", "amt", "68000");
-          await sleep(400);
+          await sleep(200);
           await tap("guest", '[data-act="pay"]', "할인 받기");
           await waitFor("guest", ".res.ok", 9000);
           await mark("guest", ".res.ok", "손님: 할인 뒤 결제 금액");
@@ -393,11 +394,11 @@ const STEPS = [
       { l: "방향·성별 고르고 신청", skip: () => !!doc("guest")?.querySelector('[data-act="rfake"], .plate'),
         run: async () => {
           await tap("guest", '[data-act="rdir"]:not([data-v="@other"])', "집 방향");
-          await sleep(300);
+          await sleep(150);
           await tap("guest", '[data-act="rgen"][data-v="여"]', "성별");
-          await sleep(300);
+          await sleep(150);
           await tap("guest", '[data-act="rgo"]', "택시 합승 신청");
-          await sleep(900);
+          await sleep(200);
         } },
       { l: "같은 방향 손님 한 명 들어오기", skip: () => !!doc("guest")?.querySelector(".plate"),
         run: async () => {

@@ -27,7 +27,10 @@ const I = {
 };
 const S = { me: null, link: "", lastMs: null, off: 0, err: "", busy: false, lock: null, res: null, resLeft: 0, gone: null,
   hold: null, edit: null, redo: false, pl: "ko", asked: false, wait: false, pitch: null, list: false, cx: null, snd: false, noLock: false, codeAt: 0 };
-const PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30], HOLD_MS = 3000;
+const PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30];
+// 되돌리기 3초, 둘러보기(/tour) 안에서는 0.6초(12/16 #101 기획자 지시, 큰 단추가 누르니 되돌릴 사람이 없음)
+const IN_TOUR = (() => { try { return window.top !== window && window.top.location.pathname === "/tour"; } catch { return false; } })();
+const HOLD_MS = IN_TOUR ? 600 : 3000;
 
 function gone(h, p) { S.gone = [h, p]; $app.innerHTML = `<div class="gone"><h2>${esc(h)}</h2><p>${esc(p)}</p></div>`; $dock.innerHTML = ""; }
 if (!SHOP || KEY.length < 8) gone("가게 주소가 필요해요", "시연 관리자 화면에서 받은 사장님 주소로 열어 주세요");
