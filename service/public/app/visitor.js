@@ -173,8 +173,8 @@ function stepsHtml(rest = false) {
   const aim = st.ai ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : "";
   const hk = st.heard ? st.heard.heard || [] : [];
   const l1 = st.heard ? `<li class="done">${ok}<span>${aim}${esc(hk.length ? t("heard", heardOf(st.heard, hk)) : t("heardNone"))}</span></li>` : `<li>${sp}<span>${t("asking1")}</span></li>`;
-  const l2 = st.course ? `<li class="done">${ok}<span>${esc(t("stepFit", st.course.total, st.course.fit))}</span></li>` : st.heard ? `<li>${sp}<span>${t("asking2")}</span></li>` : "";
-  const l3 = st.ai === false || !st.course ? "" : st.check === null ? `<li>${sp}<span>${aim}${t("stepWhy")}</span></li>` : `<li class="done${st.check ? "" : " no"}">${st.check ? ok : '<i class="stok" aria-hidden="true">·</i>'}<span>${t(st.check ? "stepOk" : "stepNo")}</span></li>`;
+  const l2 = st.course ? `<li class="done">${ok}<span>${esc(st.course.fit ? t("stepFit", st.course.total, st.course.fit) : t("stepAll", st.course.total))}</span></li>` : st.heard ? `<li>${sp}<span>${t("asking2")}</span></li>` : "";
+  const l3 = st.ai === false || !st.course ? "" : st.check === null ? `<li>${sp}<span>${aim}${t("stepWhy")}</span></li>` : `<li class="done${st.check ? "" : " no"}">${st.check ? ok : '<i class="stok" aria-hidden="true">·</i>'}<span>${st.check && st.nums && st.nums.length ? esc(t("stepNums", st.nums.join(" · "))) : t(st.check ? "stepOk" : "stepNo")}</span></li>`;
   // rest: 끝난 뒤에는 ① 줄을 「알아들은 것」 줄(.askst.heard)이 맡고 ②③만
   return `<ol class="steps${rest ? " rest" : ""}" role="status" aria-live="polite">${rest ? "" : l1}${l2}${l3}</ol>`;
 }
@@ -182,6 +182,16 @@ function stepsHtml(rest = false) {
 // 쓴 글은 지우지 않고, 서버가 알아들은 칸(heard)을 「알아들은 것: 2명 · 국물 · 안 매운」 한 줄로 보임
 const heardOf = (c, ks) => ks.map((k) => (k === "people" ? t("ppl", c.people) : k === "menu" ? v(c.menu) : k === "budget" ? t("budgetChip", won(c.budget)) : t(FLAGS[k]))).join(" · ");
 const heardText = (ks) => heardOf(S, ks);
+// 알아들은 조건을 칩에 넣음(단계 줄 heard 소식과 끝 답 둘 다)
+function useHeard(r) {
+  if (!Array.isArray(r.heard) || !r.heard.length) return;
+  S.people = r.people; store.set("people", S.people);
+  S.menu = r.menu || ""; S.budget = r.budget || 0;
+  S.quiet = !!r.quiet; S.soup = !!r.soup; S.mild = !!r.mild;
+}
+// 고른 이유 속 숫자(단위 붙은 것)를 셋까지: 단계 줄 「고른 이유 속 17,000원 · 4분, 가게 정보와 같아요」
+const UNIT = "원|분|명|곳|%|km|min|won|m|วอน|บาท|นาที|ร้าน|ウォン|韩元|韓元|円|分|元|軒|家";
+const whyNums = (x) => [...new Set((String(x || "").match(new RegExp(`\\d[\\d,.]*\\s?(?:${UNIT})`, "g")) || []).map((m) => m.replace(/^\d{4,}/, (d) => Number(d).toLocaleString("en-US"))))].slice(0, 3);
 // #97 단계 줄: 서버가 ?stream=1로 단계마다 보내는 소식(heard 알아들은 조건 → course 가게 N곳 중 M곳 → check 숫자 대조)
 function askSse(res, on) {
   const rd = res.body.getReader(), dec = new TextDecoder();
@@ -203,7 +213,7 @@ async function askGo() {
       await askSse(res, (ev, x) => {
         if (my !== askSeq) return;
         if (ev === "done") r = x;
-        else if (ev === "heard") { S.steps.heard = x; S.steps.ai = true; render(); }
+        else if (ev === "heard") { S.steps.heard = x; S.steps.ai = true; useHeard(x); render(); } // 알아들은 조건을 그 자리에서 칩·가게 목록에 넣음(심사: 「3명」이라 했는데 칩은 2명)
         else if (ev === "course") { S.steps.course = x; render(); }
         else if (ev === "check") { S.steps.check = x.ok === true; render(); }
       });
@@ -223,11 +233,9 @@ async function askGo() {
   S.askNote = [r.over && "askOver", r.diet && "askDiet"].filter(Boolean); // 못 맞춰 주는 말을 말없이 버리지 않음(#64)
   S.heard = heard; S.heardAI = r.ai === true && heard.length > 0; // AI가 알아들었을 때만 AI 표시(꺼져 있으면 정해진 규칙이 읽은 것이라 표시 없음)
   // 단계 줄은 끝난 뒤에도 남김(AI가 한 일), 저장해 둔 답이어도 끝 답의 숫자로 채움
-  S.steps = heard.length ? { ai: r.ai === true, heard: r, course: Number.isInteger(r.total) ? { total: r.total, fit: r.fit } : null, check: r.ai === true ? !!r.why : null, done: true } : null;
+  S.steps = heard.length ? { ai: r.ai === true, heard: r, course: Number.isInteger(r.total) ? { total: r.total, fit: r.fit } : null, check: r.ai === true ? !!r.why : null, nums: whyNums(r.why), done: true } : null;
   if (!heard.length) { render(); return; } // 못 알아들으면 조건·코스는 그대로, 「알아들은 조건이 없어요」만
-  S.people = r.people; store.set("people", S.people);
-  S.menu = r.menu || ""; S.budget = r.budget || 0;
-  S.quiet = !!r.quiet; S.soup = !!r.soup; S.mild = !!r.mild;
+  useHeard(r);
   S.pick = r.pick && r.pick.length ? r.pick : null;
   S.why = r.why ? { text: r.why, ids: (r.pick || []).join(), lang: L } : null;
   render();
@@ -323,7 +331,7 @@ function homeView() {
     <button type="submit" aria-label="${esc(t("askGo"))}" ${S.asking ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></form>
     ${S.steps && S.asking && !S.askErr ? stepsHtml() : S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
     ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}
-    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}${S.steps?.done ? " st" : ""}" role="status"><span>${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</span></p>${S.steps?.done ? stepsHtml(true) : ""}${(S.askNote || []).map((k) => `<p class="askst note" role="status">${esc(t(k))}</p>`).join("")}` : ""}`;
+    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}${S.steps?.done ? " sdone" : ""}" role="status"><span>${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</span></p>${S.steps?.done ? stepsHtml(true) : ""}${(S.askNote || []).map((k) => `<p class="askst note" role="status">${esc(t(k))}</p>`).join("")}` : ""}`;
   // 조건은 한 줄: 인원 · 메뉴 ▾ · 1인 예산 ▾(누르면 아래 판에서 고름, 칩이 세 줄로 늘어 코스를 밀어내던 것, #63 1·12)
   const dd = `<span class="dd" aria-hidden="true">▾</span>`;
   const conds = `<div class="conds" role="group" aria-label="${esc(t("condAria"))}">
