@@ -134,7 +134,7 @@ html { scroll-padding-bottom: 140px; }
 .pv .pvl { min-width: 0; padding-top: 8px; }
 .pv .pvr { position: sticky; top: 84px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
 .pv .phone { position: relative; overflow: hidden; border-radius: 36px; background: var(--bg); box-shadow: 0 0 0 9px #1B2240, 0 0 0 10px #3A4570, 0 28px 70px rgba(0, 0, 0, .55); }
-.pv .phone iframe { position: absolute; left: 0; top: 0; border: 0; width: 390px; height: 100%; transform-origin: 0 0; background: var(--bg); }
+.pv .phone iframe { position: absolute; left: 0; top: 0; border: 0; width: 100%; height: 100%; transform-origin: 0 0; background: var(--bg); }
 .pv .phone .wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; color: var(--t2); }
 .pv .pcap { font-size: 15px; color: var(--t2); text-align: center; }
 .pv .eb { font-size: 19px; font-weight: 700; color: var(--moon); }

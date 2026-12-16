@@ -34,6 +34,8 @@
 .seg button { flex: 1; height: 64px; border-radius: 14px; background: #fff; border: 1.5px solid var(--lln); font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .seg i { width: 12px; height: 12px; border-radius: 50%; }
 .seg .sel { background: var(--inkbg); border: 2.5px solid var(--ink); }
+/* 폭 360 폰(PC 사장님 화면 폰 그림도 낮은 화면에선 360): 「빈자리 많음」이 두 줄로 갈라져서(12/17 새벽) 글 길이만큼 폭, 한 줄, 17px */
+@media (max-width: 380px) { .seg button { flex: 1 1 auto; white-space: nowrap; font-size: 17px; gap: 6px; padding: 0 8px; } .seg i { width: 10px; height: 10px; } }
 .undo { height: 56px; padding: 0 14px; margin-right: -6px; border-radius: 12px; background: none; font-size: 18px; font-weight: 800; color: var(--ink); white-space: nowrap; }
 /* 오는 중 칸: 늘 두 줄 */
 .coming { margin: 16px 20px 0; padding: 14px 16px; border-radius: 16px; background: var(--inkbg); }

@@ -110,10 +110,21 @@ function show(id) {
   paint();
 }
 // 폰 그림: 폭 390 그대로(글씨가 줄지 않게), 높이는 화면에 맞춰 560~844
+// 12/17 새벽: 낮은 PC 화면(1280×720·1366×768, 윈도우 배율 150·125%에서 흔함)에서 390×565처럼 납작했음(기획자가 영상에서 짚은 「찌그러진」 폰과 같은 문제)
+//   → 높이/폭이 1.9보다 작으면 폭 360(앱이 받치는 가장 좁은 폰), 위 여백을 줄여 높이를 화면 끝까지(적어도 폭의 1.75배), 글씨 크기는 그대로
+//   폰이 화면보다 길면 따라오는 자리(sticky)를 올려 폰 아래 끝까지 보이게
+function phoneBox() {
+  const top = document.querySelector(".snav").offsetHeight, pv = document.querySelector(".pv"), pvr = document.querySelector(".pvr");
+  let w = 390, h = Math.min(844, Math.max(560, innerHeight - top - 24 - 40 - 30)), pad = 24;
+  if (h / w < 1.9) { w = 360; pad = 14; h = Math.min(844, Math.max(Math.round(w * 1.75), innerHeight - top - pad - 16)); }
+  pv.style.paddingTop = pad + "px";
+  pvr.style.top = Math.min(top + pad, innerHeight - h - 16) + "px";
+  return { w, h };
+}
 function fit() {
-  const top = document.querySelector(".snav").offsetHeight, h = Math.min(844, Math.max(560, innerHeight - top - 24 - 40 - 30));
-  $("ph").style.width = "390px"; $("ph").style.height = h + "px";
-  if (ifr) ifr.style.height = h + "px";
+  const { w, h } = phoneBox();
+  $("ph").style.width = w + "px"; $("ph").style.height = h + "px";
+  if (ifr) { ifr.style.width = w + "px"; ifr.style.height = h + "px"; }
 }
 addEventListener("resize", fit);
 document.addEventListener("click", (e) => {
