@@ -172,7 +172,7 @@ for (const W of [1440, 390]) {
         const svg = [...document.querySelectorAll("svg")].find((s) => /사람 수/.test(s.getAttribute("aria-label") || ""));
         if (!svg) return { out: ["그림 없음"] };
         const texts = [...svg.querySelectorAll("text")].filter((t) => /^(\d+시 실제|\d+시 예보|낮 12시 예보|평소)/.test(t.textContent)); // #63 시각 붙은 이름표 + 그림 위 한 줄(.ann)도 겹침을 봄
-        const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && p.getAttribute("stroke") !== "#E3E5EA");
+        const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && !["#E3E5EA", "var(--lln)"].includes(p.getAttribute("stroke"))); // 눈금선은 뺌(12/16 #101)
         const out = [];
         for (const t of texts) {
           const b = t.getBBox();

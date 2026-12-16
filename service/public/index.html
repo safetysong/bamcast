@@ -182,6 +182,7 @@
 .amap .hl { font-size: 16px; font-weight: 700; fill: var(--t2); stroke: #0F1528; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 .amap .hl.sta { fill: var(--t1); font-weight: 800; }
 .amap .num { font-size: 16px; font-weight: 800; fill: #0B1020; }
+@media (max-width: 380px) { .amap .hl, .amap .num { font-size: 17.5px; } } /* 360 폭에서 지도 배율 0.88이라 보이는 글 15px 넘게(12/16 #101) */
 .amap .osm { position: absolute; left: 0; bottom: 0; font-size: 15px; line-height: 1.2; color: var(--t2); background: rgba(11,16,32,.78); padding: 3px 8px; border-top-right-radius: 8px; text-decoration: none; }
 .amap .mlg { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px 10px; font-size: 15px; color: var(--t2); }
 .amap .mlg span { display: inline-flex; align-items: center; gap: 5px; }

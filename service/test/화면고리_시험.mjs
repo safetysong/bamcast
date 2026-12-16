@@ -42,7 +42,9 @@ async function look(p, name) {
       if (!t || !el) continue;
       const cs = getComputedStyle(el), bb = el.getBoundingClientRect();
       if (cs.visibility === "hidden" || cs.display === "none" || !bb.width) continue;
-      if (parseFloat(cs.fontSize) < 15) small.add(`${parseFloat(cs.fontSize)}px「${t.slice(0, 20)}」`);
+      // 그림(svg) 안 글은 보이는 크기로(viewBox·transform 배율을 곱함, 12/16 #101 진행판 골목 지도)
+      const k = el instanceof SVGElement && el.getScreenCTM ? Math.abs(el.getScreenCTM()?.a || 1) : 1, px = Math.round(parseFloat(cs.fontSize) * k * 10) / 10;
+      if (px < 15) small.add(`${px}px「${t.slice(0, 20)}」`);
     }
     const se = document.scrollingElement;
     return { small: [...small], over: se.scrollWidth - se.clientWidth };
@@ -704,12 +706,12 @@ const sc1 = await pc.innerText('[data-act="scene"][data-n="1"]');
 ok(/\d+월 \d+일 밤, (큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
-ok(/틀린 예보 \d+% 적음/.test(say1) && /붐빔 예보 적중률 \d+%\(서울시 생활인구만 볼 때 \d+%\)/.test(say1) && /잘못된 경보 (\d+분의 1|절반 아래|\d+% 적음)/.test(say1) && !/오보|임계성공지수/.test(say1), `장면 1 좋은 점: 밤예보 AI 대 서울시 생활인구만 볼 때, 쉬운 말(/verify.json 한눈) ${say1.slice(-160)}`);
+ok(/틀린 예보 \d+% 적음/.test(say1) && /밤예보 AI [\d,]+번/.test(say1) && /서울시 생활인구만 볼 때 [\d,]+번/.test(say1) && /틀린 예보\(잘못된 경보 \+ 놓친 붐빔\)/.test(say1) && !/오보|임계성공지수/.test(say1), `장면 1 좋은 점: 밤예보 AI 대 서울시 생활인구만 볼 때, 쉬운 말(/verify.json 한눈) ${say1.slice(-160)}`);
 ok(await pc.locator('[data-act="rec"]').count() === 0, "녹화본 파일 없으면 단추 안 보임");
 // 영상이 빠졌는지 발표 전에 알게 회색 「녹화본 없음」(#63 점검 22)
 ok((await pc.innerText(".norec").catch(() => "")) === "녹화본 없음", "녹화본 파일 없으면 회색 「녹화본 없음」");
 // 진행판 판 안에서 색 면 단추는 지금 장면 하나(#63 점검 14·19)
-const fills = await pc.evaluate(() => [...document.querySelectorAll("button, a")].filter((e) => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (!b.width || cs.display === "none" || cs.visibility === "hidden") return false; const m = cs.backgroundColor.match(/[\d.]+/g); if (!m || (m[3] != null && +m[3] === 0)) return false; return (+m[0] + +m[1] + +m[2]) / 3 < 200; }).map((e) => e.textContent.replace(/\s+/g, " ").trim()));
+const fills = await pc.evaluate(() => [...document.querySelectorAll("button, a")].filter((e) => { const b = e.getBoundingClientRect(), cs = getComputedStyle(e); if (!b.width || cs.display === "none" || cs.visibility === "hidden") return false; const m = cs.backgroundColor.match(/[\d.]+/g); if (!m || (m[3] != null && +m[3] < 0.5)) return false; /* 옅은 칠(14% 등)은 색 면 아님 */ return document.body.classList.contains("dark") ? (+m[0] + +m[1] + +m[2]) / 3 > 120 : (+m[0] + +m[1] + +m[2]) / 3 < 200; }) /* 12/16 #101 어두운 판은 밝은 면이 색 면 */.map((e) => e.textContent.replace(/\s+/g, " ").trim()));
 ok(fills.length === 1 && /(큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(fills[0]), `진행판 색 면 단추는 지금 장면 하나 ${JSON.stringify(fills)}`);
 ok(!/심사위원|기획안|이 시연|배점/.test(await pc.innerText("body")), "진행판에 대회 말 없음");
 ok(await pc.evaluate(() => !document.querySelector("details.set").open && !document.querySelector("details.own").open), "보여 줄 밤·사장님 폰은 접힌 칸(처음 닫힘)");

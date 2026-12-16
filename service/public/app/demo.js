@@ -53,7 +53,7 @@ const SCENES = [
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#report" target="_blank" rel="noopener">서울시 화면 「일일 보고서」 열기</a>`] },
 ];
 
-const head = () => `<header class="dh"><h1><a class="hm" href="/" title="처음 화면"><i aria-hidden="true"></i>밤예보 AI</a> · 시연 관리자 화면</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;
+const head = () => `<header class="dh"><h1><a class="hm" href="/" target="_top" title="처음 화면"><i aria-hidden="true"></i>밤예보 AI</a> · 시연 관리자 화면</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;
 const visitorUrl = () => `${location.origin}/?r=${ROOM}`;
 const ownerUrl = (id, k) => `${location.origin}/shop?r=${ROOM}&s=${id}&k=${k}`;
 
@@ -151,26 +151,30 @@ function stage1(d) {
   const dw = "일월화수목금토"[new Date(fc.night + "T00:00:00Z").getUTCDay()];
   const chg = p != null && n != null && Math.abs(p - n) >= 3, who = rt(d) ? "낮 12시 예보" : "낮 12시 AI 예보";
   const why = n == null ? "" : chg ? `${who} ${sign(n)}%에서 ${p > n ? "올림" : "내림"}` : `${who} ${sign(n)}% 그대로`;
-  const bars = fc.h.map((h, k) => `<div class="b l${level(vals[k]).lv}${k === ni ? " pk" : ""}"><u>${esc(sign(vals[k]))}%</u><i style="height:${Math.max(4, Math.round((Math.max(vals[k], 0) / mx) * 100))}%"></i><s>${h}시</s></div>`).join("");
+  const top = vals.indexOf(Math.max(...vals)), say = (k) => k === 0 || k === top || k === ni || k === vals.length - 1;
+  const bars = fc.h.map((h, k) => `<div class="b l${level(vals[k]).lv}${k === ni ? " pk" : ""}"><u>${say(k) ? esc(sign(vals[k])) + "%" : ""}</u><i style="height:${Math.max(4, Math.round((Math.max(vals[k], 0) / mx) * 100))}%"></i><s>${h}시</s></div>`).join("");
   const open = d.shops.filter((s) => s.status !== "만석").map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
   const used = new Set(), teams = [4, 3, 2].map((k) => { const x = open.find((o) => o.f >= k && !used.has(o.s.id) && AM.shops[o.s.id] && !AM.shops[o.s.id].out); if (x) used.add(x.s.id); return { k, x }; });
   const shown = teams.filter((t) => t.x); // 제목 숫자는 지도에 그린 가게만(12/16 심사 「7곳·45석인데 지도엔 3곳」)
-  const lab = AM.labels.map((l) => { const c = l.c.find((q) => q[0] > 122 && q[0] < 330 && q[1] > 14 && q[1] < 244) || l.c[0]; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
   const routes = teams.filter((t) => t.x && AM.path["@>" + t.x.s.id]).map((t) => `<path class="rt" d="${AM.path["@>" + t.x.s.id]}"/>`).join("");
-  const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id], left = q.x > 300; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.3)"><circle r="11" class="pb"/><image href="/img/${esc(t.x.s.id)}.jpg" x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#s1c)" preserveAspectRatio="xMidYMid slice"/><circle r="10" class="ring"/><rect class="bd" x="${left ? -40 : 7}" y="-22" width="33" height="13" rx="6.5"/><text class="bt" x="${left ? -23.5 : 23.5}" y="-12.4" text-anchor="middle">${t.k}명</text><text class="nm" x="${left ? -15 : 15}" y="4" text-anchor="${left ? "end" : "start"}">${esc(t.x.s.name)}</text></g>`; }).join("");
+  const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id], left = q.x > 300; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.7)"><circle r="11" class="pb"/><image href="/img/${esc(t.x.s.id)}.jpg" x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#s1c)" preserveAspectRatio="xMidYMid slice"/><circle r="10" class="ring"/><rect class="bd" x="${left ? -43 : 7}" y="-23" width="36" height="15" rx="7.5"/><text class="bt" x="${left ? -25 : 25}" y="-12" text-anchor="middle">${t.k}명</text><text class="nm" x="${left ? -15 : 15}" y="4" text-anchor="${left ? "end" : "start"}">${esc(t.x.s.name)}</text></g>`; }).join("");
   // 보기: 역과 고른 가게 셋(이름표 폭 포함)이 모두 들어오게, 남는 쪽은 바탕 지도가 채움(meet)
   const pts = [AM.sta, ...teams.filter((t) => t.x).map((t) => [AM.shops[t.x.s.id].x, AM.shops[t.x.s.id].y])];
-  const vx0 = Math.min(...pts.map((q) => q[0])) - 95, vx1 = Math.max(...pts.map((q) => q[0])) + 95, vy0 = Math.min(...pts.map((q) => q[1])) - 34, vy1 = Math.max(...pts.map((q) => q[1])) + 26;
+  const vx0 = Math.min(...pts.map((q) => q[0])) - 140, vx1 = Math.max(...pts.map((q) => q[0])) + 140, vy0 = Math.min(...pts.map((q) => q[1])) - 46, vy1 = Math.max(...pts.map((q) => q[1])) + 30;
+  // 길 이름: 가게 핀·인원 표지·가게 이름·역 둘레와 보기 가장자리는 건너뜀(겹치거나 잘리지 않게)
+  const box = [[AM.sta[0] - 20, AM.sta[1] - 40, AM.sta[0] + 130, AM.sta[1] + 15], ...teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id]; return q.x > 300 ? [q.x - 170, q.y - 50, q.x + 30, q.y + 30] : [q.x - 30, q.y - 50, q.x + 170, q.y + 30]; })];
+  const ok = (q) => q[0] > vx0 + 50 && q[0] < vx1 - 50 && q[1] > vy0 + 18 && q[1] < vy1 - 8 && box.every(([a, b, c, e]) => q[0] < a || q[0] > c || q[1] < b || q[1] > e);
+  const lab = AM.labels.map((l) => { const c = l.c.find(ok); if (!c) return ""; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
   const map = `<svg viewBox="${Math.round(vx0)} ${Math.round(vy0)} ${Math.round(vx1 - vx0)} ${Math.round(vy1 - vy0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="을지로3가역 둘레 지도: 큰길 붐빔, 골목 가게 셋으로 나눠 보냄"><defs><clipPath id="s1c"><circle r="9.5"/></clipPath><filter id="s1g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
     <rect x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
     <path class="heat g" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/><path class="heat" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/>${lab}${routes}
-    <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="8" y="-7">을지로3가역</text></g>${pins}</svg>`;
+    <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="9" y="-9">을지로3가역</text></g>${pins}</svg>`;
   return `<div class="st1">
     <figure class="s1c"><figcaption><b>${esc(md(fc.night))}(${dw}) 밤 ${esc(d.area || "종로·을지로")}</b><span>평소 ${dw}요일보다</span></figcaption>
       ${ni >= 0 ? `<p class="call"><b>큰길 · ${esc(hr(nx))} ${esc(lvl.name)} 예상</b><em>${p == null ? "–" : esc(sign(p)) + "%"}</em>${why ? `<small>${esc(why)}</small>` : ""}</p>` : ""}
       <div class="bars">${bars}</div><p class="lg" aria-label="막대 색">${[[2, "보통"], [3, "약간 붐빔"], [4, "붐빔"]].map(([v, t]) => `<span class="l${v}"><i></i>${t}</span>`).join("")}</p></figure>
     <figure class="s1m"><figcaption><b>골목 가게 ${shown.length}곳 · 빈자리 ${num(shown.reduce((a, t) => a + t.x.f, 0))}석</b><span>자리만큼 나눠 보냄 · 한 가게로 몰리지 않게</span></figcaption>
-      <div class="mp">${map}<span class="osm">© OpenStreetMap</span><span class="ex">시연용 예시 가게</span></div></figure></div>`;
+      <div class="mp">${map}</div><p class="mpn"><span>© OpenStreetMap</span><span>시연용 예시 가게</span></p></figure></div>`;
 }
 // 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 화면이 따라옴), 지금 장면의 세 줄과 그 장면에서 누를 것만 순서대로
 function scenes(d) {

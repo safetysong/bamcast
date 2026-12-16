@@ -37,7 +37,9 @@ async function look(p, name) {
       if (!t || !el) continue;
       const cs = getComputedStyle(el), bb = el.getBoundingClientRect();
       if (cs.visibility === "hidden" || cs.display === "none" || !bb.width) continue;
-      if (parseFloat(cs.fontSize) < 15) small.add(`${parseFloat(cs.fontSize)}px「${t.slice(0, 20)}」`);
+      // 그림(svg) 안 글은 보이는 크기로(viewBox·transform 배율을 곱함, 12/16 #101 진행판 골목 지도)
+      const k = el instanceof SVGElement && el.getScreenCTM ? Math.abs(el.getScreenCTM()?.a || 1) : 1, px = Math.round(parseFloat(cs.fontSize) * k * 10) / 10;
+      if (px < 15) small.add(`${px}px「${t.slice(0, 20)}」`);
     }
     return { small: [...small], over: document.scrollingElement.scrollWidth - document.scrollingElement.clientWidth };
   });
@@ -49,7 +51,7 @@ async function look(p, name) {
 const pc = await page({ viewport: { width: 1440, height: 900 } }, "진행판");
 await pc.goto(BASE + "/demo");
 await pc.waitForSelector('[data-act="open"]');
-ok(await pc.$eval(".cta", (e) => getComputedStyle(e).backgroundColor) === "rgb(58, 75, 214)" && await pc.$eval(".cta", (e) => getComputedStyle(e).color) === "rgb(255, 255, 255)", "방 열기 단추 대표 파랑 + 흰 글(#63 점검 19)");
+ok(await pc.$eval(".cta", (e) => getComputedStyle(e).backgroundColor) === "rgb(157, 178, 255)" && await pc.$eval(".cta", (e) => getComputedStyle(e).color) === "rgb(11, 16, 32)", "방 열기 단추 대표 달빛 + 짙은 글(#63 점검 19, 12/16 #101 어두운 판)");
 ok(await pc.evaluate(() => { const a = document.querySelector('.old a[href="/before.html"]'), c = document.querySelector(".cta"); return !!a && a.textContent === "지난 판 보기" && a.getBoundingClientRect().top - c.getBoundingClientRect().bottom >= 120; }), "「지난 판 보기」는 방 열기 단추에서 멀리 아래");
 await pc.click('[data-act="open"]');
 await pc.waitForURL(/\/demo\?r=\d{4}$/);
@@ -76,7 +78,7 @@ await city.waitForSelector(".band h2");
 ok(await until(city, () => /받은 (?:실제 )?시각 \d\d:\d\d:\d\d · (실시간 연결|10초마다 읽는 중)/.test((document.querySelector(".navr")?.innerText || "").replace(/\s+/g, " "))),`머리줄 받은 시각·연결 상태 ${await txt(city, ".navr")}`);
 ok(/^지난 9월 11일\(금\) 밤 자료 · 시연 시각 22시/.test(await txt(city, ".navr")), `머리줄 어느 밤 자료인지 ${await txt(city, ".navr")}`);
 const lvc = await city.evaluate(() => [...document.querySelectorAll(".leg .cw .t, .rank .cw .t")].map((e) => getComputedStyle(e).color));
-ok(lvc.length >= 14 && lvc.every((c) => c === "rgb(17, 19, 24)"), `단계 이름 글자는 글 1 색(상태 색은 막대·점에만) ${[...new Set(lvc)].join(",")}`);
+ok(lvc.length >= 14 && lvc.every((c) => c === "rgb(242, 243, 247)") /* 12/16 #101 어두운 판: 글 1 색 --t1 */, `단계 이름 글자는 글 1 색(상태 색은 막대·점에만) ${[...new Set(lvc)].join(",")}`);
 ok((await txt(city, ".lnote")) === "단계는 평소 대비 기준, 서울시 실시간 혼잡도(여유·보통·약간 붐빔·붐빔, 사람 수 기준)와 다름", `범례 끝 한 줄 ${await txt(city, ".lnote")}`);
 // 예보와 실제 그림(#63 점검 17): 제목이 해석 문장, 눈금 0·5·10·15·20, 세로축 위 「만 명」, 1시간 전 예보 범위 띠
 ok(/^종로·을지로 22시 실제 [\d.]+만 명, 평소 금요일보다 \+\d+%$/.test(await txt(city, ".sh.ch h3")) && /1시간 전 예보\(\+\d+%\)(와 거의 같음|보다 실제가 \d+%p (많음|적음))$/.test(await txt(city, ".sh.ch .sub")), `그림 제목 해석 문장 ${await txt(city, ".sh.ch")}`);

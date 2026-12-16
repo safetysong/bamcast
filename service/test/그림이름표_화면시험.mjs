@@ -38,7 +38,7 @@ for (const W of [1440, 390]) {
         const svgs = [...document.querySelectorAll("svg")].filter((s) => /사람 수/.test(s.getAttribute("aria-label") || ""));
         const svg = svgs[0]; if (!svg) return { err: "그림 없음" };
         const texts = [...svg.querySelectorAll("text")].filter((t) => /^(\d+시 실제|\d+시 예보|낮 12시 예보|평소)/.test(t.textContent)); // #63 시각 붙은 이름표 + 그림 위 한 줄(.ann)
-        const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && p.getAttribute("stroke") !== "#E3E5EA");
+        const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && !["#E3E5EA", "var(--lln)"].includes(p.getAttribute("stroke"))); // 눈금선은 뺌(12/16 #101 색을 변수로)
         const out = [];
         for (const t of texts) {
           const b = t.getBBox();

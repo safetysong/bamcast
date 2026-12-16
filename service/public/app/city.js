@@ -93,17 +93,17 @@ function geom() {
 }
 function mapSvg(lv) {
   const { s, ox, oy, of } = geom();
-  const paths = Object.entries(S.D.dongs).map(([c, v]) => { const a = of[c]; return `<path d="${v.d}" fill="${a ? FILL[lv[a]] : "#E6E8EE"}"${a ? ' fill-opacity="0.55"' : ""}/>`; }).join("");
+  const paths = Object.entries(S.D.dongs).map(([c, v]) => { const a = of[c]; return `<path d="${v.d}" fill="${a ? FILL[lv[a]] : "var(--r3)"}"${a ? ' fill-opacity="0.55"' : ""}/>`; }).join("");
   // 점·이름은 모든 칸을 그린 뒤 맨 위에
   const dots = Object.entries(S.D.org).map(([a, o]) => {
     const cx = o.c[0] * s + ox, cy = o.c[1] * s + oy, me = a === S.area, [dx, dy, anc] = LABEL[a] || [0, -16, "middle"];
     return `<g class="pin" data-act="area" data-a="${esc(a)}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="24" fill="transparent"/>
-      ${me ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="17" fill="none" stroke="#3A4BD6" stroke-width="3"/>` : ""}
-      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${me ? 11 : 9}" fill="${FILL[lv[a]]}" stroke="#fff" stroke-width="2"/>
-      <text x="${(cx + dx).toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="${anc}" font-size="16" font-weight="${me ? 800 : 700}" fill="#111318" stroke="#fff" stroke-width="4" paint-order="stroke">${esc(a)}</text></g>`;
+      ${me ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="17" fill="none" stroke="var(--ink)" stroke-width="3"/>` : ""}
+      <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${me ? 11 : 9}" fill="${FILL[lv[a]]}" stroke="var(--lc)" stroke-width="2"/>
+      <text x="${(cx + dx).toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="${anc}" font-size="16" font-weight="${me ? 800 : 700}" fill="var(--l1)" stroke="var(--lc)" stroke-width="4" paint-order="stroke">${esc(a)}</text></g>`;
   }).join("");
   return `<svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="서울 발달상권 10곳 1시간 뒤 붐빔 예보 지도">
-    <g transform="translate(${ox.toFixed(1)},${oy.toFixed(1)}) scale(${s.toFixed(4)})" stroke="#fff" stroke-width="${(0.8 / s).toFixed(3)}" stroke-linejoin="round">${paths}</g>${dots}</svg>`;
+    <g transform="translate(${ox.toFixed(1)},${oy.toFixed(1)}) scale(${s.toFixed(4)})" stroke="var(--lc)" stroke-width="${(0.8 / s).toFixed(3)}" stroke-linejoin="round">${paths}</g>${dots}</svg>`;
 }
 
 // ---------- 고른 동네 밤 사람 수 그림(처음은 실증 구역) ----------
@@ -144,11 +144,11 @@ function chartSvg(hi, ni) {
   const line = (arr, from, to) => { let d = "", pen = false; for (let i = from; i <= to; i++) { if (arr[i] == null) { pen = false; continue; } d += `${pen ? "L" : "M"}${x(i).toFixed(1)},${y(arr[i]).toFixed(1)}`; pen = true; } return d; };
   let g = "";
   const dig = step < 1e3 ? 2 : 1;
-  for (let v = lo; v <= top + 1e-6; v += step) g += `<line x1="${X0}" x2="${X1}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="#E3E5EA"/><text x="${X0 - 10}" y="${(y(v) + 5).toFixed(1)}" text-anchor="end" font-size="15" fill="#4A4F5C">${+(v / 1e4).toFixed(dig)}</text>`;
-  g += `<text class="unitx" x="${X0 - 10}" y="${Y0 - 20}" text-anchor="start" font-size="15" fill="#4A4F5C">만 명</text>`;
+  for (let v = lo; v <= top + 1e-6; v += step) g += `<line x1="${X0}" x2="${X1}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}" stroke="var(--lln)"/><text x="${X0 - 10}" y="${(y(v) + 5).toFixed(1)}" text-anchor="end" font-size="15" fill="var(--l3)">${+(v / 1e4).toFixed(dig)}</text>`;
+  g += `<text class="unitx" x="${X0 - 10}" y="${Y0 - 20}" text-anchor="start" font-size="15" fill="var(--l3)">만 명</text>`;
   const every = CW < 520 ? 2 : 1;
-  const xl = H.map((h, i) => (i !== hi && (i % every || (every > 1 && Math.abs(i - hi) < 2)) ? "" : `<text x="${x(i).toFixed(1)}" y="${Y1 + 26}" text-anchor="middle" font-size="15" fill="${i === hi ? "#111318" : "#4A4F5C"}" font-weight="${i === hi ? 800 : 500}">${h}시</text>`)).join("");
-  const lab = (i, v, t, dy, anc = "start", dx = 10) => `<text x="${(x(i) + dx).toFixed(1)}" y="${(y(v) + dy).toFixed(1)}" text-anchor="${anc}" font-size="15" font-weight="700" fill="#111318" stroke="#fff" stroke-width="4" paint-order="stroke">${t}</text>`;
+  const xl = H.map((h, i) => (i !== hi && (i % every || (every > 1 && Math.abs(i - hi) < 2)) ? "" : `<text x="${x(i).toFixed(1)}" y="${Y1 + 26}" text-anchor="middle" font-size="15" fill="${i === hi ? "var(--l1)" : "var(--l3)"}" font-weight="${i === hi ? 800 : 500}">${h}시</text>`)).join("");
+  const lab = (i, v, t, dy, anc = "start", dx = 10) => `<text x="${(x(i) + dx).toFixed(1)}" y="${(y(v) + dy).toFixed(1)}" text-anchor="${anc}" font-size="15" font-weight="700" fill="var(--l1)" stroke="var(--lc)" stroke-width="4" paint-order="stroke">${t}</text>`;
   // 끝 이름표 자리: 점의 네 귀퉁이 가운데 선(실제·예보·평소·지금 세로선)·다른 이름표·그림 밖에 가장 덜 닿는 곳
   // (동네·시각마다 선이 오르내리는 방향이 달라 한 자리로 고정하면 글자 위로 선이 지나감)
   const segs = [], boxes = [];
@@ -161,7 +161,7 @@ function chartSvg(hi, ni) {
   if (pa != null && pr != null) {
     const t = `${H[hi]}시 예보 ${sign(pr)} · 실제 ${sign(pa)}`, w = wOf(t), cx = Math.min(Math.max(x(hi), X0 + w / 2), CW - 4 - w / 2);
     boxes.push([cx - w / 2, Y0 - 32, cx + w / 2, Y0 - 10]);
-    ann = `<text class="ann" x="${cx.toFixed(1)}" y="${Y0 - 16}" text-anchor="middle" font-size="15" font-weight="800" fill="#111318">${t}</text>`;
+    ann = `<text class="ann" x="${cx.toFixed(1)}" y="${Y0 - 16}" text-anchor="middle" font-size="15" font-weight="800" fill="var(--l1)">${t}</text>`;
   }
   const touch = (bx) => segs.reduce((sum, [x1, y1, x2, y2]) => {
     for (let j = 0; j <= 24; j++) { const px = x1 + ((x2 - x1) * j) / 24, py = y1 + ((y2 - y1) * j) / 24; if (px > bx[0] - 3 && px < bx[2] + 3 && py > bx[1] - 3 && py < bx[3] + 3) sum++; }
@@ -191,7 +191,7 @@ function chartSvg(hi, ni) {
     for (const p of A) for (const q of R) { const sc = p.n + (q ? q.n + (met(p.bx, q.bx) ? 1e4 : 0) : 0); if (!best || sc < best.sc) best = { sc, p, q }; }
     return best;
   };
-  const dot = (i, v, c) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="5.5" fill="${c}" stroke="#fff" stroke-width="2.5"/>`;
+  const dot = (i, v, c) => `<circle cx="${x(i).toFixed(1)}" cy="${y(v).toFixed(1)}" r="5.5" fill="${c}" stroke="var(--lc)" stroke-width="2.5"/>`;
   if (every === 1 && bi >= 0) boxes.push([x(bi) + 10, y(b[bi]) - 10, x(bi) + 10 + wOf("평소"), y(b[bi]) + 9]); // 「평소」 이름표 자리
   // 이름표에 시각을 붙임: 22시 실제와 23시 예보가 나란히 있어 「예보가 2만 명 틀렸나」로 읽히지 않게(#63 점검 17)
   const Rs = ri >= 0 && (noon || ni !== hi) ? spots(ri, r[ri], `${noon ? "낮 12시 예보" : `${H[ri]}시 예보`} ${manS(r[ri])}`, [0, 1, 2, 3]) : [null];
@@ -201,18 +201,18 @@ function chartSvg(hi, ni) {
     const js = r.map((v, i) => i).filter((i) => i <= ni && r[i] != null);
     if (js.length < 2) return "";
     const up = js.map((i) => `${x(i).toFixed(1)},${y(r[i] * (1 + eb.e)).toFixed(1)}`), dn = js.slice().reverse().map((i) => `${x(i).toFixed(1)},${y(r[i] * (1 - eb.e)).toFixed(1)}`);
-    return `<polygon class="eband" points="${[...up, ...dn].join(" ")}" fill="#3A4BD6" fill-opacity="0.16"/>`;
+    return `<polygon class="eband" points="${[...up, ...dn].join(" ")}" fill="var(--ink)" fill-opacity="0.16"/>`;
   })() : "";
   const hit = H.map((_, i) => `<rect data-hx="${i}" x="${(x(i) - (X1 - X0) / (n - 1) / 2).toFixed(1)}" y="${Y0}" width="${((X1 - X0) / (n - 1)).toFixed(1)}" height="${Y1 - Y0}" fill="transparent"/>`).join("");
   return `<svg viewBox="0 0 ${CW} ${CH}" role="img" aria-label="${esc(A)} 19시~3시 사람 수: ${noon ? `${AIp()}낮 12시 예보` : `실제, ${AIp()}1시간 전 예보, ${AIp()}낮 12시 예보`}, 평소">
     ${g}${xl}
     ${band}
-    <line x1="${x(hi).toFixed(1)}" x2="${x(hi).toFixed(1)}" y1="${Y0 - 6}" y2="${Y1}" stroke="#9AA0AE" stroke-width="1.5" stroke-dasharray="3 4"/>
+    <line x1="${x(hi).toFixed(1)}" x2="${x(hi).toFixed(1)}" y1="${Y0 - 6}" y2="${Y1}" stroke="var(--t3)" stroke-width="1.5" stroke-dasharray="3 4"/>
     <path d="${line(b, 0, n - 1)}" fill="none" stroke="#8A8F9C" stroke-width="2" stroke-dasharray="6 5"/>
     ${nn.some((v) => v != null) ? `<path d="${line(nn, 0, ni)}" fill="none" stroke="#8E9AF0" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/>` : ""}
-    <path d="${line(r, 0, ni)}" fill="none" stroke="#3A4BD6" stroke-width="2.5" stroke-linejoin="round"/>
-    <path d="${line(a, 0, hi)}" fill="none" stroke="#111318" stroke-width="2.5" stroke-linejoin="round"/>
-    ${ri >= 0 ? dot(ri, r[ri], "#3A4BD6") : ""}${ai >= 0 ? dot(ai, a[ai], "#111318") : ""}
+    <path d="${line(r, 0, ni)}" fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="${line(a, 0, hi)}" fill="none" stroke="var(--l1)" stroke-width="2.5" stroke-linejoin="round"/>
+    ${ri >= 0 ? dot(ri, r[ri], "var(--ink)") : ""}${ai >= 0 ? dot(ai, a[ai], "var(--l1)") : ""}
     ${every > 1 || bi < 0 ? "" : lab(bi, b[bi], "평소", 5)}
     ${ann}
     ${labR}
@@ -259,7 +259,7 @@ function navR() {
 }
 function nav() {
   const d = S.snap;
-  return `<header class="nav"><p class="logo" aria-label="밤예보 AI 서울시·구청"><i></i><b>밤예보 AI</b><span>서울시·구청</span></p>
+  return `<header class="nav"><a class="logo" href="/" target="_top" title="처음 화면" aria-label="밤예보 AI 서울시·구청, 처음 화면으로"><i></i><b>밤예보 AI</b><span>서울시·구청</span></a>
     <nav class="tabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}</nav>
     <p class="navr">${navR()}</p></header>`;
 }
