@@ -196,11 +196,11 @@ function scanBox() {
   const sub = R && R.run ? (R.replay ? `다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록` : `<span class="live">찾는 중 ${R.sec || 0}초</span>`)
     : R && R.replay ? `다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록 · 새로 찾기는 ${hm10(R.t)}부터`
     : L && L.src === "server" ? `마지막 조사 ${esc(String(L.t || "").slice(11))} · 웹 검색 ${L.searches}번` : "";
-  const wait = R && R.run && !R.replay ? `<li class="wait"><b></b><span>AI가 ${R.steps.length ? "다음 검색어를 고르거나 행사를 고르는 중" : "검색어를 고르는 중"}</span></li>` : "";
+  const wait = R && R.run && !R.replay ? `<li class="wait"><b></b><span>AI가 ${!R.steps.length ? "검색어 고르는 중" : R.steps[R.steps.length - 1].e === "search" ? "검색 결과 읽는 중" : "다음 검색어나 오늘 밤 행사 고르는 중"}</span></li>` : "";
   const end = R && R.done ? (R.done.why ? `<p class="sdn warn">찾지 못했어요(${esc(R.done.why)})</p>` : scanCards(R.done)) : "";
   return `<div class="scanb"><div class="sh"><button data-act="scan" ${R && R.run ? "disabled" : ""}>${R && R.run ? "찾는 중" : "지금 찾기"}</button>
     <p><b>AI 오늘 밤 조사</b>${sub ? ` · ${sub}` : ""}</p></div>
-    ${R ? `<ol class="sst" aria-live="polite">${R.steps.map(scanLine).join("")}${wait}</ol>${end}` : ""}${R && R.err ? `<p class="sdn warn">${esc(R.err)}</p>` : ""}</div>`;
+    ${R ? `<ol class="sst" aria-live="polite">${R.steps.map((x, i) => scanLine(x).replace("<li class=\"", i === R.steps.length - 1 && R.run ? "<li class=\"nw " : "<li class=\"")).join("")}${wait}</ol>${end}` : ""}${R && R.err ? `<p class="sdn warn">${esc(R.err)}</p>` : ""}</div>`;
 }
 async function scanGo() {
   if (!mine || (S.scan && S.scan.run)) return;
