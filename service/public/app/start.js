@@ -541,13 +541,13 @@ addEventListener("keydown", (e) => { if (full && e.key === "Escape") setFull(fal
 const [d, v] = await Promise.all([getJson("/api/live"), getJson("/verify.json")]);
 try { picture(d); } catch (x) { console.error(x); }
 try { proof(v); } catch (x) { console.error(x); }
-// 첫 화면 숫자 카드: 서울시 혼잡도 예측과 견준 잘못된 경보(verify.json 「서울시예측.단계」 그대로, 손으로 쓴 숫자 없음)
+// 첫 화면 숫자 카드: 경보 정확도와 잘못된 경보 비율 배수(verify.json 「한눈」 1시간 앞, /app/score.js top, 손으로 쓴 숫자 없음)
+// 12/16 20:36 기획자: 기존 방식이 무엇인지는 첫 화면에 쓰지 않고 AI 검증 결과(/ai)에만
 try {
-  const D = v?.서울시예측?.단계, A = D?.AI, S = D?.서울시표시, nights = v?.서울시예측?.["1시간전"]?.밤;
-  if (A && S && S.헛경보 > A.헛경보) {
-    const md = (x) => { const [, m, dd] = x.split("-"); return `${+m}월 ${+dd}일`; };
-    $("p1a").textContent = num(S.헛경보); $("p1b").textContent = num(A.헛경보);
-    $("p1c").textContent = `${nights?.length ? `${md(nights[0])}~${md(nights[nights.length - 1]).replace(/^\d+월 /, "")} ` : ""}실시간 ${D.시험밤}밤 · 혼잡 단계 맞힘 서울시 ${Math.round(S.같음)}%, 밤예보 AI ${Math.round(A.같음)}%`;
+  const T = SC.top(v);
+  if (T) {
+    $("p1a").textContent = T.acc; $("p1b").textContent = `약 ${T.k}배`;
+    $("p1c").textContent = `${SC.OLD} 경보 정확도 ${T.accOld}%, 잘못된 경보 비율 ${T.farOld}% · ${SC.TESTED}`;
     $("proof1").hidden = false;
   }
 } catch (x) { console.error(x); }

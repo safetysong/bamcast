@@ -13,7 +13,7 @@ const dotd = (s) => { const x = md(s); return `${x.y}.${x.m}.${x.d}`; };
 
 function head(V) {
   // 12/15 기획자: 서울시 데이터만 볼 때와 견주기(13:09), 처음 보는 사람이 바로 아는 말과 숫자로(13:36) → 글은 /app/score.js 한 벌, 숫자는 verify.json 「한눈」
-  const H = V.한눈, e = SC.pick(V);
+  const H = V.한눈, e = SC.pick(V), T = SC.top(V);
   if (!e || !e.지속성) return headOld(V);
   const row = H.때.map((x) => `<span>${esc(x.이름)} <b>${SC.pct(SC.hit(x.ai))}</b> 대 ${SC.pct(SC.hit(x.지속성))}</span>`).join("");
   return `<p class="eb">AI 검증 결과 · 붐빔 예보 AI</p>
@@ -21,7 +21,8 @@ function head(V) {
     <p class="how">비교 대상: ${SC.BASE}(${SC.BASE_HOW}) · AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${dotd(V.가을.첫밤)}~${dotd(V.가을.끝밤)}) ${num(H.칸)}개(동·시간), 저녁 6시에 그날 밤 예보</p>
     <div class="big3">${SC.big3(e, num).map(([v, u, l, c]) => `<div><p class="v">${esc(v)}${u ? `<small>${u}</small>` : ""}</p><p class="l">${esc(l)}</p><p class="c">${esc(c)}</p></div>`).join("")}</div>
     <p class="row3">붐빔 예보 적중률 ${row}</p>
-    <p class="def">붐빔 예보 적중률: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 밤 인원 예보 정확도: ${esc(H.뜻.인원정확도)}</p>`;
+    <p class="def">붐빔 예보 적중률: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 밤 인원 예보 정확도: ${esc(H.뜻.인원정확도)}</p>
+    ${T ? `<p class="def" id="topdef">첫 화면 숫자: 1시간 앞 붐빔 예보, 경보 정확도 ${T.acc}%(${SC.OLD} ${T.accOld}%) · 잘못된 경보 비율 ${T.far}% 대 ${T.farOld}%, 약 ${T.k}배 낮음 · ${SC.OLD}: ${esc(T.how)}</p>` : ""}`;
 }
 function headOld(V) {
   const R = V.저녁6시.줄, a = R.find((r) => r.종류 === "ai"), f = R.find((r) => r.이름 === "흐름 따라가기");

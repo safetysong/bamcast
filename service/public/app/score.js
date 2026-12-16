@@ -20,6 +20,13 @@ export const part = (a, b) => { if (!(b > 0)) return "–"; const r = a / b; for
 export const cut = (e) => Math.round((1 - e.ai.틀린예보 / e.지속성.틀린예보) * 100);
 export const times = (a, b) => (b > 0 ? (Math.round((a / b) * 10) / 10).toFixed(1) : "–");
 export const pct = (x) => `${Math.round(x)}%`;
+// 12/16 20:31·20:36 기획자 지시, 기존 방식(지난주 같은 시각 인원 그대로)의 뜻은 AI 검증 화면(/ai)에 적음
+//   첫 화면·진행판 큰 숫자: 1시간 앞 붐빔 예보의 경보 정확도(경보맞음)와 잘못된 경보 비율(오보율) 배수, 견줄 상대는 verify.json 「한눈.때[].지난주」(기존 방식)
+//   값이 모자라거나 배수가 1.5배 아래면 null(옛 판 숫자로 돌아감)
+export const OLD = "기존 방식";
+export const top = (V) => { const e = pick(V, /1시간/), a = e && e.ai, b = e && e.지난주;
+  if (!a || !b || !(a.오보율 > 0) || !(b.오보율 >= a.오보율 * 1.5) || !(hit(a) > hit(b))) return null;
+  return { acc: Math.round(hit(a)), accOld: Math.round(hit(b)), far: Math.round(a.오보율), farOld: Math.round(b.오보율), k: Math.round(b.오보율 / a.오보율), how: (V.한눈.뜻 && V.한눈.뜻.지난주) || "" }; };
 // 맨 위 한 줄(첫 화면·검증·서울시 화면)
 export const title = (e) => `밤 붐빔 예보, ${BASE}보다 틀린 예보 ${cut(e)}% 적음`;
 // 한 줄 요약(첫 화면·시연 관리자 화면·둘러보기)

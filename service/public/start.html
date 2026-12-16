@@ -41,7 +41,9 @@ h1 { font-size: clamp(30px, 2.9vw, 42px); line-height: 1.2; letter-spacing: -0.0
 .gonote:hover { color: var(--t1); }
 .go.ghost { background: transparent; color: var(--moon2); border: 1.5px solid var(--moon); }
 .go.ghost:hover { background: rgba(157,178,255,.12); }
-.proof1 { padding: 20px 24px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); }
+.proof1 { display: block; padding: 20px 24px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); color: inherit; text-decoration: none; }
+.proof1:hover { border-color: var(--moon); }
+.proof1:focus-visible { outline: 2px solid var(--moon); outline-offset: 3px; }
 .proof1 .p1k { font-size: 16px; font-weight: 700; color: var(--t2); }
 .proof1 .p1l { font-size: 20px; font-weight: 800; margin-top: 6px; }
 .proof1 .p1d { font-size: 14px; font-weight: 600; color: var(--t3); margin-top: 2px; }
@@ -384,13 +386,11 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <p class="sub">붐비는 큰길 대신 자리가 남은 골목 가게로 손님을 안내해요</p>
       <div class="goRow"><a class="go" href="/tour?q=1">1분 둘러보기</a><a class="go ghost" href="/demo">내 폰으로 체험하기</a><a class="gonote" href="/tour">8단계 모두 보기 · 5분</a></div>
     </div>
-    <aside class="proof1" id="proof1" aria-label="서울시 예측과 비교한 결과" hidden>
-      <p class="p1k">서울시 혼잡도 예측과 비교</p>
-      <p class="p1l">잘못된 경보</p>
-      <p class="p1d">붐빈다 했는데 붐비지 않은 횟수</p>
-      <div class="p1n"><div><span>서울시 예측</span><b id="p1a"></b><small>번</small></div><div class="me"><span>밤예보 AI</span><b id="p1b"></b><small>번</small></div></div>
+    <a class="proof1" id="proof1" href="/ai" aria-label="밤예보 AI 붐빔 예보 검증 결과, 자세히 보기" hidden>
+      <p class="p1k">밤예보 AI 붐빔 예보</p>
+      <div class="p1n"><div class="me"><span>경보 정확도</span><b id="p1a"></b><small>%</small></div><div class="me"><span>잘못된 경보 비율</span><b id="p1b"></b><small> 낮음</small></div></div>
       <p class="p1c" id="p1c"></p>
-    </aside>
+    </a>
   </section>
 
   <div class="stageWrap">
