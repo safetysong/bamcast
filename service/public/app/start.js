@@ -55,7 +55,7 @@ function picture(d) {
   // 장면 2 예보 막대(밤에 다시 올린 예보), 폰 칸 작은 막대
   $("cT").textContent = `${md(fc.night)}(${dw}) 밤 ${area}`;
   $("bars").innerHTML = fc.h.map((h, k) => `<div class="l${level(vals[k]).lv}${k === pk ? " pk" : ""}" data-h="${Math.max(4, Math.round((Math.max(vals[k], 0) / mx) * 64))}"><u>${esc(sign(vals[k]))}</u><i></i><s>${h}시</s></div>`).join("");
-  $("callT").textContent = `${hrT(fc.h[pk])} 붐빔 ${sign(vals[pk])}`;
+  $("callT").textContent = `${hrT(fc.h[pk])} ${level(vals[pk]).name} ${sign(vals[pk])}`;   // 범례(여유·보통·약간 붐빔·붐빔)와 같은 이름
   all("mini").forEach((el) => { el.innerHTML = vals.map((v) => `<i class="l${level(v).lv}" style="height:${Math.max(6, Math.round((Math.max(v, 0) / mx) * 100))}%"></i>`).join(""); });
   all("hrs").forEach((el) => { el.innerHTML = fc.h.map((h) => `<span>${h}</span>`).join(""); });
 
@@ -88,7 +88,7 @@ function picture(d) {
   const nx = fc.h.includes(22) ? 22 : nextHour(fc, d.clock), i = fc.h.indexOf(nx), p = i >= 0 ? (fc.r?.[i] ?? fc.n?.[i]) : null;   // 장면 2 정점과 같은 밤 10시
   if (p != null) {
     $("gH").textContent = `${hrT(nx)} 큰길이 ${level(p).lv >= 3 ? "붐벼요" : "보통이에요"}(평소보다 ${sign(p)}), 골목 가게로 가요`;
-    $("roadT").textContent = `${hrT(nx)} ${level(p).lv >= 3 ? "붐빔" : "보통"} ${sign(p)}`;
+    $("roadT").textContent = `${hrT(nx)} ${level(p).name} ${sign(p)}`;
   }
   if ($("gC")) $("gC").innerHTML = OPEN.slice(0, 2).map((o) => `<div class="crd o"><b>${esc(o.x.name)}</b><span>빈자리 ${o.f}석 · 걸어서 ${o.x.walk}분</span>${o.x.offer ? `<span class="cp">1인 ${won(o.x.offer)} 할인</span>` : ""}</div>`).join("");
   const three = OPEN.slice(0, 3);
@@ -124,6 +124,18 @@ function picture(d) {
 }
 
 function proof(v) {
+  // 12/16 23시 기획자 지시: 장면 2 숫자 칸을 첫 화면 큰 숫자 카드와 같은 말·숫자로(SC.top, 1시간 뒤 붐빔 예보, 견줄 상대 기존 방식)
+  const T = SC.top(v), e1 = SC.pick(v, /1시간/);
+  if (T && e1 && e1.ai) {
+    $("n1k").textContent = "경보 정확도"; $("n1").textContent = `${T.acc}%`; $("n1s").textContent = `${SC.OLD} ${T.accOld}%`;
+    $("n2k").textContent = "잘못된 경보 비율"; $("n2").textContent = `약 ${T.k}배 낮음`; $("n2s").textContent = `밤예보 AI ${T.far}%, ${SC.OLD} ${T.farOld}%`;
+    $("n3").textContent = SC.pct(e1.ai.인원정확도);
+    all("n1k").forEach((el) => { el.textContent = "경보 정확도"; });
+    all("n1").forEach((el) => { el.textContent = `${T.acc}%`; });
+    all("n1s").forEach((el) => { el.textContent = `${SC.OLD} ${T.accOld}%`; });
+    all("n3").forEach((el) => { el.textContent = SC.pct(e1.ai.인원정확도); });
+    return;
+  }
   const e = SC.pick(v);
   if (!e || !e.ai) return;
   const n1 = SC.pct(SC.hit(e.ai));

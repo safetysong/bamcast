@@ -27,7 +27,7 @@ body { background: var(--bg); color: var(--t1); }
 .nav a.l.go2:hover { background: rgba(157,178,255,.26); }
 
 .hero { max-width: 1240px; margin: 0 auto; padding: 26px max(4vw, 16px) 22px; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); gap: 20px 40px; align-items: end; }
-.eb { font-size: 19px; font-weight: 700; color: var(--moon); } /* 12/16 20:47 기획자 지시 16→19 */
+.eb { font-size: 19px; font-weight: 700; color: var(--moon); text-wrap: balance; } /* 12/16 20:47 기획자 지시 16→19 */
 h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; text-wrap: balance; }
 .sub { font-size: 21px; line-height: 1.5; color: var(--t2); margin-top: 12px; }
 .who3 { list-style: none; display: grid; gap: 8px; }
@@ -134,10 +134,13 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .num.hi b { color: var(--moon2); }
 
 /* 휴대폰 틀(장면 3~5) */
-.ph { position: absolute; border-radius: 38px; padding: 12px; background: #05070F; border: 2px solid #2A3358; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
-.ph .scr { position: relative; width: 100%; height: 100%; border-radius: 28px; overflow: hidden; padding: 22px 18px; display: flex; flex-direction: column; gap: 12px; }
+/* 12/16 23:21 기획자 지시: 폭 330·높이 700(세로 2.12:1, 실제 폰 약 2.06~2.17), 아래쪽은 무대 밖으로 잘려 나가게(노하우 C-N1216클라우10) */
+.ph { position: absolute; border-radius: 46px; padding: 11px; background: #05070F; border: 2px solid #2A3358; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.ph .scr { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; padding: 54px 18px 22px; display: flex; flex-direction: column; gap: 12px; }
 .ph .lbl { position: absolute; top: -40px; left: 8px; font-size: 21px; font-weight: 800; white-space: nowrap; }
 .ph .lbl em { font-style: normal; color: var(--moon); margin-right: 6px; }
+.ph .scr::before { content: ""; position: absolute; left: 50%; top: 11px; width: 104px; height: 30px; margin-left: -52px; border-radius: 15px; background: #05070F; }
+.ph .scr::after { content: attr(data-t); position: absolute; left: 30px; top: 14px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
 .ph.lt .scr { background: #F1F3F9; color: #111318; }
 .ph.dk .scr { background: var(--bg); }
 .k { font-size: 18px; font-weight: 700; color: var(--t3); }
@@ -145,7 +148,7 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .h { font-size: 24px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; }
 
 /* 장면 3: 사장님 시간표·할인 켜기 */
-.o3 { left: 150px; top: 170px; width: 380px; height: 470px; }
+.o3 { left: 170px; top: 172px; width: 330px; height: 700px; }
 .tt { display: grid; border-radius: 16px; background: #fff; overflow: hidden; }
 .tt div { display: grid; gap: 2px; padding: 11px 14px; border-top: 1px solid #E3E5EA; }
 .tt div:first-child { border-top: 0; }
@@ -207,8 +210,8 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .dotL i.gs { background: var(--c1); opacity: 1; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-shadow: 0 0 0 3px rgba(45,212,191,.25); }
 
 /* 장면 5: 묻고 방문 예약 */
-.q1 { left: 110px; top: 170px; width: 350px; height: 470px; }
-.q2 { left: 820px; top: 170px; width: 350px; height: 470px; }
+.q1 { left: 120px; top: 172px; width: 330px; height: 700px; }
+.q2 { left: 830px; top: 172px; width: 330px; height: 700px; }
 .hd { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--ln); }
 .lt .hd { border-color: #E3E5EA; }
 .av { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 19px; background: #2A3358; color: var(--moon); flex: none; }
@@ -220,6 +223,7 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .lt .op small { display: block; font-size: 16px; color: #4A4F5C; margin-top: 2px; }
 .okb { background: rgba(45,212,191,.16); box-shadow: inset 0 0 0 1px rgba(45,212,191,.6); color: #CFFAF3; }
 .lt .okb { background: #E3F6EE; box-shadow: none; color: #0E5A3E; font-weight: 700; }
+.q2 .okb { max-width: 100%; }
 .aiR { display: grid; gap: 8px; }
 .aiR p { font-size: 16px; font-weight: 800; color: #3A4BD6; }
 .aiR span { padding: 10px 12px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #B9C6F5; font-size: 18px; font-weight: 700; transition: background .2s; }
@@ -390,9 +394,10 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 <main>
   <section class="hero">
     <div>
-      <p class="eb">서울시 데이터로 밤을 예보하는 야간경제 서비스</p>
-      <h1>서울 밤거리에 붐빔 예보가 생겼어요</h1>
-      <p class="sub">오늘 밤 붐빌 동네를 AI가 미리 읽고, 웨이팅 없는 골목 가게로 손님을 나눠요</p>
+      <p class="eb">서울시 데이터로 밤을 예보하는 야간 골목상권 활성화 서비스</p>
+      <!-- 12/16 23:21 기획자 줄바꿈·머리 설명 그대로 -->
+      <h1>서울 밤거리에<br>붐빔 예보가 생겼어요</h1>
+      <p class="sub">오늘 밤 붐빌 동네를 AI가 미리 읽고,<br>웨이팅 없는 골목 가게로 손님을 나눠요</p>
       <div class="goRow"><a class="go" href="/tour?q=1">1분 둘러보기</a><a class="go ghost" href="/demo">내 폰으로 체험하기</a><a class="gonote" href="/tour">8단계 모두 보기 · 5분</a></div>
     </div>
     <a class="proof1" id="proof1" href="/ai" aria-label="밤예보 AI 붐빔 예보 검증 결과, 자세히 보기" hidden>
@@ -428,20 +433,20 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
         <div class="g" id="g2">
           <div class="chart o" id="chart">
             <div class="ch"><b id="cT">오늘 밤 종로·을지로</b><span>평소 금요일보다</span></div>
-            <div class="lg"><span><i style="background:var(--c1)"></i>여유</span><span><i style="background:var(--c2)"></i>보통</span><span><i style="background:var(--c3)"></i>붐빔</span><span><i style="background:var(--c4)"></i>붐빔</span></div>
+            <div class="lg"><span><i style="background:var(--c1)"></i>여유</span><span><i style="background:var(--c2)"></i>보통</span><span><i style="background:var(--c3)"></i>약간 붐빔</span><span><i style="background:var(--c4)"></i>붐빔</span></div>
             <div class="bars" id="bars"></div>
             <div class="call o" id="call"><span id="callT">붐빔</span><small>AI 예보</small></div>
           </div>
           <div class="nums">
-            <div class="num hi o" id="m1"><p>붐빔 예보 적중률</p><b id="n1">–</b><span id="n1s"></span></div>
-            <div class="num o" id="m2"><p>잘못된 경보</p><b id="n2">–</b><span>생활인구만 볼 때보다</span></div>
+            <div class="num hi o" id="m1"><p id="n1k">붐빔 예보 적중률</p><b id="n1">–</b><span id="n1s"></span></div>
+            <div class="num o" id="m2"><p id="n2k">잘못된 경보</p><b id="n2">–</b><span id="n2s">생활인구만 볼 때보다</span></div>
             <div class="num o" id="m3"><p>밤 인원 예보 정확도</p><b id="n3">–</b><span>AI가 학습하지 않은 48주로 검증</span></div>
           </div>
         </div>
 
         <!-- 장면 3 (낮 12시 10분): 사장님 시간표, 큰길이 붐빌 때 가게 한산한 시간대에 할인 켜기 -->
         <div class="g" id="g3">
-          <div class="ph lt o3 o" id="o3"><p class="lbl"><em>사장님 앱</em>오늘 밤 시간표</p><div class="scr">
+          <div class="ph lt o3 o" id="o3"><p class="lbl"><em>사장님 앱</em>오늘 밤 시간표</p><div class="scr" data-t="12:10">
             <p class="k" id="oK">낮 12시 AI 예보</p><p class="h">오늘 밤 시간표</p>
             <div class="tt" id="oT"></div>
             <span class="big1" id="oB">한산한 시간대에 할인 켜기</span>
@@ -468,7 +473,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 
         <!-- 장면 5 (밤 9시 50분): 외국인 손님이 묻고, 사장님은 AI 추천 답변을 누름 -->
         <div class="g" id="g5">
-          <div class="ph dk q1 o" id="q1"><p class="lbl"><em>손님 앱</em>영어</p><div class="scr">
+          <div class="ph dk q1 o" id="q1"><p class="lbl"><em>손님 앱</em>영어</p><div class="scr" data-t="21:50">
             <div class="hd"><span class="av">A</span><div><b id="qN">Alley shop</b><span>Replies in your language</span></div></div>
             <p class="bb me o" id="b1">How long is the wait right now?</p>
             <p class="bb op o" id="b2">Come now and you can sit right away.</p>
@@ -476,7 +481,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
             <p class="bb op okb o" id="b4">Table for 4 held. Please come within 10 min.</p>
           </div></div>
           <div class="mid"><p class="ar o" id="ar"><b>AI가 질문과 답변을 추천해줘요</b></p><p class="sec o" id="sec">4<small>초 만에 답</small></p></div>
-          <div class="ph lt q2 o" id="q2"><p class="lbl"><em>사장님 앱</em>한국어</p><div class="scr">
+          <div class="ph lt q2 o" id="q2"><p class="lbl"><em>사장님 앱</em>한국어</p><div class="scr" data-t="21:50">
             <div class="hd"><span class="av">손</span><div><b>손님 4명 · 영어</b><span>방금 할인 쿠폰 받음</span></div></div>
             <p class="bb op o" id="oq">지금 가면 얼마나 기다려요?<small>영어로 온 질문을 옮김</small></p>
             <div class="aiR o" id="aiR"><p>AI 추천 답변 · 누르면 영어로 가요</p><span id="r1">지금 오시면 바로 앉으실 수 있어요<small id="qS">빈자리 있음</small></span><span id="qA">23시 전에 오시면 안 기다려요<small>AI 예보</small></span></div>
@@ -520,7 +525,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <ul class="ls"><li>서울 생활인구<small>2017년부터 약 10년치(낮 12시 예보)</small></li><li>실시간 도시데이터<small>지금·서울시 예측</small></li><li>생활이동<small>귀가 방향</small></li><li>행사 일정<small>축제·공연</small></li></ul></section>
     <section class="col"><p class="no">2 · 낮 12시</p><h3>오늘 밤 종로·을지로, 10시에 붐벼요</h3>
       <div class="mini" data-k="mini" aria-hidden="true"></div><div class="hrs" data-k="hrs" aria-hidden="true"></div>
-      <div class="bn"><p>붐빔 예보 적중률</p><b data-k="n1">–</b><span data-k="n1s"></span></div>
+      <div class="bn"><p data-k="n1k">붐빔 예보 적중률</p><b data-k="n1">–</b><span data-k="n1s"></span></div>
       <div class="bn"><p>밤 인원 예보 정확도</p><b data-k="n3">–</b><span>AI가 학습하지 않은 48주로 검증</span></div></section>
     <section class="col"><p class="no">3 · 사장님</p><h3>밤 9시 할인, 버튼 하나로 끝</h3>
       <p class="t2"><b>한산한 시간대</b>에만 할인이 켜져요</p></section>
