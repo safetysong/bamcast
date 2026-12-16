@@ -42,14 +42,14 @@ h1 { font-size: clamp(30px, 2.9vw, 42px); line-height: 1.2; letter-spacing: -0.0
 .go.ghost { background: transparent; color: var(--moon2); border: 1.5px solid var(--moon); }
 .go.ghost:hover { background: rgba(157,178,255,.12); }
 .proof1 { padding: 20px 24px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); }
-.proof1 .pk { font-size: 16px; font-weight: 700; color: var(--t2); }
-.proof1 .pl { font-size: 20px; font-weight: 800; margin-top: 6px; }
-.proof1 .pn { display: flex; align-items: baseline; gap: 6px; }
-.proof1 .pn b { font-size: clamp(40px, 4vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--moon2); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.proof1 .pn s { text-decoration: none; color: var(--t3); margin-right: 8px; }
-.proof1 .pn em { font-style: normal; margin-left: 8px; }
-.proof1 .pn small { font-size: 18px; font-weight: 700; color: var(--t2); }
-.proof1 .pc { font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 10px; }
+.proof1 .p1k { font-size: 16px; font-weight: 700; color: var(--t2); }
+.proof1 .p1l { font-size: 20px; font-weight: 800; margin-top: 6px; }
+.proof1 .p1n { display: flex; align-items: baseline; gap: 6px; }
+.proof1 .p1n b { font-size: clamp(40px, 4vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--moon2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.proof1 .p1n s { text-decoration: none; color: var(--t3); margin-right: 8px; }
+.proof1 .p1n em { font-style: normal; margin-left: 8px; }
+.proof1 .p1n small { font-size: 18px; font-weight: 700; color: var(--t2); }
+.proof1 .p1c { font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 10px; }
 
 /* ── 소개 영상 틀(1280×720 무대를 칸 폭에 맞춰 줄임) ── */
 .stageWrap { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px); }
@@ -382,10 +382,10 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <div class="goRow"><a class="go" href="/tour?q=1">1분 둘러보기</a><a class="go ghost" href="/demo">내 폰으로 체험하기</a><a class="gonote" href="/tour">8단계 모두 보기 · 5분</a></div>
     </div>
     <aside class="proof1" id="proof1" aria-label="서울시 예측과 견준 결과" hidden>
-      <p class="pk">서울시 혼잡도 예측과 견줌</p>
-      <p class="pl">잘못된 경보</p>
-      <p class="pn"><b><s id="p1a"></s>→<em id="p1b"></em></b><small>번</small></p>
-      <p class="pc" id="p1c"></p>
+      <p class="p1k">서울시 혼잡도 예측과 견줌</p>
+      <p class="p1l">잘못된 경보</p>
+      <p class="p1n"><b><s id="p1a"></s>→<em id="p1b"></em></b><small>번</small></p>
+      <p class="p1c" id="p1c"></p>
     </aside>
   </section>
 

@@ -910,7 +910,7 @@ async function handle(req, env, kind) {
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
 // 옛 MVP 쓰기(shop·coupon·scan)는 뺌: 사장님 열쇠 없이 가게 상태를 바꾸고 쿠폰을 쓸 수 있었음, 지금 화면은 부르지 않음(#62)
-const LIVE_POST = ["ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "check", "pay", "unpay", "status", "undo", "propose", "answer", "stage", "plan", "pause", "dm", "dmr"]; // unpay: 사장님 「금액이 달라요」 계산 취소(가게 열쇠, 10분 안, #63)
+const LIVE_POST = ["ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "crowdPay", "check", "pay", "unpay", "status", "undo", "propose", "answer", "stage", "plan", "pause", "dm", "dmr"]; // unpay: 사장님 「금액이 달라요」 계산 취소(가게 열쇠, 10분 안, #63)
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = ipOf(req);

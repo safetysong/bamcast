@@ -18,7 +18,7 @@ const SK = "tour." + ROOM + (Q ? ".q" : "");
 if (Q) { const b = document.querySelector(".brand span"); if (b) b.textContent = "1분 둘러보기"; }
 const T = { i: 0, max: 0, k: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); T.k = 0; } catch { /* 저장 안 되는 창 */ }
-const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, max: T.max, shop: T.shop, cshop: T.cshop, crowd: T.crowd, rec: T.rec, dm: T.dm })); } catch { /* 없음 */ } };
+const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, max: T.max, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm })); } catch { /* 없음 */ } };
 
 // ---------- 방 ----------
 async function openRoom() {
@@ -367,6 +367,7 @@ const ALL = [
     good: () => { const cp = T.cp; if (!cp) return null; const w = wentOf(cp); return { n: w == null ? `${cp.used}건` : `${w}%`, u: w == null ? "쿠폰 계산" : "골목 가게로", cap: `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀이 골목 가게에서 계산, 골목 가게 매출 ${won(cp.amount)}`, sub: `가상 손님 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}` }; },
     enter: async () => {
       await setClock(22);
+      if (T.crowd && !T.crowdPaid) { const r = await admin("crowdPay"); if (r.ok) { T.crowdPaid = true; save(); } } // 가상 손님 팀도 1차 가게에서 계산(서울시 화면에 「가상 N팀 포함」)
       T.cp = (await snap())?.cp || null;
       label("city", "서울시 화면 · 종로·을지로");
       show(["city"]);

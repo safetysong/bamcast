@@ -166,7 +166,8 @@ await shot(o, "5_사장님_취소함");
 await o.locator("#rclose").click();
 await until(o, () => !document.querySelector(".res"));
 ok(/^\d\d:\d\d 4명 /.test(await txt(o, ".paid li.vo")) && (await txt(o, ".paid li.vo")).includes(`${won(AMT)} 계산 취소함`) && await o.locator(".paid .fix").count() === 0, "목록 줄이 「계산 취소함」으로, 고치기 단추 없음", await txt(o, ".paid"));
-ok(/쿠폰 손님 0 ?팀/.test(await txt(o, ".stats")) && /^쿠폰 10장 중 사용 0 · 오는 중 1 · 남음 9$/.test(await txt(o, ".cpl")), "세 칸·쿠폰 줄 되돌아감", [await txt(o, ".stats"), await txt(o, ".cpl")]);
+ok(await until(o, () => { const t = (sel) => (document.querySelector(sel)?.innerText || "").replace(/\s+/g, " ").trim(); return /쿠폰 손님 0 ?팀/.test(t(".stats")) && /^쿠폰 10장 중 사용 0 · 오는 중 1 · 남음 9$/.test(t(".cpl")); }), // 다시 그리는 중에 읽으면 빈 글이 와서 가끔 걸리던 것, 기다려서 읽음
+   "세 칸·쿠폰 줄 되돌아감", [await txt(o, ".stats"), await txt(o, ".cpl")]);
 ok(await o.evaluate(() => !document.querySelector(".paid li.vo").matches(".vd") && getComputedStyle(document.querySelector(".paid li.vo")).backgroundColor === "rgba(0, 0, 0, 0)"), "취소 줄에 다른 칸 색이 안 묻음");
 // 손님이 같은 표로 맞는 금액을 다시 넣음 → 다시 파랑
 const AMT2 = 30000, off2 = Math.min(4 * per, Math.floor(AMT2 * rate / 100));

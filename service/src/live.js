@@ -537,7 +537,7 @@ export class LiveCore {
     if (name === "offerFacts") return this.offerFacts(body);
     if (name === "planDraft") return this.planDraft(body);
     const fn = { shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, mode: this.setMode, stage: this.setStage, reset: (b) => this.reset(false, b),
-      claim: this.claim, ticket: (b) => this.ticket(b), crowd: this.crowd, check: this.check, pay: this.pay, unpay: this.unpay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause, dm: this.dmAsk, dmr: this.dmReply }[name];
+      claim: this.claim, ticket: (b) => this.ticket(b), crowd: this.crowd, crowdPay: this.crowdPay, check: this.check, pay: this.pay, unpay: this.unpay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause, dm: this.dmAsk, dmr: this.dmReply }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
     const r = fn.call(this, body);
@@ -809,6 +809,21 @@ export class LiveCore {
     const line = (x) => `${x.people}명 ${x.stops.length ? x.stops.join(" → ") : "자리 없음"}${x.full.length || x.full2.length ? `(${[...x.full.map((n) => n + " 빈자리 모자람"), ...x.full2.map((n) => "2차 " + n + " 빈자리 모자람")].join(", ")})` : ""}`;
     this.log("ticket", `가상 손님 ${teams.filter((x) => x.stops.length).length}팀: ${teams.map(line).join(" · ")}`);
     return { teams };
+  }
+  // 시연 관리자 화면(1분 둘러보기): 가상 손님 팀이 1차 가게에서 계산함, 금액은 인원 × 그 가게 1인 가격, 서울시 화면 숫자에는 「가상 N팀 포함」으로 보임
+  //   손님 앱·사장님 앱에는 안 띄우고(계산대 화면 소리·색 없음), 가게 빈자리 단계도 안 바꿈
+  crowdPay({ admin }) {
+    if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "시연 관리자 화면에서만 보내요", status: 403 };
+    const rows = this.sql.exec("SELECT c.code, c.shop, c.people, c.per, c.rate FROM cp c JOIN tkfake f ON f.id = c.ticket WHERE c.used IS NULL AND c.vd IS NULL AND NOT EXISTS (SELECT 1 FROM cp d WHERE d.ticket = c.ticket AND d.used IS NOT NULL) AND c.ord = (SELECT min(ord) FROM cp e WHERE e.ticket = c.ticket)");
+    const paid = [];
+    for (const c of rows) {
+      const s = this.shopRow(c.shop), amount = c.people * (s.price || 0);
+      if (amount < 1000) continue;
+      this.sql.exec("UPDATE cp SET used=?, amount=?, off=? WHERE code=?", this.now(), amount, discount(c.people, c.per, amount, c.rate), c.code);
+      paid.push(`${s.name} ${c.people}명 ${won(amount)}`);
+    }
+    if (paid.length) this.log("pay", `가상 손님 ${paid.length}팀 계산: ${paid.join(" · ")}`);
+    return { paid: paid.length };
   }
   ticketView(id) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(id))[0];

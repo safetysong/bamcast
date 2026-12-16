@@ -99,6 +99,21 @@ t += 2 * 3600e3 + 1000;
 ok("2시간 뒤 솥밥 오는 중 없음", snap().cp.per.na.coming.teams === 0);
 ok("2시간 뒤 솥밥 다시 코스에", pickCourse(snap(), { people: 2 })[0].id === "na");
 
+// 7b 가상 손님 계산(1분 둘러보기 서울시 단계, crowdPay): 열쇠 있어야, 1차 가게에서 인원 × 1인 가격, 두 번 불러도 한 번만, 손님 티켓은 안 건드림
+ok("계산: 열쇠 없으면 403", R.call("crowdPay", "a", { rm: true }).status === 403);
+const u0 = snap().cp.used;
+const py = R.call("crowdPay", "a", { rm: true, admin: A });
+const fk = R.sql.exec("SELECT id FROM tkfake").map((r) => r.id);
+const withCp = fk.filter((id) => R.sql.exec("SELECT 1 FROM cp WHERE ticket=?", id).length);
+ok("계산: 쿠폰 있는 가상 팀 모두 계산", py.paid > 0 && withCp.every((id) => R.sql.exec("SELECT 1 FROM cp WHERE ticket=? AND used IS NOT NULL", id).length), { py, n: withCp.length });
+ok("계산: 쓴 쿠폰 수만큼 늘어남", snap().cp.used === u0 + py.paid, { u0, py, used: snap().cp.used });
+const r1 = R.sql.exec("SELECT c.shop, c.people, c.amount, c.off, c.per, c.rate FROM cp c JOIN tkfake f ON f.id = c.ticket WHERE c.used IS NOT NULL LIMIT 1")[0];
+const p1 = snap().shops.find((s) => s.id === r1.shop).price;
+ok("계산: 금액 = 인원 × 1인 가격, 할인은 같은 셈", r1.amount === r1.people * p1 && r1.off === Math.min(r1.people * r1.per, Math.floor((r1.amount * r1.rate) / 1000) * 10), { r1, p1 });
+ok("계산: 손님 티켓 쿠폰은 그대로(한 번만 쓴 것)", R.sql.exec("SELECT count(*) AS n FROM cp WHERE ticket=? AND used IS NOT NULL", tk)[0].n === 1);
+ok("계산: 두 번째는 0팀", R.call("crowdPay", "a", { rm: true, admin: A }).paid === 0);
+ok("계산: 일어난 일 한 줄", /^가상 손님 \d+팀 계산: /.test(snap().events.find((e) => e.k === "pay")?.text || ""), snap().events.slice(0, 3));
+
 // 8 처음 상태로 → 가상 기록도 지움
 R.call("reset", "a", { rm: true, admin: A });
 const d4 = snap();
