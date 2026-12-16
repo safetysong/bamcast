@@ -628,7 +628,7 @@ async function scanNowRoute(req, env, u, ctx) {
       ? { n: ev.length, searches: r.searches || 0, big: [...new Set(ev.filter((e) => e.size === "큰" && e.date === day).map((e) => e.name))].slice(0, 3), areas: [...new Set(ev.filter((e) => e.date === day).map((e) => e.area))].length,
           // 오늘 밤 행사 카드(큰 행사 먼저 4개): 번화가·시작·이름·크기·출처 사이트, chg = 큰 행사 밤에 낮 12시 예보에 곱하는 잰 효과(%)
           today: ev.filter((e) => e.date === day).sort((x, y) => (x.size === "큰" ? 0 : 1) - (y.size === "큰" ? 0 : 1)).slice(0, 4).map((e) => ({ area: e.area, start: e.start, name: e.name, size: e.size, host: hostOf(e.url) })),
-          chg: Number(SCAN_PRE?.effect?.["큰"]?.chg) || null }
+          chg: Number(SCAN_PRE?.effect?.["큰"]?.chg) || null, ms: Date.now() - now }
       : { why: String(r.why || "AI 조사 실패").slice(0, 40) };
     try { await st.saveScan(day, slot, t, r); } catch { /* 기록이 안 돼도 화면에는 보임 */ }
     try { await st.scanNowPut({ at: now, t, steps, done, why: ev ? "" : done.why }); } catch { /* 넘김 */ }

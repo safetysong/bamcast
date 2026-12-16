@@ -177,35 +177,92 @@ function crowdBox(d) {
     <p>${d.prep ? "18시 준비 때는 영업 전, 22시로 넘긴 뒤 눌러요" : "한식 4·3·2명 팀이 차례로 코스를 받음, 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로"}</p></div>
     ${r ? `<ol aria-label="방금 보낸 가상 손님">${r.map(team).join("")}</ol>` : ""}</div>`;
 }
-// AI 오늘 밤 조사 「지금 찾기」(#98, 12/16 기획자 지시): Claude가 고른 검색어와 받은 출처를 그 자리에서 한 줄씩
+// AI 오늘 밤 조사 「지금 찾기」(#98): 관제판(12/16 다시, 조사 `검사/실시간분석_조사_1216.md` 추천안 A)
+//   위 4단계 진행 줄 + 숫자 넷(웹 검색·출처·오늘 밤 행사·걸린 시간), 왼쪽 검색 기록(검색어와 받은 출처 칩), 오른쪽 서울 지도(검색 중인 번화가 둥근 표시, 끝나면 행사 핀)
 //   모든 방이 함께 10분에 한 번만 새로 찾고, 그 안에 누르면 마지막 조사를 같은 순서로 다시 보여 줌(서버 /api/scan-now)
-function scanLine(x) {
-  if (x.e === "search") return `<li class="sq"><b>웹 검색</b><span>${esc(x.d.q)}</span></li>`;
-  if (x.e === "found") return `<li class="sf"><b>출처 ${x.d.n}곳</b><span>${(x.d.top || []).slice(0, 2).map((t) => `${esc(t.title)}${t.host ? ` <small>${esc(t.host)}</small>` : ""}`).join("<br>")}</span></li>`;
-  return "";
-}
+//   움직임은 처음 나타날 때 한 번만(R.shown), 시간은 1초마다 글자만 바꿈(화면 전체를 다시 그리지 않음)
+const SAK = { "홍대·합정": ["홍대", "합정", "마포", "상수"], 신촌: ["신촌", "이대", "연세"], "종로·을지로": ["종로", "을지로", "광화문", "명동", "청계", "중구", "세종문화"], 이태원: ["이태원", "용산", "한남"],
+  성수: ["성수", "서울숲"], 건대입구: ["건대", "광진", "어린이대공원"], 강남역: ["강남", "서초", "코엑스", "삼성동"], 잠실: ["잠실", "송파", "올림픽", "롯데"], 사당: ["사당", "동작"], 신림: ["신림", "관악"] };
+const areasOf = (q) => Object.keys(SAK).filter((a) => SAK[a].some((k) => String(q || "").includes(k)));
+const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const hm10 = (t) => { const m = /(\d\d):(\d\d)$/.exec(String(t || "")); if (!m) return ""; const x = (+m[1] * 60 + +m[2] + 10) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
-function scanCards(D) {
-  const xs = D.today || [];
-  const card = (e) => `<li class="${e.size === "큰" ? "big" : ""}"><p class="sa"><b>${esc(e.area)}</b>${e.start ? ` · ${esc(e.start)}` : ""} · ${esc(e.size)} 행사</p><p class="sn">${esc(e.name)}</p>
-    <p class="ss">출처 ${esc(e.host || "검색 결과")}</p>${e.size === "큰" && D.chg ? `<p class="se">오늘 밤 예보 +${D.chg}% 반영</p>` : ""}</li>`;
-  return `<p class="sdn">${xs.length ? `오늘 밤 행사 ${xs.length}건 찾음` : "오늘 밤 행사 없음, 예보는 그대로"}${D.n > xs.length ? ` · 사흘 동안 ${D.n}건` : ""}</p>${xs.length ? `<ul class="scard">${xs.map(card).join("")}</ul>` : ""}`;
+const SM = { w: 440, h: 300 };
+function scanGeo() {
+  if (S.sgeo || S.sgeoGet) return S.sgeo;
+  S.sgeoGet = true;
+  fetch("/data.json").then((r) => r.json()).then((D) => {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (const v of Object.values(D.dongs)) { const n = v.d.match(/-?\d+\.?\d*/g).map(Number); for (let i = 0; i + 1 < n.length; i += 2) { x0 = Math.min(x0, n[i]); x1 = Math.max(x1, n[i]); y0 = Math.min(y0, n[i + 1]); y1 = Math.max(y1, n[i + 1]); } }
+    const pad = 10, k = Math.min((SM.w - 2 * pad) / (x1 - x0), (SM.h - 2 * pad) / (y1 - y0)), ox = (SM.w - (x1 - x0) * k) / 2 - x0 * k, oy = (SM.h - (y1 - y0) * k) / 2 - y0 * k;
+    const at = Object.fromEntries(Object.entries(D.org).map(([a, o]) => [a, [o.c[0] * k + ox, o.c[1] * k + oy]]));
+    S.sgeo = { g: `<g transform="translate(${ox.toFixed(1)},${oy.toFixed(1)}) scale(${k.toFixed(4)})" stroke-width="${(0.6 / k).toFixed(3)}">${Object.values(D.dongs).map((v) => `<path d="${v.d}"/>`).join("")}</g>`, at };
+    render();
+  }).catch(() => { /* 지도 없이 기록만 */ });
+  return null;
+}
+function scanMap(R) {
+  const G = scanGeo();
+  if (!G) return `<div class="cx-map"></div>`;
+  const last = [...R.steps].reverse().find((x) => x.e === "search"), now = R.run && last ? areasOf(last.d.q) : [];
+  const seen = new Set(R.steps.filter((x) => x.e === "search").flatMap((x) => areasOf(x.d.q)));
+  const ev = R.done && !R.done.why ? R.done.today || [] : [], drop = !R.pins;
+  const SL = { "홍대·합정": [-10, 4, "end"], 신촌: [0, -10, "middle"], "종로·을지로": [0, -10, "middle"], 이태원: [-9, 13, "end"], 성수: [-6, -10, "end"],
+    건대입구: [9, -7, "start"], 강남역: [10, 4, "start"], 잠실: [10, 4, "start"], 사당: [0, 17, "middle"], 신림: [-10, 4, "end"] };
+  const dots = Object.entries(G.at).map(([a, [x, y]]) => { const [dx, dy, an] = SL[a] || [0, 16, "middle"];
+    return `<g class="ar${seen.has(a) ? " sn" : ""}">${now.includes(a) ? `<circle class="ring" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="16"/>` : ""}<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="4"/><text x="${(x + dx).toFixed(1)}" y="${(y + dy).toFixed(1)}" text-anchor="${an}">${esc(a)}</text></g>`; }).join("");
+  // 찾은 행사: 번화가 점 위에 번호 동그라미(아래 행사 카드 번호와 같음), 큰 행사는 주황
+  const by = {};
+  const pins = ev.map((e, i) => { const p = G.at[e.area]; if (!p) return ""; const j = (by[e.area] = (by[e.area] || 0) + 1) - 1, x = (p[0] + j * 16).toFixed(1), y = p[1].toFixed(1);
+    return `<g class="pin${e.size === "큰" ? " big" : ""}${drop ? " nw" : ""}" style="animation-delay:${i * 300}ms"><circle cx="${x}" cy="${y}" r="9.5"/><text x="${x}" y="${(p[1] + 4).toFixed(1)}">${i + 1}</text></g>`; }).join("");
+  if (ev.length) R.pins = true;
+  const live = R.run && !R.replay && !now.length && last ? `<p class="cx-mt">서울 전체에서 찾는 중</p>` : now.length ? `<p class="cx-mt">${now.map(esc).join(" · ")} 근처 찾는 중</p>` : "";
+  return `<div class="cx-map"><svg viewBox="0 0 ${SM.w} ${SM.h}" role="img" aria-label="서울 번화가 10곳 지도, 찾은 행사 위치">${G.g}${dots}${pins}</svg>${live}</div>`;
+}
+function scanLog(R) {
+  const qs = [];
+  R.steps.forEach((x, i) => { if (x.e === "search") qs.push({ q: x.d.q, i, f: null }); else if (x.e === "found" && qs.length) { qs[qs.length - 1].f = x.d; qs[qs.length - 1].fi = i; } });
+  const fresh = (i) => i >= (R.shown || 0);
+  const row = (o, n) => {
+    const nowQ = R.run && n === qs.length - 1 && !o.f;
+    const chips = o.f ? (o.f.top || []).map((t, k) => `<span class="chip${fresh(o.fi) ? " nw" : ""}" style="animation-delay:${k * 80}ms" title="${esc(t.title)}"><i>${esc((t.host || "?").replace(/^www\./, "").slice(0, 1).toUpperCase())}</i>${esc((t.host || "검색 결과").replace(/^www\./, ""))}</span>`).join("") + (o.f.n > (o.f.top || []).length ? `<span class="more">외 ${o.f.n - (o.f.top || []).length}곳</span>` : "") : "";
+    return `<li class="${fresh(o.i) ? "nw" : ""}${nowQ ? " now" : ""}"><p class="qq"><i aria-hidden="true">${n + 1}</i><span>「${esc(o.q)}」</span></p>
+      <p class="qs">${o.f ? `<b>출처 ${o.f.n}곳</b>${chips}` : `<b class="shim">검색 결과 받는 중</b>`}</p></li>`;
+  };
+  const tail = R.run && !R.replay && (!qs.length || qs[qs.length - 1].f) ? `<li class="now wt"><p class="qq"><i aria-hidden="true">${qs.length + 1}</i><span class="shim">${qs.length ? "AI가 다음 검색어 고르는 중" : "AI가 검색어 고르는 중"}</span></p></li>` : "";
+  return `<ol class="cx-log" aria-live="polite">${qs.map(row).join("")}${tail}</ol>`;
 }
 function scanBox() {
   const R = S.scan, L = S.scanLast;
-  const sub = R && R.run ? (R.replay ? `다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록` : `<span class="live">찾는 중 ${R.sec || 0}초</span>`)
-    : R && R.replay ? `다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록 · 새로 찾기는 ${hm10(R.t)}부터`
-    : L && L.src === "server" ? `마지막 조사 ${esc(String(L.t || "").slice(11))} · 웹 검색 ${L.searches}번` : "";
-  const wait = R && R.run && !R.replay ? `<li class="wait"><b></b><span>AI가 ${!R.steps.length ? "검색어 고르는 중" : R.steps[R.steps.length - 1].e === "search" ? "검색 결과 읽는 중" : "다음 검색어나 오늘 밤 행사 고르는 중"}</span></li>` : "";
-  const end = R && R.done ? (R.done.why ? `<p class="sdn warn">찾지 못했어요(${esc(R.done.why)})</p>` : scanCards(R.done)) : "";
-  return `<div class="scanb"><div class="sh"><button data-act="scan" ${R && R.run ? "disabled" : ""}>${R && R.run ? "찾는 중" : "지금 찾기"}</button>
-    <p><b>AI 오늘 밤 조사</b>${sub ? ` · ${sub}` : ""}</p></div>
-    ${R ? `<ol class="sst" aria-live="polite">${R.steps.map((x, i) => scanLine(x).replace("<li class=\"", i === R.steps.length - 1 && R.run ? "<li class=\"nw " : "<li class=\"")).join("")}${wait}</ol>${end}` : ""}${R && R.err ? `<p class="sdn warn">${esc(R.err)}</p>` : ""}</div>`;
+  if (!R) {
+    const last = L && L.src === "server" ? `마지막 조사 ${esc(String(L.t || "").slice(11))} · 웹 검색 ${L.searches}번` : "웹 검색으로 오늘 밤 서울 행사를 찾아 예보에 반영";
+    return `<div class="cx idle"><div class="cx-h"><p><b>AI 오늘 밤 조사</b><span>${last}</span></p><button data-act="scan">지금 찾기</button></div></div>`;
+  }
+  const D = R.done && !R.done.why ? R.done : null, nq = R.steps.filter((x) => x.e === "search").length, ns = R.steps.filter((x) => x.e === "found").reduce((a, x) => a + (x.d.n || 0), 0);
+  const lastE = R.steps.length ? R.steps[R.steps.length - 1].e : "";
+  const stage = D ? 4 : !R.run ? 0 : !nq ? 1 : lastE === "search" ? 2 : 3;
+  const ST = ["검색어 정하기", "웹 검색", "출처 읽기", "행사 정리·예보 반영"];
+  const steps = ST.map((t, i) => `<li class="${stage > i + 1 || (D && i === 3) ? "ok" : stage === i + 1 ? "on" : ""}"><i aria-hidden="true">${stage > i + 1 || (D && i === 3) ? "✓" : i + 1}</i><span>${t}</span></li>`).join("");
+  const sec = D && D.ms ? Math.round(D.ms / 1000) : R.sec || 0;
+  const head = R.replay ? `다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록${!R.run ? ` · 새로 찾기는 ${hm10(R.t)}부터` : ""}`
+    : R.run ? `<span class="live">찾는 중</span>` : D ? `다 찾음 · ${esc(String(R.t || "").slice(11))}` : "";
+  const num = (v, t, cls = "") => `<div class="${cls}"><b>${v}</b><span>${t}</span></div>`;
+  const tm = R.replay ? (D && D.ms ? `${sec}초` : "다시 보기") : mmss(sec);
+  const nums = num(nq, "웹 검색") + num(ns, "출처") + num(D ? (D.today || []).length : "–", "오늘 밤 행사") + num(tm, R.replay ? "실제 걸린 시간" : "걸린 시간", "tmw");
+  const cards = D ? ((D.today || []).length ? `<ul class="cx-ev">${D.today.map((e, i) => `<li class="${e.size === "큰" ? "big" : ""}"><p class="sa"><i aria-hidden="true">${i + 1}</i><b>${esc(e.area)}</b>${e.start ? ` · ${esc(e.start)}` : ""} · ${esc(e.size)} 행사</p><p class="sn">${esc(e.name)}</p>
+      <p class="ss">출처 ${esc(e.host || "검색 결과")}</p>${e.size === "큰" && D.chg ? `<p class="se"><span class="bar"><span${R.pins2 ? "" : ' class="nw"'}></span></span>오늘 밤 예보 +${D.chg}% 반영</p>` : ""}</li>`).join("")}</ul>`
+      : `<p class="cx-no">오늘 밤 행사 없음, 예보는 그대로</p>`) + (D.n > (D.today || []).length ? `<p class="cx-more">사흘 동안 찾은 행사 ${D.n}건은 사장님 준비 화면 내일·모레 예보에 씀</p>` : "") : "";
+  if (D) R.pins2 = true;
+  const err = R.done && R.done.why ? `찾지 못했어요(${esc(R.done.why)})` : R.err ? esc(R.err) : "";
+  const html = `<div class="cx${R.run ? " run" : ""}"><div class="cx-h"><p><b>AI 오늘 밤 조사</b><span>${head}</span></p><button data-act="scan" ${R.run ? "disabled" : ""}>${R.run ? "찾는 중" : "지금 찾기"}</button></div>
+    <ol class="cx-st">${steps}</ol><div class="cx-num">${nums}</div>
+    <div class="cx-bd">${scanLog(R)}${scanMap(R)}</div>${cards}${err ? `<p class="cx-err">${err}</p>` : ""}</div>`;
+  R.shown = R.steps.length;
+  return html;
 }
 async function scanGo() {
   if (!mine || (S.scan && S.scan.run)) return;
-  S.scan = { run: true, steps: [], done: null, err: "", sec: 0 }; render();
-  const t0 = Date.now(), tick = setInterval(() => { if (S.scan && S.scan.run && !S.scan.replay) { S.scan.sec = Math.round((Date.now() - t0) / 1000); render(); } }, 1000);
+  S.scan = { run: true, steps: [], done: null, err: "", sec: 0, shown: 0 }; render();
+  const t0 = Date.now(), tick = setInterval(() => { if (S.scan && S.scan.run && !S.scan.replay) { S.scan.sec = Math.round((Date.now() - t0) / 1000); document.querySelectorAll(".cx .tmw b").forEach((b) => { b.textContent = mmss(S.scan.sec); }); } }, 1000);
   try {
     const res = await fetch("/api/scan-now?r=" + encodeURIComponent(ROOM), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ admin: mine.admin }) });
     if (!res.ok || !/event-stream/.test(res.headers.get("content-type") || "")) { const j = await res.json().catch(() => ({})); throw new Error(j.error || "잠시 뒤 다시 눌러 주세요"); }
