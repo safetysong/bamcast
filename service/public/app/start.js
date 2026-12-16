@@ -206,8 +206,11 @@ const fly = (tok, a, b, t, t0, fd, lift = 60) => {
   return P(t, t0 + fd - 0.05, 0.2);
 };
 
-// 장면: [시작 초, 이름, 무대 제목, 이야기 속 시각, 밤이면 1]
+// 장면: [시작 초, 이름, 무대 제목, 이야기 속 시각, 밤이면 1, 장면 칸 id]
+// 12/16 23시 장면 0(해결하려는 문제)을 맨 앞에 더함: 시각을 다시 매기지 않으려고 장면 0은 음수 시각(T0~0), 화면의 재생 시간은 t − T0
+const T0 = -6.5;
 const CH = [
+  [T0, "해결하려는 문제", "큰길은 붐비고 골목은 비어요", "", 1],
   [0, "데이터 읽기", "10년치 데이터가 알려주는 오늘 밤", "낮 12:00", 0],
   [9, "오늘 밤 예보", "오늘 밤 종로·을지로, 10시에 붐벼요", "낮 12:00", 0],
   [19, "사장님 할인", "밤 9시 할인, 버튼 하나로 끝", "낮 12:10", 0],
@@ -217,12 +220,13 @@ const CH = [
 ];
 const END = 58;
 const STARTS = CH.map((c) => c[0]);
+const LEN = END - T0;
 const chAt = (t) => { let i = 0; for (let k = 0; k < STARTS.length; k++) if (t >= STARTS[k]) i = k; return i; };
 
 function build() {
   // 장면 묶음: 앞 장면이 지며 다음 장면이 켜짐
   CH.forEach((c, i) => {
-    const g = $("g" + (i + 1)), s = c[0], e = CH[i + 1] ? CH[i + 1][0] : END;
+    const g = $("g" + i), s = c[0], e = CH[i + 1] ? CH[i + 1][0] : END;
     base(g, { o: i === 0 ? 1 : 0 });
     if (i > 0) T(g, s, 0.45, { o: 1 });
     if (i < CH.length - 1) T(g, e - 0.4, 0.4, { o: 0 });
@@ -231,21 +235,35 @@ function build() {
   const capK = $("capK"), capH = $("capH"), cap = $("cap"), clk = $("clk"), clkT = $("clkT");
   FN.push((t) => {
     const i = chAt(t), s = CH[i][0], e = CH[i + 1] ? CH[i + 1][0] : 1e9;
-    const k = i === 0 && t < 0.5 ? 1 : Math.min(P(t, s, 0.45), 1 - P(t, e - 0.35, 0.35));
+    const k = i === 0 && t < s + 0.5 ? 1 : Math.min(P(t, s, 0.45), 1 - P(t, e - 0.35, 0.35));
     cap.style.opacity = k; cap.style.transform = `translateY(${(1 - eo(k)) * 14}px)`;
-    const kk = `${i + 1} · ${CH[i][1]}`;
+    const kk = i ? `${i} · ${CH[i][1]}` : CH[i][1];
     if (capK.textContent !== kk) { capK.textContent = kk; capH.textContent = CH[i][2]; }
     if (clkT.textContent !== CH[i][3]) { clkT.textContent = CH[i][3]; clk.classList.toggle("nt", !!CH[i][4]); clk.classList.toggle("am", i === CH.length - 1); }
+    clk.style.opacity = CH[i][3] ? k : 0;
   });
 
   // 하늘: 낮(0~27초) → 밤(27~49초) → 아침(49초~), 장면이 바뀔 때 0.9초 동안 섞임
   const skyD = $("skyD"), skyN = $("skyN"), skyM = $("skyM");
   FN.push((t) => {
-    const n = P(t, 26.6, 0.9) * (1 - P(t, 48.6, 0.9)), m = P(t, 48.6, 0.9);
+    const n = Math.max(1 - P(t, -0.9, 0.9), P(t, 26.6, 0.9) * (1 - P(t, 48.6, 0.9))), m = P(t, 48.6, 0.9);   // 장면 0은 밤
     skyN.style.opacity = n; skyM.style.opacity = m; skyD.style.opacity = 1 - Math.max(n, m);
   });
   const exm = document.querySelector(".exm");
   if (exm) FN.push((t) => { exm.style.opacity = win(t, 19, 49, 0.4); });
+  /* 장면 0 (−6.5~0초): 상권 수 막대가 차고, 밤 매출 막대가 차며 발달상권 칸이 16%에서 63%로 넓어짐, 14배 */
+  inn($("r0a"), T0 + 0.3, { dx: -24, dy: 0, b: 0 });
+  inn($("r0b"), T0 + 1.6, { dx: -24, dy: 0, b: 0 });
+  base($("fl0"), { o: 0 }); T($("fl0"), T0 + 2.7, 0.5, { o: 1 });
+  inn($("k14"), T0 + 3.4, { dy: 14 });
+  inn($("src0"), T0 + 3.8, { dy: 0, b: 0 });
+  [["b0a", T0 + 0.5], ["b0b", T0 + 1.8]].forEach(([id, t0]) => {
+    const segs = [...$(id).children];
+    FN.push((t) => segs.forEach((sg, j) => { const u = eo(P(t, t0 + j * 0.18, 0.7)); sg.style.transform = `scaleX(${u})`; sg.style.opacity = P(t, t0 + j * 0.18, 0.2); }));
+  });
+  const fl0 = $("fl0");
+  FN.push((t) => { const g = Math.sin(Math.PI * P(t, T0 + 2.7, 1.6)); fl0.style.filter = g > 0.02 ? `drop-shadow(0 0 ${14 * g}px rgba(244,114,182,.7))` : "none"; });
+
   /* 장면 1 (0~9초): 자료 넷이 들어오고, 하나씩 AI로 날아가 앉음 */
   ["s1", "s2", "s3", "s4"].forEach((id, i) => inn($(id), 0.15 + i * 0.3, { dx: -30, dy: 0 }));
   inn($("core"), 0.6, { dy: 0, s: 0.94, b: 8 });
@@ -263,7 +281,7 @@ function build() {
     }
     coreM.style.width = `${(n / K.length) * 100}%`;
     const nTxt = `읽은 자료 ${n} / ${K.length}`; if (coreN.textContent !== nTxt) coreN.textContent = nTxt;
-    const s = t >= DONE ? "오늘 밤 예보를 만들었어요 ✓" : `서울시 데이터를 읽는 중${".".repeat(1 + (Math.floor(t * 3) % 3))}`;
+    const s = t >= DONE ? "오늘 밤 예보를 만들었어요 ✓" : `서울시 데이터를 읽는 중${".".repeat(1 + (((Math.floor(t * 3) % 3) + 3) % 3))}`;
     if (coreS.textContent !== s) coreS.textContent = s;
     core.style.boxShadow = glow > 0.01 ? `0 0 ${60 * glow}px ${10 * glow}px rgba(157,178,255,${0.35 * glow})` : (t >= DONE ? "0 0 0 3px rgba(45,212,191,.7)" : "");
   });
@@ -443,22 +461,23 @@ function build() {
 const playB = $("play"), seekEl = $("seek"), trk = $("trk"), kn = $("kn"), thinb = $("thinb"), ptime = $("ptime"), pl = $("pl");
 STARTS.forEach((s, i) => { const c = document.createElement("i"); c.style.flex = String((STARTS[i + 1] ?? END) - s); c.innerHTML = "<b></b>"; trk.appendChild(c); });
 const fills = [...trk.querySelectorAll("b")];
+seekEl.setAttribute("aria-valuemax", String(Math.ceil(LEN)));
 const fmt = (x) => `${Math.floor(x / 60)}:${String(Math.floor(x % 60)).padStart(2, "0")}`;
 let lastSec = -1, lastCh = -1;
 function render(t) {
   for (const [el, rec] of TW) draw(el, state(rec, t));
   for (const f of FN) f(t);
   STARTS.forEach((s, i) => { const e = STARTS[i + 1] ?? END; fills[i].style.width = `${clamp((t - s) / (e - s)) * 100}%`; });
-  const r = clamp(t / END) * 100;
+  const r = clamp((t - T0) / LEN) * 100;
   kn.style.left = `${r}%`; thinb.style.width = `${r}%`;
   const ch = chAt(t), sec = Math.floor(t);
   if (sec !== lastSec || ch !== lastCh) {
     lastSec = sec; lastCh = ch;
-    ptime.innerHTML = `${fmt(t)} / ${fmt(END)}<b>· ${esc(CH[ch][1])}</b>`;
-    seekEl.setAttribute("aria-valuenow", String(sec)); seekEl.setAttribute("aria-valuetext", `${fmt(t)}, ${CH[ch][1]} 장면`);
+    ptime.innerHTML = `${fmt(t - T0)} / ${fmt(LEN)}<b>· ${esc(CH[ch][1])}</b>`;
+    seekEl.setAttribute("aria-valuenow", String(Math.floor(t - T0))); seekEl.setAttribute("aria-valuetext", `${fmt(t - T0)}, ${CH[ch][1]} 장면`);
   }
 }
-let t = 0, last = performance.now(), playing = false, raf = 0;
+let t = T0, last = performance.now(), playing = false, raf = 0;
 const ICON = {
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2" fill="currentColor"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.8v14.4L19.5 12z" fill="currentColor"/></svg>',
@@ -483,12 +502,12 @@ function frame(now) {
   last = now; raf = requestAnimationFrame(frame);
 }
 const setPlay = (p) => { playing = p; paintPlay(); wake(); last = performance.now(); if (p && !raf) raf = requestAnimationFrame(frame); };
-function seek(to, play = playing) { t = clamp(to, 0, END); render(t); setPlay(play && t < END); }
-const toggle = () => { if (t >= END) seek(0, true); else setPlay(!playing); };
+function seek(to, play = playing) { t = clamp(to, T0, END); render(t); setPlay(play && t < END); }
+const toggle = () => { if (t >= END) seek(T0, true); else setPlay(!playing); };
 playB.onclick = toggle;
 $("back").onclick = () => seek(t - 5, playing || t >= END);
 const ratioAt = (e) => { const r = seekEl.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
-const scrub = (e) => { t = clamp(ratioAt(e)) * END; render(t); };
+const scrub = (e) => { t = T0 + clamp(ratioAt(e)) * LEN; render(t); };
 seekEl.addEventListener("pointerdown", (e) => {
   if (e.button > 0) return;
   e.preventDefault(); dragging = true; resume = playing; playing = false; seekEl.classList.add("drag");
@@ -500,7 +519,7 @@ const endDrag = () => { if (!dragging) return; dragging = false; seekEl.classLis
 seekEl.addEventListener("pointerup", endDrag); seekEl.addEventListener("pointercancel", endDrag);
 seekEl.addEventListener("keydown", (e) => {
   const d = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -10, PageUp: 10 }[e.key];
-  if (d != null) seek(t + d); else if (e.key === "Home") seek(0); else if (e.key === "End") seek(END); else if (e.key === " " || e.key === "Enter") toggle(); else return;
+  if (d != null) seek(t + d); else if (e.key === "Home") seek(T0); else if (e.key === "End") seek(END); else if (e.key === " " || e.key === "Enter") toggle(); else return;
   e.preventDefault();
 });
 // 영상 틀을 누르면 재생·멈춤(조작 줄과 끝 장면 단추는 빼고)
@@ -525,7 +544,7 @@ const setFull = (on) => {
   document.documentElement.style.overflow = on ? "hidden" : "";
   fit(); (on ? $("close") : $("full")).focus();
 };
-$("full").onclick = () => { setFull(true); if (t >= END) seek(0, true); else setPlay(true); };
+$("full").onclick = () => { setFull(true); if (t >= END) seek(T0, true); else setPlay(true); };
 $("close").onclick = () => setFull(false);
 addEventListener("keydown", (e) => { if (full && e.key === "Escape") setFull(false); });
 
@@ -550,9 +569,9 @@ try {
 try { build(); } catch (x) { console.error(x); }
 st.classList.add("ready");
 window.__render = (x) => { t = x; render(x); paintPlay(); };   // 시험용: 원하는 시각의 모습
-// ?s=1~6: 그 장면이 다 그려진 때에서 멈춤, ?t=초: 그 시각에서 멈춤(그림 찍기·발표용), 움직임을 줄인 기기는 끝 장면 앞에서 멈춘 채로
-const q = new URLSearchParams(location.search), qs = +q.get("s"), qt = q.get("t");
-if (qs >= 1 && qs <= CH.length) seek((CH[qs] ? CH[qs][0] : END) - 0.6, false);
+// ?s=0~6: 그 장면이 다 그려진 때에서 멈춤(0은 해결하려는 문제), ?t=초: 그 시각에서 멈춤(장면 1 시작이 0초, 장면 0은 음수), 그림 찍기·발표용
+const q = new URLSearchParams(location.search), qs0 = q.get("s"), qs = +qs0, qt = q.get("t");
+if (qs0 != null && qs0 !== "" && qs >= 0 && qs < CH.length) seek((CH[qs + 1] ? CH[qs + 1][0] : END) - 0.6, false);
 else if (qt != null && qt !== "" && Number.isFinite(+qt)) seek(+qt, false);
-else { render(0); setPlay(true); }
+else { render(T0); setPlay(true); }
 paintPlay(); wake(3500);
