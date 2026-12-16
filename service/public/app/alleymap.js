@@ -148,11 +148,12 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
   ].join("");
   // 네이버 지도용 자료(그림 좌표 → 위경도): 코스 번호·걷는 길·다른 골목 가게·큰길 가게·붐빔 띠
   const nv = {
-    c: course.map((s, i) => { const q = M.shops[s.id]; return q && !q.out ? [...ll([q.x, q.y]), i + 1, KIND[s.status] || "k2"] : null; }).filter(Boolean),
+    c: course.map((s, i) => { const q = M.shops[s.id]; return q && !q.out ? [...ll([q.x, q.y]), i + 1, KIND[s.status] || "k2", v(s.name)] : null; }).filter(Boolean),
     r: course.map((s, i) => M.path[(i ? course[i - 1].id : "@") + ">" + s.id]).filter(Boolean).map((d) => pts(d).map(ll)),
     o: shops.filter((s) => M.shops[s.id] && !on.has(s.id)).map((s) => { const q = M.shops[s.id]; return [...ll([q.x, q.y]), isFull(s) ? "ring" : s.status === "만석" ? "x" : KIND[s.status] || "k2"]; }),
     m: mains.map((s) => M.main[s.name]).filter(Boolean).map(ll),
     lv: lv || 0,
+    tx: { sta: t("mapSta"), st: t("mapStart"), wait: t("mapWait"), crowd: t("mapCrowd"), me: t("mapMe"), far: t("mapFar", "\u0000"), noloc: t("mapNoLoc"), app: t("mapApp"), big: t("mapZoom"), close: t("mapZoomX") },
   };
   return `<figure class="amap" data-nv="${esc(JSON.stringify(nv))}"><p class="${mainCls ? mainCls + " " : ""}mh"><i class="sw b${lv || 0}" aria-hidden="true"></i><span>${head}</span></p>
     <div class="mw"><svg viewBox="0 0 ${W} ${VH}" role="img" aria-label="${esc(aria)}">${o.join("")}</svg><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
@@ -183,19 +184,105 @@ function nvLoad() {
   });
   return NVP;
 }
-const dot = (bg, sz, bd, inner = "", fg = "#0F1528") => `<div style="box-sizing:border-box;width:${sz}px;height:${sz}px;border-radius:50%;background:${bg};border:${bd};color:${fg};font:800 14px/${sz - 5}px system-ui,sans-serif;text-align:center">${inner}</div>`;
+const STA_LL = [37.5665156, 126.9926181];
+// 이름표 HTML(꾸밈은 index.html .nvp 등): 크기를 모르는 글씨 이름표는 점 하나 크기로 두고 CSS로 점 위에 세움
+const tag = (cls, inner) => ({ content: `<div class="${cls}">${inner}</div>`, size: new window.naver.maps.Size(1, 1), anchor: new window.naver.maps.Point(0, 0) });
 function nvDraw(nm, d) {
   NV.ov.forEach((o) => o.setMap(null)); NV.ov = [];
-  const P = ([a, b]) => new nm.LatLng(a, b), map = NV.map;
-  const add = (o) => NV.ov.push(o);
-  const mk = (p, html, sz, z) => add(new nm.Marker({ map, position: P(p), clickable: false, zIndex: z, icon: { content: html, size: new nm.Size(sz, sz), anchor: new nm.Point(sz / 2, sz / 2) } }));
-  for (const seg of BAND) if (seg.length > 1) add(new nm.Polyline({ map, path: seg.map(P), strokeColor: LVC[d.lv] || LVC[0], strokeOpacity: 0.55, strokeWeight: 12, strokeLineCap: "round", strokeLineJoin: "round" }));
-  for (const r of d.r) add(new nm.Polyline({ map, path: r.map(P), strokeColor: "#3A4BD6", strokeWeight: 5, strokeStyle: "shortdot", strokeLineCap: "round", strokeLineJoin: "round", zIndex: 5 }));
-  for (const p of d.m) mk(p, `<div style="box-sizing:border-box;width:12px;height:12px;border-radius:2px;background:#8A90A6;border:2px solid #0F1528"></div>`, 12, 10);
-  for (const [a, b, k] of d.o) mk([a, b], k === "x" ? `<div style="width:16px;height:16px;color:#D61F69;font:900 16px/16px system-ui,sans-serif;text-align:center">✕</div>` : k === "ring" ? dot("#fff", 15, "3px solid #D61F69") : dot(COL[k] || COL.k2, 15, "2px solid #0F1528"), 16, 20);
-  for (const [a, b, n, k] of d.c) mk([a, b], dot(COL[k] || COL.k2, 28, "3px solid #0F1528", String(n)), 28, 40);
-  const all = [[37.5665156, 126.9926181], ...d.c.map(([a, b]) => [a, b]), ...d.r.flat()];
-  map.fitBounds(all.map(P), { top: 24, right: 24, bottom: 24, left: 24, maxZoom: 18 });
+  NV.d = d;
+  const P = ([a, b]) => new nm.LatLng(a, b), map = NV.map, add = (o) => NV.ov.push(o);
+  const mk = (p, icon, z) => add(new nm.Marker({ map, position: P(p), clickable: false, zIndex: z, icon }));
+  // 붐빔 예상 큰길: 옅은 붉은 띠와 「붐빔 예상」 이름표 하나(가장 긴 토막 가운데)
+  const col = LVC[d.lv] || LVC[0];
+  for (const seg of BAND) if (seg.length > 1) add(new nm.Polyline({ map, path: seg.map(P), strokeColor: col, strokeOpacity: 0.32, strokeWeight: 16, strokeLineCap: "round", strokeLineJoin: "round" }));
+  // 이름표 자리: 을지로(동서로 난 띠) 위 점들 중 역에서 동쪽 170m에 가까운 순, 핀과 겹치지 않는 첫 자리는 nvTidy가 고름
+  const m170 = (p) => Math.abs((p[1] - STA_LL[1]) * 88200 - 170) + Math.abs(p[0] - STA_LL[0]) * 111000 * 3;
+  const cps = BAND.flat().sort((x, y) => m170(x) - m170(y)).filter((p, i, a) => a.findIndex((q) => Math.hypot((q[0] - p[0]) * 111000, (q[1] - p[1]) * 88200) < 25) === i).slice(0, 40);
+  NV.crowd = d.lv >= 2 && cps.length ? { m: null, cps } : null;
+  if (NV.crowd) { mk(cps[0], tag("nvc", `<i style="background:${col}"></i>${esc(d.tx.crowd)}`), 15); NV.crowd.m = NV.ov[NV.ov.length - 1]; }
+  // 걷는 길: 길찾기 앱처럼 흰 테두리 + 파란 선
+  for (const r of d.r) {
+    add(new nm.Polyline({ map, path: r.map(P), strokeColor: "#FFFFFF", strokeWeight: 10, strokeLineCap: "round", strokeLineJoin: "round", zIndex: 4 }));
+    add(new nm.Polyline({ map, path: r.map(P), strokeColor: "#2F6BFF", strokeWeight: 6, strokeLineCap: "round", strokeLineJoin: "round", zIndex: 5 }));
+  }
+  // 큰길 가게(참여 안 함): 「웨이팅 예상」
+  for (const p of d.m) mk(p, tag("nvw", `<i></i>${esc(d.tx.wait)}`), 18);
+  // 다른 골목 가게: 빈자리 색 점(만석은 회색 ✕, 오는 손님으로 참은 빈 고리)
+  for (const [a, b, k] of d.o) mk([a, b], tag(`nvd ${k}`, k === "x" ? "✕" : ""), 20);
+  // 출발(역)과 코스 가게: 번호·이름 핀
+  mk(STA_LL, tag("nvs", `<b>${esc(d.tx.st)}</b>${esc(d.tx.sta)}`), 30);
+  for (const [a, b, n, k, name] of d.c) mk([a, b], tag("nvp", `<b class="${k}">${n}</b>${esc(name || "")}`), 40 + n);
+  if (NV.me) NV.me.setMap(map);
+  nvFit(nm);
+  requestAnimationFrame(() => requestAnimationFrame(nvTidy));
+  // 폰에서는 네이버 지도 앱 걷기 길찾기로 이어 줌(앱 길찾기 주소: nmap://route/walk, 2곳이면 1차를 거쳐 감)
+  if (NV.app) {
+    const c = d.c, last = c[c.length - 1];
+    if (!last) { NV.app.hidden = true; return; }
+    const q = new URLSearchParams({ slat: STA_LL[0], slng: STA_LL[1], sname: d.tx.sta, dlat: last[0], dlng: last[1], dname: last[4] || "", appname: location.origin });
+    if (c.length > 1) { q.set("v1lat", c[0][0]); q.set("v1lng", c[0][1]); q.set("v1name", c[0][4] || ""); }
+    NV.app.href = "nmap://route/walk?" + q; NV.app.textContent = d.tx.app; NV.app.hidden = false;
+  }
+}
+// 이름표가 겹치면 덜 중요한 것을 줄임: 코스 핀·출발 > 웨이팅 예상(겹치면 글씨 없이 주황 네모) > 붐빔 예상(빈 자리를 찾아 옮기고, 없으면 숨김)
+function nvTidy() {
+  const box = NV.box, nm = window.naver?.maps; if (!box || !nm) return;
+  const q = (s) => [...box.querySelectorAll(s)], R = (e) => e.getBoundingClientRect();
+  q(".nvw.sm").forEach((e) => e.classList.remove("sm"));
+  const keep = q(".nvp, .nvs, .nvloc, .nvbig, .nvapp:not([hidden])").map(R), ws = q(".nvw").map(R);
+  const hit = (r, ks) => ks.some((k) => r.left < k.right + 4 && r.right > k.left - 4 && r.top < k.bottom + 4 && r.bottom > k.top - 4);
+  // 붐빔 예상: 띠 위 후보 자리를 차례로 대어 봄, 핀·웨이팅과 안 겹치는 자리가 먼저, 없으면 핀만 피한 자리(그 자리 웨이팅은 아래에서 네모로 줄어듦), 그것도 없으면 숨김
+  const c = NV.crowd, e = box.querySelector(".nvc");
+  if (c && e) {
+    e.classList.remove("hide");
+    const B = R(box), r0 = R(e), w = r0.width, h = r0.height, pj = NV.map.getProjection();
+    // 화면 자리 = 지도 칸 가운데 + (후보 점 - 지도 가운데 점), 지도를 옮긴 뒤에도 맞음
+    const oc = pj.fromCoordToOffset(NV.map.getCenter()), cx = B.left + B.width / 2, cy = B.top + B.height / 2;
+    const rect = ([a, b]) => { const o = pj.fromCoordToOffset(new nm.LatLng(a, b)), x = cx + o.x - oc.x - w / 2, y = cy + o.y - oc.y - h / 2; return { left: x, right: x + w, top: y, bottom: y + h }; };
+    const inside = (r) => r.left > B.left + 4 && r.right < B.right - 4 && r.top > B.top + 4 && r.bottom < B.bottom - 4;
+    const at = c.cps.find((p) => { const r = rect(p); return inside(r) && !hit(r, keep) && !hit(r, ws); }) || c.cps.find((p) => { const r = rect(p); return inside(r) && !hit(r, keep); });
+    if (at) { c.m.setPosition(new nm.LatLng(at[0], at[1])); keep.push(R(box.querySelector(".nvc"))); }
+    else e.classList.add("hide");
+  }
+  // 웨이팅 예상: 핀·붐빔 예상·앞의 웨이팅과 겹치면 글씨 없이 주황 네모로
+  const Bx = R(box), out = (r) => r.left < Bx.left + 2 || r.right > Bx.right - 2 || r.top < Bx.top + 2 || r.bottom > Bx.bottom - 2;
+  for (const x of q(".nvw")) { const r = R(x); if (hit(r, keep) || out(r)) x.classList.add("sm"); keep.push(R(x)); }
+}
+// 코스(역·가게·걷는 길)와, 가까이 있으면 내 위치까지 한 화면에
+function nvFit(nm) {
+  const d = NV.d; if (!d) return;
+  const all = [STA_LL, ...d.c.map(([a, b]) => [a, b]), ...d.r.flat()];
+  if (NV.mePos && NV.meNear) all.push(NV.mePos);
+  NV.map.fitBounds(all.map(([a, b]) => new nm.LatLng(a, b)), NV.big ? { top: 80, right: 70, bottom: 60, left: 50, maxZoom: 18 } : { top: 56, right: 40, bottom: 52, left: 40, maxZoom: 18 });
+}
+// 내 위치: 휴대폰 위치를 받아 파란 점, 지도 범위(역에서 2km) 밖이면 거리만 알림
+function nvLocate(nm) {
+  const say = (m) => { NV.msg.textContent = m; NV.msg.hidden = false; clearTimeout(NV.msgT); NV.msgT = setTimeout(() => (NV.msg.hidden = true), 4500); };
+  if (!navigator.geolocation) return say(NV.d?.tx.noloc || "");
+  navigator.geolocation.getCurrentPosition((g) => {
+    const p = [g.coords.latitude, g.coords.longitude], km = Math.hypot((p[0] - STA_LL[0]) * 111, (p[1] - STA_LL[1]) * 88.2);
+    NV.me ||= new nm.Marker({ clickable: false, zIndex: 50, icon: tag("nvme", "") });
+    NV.me.setPosition(new nm.LatLng(p[0], p[1])); NV.me.setMap(NV.map);
+    NV.mePos = p; NV.meNear = km <= 2;
+    if (!NV.meNear) say((NV.d?.tx.far || "").replace("\u0000", km.toFixed(1)));
+    else nvFit(nm);
+  }, () => say(NV.d?.tx.noloc || ""), { enableHighAccuracy: true, timeout: 8000, maximumAge: 30000 });
+}
+// 크게 보기: 지도 칸을 화면 가득 펼치고 확대·축소 단추를 켬(두 손가락 확대·끌어 옮기기는 늘 됨), 닫기·Esc로 돌아옴
+function nvBigLabel() {
+  const bt = NV.box?.querySelector(".nvbig"); if (!bt || !NV.tx) return;
+  bt.querySelector("b").textContent = NV.big ? NV.tx.close : NV.tx.big; bt.setAttribute("aria-expanded", NV.big ? "true" : "false");
+}
+function nvBig(nm, on) {
+  NV.big = on;
+  // 펼칠 때는 지도 상자를 body로 옮김(손님 화면이 몇 초마다 다시 그려져도 손가락 확대가 끊기지 않게), 닫으면 지금 화면의 지도 칸으로
+  if (on) document.body.appendChild(NV.box);
+  else { const mw = document.querySelector(".amap[data-nv] .mw"); if (mw) mw.appendChild(NV.box); else NV.box.remove(); }
+  NV.box.classList.toggle("big", on); document.documentElement.classList.toggle("nvlock", on);
+  NV.map.setOptions({ zoomControl: on, zoomControlOptions: { position: nm.Position.RIGHT_CENTER, style: nm.ZoomControlStyle.SMALL }, scrollWheel: on });
+  nvBigLabel();
+  NV.map.autoResize(); nvFit(nm);
+  requestAnimationFrame(() => requestAnimationFrame(nvTidy));
 }
 // 손님 화면을 그린 뒤 부름: 그 화면에 골목 지도가 있으면 네이버 지도를 끼움
 export function nvMount() {
@@ -206,10 +293,20 @@ export function nvMount() {
     const mw = fig.querySelector(".mw");
     fig.classList.add("nv"); // 지도 칸을 먼저 펼친 뒤 지도를 만들거나 범위를 맞춤(접힌 칸에서는 크기가 0)
     if (!NV.box) {
+      // 상자(.nvb) 안에 지도 칸·내 위치 단추·앱 길찾기·알림 한 줄
       NV.box = document.createElement("div"); NV.box.className = "nvb";
+      NV.box.innerHTML = `<div class="nvm"></div><button type="button" class="nvloc"><span aria-hidden="true"></span></button><a class="nvapp" hidden></a><button type="button" class="nvbig" aria-expanded="false"><span aria-hidden="true"></span><b></b></button><p class="nvt" role="status" hidden></p>`;
       mw.appendChild(NV.box);
-      NV.map = new nm.Map(NV.box, { center: new nm.LatLng(37.5665156, 126.9926181), zoom: 17, scaleControl: false, mapDataControl: false, zoomControl: false, scrollWheel: false, keyboardShortcuts: false, disableDoubleClickZoom: true, maxZoom: 19, minZoom: 14 });
-    } else if (NV.box.parentNode !== mw) mw.appendChild(NV.box);
+      NV.msg = NV.box.querySelector(".nvt"); NV.app = /Android|iPhone|iPad/i.test(navigator.userAgent) ? NV.box.querySelector(".nvapp") : null;
+      NV.map = new nm.Map(NV.box.querySelector(".nvm"), { center: new nm.LatLng(STA_LL[0], STA_LL[1]), zoom: 17, scaleControl: false, mapDataControl: false, zoomControl: false, scrollWheel: false, keyboardShortcuts: false, disableDoubleClickZoom: true, maxZoom: 19, minZoom: 12 });
+      NV.box.querySelector(".nvloc").addEventListener("click", () => nvLocate(nm));
+      NV.box.querySelector(".nvbig").addEventListener("click", () => nvBig(nm, !NV.big));
+      document.addEventListener("keydown", (e) => { if (e.key === "Escape" && NV.big) nvBig(nm, false); });
+      nm.Event.addListener(NV.map, "idle", () => setTimeout(nvTidy, 80)); // 지도가 멈추고 핀 자리가 다 옮겨진 뒤
+    } else if (!NV.big && NV.box.parentNode !== mw) mw.appendChild(NV.box); // 크게 보는 동안은 body에 둠
+    const lb = NV.box.querySelector(".nvloc"), tx = JSON.parse(fig.dataset.nv).tx;
+    lb.setAttribute("aria-label", tx.me); lb.title = tx.me;
+    NV.tx = tx; nvBigLabel();
     NV.map.autoResize();
     const key = fig.dataset.nv;
     if (key !== NV.key) { NV.key = key; nvDraw(nm, JSON.parse(key)); }

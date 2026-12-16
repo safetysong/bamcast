@@ -165,7 +165,40 @@
 .amap .sw.b1, .amap .band.b1 { background: var(--c1); stroke: var(--c1); } .amap .sw.b2, .amap .band.b2 { background: var(--c2); stroke: var(--c2); }
 .amap .sw.b3, .amap .band.b3 { background: var(--c3); stroke: var(--c3); } .amap .sw.b4, .amap .band.b4 { background: var(--c4); stroke: var(--c4); }
 .amap .mw { position: relative; }
-.amap .nvb { display: none; width: 100%; height: clamp(260px, 72vw, 330px); } .amap.nv .nvb { display: block; } .amap.nv .mw > svg, .amap.nv .osm { display: none; }
+.amap .nvb { display: none; position: relative; width: 100%; height: clamp(260px, 72vw, 330px); } .amap.nv .nvb { display: block; } .amap.nv .mw > svg, .amap.nv .osm { display: none; }
+/* 네이버 지도 위 이름표(12/16 기획자 지시): 길찾기 앱처럼 흰 이름표·꼬리 핀·흰 테두리 길 */
+.nvb .nvm { width: 100%; height: 100%; }
+.nvp, .nvs, .nvw, .nvc, .nvd, .nvme { position: absolute; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; white-space: nowrap; pointer-events: none; }
+.nvp { transform: translate(-50%, calc(-100% - 9px)); display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 3px; background: #fff; color: #111827; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.35); font-size: 14px; font-weight: 800; line-height: 1.2; }
+.nvp::after, .nvs::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -7px; border: 7px solid transparent; border-top-color: #fff; border-bottom: 0; }
+.nvp b { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-size: 14px; background: #EAB308; color: #111827; }
+.nvp b.k1 { background: #0D9488; color: #fff; } .nvp b.k4 { background: #DB2777; color: #fff; }
+.nvs { transform: translate(-50%, calc(-100% - 9px)); display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 3px; background: #111827; color: #fff; border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.35); font-size: 13px; font-weight: 700; line-height: 1.2; }
+.nvs::after { border-top-color: #111827; }
+.nvs b { padding: 3px 7px; border-radius: 999px; background: #03C75A; color: #fff; font-size: 12px; }
+.nvw { transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #fff; color: #92400E; border: 1.5px solid #F59E0B; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.nvw i { width: 7px; height: 7px; border-radius: 50%; background: #F59E0B; }
+.nvw.sm { padding: 0; width: 14px; height: 14px; font-size: 0; gap: 0; border: 3px solid #F59E0B; border-radius: 3px; background: #fff; }
+.nvw.sm i { display: none; } .nvc.hide { display: none; }
+.nvc { transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; background: rgba(17,24,39,.88); color: #fff; border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.nvc i { width: 9px; height: 9px; border-radius: 50%; }
+.nvd { transform: translate(-50%, -50%); box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); background: #EAB308; color: #fff; font-size: 9px; font-weight: 900; line-height: 10px; text-align: center; }
+.nvd.k1 { background: #0D9488; } .nvd.x { background: #9CA3AF; } .nvd.ring { background: #fff; border: 3px solid #DB2777; }
+.nvme { transform: translate(-50%, -50%); box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: #2F6BFF; border: 3px solid #fff; box-shadow: 0 0 0 9px rgba(47,107,255,.22), 0 1px 4px rgba(0,0,0,.4); }
+.nvb .nvloc { position: absolute; right: 10px; top: 10px; z-index: 10; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); display: grid; place-items: center; cursor: pointer; }
+.nvb .nvloc span { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #2F6BFF; background: radial-gradient(circle, #2F6BFF 0 3px, transparent 3.5px); }
+.nvb .nvapp { position: absolute; left: 10px; top: 10px; z-index: 10; padding: 7px 12px; border-radius: 999px; background: #03C75A; color: #fff; font-size: 14px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.nvb .nvbig { position: absolute; right: 10px; bottom: 10px; z-index: 10; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px 0 11px; border: 0; border-radius: 999px; background: #fff; color: #111827; font: 800 14px/1 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; }
+.nvb .nvbig span { box-sizing: border-box; width: 13px; height: 13px; border: 2.5px solid #111827; border-radius: 3px; }
+.nvb.big { display: block; position: fixed; inset: 0; z-index: 2000; width: auto; height: 100vh; height: 100dvh; background: #E5E7EB; }
+.nvb.big .nvloc { top: calc(10px + env(safe-area-inset-top, 0px)); }
+.nvb.big .nvbig { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; left: 10px; right: auto; }
+.nvb.big .nvbig span { border: 0; width: auto; height: auto; } .nvb.big .nvbig span::before { content: "✕"; font-size: 15px; }
+.nvb.big .nvapp { top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+.nvb.big .nvt { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+html.nvlock, html.nvlock body { overflow: hidden; }
+.nvb .nvt { position: absolute; left: 10px; right: 10px; bottom: 54px; z-index: 10; margin: 0; padding: 7px 10px; border-radius: 10px; background: rgba(17,24,39,.92); color: #fff; font-size: 14px; line-height: 1.4; }
+.amap.nv .mlg .kln { border-top: 4px solid #2F6BFF; } .amap.nv .mlg .ksq { box-sizing: border-box; border-radius: 3px; background: #fff; border: 2px solid #F59E0B; }
 .amap .mw > svg { display: block; width: 100%; height: auto; }
 .amap .bg { fill: #0F1528; } .amap .bld { fill: #1C2440; }
 .amap .al, .amap .big, .amap .band, .amap .rt { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -499,7 +532,7 @@ html:not([lang="ko"]) .thumb b { font-size: 16px; line-height: 1.15; text-align:
 /* 시안 A(12/14): 골목 지도를 맨 위 제목 아래로(머리줄은 코스 아래 한 줄로 옮겨 숨김), 코스 제목 옆 「말로 찾기」, 「N명 자리 남은 곳만」 줄 */
 .mtop .amap { margin-top: 10px; }
 .mtop .amap .mh { display: none; }
-.mtop .amap .mw { height: 146px; overflow: hidden; } .mtop .amap .nvb { height: 100%; } .mtop .amap.nv .mw { height: 190px; } /* 네이버 지도는 길·가게 이름이 보이게 조금 높게(12/16) */
+.mtop .amap .mw { height: 146px; overflow: hidden; } .mtop .amap .nvb { height: 100%; } .mtop .amap.nv .mw { height: 250px; } /* 네이버 지도는 길·가게 이름이 보이게 조금 높게(12/16) */
 .mtop .amap .mlg { padding: 6px 12px 8px; gap: 2px 10px; }
 @media (max-width: 430px) { .mtop .amap .mw { height: 122px; } } /* 폰 폭에서는 범례가 두 줄(빈자리 많음·빈자리 조금)이라 지도를 24px 낮춰 1차 사진·이름이 첫 화면에 */
 .sect .split { margin: 6px 0 2px; font-size: 15px; line-height: 1.4; color: var(--t2); } .sect .split b { color: #1d8a84; font-weight: 800; }
