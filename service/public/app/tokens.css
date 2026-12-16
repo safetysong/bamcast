@@ -89,3 +89,37 @@ html { scroll-padding-bottom: 140px; }
 .aiband ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; min-width: 0; flex: 1 1 300px; }
 .aiband li { font-size: 15px; line-height: 24px; color: var(--l2); min-width: 0; }
 .aiband li b { color: var(--l1); font-weight: 800; margin-right: 6px; }
+
+/* ---------- 모든 화면 같은 머리줄(12/16 22:23 기획자 지시) ----------
+   첫 화면 머리줄 그대로(폭 1240·같은 메뉴·같은 자리), 지금 화면은 메뉴에 밝은 알약, 폰에서는 메뉴가 둘째 줄 옆으로 밀기 */
+.snav { position: sticky; top: 0; z-index: 30; background: rgba(20, 27, 46, .94); border-bottom: 1px solid var(--ln); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--t1); }
+.snav .in { display: flex; align-items: center; justify-content: space-between; gap: 4px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 8px max(4vw, 16px); }
+.snav .sb { display: flex; align-items: center; gap: 10px; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; min-height: 44px; color: var(--t1); white-space: nowrap; }
+.snav .sb i { width: 30px; height: 30px; background: url(/icon.svg) center/cover no-repeat; border-radius: 8px; flex: none; }
+.snav ul { display: flex; gap: 2px; list-style: none; align-items: center; margin: 0; padding: 0; }
+.snav a.sl { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 22px; font-size: 16px; font-weight: 600; color: var(--t2); text-decoration: none; white-space: nowrap; transition: background .15s ease, color .15s ease, transform .15s ease; }
+.snav a.sl:hover { background: var(--r2); color: var(--t1); }
+.snav a.sl:active { transform: scale(.97); }
+.snav a.sl[aria-current="page"] { background: var(--r3); color: var(--t1); font-weight: 800; }
+.snav a.sl.go2 { margin-left: 6px; background: rgba(157,178,255,.16); color: var(--moon2); }
+.snav a.sl.go2:hover { background: rgba(157,178,255,.26); }
+/* 화면 안 둘째 줄 칸(서울시 화면의 오늘 밤·예보 정확도·일일 보고서·실시간 10곳) */
+.ssub { border-bottom: 1px solid var(--ln); background: var(--bg); }
+.ssub .in { display: flex; align-items: center; gap: 6px 20px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px); min-height: 52px; }
+.ssub .tabs2 { display: flex; gap: 4px; align-self: stretch; overflow-x: auto; scrollbar-width: none; }
+.ssub .tabs2::-webkit-scrollbar { display: none; }
+.ssub .tabs2 > * { display: inline-flex; align-items: center; height: 52px; padding: 3px 12px 0; font-size: 17px; font-weight: 600; color: var(--t3); border-bottom: 3px solid transparent; text-decoration: none; white-space: nowrap; background: none; }
+.ssub .tabs2 > *:hover { color: var(--t1); }
+.ssub .tabs2 > [aria-selected="true"], .ssub .tabs2 > [aria-current="page"] { color: var(--t1); font-weight: 800; border-color: var(--moon); }
+@media (max-width: 760px) {
+  .snav .in { padding-top: 6px; padding-bottom: 4px; }
+  .snav nav { width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; }
+  .snav nav::-webkit-scrollbar { display: none; }
+  .snav ul { padding: 0 4px 2px; }
+  .snav a.sl { height: 40px; padding: 0 12px; font-size: 15px; }
+  .snav a.sl.go2 { margin-left: 2px; }
+  .ssub .tabs2 > * { font-size: 15px; padding: 3px 8px 0; height: 48px; }
+  .ssub .in { min-height: 48px; }
+}
+/* 둘러보기 안 액자(iframe)로 열린 화면은 바깥 둘러보기 머리줄이 있어 사이트 머리줄을 숨김 */
+.inframe .snav { display: none; }

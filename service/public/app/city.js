@@ -77,6 +77,7 @@ function errOf(area) {
 
 // ---------- 지도(동 모양은 한 번만 셈) ----------
 const MW = 620, MH = 430;
+let MAPW = 620; // 지도가 화면에 그려진 폭(fitChart에서 잼)
 let geo = null;
 function geom() {
   if (geo) return geo;
@@ -95,12 +96,29 @@ function mapSvg(lv) {
   const { s, ox, oy, of } = geom();
   const paths = Object.entries(S.D.dongs).map(([c, v]) => { const a = of[c]; return `<path d="${v.d}" fill="${a ? FILL[lv[a]] : "var(--r3)"}"${a ? ' fill-opacity="0.55"' : ""}/>`; }).join("");
   // 점·이름은 모든 칸을 그린 뒤 맨 위에
+  // 12/16: 지도 칸이 좁아지면(1240 폭·폰) 16 글씨가 화면에서 9~13px로 작아졌음 → 그려진 폭(MAPW)에 맞춰 글씨·간격을 키워 늘 15px 넘게
+  const k = Math.max(1, (15.5 * MW) / (16 * MAPW)), fs = 16 * k;
+  const wl = (t) => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 0x1100 ? fs : fs * 0.6), 0);
+  const order = Object.keys(S.D.org).sort((a, b) => (b === S.area) - (a === S.area) || (lv[b] || 0) - (lv[a] || 0));
+  const shown = {}, taken = [];
+  for (const a of order) {
+    const o = S.D.org[a], cx = o.c[0] * s + ox, cy = o.c[1] * s + oy, w = wl(a);
+    // 정해 둔 자리 → 위 → 왼쪽 → 오른쪽 → 아래 차례로 빈 곳(고른 동네는 정해 둔 자리 그대로)
+    const cands = [LABEL[a] || [0, -16, "middle"], [0, -16, "middle"], [-14, 5, "end"], [14, 5, "start"], [0, 26, "middle"]];
+    for (const [dx, dy, anc] of a === S.area ? cands.slice(0, 1) : cands) {
+      const lx = cx + dx * k, ly = cy + dy * k, L = anc === "end" ? lx - w : anc === "middle" ? lx - w / 2 : lx, bx = [L - 2, ly - fs * 0.85, L + w + 2, ly + fs * 0.2];
+      const dotsHit = Object.values(S.D.org).some((q) => { const qx = q.c[0] * s + ox, qy = q.c[1] * s + oy; return q !== o && qx > bx[0] - 6 && qx < bx[2] + 6 && qy > bx[1] - 6 && qy < bx[3] + 6; });
+      const out = bx[0] < 0 || bx[2] > MW || bx[1] < 0 || bx[3] > MH;
+      if (a !== S.area && (out || dotsHit || taken.some((t) => t[0] < bx[2] && bx[0] < t[2] && t[1] < bx[3] && bx[1] < t[3]))) continue;
+      taken.push(bx); shown[a] = [lx, ly, anc]; break;
+    }
+  }
   const dots = Object.entries(S.D.org).map(([a, o]) => {
-    const cx = o.c[0] * s + ox, cy = o.c[1] * s + oy, me = a === S.area, [dx, dy, anc] = LABEL[a] || [0, -16, "middle"];
+    const cx = o.c[0] * s + ox, cy = o.c[1] * s + oy, me = a === S.area, lb = shown[a];
     return `<g class="pin" data-act="area" data-a="${esc(a)}"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="24" fill="transparent"/>
       ${me ? `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="17" fill="none" stroke="var(--ink)" stroke-width="3"/>` : ""}
       <circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${me ? 11 : 9}" fill="${FILL[lv[a]]}" stroke="var(--lc)" stroke-width="2"/>
-      <text x="${(cx + dx).toFixed(1)}" y="${(cy + dy).toFixed(1)}" text-anchor="${anc}" font-size="16" font-weight="${me ? 800 : 700}" fill="var(--l1)" stroke="var(--lc)" stroke-width="4" paint-order="stroke">${esc(a)}</text></g>`;
+      ${lb ? `<text x="${lb[0].toFixed(1)}" y="${lb[1].toFixed(1)}" text-anchor="${lb[2]}" font-size="${fs.toFixed(1)}" font-weight="${me ? 800 : 700}" fill="var(--l1)" stroke="var(--lc)" stroke-width="${(4 * k).toFixed(1)}" paint-order="stroke">${esc(a)}</text>` : ""}</g>`;
   }).join("");
   return `<svg viewBox="0 0 ${MW} ${MH}" role="img" aria-label="서울 발달상권 10곳 1시간 뒤 붐빔 예보 지도">
     <g transform="translate(${ox.toFixed(1)},${oy.toFixed(1)}) scale(${s.toFixed(4)})" stroke="var(--lc)" stroke-width="${(0.8 / s).toFixed(3)}" stroke-linejoin="round">${paths}</g>${dots}</svg>`;
@@ -159,7 +177,8 @@ function chartSvg(hi, ni) {
   const pa = ai === hi && !noon ? pctOf(A, "a", hi) : null, pr = pa != null ? pctOf(A, "r", hi) : null;
   let ann = "";
   if (pa != null && pr != null) {
-    const t = `${H[hi]}시 예보 ${sign(pr)} · 실제 ${sign(pa)}`, w = wOf(t), cx = Math.min(Math.max(x(hi), X0 + w / 2), CW - 4 - w / 2);
+    // 왼쪽 위 「만 명」 글자와 겹치지 않게 그 오른쪽부터(12/16 기획자 지시: 폰 폭에서 「만 명」 위에 이 줄이 겹쳤음)
+    const t = `${H[hi]}시 예보 ${sign(pr)} · 실제 ${sign(pa)}`, w = wOf(t), uR = X0 - 10 + wOf("만 명") + 8, cx = Math.min(Math.max(x(hi), X0 + w / 2, uR + w / 2), CW - 4 - w / 2);
     boxes.push([cx - w / 2, Y0 - 32, cx + w / 2, Y0 - 10]);
     ann = `<text class="ann" x="${cx.toFixed(1)}" y="${Y0 - 16}" text-anchor="middle" font-size="15" font-weight="800" fill="var(--l1)">${t}</text>`;
   }
@@ -257,11 +276,16 @@ function navR() {
   const st = S.down ? `<i class="dot"></i>연결 끊김` : S.link === "live" ? `<i class="dot live"></i>실시간 연결` : `<i class="dot poll"></i>10초마다 읽는 중`;
   return `<span>${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b></span><span class="lk">${d.modes && d.modes.lock ? "받은 시각" : "받은 실제 시각"} ${hms(S.got)} · ${st}</span>`;
 }
+// 12/16 22:23 기획자 지시: 머리줄은 모든 화면과 같은 것(tokens.css .snav), 서울시 칸은 둘째 줄
+//   실시간 보기(/now)는 서울시 화면의 넷째 칸 「실시간 현황」으로(기획자 지시)
+try { if (window.top !== window) document.body.classList.add("inframe"); } catch { document.body.classList.add("inframe"); }
+const SNAV = [["/guest", "손님"], ["/owner", "사장님"], ["/city", "서울시"], ["/ai", "AI 검증 결과"]];
 function nav() {
   const d = S.snap;
-  return `<header class="nav"><a class="logo" href="/" target="_top" title="처음 화면" aria-label="밤예보 AI 서울시·구청, 처음 화면으로"><i></i><b>밤예보 AI</b><span>서울시·구청</span></a>
-    <nav class="tabs" role="tablist">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}</nav>
-    <p class="navr">${navR()}</p></header>`;
+  return `<header class="snav"><div class="in"><a class="sb" href="/" target="_top" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
+    <nav aria-label="화면"><ul>${SNAV.map(([h, t]) => `<li><a class="sl" href="${h}" target="_top"${h === "/city" ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}<li><a class="sl go2" href="/tour" target="_top">서비스 둘러보기</a></li></ul></nav></div></header>
+    <div class="ssub"><div class="in"><nav class="tabs2" role="tablist" aria-label="서울시 화면">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}<a href="/now" target="_top">실시간 현황</a></nav>
+    <p class="navr">${navR()}</p></div></div>`;
 }
 
 // 지금 실제 밤인지(아니면 9월 11일·어젯밤 다시 보기): 구청 주무관 대역이 큰 탭 「오늘 밤」·「지금 할 일」을 보고 오늘인 줄 앎(12/10)
@@ -725,7 +749,11 @@ function layer() {
 }
 function fitChart() {
   const c = document.getElementById("chart"), w = c ? Math.round(c.clientWidth) : 0;
-  if (w > 200 && Math.abs(w - CW) > 4) { CW = w; X1 = CW - 80; render(); }
+  const m = document.querySelector(".map svg"), mw = m ? Math.round(m.clientWidth) : 0;
+  let again = false;
+  if (w > 200 && Math.abs(w - CW) > 4) { CW = w; X1 = CW - 80; again = true; }
+  if (mw > 150 && Math.abs(mw - MAPW) > 8) { MAPW = mw; again = true; }
+  if (again) render();
 }
 addEventListener("resize", fitChart);
 // 주소의 #탭을 바꾸면(링크·뒤로 가기) 그 탭으로

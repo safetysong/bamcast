@@ -102,15 +102,19 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 </style>
 </head>
 <body>
-<header class="nav">
-  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI</a>
-  <nav aria-label="화면"><ul>
-    <li><a class="l" href="/tour">서비스 둘러보기</a></li>
-    <li><a class="l" href="/city">서울시 화면</a></li>
-    <li><a class="l on" href="/now" aria-current="page">실시간 보기</a></li>
-    <li><a class="l" href="/ai">AI 검증 결과</a></li>
-  </ul></nav>
+<header class="snav">
+  <div class="in">
+    <a class="sb" href="/" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
+    <nav aria-label="화면"><ul>
+      <li><a class="sl" href="/guest">손님</a></li>
+      <li><a class="sl" href="/owner">사장님</a></li>
+      <li><a class="sl" href="/city" aria-current="page">서울시</a></li>
+      <li><a class="sl" href="/ai">AI 검증 결과</a></li>
+      <li><a class="sl go2" href="/tour">서비스 둘러보기</a></li>
+    </ul></nav>
+  </div>
 </header>
+<div class="ssub"><div class="in"><nav class="tabs2" aria-label="서울시 화면"><a href="/city#today">오늘 밤</a><a href="/city#acc">예보 정확도</a><a href="/city#report">일일 보고서</a><a href="/now" aria-current="page">실시간 현황</a></nav></div></div>
 <main id="app"><p class="eb">실시간 보기</p><h1>서울 실시간 인구를 불러오는 중이에요</h1></main>
 <script type="module" src="/app/now.js"></script>
 </body>

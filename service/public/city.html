@@ -18,6 +18,7 @@ body.dark .why .ai { border-color: #0B1020; }
 body.dark .go { background: #0B1020; color: var(--moon); }
 body.dark .ctip { color: var(--bg); }
 a.logo { color: inherit; text-decoration: none; }
+.main > .aiband { margin-bottom: 12px; } /* 12/16 기획자 지시: AI 띠와 파란 큰 띠가 붙어 한 덩어리처럼 겹쳐 보였음 */
 @media print { body.dark { --lbg: #fff; --lc: #fff; --l1: #111318; --l2: #3D424D; --l3: #4A4F5C; --lln: #E3E5EA; --ink: #3A4BD6; } }
 
 body.light { min-height: 100vh; }
@@ -29,13 +30,13 @@ body.light { min-height: 100vh; }
 .tabs { display: flex; gap: 6px; height: 100%; }
 .tabs button { height: 100%; padding: 3px 12px 0; font-size: 18px; font-weight: 600; color: var(--l3); border-bottom: 3px solid transparent; }
 .tabs button[aria-selected="true"] { color: var(--l1); font-weight: 800; border-color: var(--ink); }
-.navr { margin-left: auto; font-size: 16px; color: var(--l2); white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.3; }
+.navr { margin-left: auto; padding: 4px 0; font-size: 15px; color: var(--l2); white-space: nowrap; display: flex; flex-direction: column; align-items: flex-end; line-height: 1.3; }
 .navr b { color: var(--l1); }
 .navr .lk { font-size: 15px; display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .navr .dot { margin-left: 2px; }
 /* 연결 끊김 띠(#63 점검 7): 맨 위 회색, 숫자가 몇 시 것인지 */
 .down { margin: 0 0 14px; padding: 12px 16px; border-radius: 12px; background: var(--lln); color: var(--l1); font-size: 17px; font-weight: 700; }
-.main { max-width: 1440px; margin: 0 auto; padding: 20px 32px 48px; }
+.main { max-width: 1240px; margin: 0 auto; padding: 20px max(4vw, 16px) 48px; } /* 12/16 22:23 다른 화면과 같은 폭(1240) */
 .band { background: var(--ink); color: #fff; border-radius: 18px; padding: 18px 28px; display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
 .band .bt { flex: 1; min-width: 420px; }
 .band .k { font-size: 16px; font-weight: 700; opacity: .92; }
@@ -89,7 +90,7 @@ body.light { min-height: 100vh; }
 .sh .unit { font-size: 15px; color: var(--l2); }
 .leg { display: flex; gap: 14px; flex-wrap: wrap; font-size: 15px; }
 .map svg { display: block; width: 100%; height: auto; margin-top: 6px; }
-.rank { list-style: none; display: grid; grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, auto); column-gap: 28px; border-top: 1px solid var(--lln); margin-top: 6px; padding-top: 6px; }
+.rank { list-style: none; display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 28px; /* 12/16 1240 폭: 두 칸이면 오른쪽 칸 숫자가 지도 칸 밖으로 나가 한 칸 */ border-top: 1px solid var(--lln); margin-top: 6px; padding-top: 6px; }
 .rank li { display: flex; align-items: center; gap: 10px; height: 40px; font-size: 16px; }
 .rank .r { width: 18px; color: var(--l3); font-weight: 700; }
 .rank b { flex: 1; font-weight: 700; }
@@ -246,22 +247,17 @@ th { font-size: 15px; color: var(--l3); font-weight: 700; }
 .dbtn .no { border: 1.5px solid var(--lln); background: var(--lc); color: var(--l1); }
 .dbtn .yes { background: var(--ink); color: #fff; }
 .dbtn button:disabled { opacity: .6; }
-/* 넓은 화면(1700 넘음, 1920 프로젝터): 판을 넓혀 지도 | 빈자리 | 그림 세 칸, 그림까지 한 화면(#63 점검 2) */
-@media (min-width: 1700px) {
-  .main { max-width: 1856px; }
-  .grid { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr) minmax(0, 1.05fr); grid-template-areas: "map seats side"; column-gap: 36px; }
-  .now { grid-template-columns: minmax(0, 1fr) minmax(0, 560px); }
-}
 @media (max-width: 1180px) {
   .now { grid-template-columns: 1fr; row-gap: 14px; }
   .grid { grid-template-columns: 1fr; grid-template-areas: "seats" "map" "side"; }
   .grid.noseat { grid-template-areas: "map" "side"; }
+  .rank { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(5, auto); } /* 한 칸 판(1180 아래)은 폭이 넓어 두 칸 */
   .seats ul { grid-template-columns: 1fr 1fr; grid-auto-flow: column; grid-template-rows: repeat(4, auto); }
   .nav { gap: 20px; padding: 0 16px; }
   .navr { display: none; }
 }
 @media (max-width: 700px) {
-  .main { padding: 16px 16px 40px; }
+  .main { padding: 16px max(4vw, 16px) 40px; }
   .band .bt { min-width: 0; }
   .band h2 em { display: block; margin: 2px 0 0; }
   .nums { grid-template-columns: 1fr 1fr; }
@@ -291,7 +287,7 @@ th { font-size: 15px; color: var(--l3); font-weight: 700; }
 /* 인쇄: A4 한 장(#63 점검 10), 가게 표는 잘된·걱정 가게만, 칸이 쪽 사이에서 잘리지 않게 */
 @page { size: A4; margin: 12mm; }
 @media print {
-  .nav, .pr, .aist, .aiband, #layer, .down, .hb { display: none; }
+  .nav, .snav, .ssub, .pr, .aist, .aiband, #layer, .down, .hb { display: none; }
   body.light { background: var(--lc); }
   .main { padding: 0; max-width: none; }
   .rep { border: 0; padding: 0; max-width: none; border-radius: 0; }
