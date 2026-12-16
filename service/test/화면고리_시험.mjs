@@ -449,8 +449,9 @@ await city.waitForSelector(".accp");
 // 12/15 기획자(13:09 서울시 데이터만 볼 때와 견주기, 13:36 「잘못된 경보」·모르는 사람도 아는 말과 숫자로): 맨 위 한 줄 + 큰 숫자 셋(경보 맞음 N번 중 M번·잘못된 경보 몇 분의 1·인원 정확도) + 표 둘(예보한 때마다, 철마다), 숫자는 /verify.json 「한눈」
 const VJ = await (await fetch(`${BASE}/verify.json`)).json(), HN = VJ.한눈.때.find((x) => /저녁 6시/.test(x.이름));
 const cut6 = Math.round((1 - HN.ai.틀린예보 / HN.지속성.틀린예보) * 100);
-ok((await city.innerText(".accp .al")) === `밤 붐빔 예보, 서울시 생활인구만 볼 때보다 틀린 예보 ${cut6}% 적음`, `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
-const b3 = (await city.innerText(".accp .big3")).replace(/\s+/g, " ");
+// 12/17 승인 표 B20: 맨 위는 첫 화면·AI 검증과 같은 1시간 뒤 예보 숫자, 서울시 생활인구와 견준 줄은 둘째 제목(.al2)
+ok(/^1시간 뒤 붐빔 예보 경보 정확도 \d+%, 잘못된 경보 비율 기존 방식보다 약 \d+배 낮음$/.test(await city.innerText(".accp .al")) && (await city.innerText(".accp .al2")) === `밤 붐빔 예보, 서울시 생활인구만 볼 때보다 틀린 예보 ${cut6}% 적음`, `정확도 결론 한 줄 ${await city.innerText(".accp .al")}`);
+const b3 = (await city.locator(".accp .big3").nth(1).innerText()).replace(/\s+/g, " ");
 ok(/\d+% 붐빔 예보 적중률\(「붐빔」 경보가 실제로 맞은 비율\)/.test(b3) && /\d+분의 1 잘못된 경보\(붐빈다 했는데 붐비지 않음\)/.test(b3) && b3.includes(`${Math.round(HN.ai.인원정확도)}% 밤 인원 예보 정확도`) && b3.includes(`서울시 생활인구만 볼 때 ${HN.지속성.오보.toLocaleString("en-US")}번`), `정확도 큰 숫자 셋(붐빔 예보 적중률·잘못된 경보·인원 정확도) ${b3}`);
 ok(await city.locator(".accp table.ts").count() === 2 && await city.locator(".accp table.ts").first().locator("tbody tr").count() === 4 && await city.locator(".accp table.ts").nth(1).locator("tbody tr").count() === VJ.한눈.철때.length && await city.locator(".accp table.ts td.win").count() === await city.locator(".accp table.ts td").count(), "정확도 표 둘: 예보한 때마다 지표 넷, 철마다 경보 맞은 비율, 모든 칸 AI 앞섬");
 ok(!/헛경보|오보|임계성공지수|지속성|기상청|흐름 따라가기|지금 그대로/.test(await city.innerText(".accp")), "정확도 칸에 어려운 이름(오보·임계성공지수·지속성·헛경보·흐름 따라가기) 없음");

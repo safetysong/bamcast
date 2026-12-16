@@ -18,8 +18,8 @@ function head(V) {
   const row = H.때.map((x) => `<span>${esc(x.이름)} <b>${SC.pct(SC.hit(x.ai))}</b> 대 ${SC.pct(SC.hit(x.지속성))}</span>`).join("");
   // 12/17 새벽 화면 점검: 첫 화면 89% 카드의 「자세히 보기」로 오면 맨 위가 76%라 다른 숫자로 읽힘 → 첫 화면과 같은 숫자 셋을 맨 위에(같은 기준·같은 말)
   const e1 = SC.pick(V, /1시간/), o1 = e1 && e1.지난주;
-  const tk = T && o1 ? `<section class="topk" id="topdef" aria-label="1시간 앞 붐빔 예보">
-      <p class="tkh">1시간 앞 붐빔 예보 · ${esc(SC.TESTED)}</p>
+  const tk = T && o1 ? `<section class="topk" id="topdef" aria-label="1시간 뒤 붐빔 예보">
+      <p class="tkh">1시간 뒤 붐빔 예보 · ${esc(SC.TESTED)}</p>
       <div class="big3">
         <div><p class="l">경보 정확도</p><p class="v">${T.acc}<small>%</small></p><p class="c">${SC.OLD} ${T.accOld}%</p></div>
         <div><p class="l">잘못된 경보 비율</p><p class="v">약 ${T.k}배<small>낮음</small></p><p class="c">밤예보 AI ${T.far}% · ${SC.OLD} ${T.farOld}%</p></div>
@@ -223,9 +223,9 @@ function aiCost(M, U) {
     <div class="stw"><table class="st ct"><thead><tr><th>하는 일</th><th>AI</th><th>고른 까닭</th><th>한 번 값</th></tr></thead><tbody>
     ${rows.map(([job, when, b, model, why, cost]) => `<tr><th>${esc(job)}<span class="w">${esc(when)}</span></th><td><span class="badge ${badge(b)}">${esc(b)}</span><span>${model}</span></td><td><span class="why">${esc(why)}</span></td><td class="cv">${cost}</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="note">늘 드는 값은 하루 두 번 도는 오늘 밤 조사뿐, ${scan ? `하루 약 <b>${usd(scan.한번 * 2)}</b>(한 달 약 ${Math.round(scan.한번 * 2 * 30)}달러, 추정)` : "하루 약 1.8달러(추정)"} · 손님·사장님·보고서는 누를 때만 한 번에 1~2센트 · 같은 판은 저장해 둔 답을 다시 씀${wn ? ` · 서버 기록 지난 7일 <b>${num(wn)}번, ${usd(wu)}</b>` : ""}</p>
+    <p class="note">늘 드는 값은 하루 두 번 도는 오늘 밤 조사뿐, ${scan ? `하루 약 <b>${usd(scan.한번 * 2)}</b>(한 달 약 ${Math.round(scan.한번 * 2 * 30)}달러, 추정)` : "하루 약 1.8달러(추정)"} · 손님·사장님·보고서는 누를 때만 한 번에 2센트 아래 · 같은 판은 저장해 둔 답을 다시 씀${wn ? ` · 서버 기록 지난 7일 <b>${num(wn)}번, ${usd(wu)}</b>` : ""}</p>
   </section>
-  <section class="sec" id="models"><div class="sh"><h2>Claude 모델·노력도 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · Claude API는 부르지 않은 가상 환경</p></div>
+  <section class="sec" id="models"><div class="sh"><h2>Claude 모델·노력도 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · 같은 시험 문제를 모델마다 개발 도구 안에서 풀게 해 채점(서비스 API 값은 안 씀)</p></div>
     <p class="note">${esc(M.방법)}</p>
     <div class="stw"><table class="st mt"><thead><tr><th>조합</th><th>말로 찾기<br>조건 모두 맞음</th><th>어려운 말<br>(지시 무시·달러 등)</th><th>까닭 문장<br>서버 검사 통과</th><th>혜택 문구<br>길이 지킴</th><th>값(입력/출력)<br>100만 토큰당</th></tr></thead><tbody>
     ${M.조합.map((r) => `<tr class="${r.고름 ? "on" : ""}"><th>${esc(r.모델)} · ${esc(r.노력도)}${r.고름 ? `<span class="pk">지금 씀</span>` : ""}</th><td>${chk(r.조건)}</td><td>${chk(r.어려운말)}</td><td>${chk(r.까닭)}</td><td>${pc(r.혜택길이)}</td><td><b>${r.값[0]} / ${r.값[1]}달러</b></td></tr>`).join("")}

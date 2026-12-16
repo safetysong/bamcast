@@ -484,7 +484,16 @@ function hnBlock(V, e) {
   const H = V.한눈;
   const td = (a, b) => `<td class="${a > b ? "win" : ""}"><b>${SC.pct(a)}</b> 대 ${SC.pct(b)}</td>`;
   const cell = (t, f, low, raw) => `<td class="${(low ? raw(t.ai) < raw(t.지속성) : raw(t.ai) > raw(t.지속성)) ? "win" : ""}"><b>${f(t.ai)}</b> 대 ${f(t.지속성)}</td>`;
-  return `<h2 class="al">${esc(SC.title(e))}</h2>
+  // 12/17 승인 표 B20(기획자 08:28 지시): 맨 위를 첫 화면·AI 검증과 같은 숫자(1시간 뒤 예보 경보 정확도·잘못된 경보 비율 배수)로, 말은 A11 승인된 것 그대로
+  const T = SC.top(V), e1 = SC.pick(V, /1시간/), o1 = e1 && e1.지난주;
+  const topk = T && o1 ? `<h2 class="al">1시간 뒤 붐빔 예보 경보 정확도 ${T.acc}%, 잘못된 경보 비율 ${SC.OLD}보다 약 ${T.k}배 낮음</h2>
+    <div class="big3">
+      <div><p class="v">${T.acc}<small>%</small></p><p class="l">경보 정확도</p><p class="c">${SC.OLD} ${T.accOld}%</p></div>
+      <div><p class="v">약 ${T.k}배<small>낮음</small></p><p class="l">잘못된 경보 비율</p><p class="c">밤예보 AI ${T.far}% · ${SC.OLD} ${T.farOld}%</p></div>
+      <div><p class="v">${Math.round(e1.ai.인원정확도)}<small>%</small></p><p class="l">밤 인원 예보 정확도</p><p class="c">${SC.OLD} ${Math.round(o1.인원정확도)}%</p></div>
+    </div>
+    <p class="wk">${SC.OLD}: ${esc(T.how.replace(/\s*\(기획안[^)]*\)/, ""))} · ${SC.TESTED}</p>` : "";
+  return (topk ? topk + `<h3 class="al2">${esc(SC.title(e))}</h3>` : `<h2 class="al">${esc(SC.title(e))}</h2>`) + `
     <p class="wk">비교 대상: ${SC.BASE}(${SC.BASE_HOW}) · ${SC.TESTED}, ${num(H.칸)}개(동·시간), 저녁 6시에 그날 밤 예보 · 붐빔 = ${esc(V.붐빔뜻)}</p>
     <div class="big3">${SC.big3(e, num).map(([v, u, l, c]) => `<div><p class="v">${esc(v)}${u ? `<small>${u}</small>` : ""}</p><p class="l">${esc(l)}</p><p class="c">${esc(c)}</p></div>`).join("")}</div>
     <div class="sh"><h3>예보한 때마다</h3><p class="unit">밤예보 AI 대 ${SC.BASE} · 같은 시간·같은 곳</p></div>

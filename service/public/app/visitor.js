@@ -466,7 +466,7 @@ function areaView() {
     <div class="stripw"><p class="sh"><span>${t("stripH")}</span></p><div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div></div>
   </section>
   ${calm.length ? `<section class="sect">
-    <div class="secth"><b>${t("calmH")}</b></div>
+    <div class="secth"><b>${t("calmH", esc(v(a)))}</b></div>
     <ul class="alist">${calm.map((r) => `<li><button class="arow${r.a === AREA ? " pilot" : ""}" data-act="area" data-a="${esc(r.a)}"><span class="an"><span class="nm">${esc(v(r.a))}</span>${r.a === AREA ? `<span class="pb">${t("pilotB")}</span>` : ""}</span><span class="ar">${lvTag(r.l.lv, v(r.l.name))}<span class="ap">${sgn(r.p)}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join("")}</ul>
   </section>` : ""}
   <section class="sect pilotc">
