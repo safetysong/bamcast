@@ -11,7 +11,7 @@ import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
-import { scanView, SCAN_PRE, evBoost, boostPct } from "../src/scan.js"; // AI 오늘 밤 조사로 찾은 행사를 실시간 밤 낮 12시 예보에 반영(12/16)
+import { scanView, SCAN_PRE, SCAN_0911, evBoost, boostPct } from "../src/scan.js"; // AI 오늘 밤 조사로 찾은 행사를 실시간 밤 낮 12시 예보에 반영(12/16)
 import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·방문 예약(A안, 12/15): 정해진 틀만 주고받음
 const LANG_KO = { ko: "", en: "영어 ", th: "태국어 ", ja: "일본어 ", zh: "중국어 " };
 
@@ -40,17 +40,28 @@ const UNDO_KEEP = 10 * 60e3, TICKET_KEEP = 12 * 3600e3, MAX_TICKET = 3000, MAX_B
 const ALLEY = SHOPDATA.shops.filter((s) => s.street === "골목");
 // 역 앞 큰길 가게(참여 안 함, 빈자리를 올리지 않음): 손님 코스 위 「큰길 N곳은 뺐어요」 한 줄에만 씀
 const MAIN = SHOPDATA.shops.filter((s) => s.street === "큰길").map((s) => ({ name: s.name, menu: s.menu, price: s.price, walk: s.walk }));
-// 방문객 첫 화면 예보 한 줄: 시연 상권 동들을 합친 밤 예보(평소 같은 요일 대비 %), 기본은 행사 없는 보통 금요일 밤 9/11 다시 보기
+// 방문객 첫 화면 예보 한 줄: 시연 상권 동들을 합친 밤 예보(평소 같은 요일 대비 %), 기본은 금요일 밤 9/11 다시 보기
+//   (처음엔 행사 없는 보통 금요일로 골랐으나 12/16 다시 찾아보니 서울라이트 DDP 가을(큰)·종로한복축제 개막이 있던 밤, scan.js SCAN_0911)
 //   (21~23시 실제 +17·+18·+17%, 1시간 전 예보 +15·+19·+17%로 맞힘, 낮 12시 예보 +8·+9·+7%와 지난주 그대로는 평소로 놓침)
 export const FC_NIGHT = "2026-09-11";
 const pctRow = (v, key) => AI.night.h.map((_, i) => {
   const codes = AI.orgCodes[AREA], b = codes.reduce((t, c) => t + v[c].b[i], 0);
   return Math.round((codes.reduce((t, c) => t + v[c][key][i], 0) / b - 1) * 100);
 });
+// 다시 보기 밤에 그날 큰 행사가 있었으면(SCAN_0911): 낮 12시 예보에 큰 행사 효과를 씌웠을 때 19~3시 평균 오차(평소 대비 %p, 반올림 전 사람 수로 셈)
+//   화면 예보선(n)은 그대로 두고 견줌만 줌: { short, names, chg, e0(반영 전), e1(반영 뒤) }
+function evReplay(id, v) {
+  const ev = evBoost(SCAN_0911, SCAN_PRE.effect, id, AREA);
+  if (!ev) return null;
+  const codes = AI.orgCodes[AREA], H9 = AI.night.h.map((_, i) => i), sum = (k, i) => codes.reduce((t, c) => t + v[c][k][i], 0);
+  const err = (f) => Math.round((H9.reduce((t, i) => t + Math.abs(sum("n", i) * f - sum("a", i)) / sum("b", i), 0) / H9.length) * 1000) / 10;
+  const top = SCAN_0911.find((e) => e.date === id && e.area === AREA && e.size === ev.size);
+  return { short: top ? top.short : ev.names[0], names: ev.names, chg: ev.chg, e0: err(1), e1: err(1 + ev.chg / 100) };
+}
 function areaFc(night) {
   const id = AI.night.nights[night] ? night : FC_NIGHT, v = AI.night.nights[id];
   // n: 낮 12시 예보, r: 1시간 전 다시 예보, a: 실제(지난 밤이라 있음)
-  return { night: id, w: v.w, tag: v.tag || "", h: AI.night.h, n: pctRow(v, "n"), r: pctRow(v, "r"), a: pctRow(v, "a"), last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율 };
+  return { night: id, w: v.w, tag: v.tag || "", h: AI.night.h, n: pctRow(v, "n"), r: pctRow(v, "r"), a: pctRow(v, "a"), last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, evr: evReplay(id, v) };
 }
 // 앞으로 사흘(사장님 준비 화면): 저장된 AI 예보가 있는 시연 밤만, 실시간 밤은 생활인구 공개가 며칠 늦어 아직 없음(null)
 //   그 밤 뒤의 실제 값은 보내지 않음(준비 때는 아직 오지 않은 밤)

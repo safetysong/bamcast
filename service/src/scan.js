@@ -155,12 +155,14 @@ export function scanView(day, saved, pre) {
   return { day, to, src: ev.length ? "pre" : "none", t: ev.length ? pre.t || "" : "", by: ev.length ? pre.by || "" : "", events: ev, effect };
 }
 
-// 예보에 반영(12/16 기획자 지시): 그 밤·그 번화가에서 찾은 행사 중 지난 자료로 효과를 잰 크기(큰·중간)만, 가장 큰 것 하나
+// 예보에 반영(12/16 기획자 지시로 큰 행사만): 그 밤·그 번화가에서 찾은 큰 행사(지난 약 4년 큰 행사 36밤으로 잰 +9.9%)
+//   중간 행사(+0.9%)는 효과가 작아 반영하지 않음(목록에는 그대로 보임)
 //   effect[크기].chg = 지난 약 4년치 생활인구로 잰 행사 밤 인구 변화 %(scan_pre.js effect), 잰 값이 없거나 0 아래면 반영 안 함
 //   돌려줌: { size, chg, names(그 크기 행사 이름 3개까지) } 또는 null
+export const BOOST_SIZES = ["큰"];
 export function evBoost(events, effect, night, area) {
   if (!Array.isArray(events) || !effect || typeof effect !== "object") return null;
-  for (const size of SIZES) {
+  for (const size of BOOST_SIZES) {
     const ef = effect[size], chg = ef && Number(ef.chg);
     if (!Number.isFinite(chg) || chg <= 0) continue;
     const names = [...new Set(events.filter((e) => e && e.area === area && e.date === night && e.size === size).map((e) => String(e.name || "")))].filter(Boolean);
@@ -170,3 +172,9 @@ export function evBoost(events, effect, night, area) {
 }
 // 평소 대비 % 하나에 행사 효과를 곱해 씌움(예: +10% 예보, 행사 +9.9% → +21%)
 export const boostPct = (p, chg) => (p == null || !Number.isFinite(p) ? p : Math.round(((1 + p / 100) * (1 + chg / 100) - 1) * 100));
+// 9월 11일 시연 밤(다시 보기)에 그날 열린 행사: 12/16 Claude Code 웹 검색으로 그날 행사를 뒤에 다시 찾음(analysis/추가자료/AI조사_0911_다시찾음.json, 종로·을지로 큰·중간만)
+//   short = 화면 한 줄에 쓰는 짧은 이름
+export const SCAN_0911 = [
+  { area: "종로·을지로", date: "2026-09-11", start: "19:30", name: "서울라이트 DDP 2026 가을(미디어파사드·레이저쇼)", short: "서울라이트 DDP", venue: "동대문디자인플라자", kind: "축제", size: "큰", url: "https://www.fnnews.com/news/202609281807227451" },
+  { area: "종로·을지로", date: "2026-09-11", start: "19:00", name: "2026 종로한복축제(개막식·퍼레이드)", short: "종로한복축제", venue: "광화문광장", kind: "축제", size: "중간", url: "https://view.asiae.co.kr/en/article/2026090708391900200" },
+];

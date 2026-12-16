@@ -52,6 +52,10 @@ const sg = (p) => (p == null ? "–" : sign(p));
 const usual = () => usualOf(S.snap.fc);
 // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아니라 지금 인구 × 지난 4주 같은 요일 시각별 변화(src/shape.json)라 「AI」를 붙이지 않음(#38), 9월 11일 다시 보기는 저장된 AI 모델 예보
 const AIp = () => (rtOn() ? "" : "AI ");
+// 실시간 밤에 그 번화가 낮 12시 예보에 큰 행사 효과를 씌웠으면 이름표에 「(행사 반영)」(12/16 기획자 승인 문구 2)
+const evTag = (d, A) => (rtOn() && d && d.fc && d.fc.abs && d.fc.abs[A] && d.fc.abs[A].ev ? "(행사 반영)" : "");
+// 9월 11일 다시 보기: 그날 큰 행사를 반영했을 때 낮 12시 예보 오차 견줌(12/16 기획자 승인 문구 3)
+const evrLine = (d) => { const e = !rtOn() && d && d.fc && d.fc.evr; return e ? `<p class="acc">그날 ${esc(e.short)}로 일대 혼잡, AI 조사가 찾은 큰 행사를 반영하면 낮 12시 예보 오차 ${e.e0.toFixed(1)}%p → <b>${e.e1.toFixed(1)}%p</b></p>` : ""; };
 // 1시간 전 예보의 평균 오차(예보 그림의 옅은 띠, #63 점검 17): data.json에 든 학습에 안 쓴 가을 밤(첫밤부터)의 그 동네 동 합 |예보 ÷ 실제 − 1| 평균, 지어낸 범위 아님
 const ERR = {};
 function errOf(area) {
@@ -378,9 +382,10 @@ function today() {
     <section class="col side">
       <div class="sh ch"><h3>${ch.t}</h3>${ch.s ? `<p class="sub">${ch.s}</p>` : ""}</div>
       <div class="chart" id="chart">${chartSvg(hi, ni)}<div class="ctip" id="ctip" hidden></div></div>
-      <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 전 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보</span>`}<span><i class="ln u"></i>${esc(usual())}</span>${eb ? `<span><i class="bd"></i>옅은 띠: 1시간 전 예보 평균 오차 ±${(eb.e * 100).toFixed(1)}%(${ebN})</span>` : ""}</p>
+      <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보${evTag(d, S.area)}</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 전 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보${evTag(d, S.area)}</span>`}<span><i class="ln u"></i>${esc(usual())}</span>${eb ? `<span><i class="bd"></i>옅은 띠: 1시간 전 예보 평균 오차 ±${(eb.e * 100).toFixed(1)}%(${ebN})</span>` : ""}</p>
       ${dongLine(A, hi)}
       ${rtOn() ? rtAcc(d, hi) : `<p class="acc">${SC.pick(S.V, /1시간/) ? `1시간 전 붐빔 예보 적중률, ${SC.TESTED}: <b>${SC.pick(S.V, /1시간/).ai.경보맞음}%</b> · ${SC.BASE} ${SC.pick(S.V, /1시간/).지속성.경보맞음}%` : "검증 숫자 불러오는 중"}<br>이 밤 예보도 주마다 그 앞 밤 자료로만 다시 배운 AI가 냄, 이 밤 자료는 배우지 않음</p>`}
+      ${evrLine(d)}
     </section>
   </div>`;
 }

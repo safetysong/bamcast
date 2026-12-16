@@ -284,7 +284,7 @@ function evBlock(P) {
     <p class="fch">${esc(head)}</p>
     <ul class="evl">${L.map((e) => `<li><b>${esc(e.name)}</b><span>${esc([e.start, e.venue, e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul>
     ${E.length > L.length ? `<p class="fcl">그 밖 ${E.length - L.length}개 · 실시간 보기에서 모두 봐요</p>` : ""}
-    ${big && ef ? `<p class="fcl">지난 약 4년치 서울 생활인구로 잰 큰 행사 밤: 그 동네 인구가 평소보다 +${Math.round(ef * 10) / 10}%</p>` : ""}
+    ${big && ef ? `<p class="fcl">큰 행사로 일대 혼잡 예상, 낮 12시 예보에 평소보다 +${Math.round(ef * 10) / 10}% 반영</p>` : ""}
   </section>`;
 }
 // 앞으로 사흘 AI 예보(기획자 12/14 지시): 그날 낮 12시에 1·2·3일 뒤 밤을 예보(저장된 AI 예보가 있는 시연 밤만, 실시간 밤은 없음)

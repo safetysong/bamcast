@@ -88,6 +88,7 @@ ok("종로·을지로는 서울시 칸이 없어 모두 흐름 규칙(rs 0)", M.
 // 2 기본 판은 늘 9월 11일, 밤 시계는 방의 진행판만
 let s = M.call("snapshot", "a", {});
 ok("기본: 9월 11일 다시 보기", s.fc.src === "replay" && s.fc.mode === "replay" && s.fc.night === FC_NIGHT && !s.fc.abs, { src: s.fc.src, night: s.fc.night });
+ok("9월 11일: 그날 큰 행사 반영 견줌(서울라이트 DDP, 낮 12시 예보 오차 6.0→4.7%p)", s.fc.evr && s.fc.evr.short === "서울라이트 DDP" && s.fc.evr.chg === 9.9 && s.fc.evr.e0 === 6 && s.fc.evr.e1 === 4.7, s.fc.evr);
 ok("기본 공용 판은 밤 시계 못 바꿈", M.call("mode", "a", { admin: "x", mode: "live" }).status === 403);
 
 const R = new LiveCore(mk(), () => now);
@@ -109,11 +110,15 @@ const f = s.fc;
 ok("어젯밤: 실시간 인구로 셈", f.src === "rt" && f.mode === "yday" && f.night === "2026-12-18" && f.w === "금" && f.days === 2 && f.same === true && f.got === "03:30", { src: f.src, night: f.night, days: f.days });
 ok("평소 대비 %: 실제 +13%", f.a.every((x) => x === 13), f.a);
 ok("1시간 앞 19시 %", f.r[0] === Math.round((Math.round(32000 * q["18"]) / 30000 - 1) * 100), f.r);
-// 12/18 종로·을지로는 미리 찾은 판에 중간 행사(서울빛초롱축제 등)가 있어 낮 12시 예보에 잰 효과(+0.9%)를 곱함(12/16 #85)
-const { evBoost, boostPct, scanView, SCAN_PRE } = await import("../src/scan.js");
-const SV18 = scanView("2026-12-18", null, SCAN_PRE), EV18 = evBoost(SV18.events, SV18.effect, "2026-12-18", "종로·을지로");
-ok("행사 반영: 12/18 종로·을지로 중간 행사", f.ev && f.ev.size === "중간" && f.ev.chg === EV18.chg && f.ev.names.length > 0, f.ev);
-ok("낮 12시 예보 19시 % (행사 반영)", f.n[0] === boostPct(Math.round((Math.round(n19) / 30000 - 1) * 100), EV18.chg), f.n);
+// 12/18 종로·을지로는 미리 찾은 판에 중간 행사(서울빛초롱축제 등)만 있음, 반영은 큰 행사만이라 낮 12시 예보 그대로(12/16 기획자 지시)
+ok("행사 반영: 중간 행사만인 밤은 반영 안 함", f.ev == null, f.ev);
+ok("낮 12시 예보 19시 %", f.n[0] === Math.round((Math.round(n19) / 30000 - 1) * 100), f.n);
+// 9월 11일 다시 보기: 그날 큰 행사(서울라이트 DDP)를 반영했을 때 낮 12시 예보 오차 견줌
+{ const { evBoost, SCAN_0911, SCAN_PRE, BOOST_SIZES } = await import("../src/scan.js");
+  ok("반영 크기는 큰 행사만", BOOST_SIZES.length === 1 && BOOST_SIZES[0] === "큰", BOOST_SIZES);
+  ok("큰 행사 효과는 잰 값", evBoost(SCAN_0911, SCAN_PRE.effect, "2026-09-11", "종로·을지로")?.chg === SCAN_PRE.effect.큰.chg);
+  ok("중간 행사만 있으면 반영 안 함", evBoost([{ area: "종로·을지로", date: "2026-12-18", size: "중간", name: "가" }], SCAN_PRE.effect, "2026-12-18", "종로·을지로") === null);
+}
 ok("서울시 판 지도용 10곳 사람 수", f.abs && Object.keys(f.abs).length === 10 && f.abs["종로·을지로"].a[0] === 34000 && f.abs["홍대·합정"].a[3] === null, f.abs && f.abs["종로·을지로"]);
 ok("막차·정확도 칸 그대로", f.last && f.last.각역 && typeof f.acc === "number");
 ok("판 크기 30KB 아래", JSON.stringify(s).length < 30e3, JSON.stringify(s).length);
