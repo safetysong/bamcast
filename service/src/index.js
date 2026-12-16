@@ -517,7 +517,8 @@ function whyOk(text, facts) {
   walk(facts);
   return numsIn(t).every((n) => ok.has(n)) ? t : null;
 }
-async function askAI(env, q, lang, d, dflt) {
+// emit(단계, 값): 손님 앱에 지금 어느 단계인지 흘려 보냄(#97, 기획자 12/16 지시), 숫자는 서버가 셈한 것만
+async function askAI(env, q, lang, d, dflt, emit = () => {}) {
   const c = client(env, "말로 찾기"), menus = askMenus(d);
   const system = ASK_SYSTEM + `\n손님 언어: ${ASK_LANGS[lang]}\n메뉴 목록: ${menus.join(", ")}\n지금 ${hh(d.clock)}, 손님 앱 인원 칸 ${dflt}명`;
   const messages = [{ role: "user", content: q }];
@@ -527,19 +528,23 @@ async function askAI(env, q, lang, d, dflt) {
     if (r.stop_reason === "refusal") break;
     if (r.stop_reason !== "tool_use") {
       if (!cond) break;
-      return { cond, why: whyOk(textOf(r), facts) };
+      const why = whyOk(textOf(r), facts);
+      emit("check", { ok: !!why });
+      return { cond, why };
     }
     messages.push({ role: "assistant", content: r.content });
     messages.push({ role: "user", content: r.content.filter((b) => b.type === "tool_use").map((b) => {
       if (b.name !== "find_course") return { type: "tool_result", tool_use_id: b.id, content: '{"error":"없는 도구"}', is_error: true };
       cond = askCond(b.input || {}, menus, dflt); facts = askFacts(d, cond);
+      emit("heard", { heard: cond.heard, people: cond.people, menu: cond.menu, budget: cond.budget, quiet: cond.quiet, soup: cond.soup, mild: cond.mild });
+      emit("course", { total: d.shops.length, fit: parseInt(facts.조건에_맞는_가게, 10) || 0, pick: facts.코스.length });
       return { type: "tool_result", tool_use_id: b.id, content: JSON.stringify(facts) };
     }) });
   }
   if (!cond) throw new Error("조건을 못 뽑음");
   return { cond, why: null };
 }
-async function askRoute(req, env, u) {
+async function askRoute(req, env, u, ctx) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   let body;
   try { body = await req.json(); } catch { return json({ error: "잘못된 요청" }, 400); }
@@ -551,12 +556,28 @@ async function askRoute(req, env, u) {
   const ip = ipOf(req), room = roomOf(u);
   const d = await liveStub(env, room).call("snapshot", ip, { rm: !!room });
   if (d.noroom) return json({ error: "없는 방이에요(참여 코드를 다시 확인해 주세요)" }, 404);
-  const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, diet: ASK_DIET.test(q), ...extra });
+  // total·fit: 골목 가게 몇 곳 중 몇 곳이 조건에 맞았는지(손님 앱 단계 줄 「N곳 중 M곳」, #97)
+  const out = (cond, why, ai, extra = {}) => ({ ...cond, pick: pickCourse(d, cond).map((s) => s.id), why, ai, diet: ASK_DIET.test(q), total: d.shops.length, fit: d.shops.filter((s) => fits(s, cond, d) && mainOk(s, cond)).length, ...extra });
   // 같은 말·같은 언어·같은 가게 상태면 같은 답(시연 길은 미리 한 번 돌려 두면 바로 나옴)
   const state = d.shops.map((s) => `${s.id}${s.status}${freeSeats(d, s)}.${laterSeats(d, s)}.${s.offer}.${couponNow(d, s) ? 1 : 0}`).join(","); // 남은 빈자리(오는 중 인원을 뺀 값)·2차 빈자리가 바뀌면 새로 고름
-  return cached(["ask", d.fc.night, d.clock, state, lang, dflt, q].join("|"), () => run(env, ip,
-    async () => { const r = await askAI(env, q, lang, d, dflt); return out(r.cond, r.why, true); },
-    (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why }), room));
+  const key = ["ask", d.fc.night, d.clock, state, lang, dflt, q].join("|");
+  const make = (emit) => () => run(env, ip,
+    async () => { const r = await askAI(env, q, lang, d, dflt, emit); return out(r.cond, r.why, true); },
+    (why) => out(askGuess(q, askMenus(d), dflt), null, false, { fallback: true, reason: why }), room);
+  if (u.searchParams.get("stream") !== "1") return cached(key, make(() => {}));
+  // ?stream=1: 단계마다 한 줄(text/event-stream), 끝에 done(보통 답과 같은 값), 저장해 둔 답이면 done 하나만
+  const { readable, writable } = new TransformStream();
+  const w = writable.getWriter(), enc = new TextEncoder();
+  const send = (ev, data) => w.write(enc.encode(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`)).catch(() => {});
+  const work = (async () => {
+    send("start", {});
+    let r;
+    try { r = await cachedObj(key, make(send)); } catch { r = { error: "잠시 뒤에 다시 눌러 주세요" }; }
+    await send("done", r);
+    await w.close().catch(() => {});
+  })();
+  ctx?.waitUntil?.(work);
+  return new Response(readable, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
 }
 
 // ---------- 일일 보고서 판단 문장(서울시 화면): 사실 칸(public/app/brief.js)만 보고 AI가 세 문장, 숫자 지킴이를 통과한 문장만 씀 ----------
@@ -920,13 +941,13 @@ export default {
       }
     }
   },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const u = new URL(req.url);
     if (u.pathname === "/api/live" || u.pathname.startsWith("/api/live/")) return live(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/plan") return handle(req, env, "plan");
     if (req.method === "POST" && u.pathname === "/api/shop") return handle(req, env, "shop");
     if (req.method === "POST" && u.pathname === "/api/report") return handle(req, env, "report");
-    if (req.method === "POST" && u.pathname === "/api/ask") return askRoute(req, env, u);
+    if (req.method === "POST" && u.pathname === "/api/ask") return askRoute(req, env, u, ctx);
     if (req.method === "POST" && u.pathname === "/api/brief") return briefRoute(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/offer") return offerRoute(req, env, u);
     // 서울시 화면 보고서 건의·번화가 10곳 표: 저장된 자료로만 셈(AI·방 안 씀), 밤 이름 모양만 받음

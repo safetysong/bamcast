@@ -71,5 +71,22 @@ ok("음수·글자 값은 0으로", off.in === 0 && off.out === 0 && off.web ===
 usage = undefined;
 const r = await ask("셋이 한식");
 ok("usage 없어도 답은 나옴", r.ai === true && r.people === 2 && Array.isArray(r.pick), r);
+// #97 단계 흘려 보내기(?stream=1): start → heard → course → check → done 차례, 끝 답은 보통 답과 같은 모양, 저장해 둔 답이면 start·done만
+usage = { input_tokens: 10, output_tokens: 1 };
+const sse = async (q) => { const res = await W.fetch(new Request("https://x/api/ask?stream=1", { method: "POST", body: JSON.stringify({ q, lang: "ko" }), headers: { "cf-connecting-ip": "7.7.7.8" } }), env); return { ct: res.headers.get("content-type"), txt: await res.text() }; };
+const evs = (txt) => [...txt.matchAll(/^event: (.*)$/gm)].map((m) => m[1]);
+const data = (txt, ev) => JSON.parse(txt.split("event: " + ev + "\ndata: ")[1].split("\n")[0]);
+let s1 = await sse("다섯이 한식");
+ok("흘려 보내기 형식", /event-stream/.test(s1.ct), s1.ct);
+ok("단계 차례 start·heard·course·check·done", evs(s1.txt).join() === "start,heard,course,check,done", evs(s1.txt));
+const dn = data(s1.txt, "done"), hd = data(s1.txt, "heard"), co = data(s1.txt, "course");
+ok("알아들은 조건 칸", hd.people === 2 && hd.menu === "한식" && hd.heard.includes("menu"), hd);
+ok("가게 수(서버 셈)", co.total > 0 && co.fit >= 0 && co.fit <= co.total && co.pick >= 0, co);
+ok("끝 답에 total·fit·까닭", dn.ai === true && dn.total === co.total && dn.fit === co.fit && dn.why === "가짜 까닭" && Array.isArray(dn.pick), dn);
+ok("숫자 대조 통과 알림", data(s1.txt, "check").ok === true);
+s1 = await sse("다섯이 한식");
+ok("저장해 둔 답은 start·done만", evs(s1.txt).join() === "start,done" && data(s1.txt, "done").cached === true, evs(s1.txt));
+const plain = await W.fetch(new Request("https://x/api/ask", { method: "POST", body: JSON.stringify({ q: "여섯이 한식", lang: "ko" }), headers: { "cf-connecting-ip": "7.7.7.9" } }), env);
+ok("stream 없으면 예전처럼 JSON", /json/.test(plain.headers.get("content-type")) && (await plain.json()).ai === true);
 console.log(fail ? `AI 쓰임 시험: 통과 ${pass}, 실패 ${fail}` : `AI 쓰임 시험: 통과 ${pass}, 실패 0`);
 process.exit(fail ? 1 : 0);

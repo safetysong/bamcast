@@ -167,25 +167,53 @@ function course() {
 // AI가 쓴 고른 까닭: 지금 보이는 코스·언어가 그 글을 쓸 때와 같을 때만 보임(가게를 바꿔 고르거나 언어를 바꾸면 정해진 문장으로)
 const aiWhy = (cs) => (S.why && S.why.lang === L && S.why.ids === cs.map((s) => s.id).join() ? S.why.text : "");
 
+// 단계 줄 셋: ① 조건(AI가 알아들은 것) ② 골목 가게 N곳 중 M곳 ③ AI 추천 이유와 숫자 대조, 도는 표시 → ✓
+function stepsHtml(rest = false) {
+  const st = S.steps, ok = '<i class="stok" aria-hidden="true">✓</i>', sp = '<i class="spin" aria-hidden="true"></i>';
+  const aim = st.ai ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : "";
+  const hk = st.heard ? st.heard.heard || [] : [];
+  const l1 = st.heard ? `<li class="done">${ok}<span>${aim}${esc(hk.length ? t("heard", heardOf(st.heard, hk)) : t("heardNone"))}</span></li>` : `<li>${sp}<span>${t("asking1")}</span></li>`;
+  const l2 = st.course ? `<li class="done">${ok}<span>${esc(t("stepFit", st.course.total, st.course.fit))}</span></li>` : st.heard ? `<li>${sp}<span>${t("asking2")}</span></li>` : "";
+  const l3 = st.ai === false || !st.course ? "" : st.check === null ? `<li>${sp}<span>${aim}${t("stepWhy")}</span></li>` : `<li class="done${st.check ? "" : " no"}">${st.check ? ok : '<i class="stok" aria-hidden="true">·</i>'}<span>${t(st.check ? "stepOk" : "stepNo")}</span></li>`;
+  // rest: 끝난 뒤에는 ① 줄을 「알아들은 것」 줄(.askst.heard)이 맡고 ②③만
+  return `<ol class="steps${rest ? " rest" : ""}" role="status" aria-live="polite">${rest ? "" : l1}${l2}${l3}</ol>`;
+}
 // ---------- 말로 찾기: 서버(/api/ask)가 인원·메뉴·1인 예산·안 붐비는·국물·안 매운을 뽑고 같은 규칙으로 코스, AI가 켜져 있으면 까닭 한 줄 ----------
 // 쓴 글은 지우지 않고, 서버가 알아들은 칸(heard)을 「알아들은 것: 2명 · 국물 · 안 매운」 한 줄로 보임
-const heardText = (ks) => ks.map((k) => (k === "people" ? t("ppl", S.people) : k === "menu" ? v(S.menu) : k === "budget" ? t("budgetChip", won(S.budget)) : t(FLAGS[k]))).join(" · ");
+const heardOf = (c, ks) => ks.map((k) => (k === "people" ? t("ppl", c.people) : k === "menu" ? v(c.menu) : k === "budget" ? t("budgetChip", won(c.budget)) : t(FLAGS[k]))).join(" · ");
+const heardText = (ks) => heardOf(S, ks);
+// #97 단계 줄: 서버가 ?stream=1로 단계마다 보내는 소식(heard 알아들은 조건 → course 가게 N곳 중 M곳 → check 숫자 대조)
+function askSse(res, on) {
+  const rd = res.body.getReader(), dec = new TextDecoder();
+  let buf = "";
+  const eat = () => { let i; while ((i = buf.indexOf("\n\n")) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const ev = (blk.match(/^event: (.*)$/m) || [])[1], dm = blk.match(/^data: (.*)$/m); if (ev) { let x = {}; try { x = dm ? JSON.parse(dm[1]) : {}; } catch {} on(ev, x); } } };
+  return (async () => { for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); eat(); } buf += "\n\n"; eat(); })();
+}
 let askSeq = 0;
 async function askGo() {
   const q = S.q.trim();
   if (!q || S.asking) return;
   const my = ++askSeq;
-  S.asking = 1; S.askErr = ""; render();
-  const slow = setTimeout(() => { if (my === askSeq && S.asking) { S.asking = 2; render(); } }, 900);
+  S.asking = 1; S.askErr = ""; S.steps = { heard: null, course: null, check: null }; render();
+  const slow = setTimeout(() => { if (my === askSeq && S.asking && !S.steps.heard) { S.asking = 2; render(); } }, 900);
   let r;
   try {
-    const res = await fetch("/api/ask" + (ROOM ? "?r=" + ROOM : ""), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q, lang: L, people: S.people }) });
-    r = await res.json().catch(() => ({}));
+    const res = await fetch("/api/ask?stream=1" + (ROOM ? "&r=" + ROOM : ""), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ q, lang: L, people: S.people }) });
+    if (res.ok && /event-stream/.test(res.headers.get("content-type") || "")) {
+      await askSse(res, (ev, x) => {
+        if (my !== askSeq) return;
+        if (ev === "done") r = x;
+        else if (ev === "heard") { S.steps.heard = x; S.steps.ai = true; render(); }
+        else if (ev === "course") { S.steps.course = x; render(); }
+        else if (ev === "check") { S.steps.check = x.ok === true; render(); }
+      });
+      r = r || { error: "잠시 뒤에 다시 눌러 주세요" };
+    } else r = await res.json().catch(() => ({}));
     if (!res.ok || r.error) throw new Error(r.error || "잠시 뒤에 다시 눌러 주세요");
   } catch (e) {
     clearTimeout(slow);
     if (my !== askSeq) return;
-    S.asking = 0; S.askErr = tErr(e.message === "Failed to fetch" ? "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" : e.message); render();
+    S.asking = 0; S.steps = null; S.askErr = tErr(e.message === "Failed to fetch" || e.name === "TypeError" ? "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" : e.message); render();
     return;
   }
   clearTimeout(slow);
@@ -194,6 +222,8 @@ async function askGo() {
   const heard = Array.isArray(r.heard) ? r.heard : [];
   S.askNote = [r.over && "askOver", r.diet && "askDiet"].filter(Boolean); // 못 맞춰 주는 말을 말없이 버리지 않음(#64)
   S.heard = heard; S.heardAI = r.ai === true && heard.length > 0; // AI가 알아들었을 때만 AI 표시(꺼져 있으면 정해진 규칙이 읽은 것이라 표시 없음)
+  // 단계 줄은 끝난 뒤에도 남김(AI가 한 일), 저장해 둔 답이어도 끝 답의 숫자로 채움
+  S.steps = heard.length ? { ai: r.ai === true, heard: r, course: Number.isInteger(r.total) ? { total: r.total, fit: r.fit } : null, check: r.ai === true ? !!r.why : null, done: true } : null;
   if (!heard.length) { render(); return; } // 못 알아들으면 조건·코스는 그대로, 「알아들은 조건이 없어요」만
   S.people = r.people; store.set("people", S.people);
   S.menu = r.menu || ""; S.budget = r.budget || 0;
@@ -291,9 +321,9 @@ function homeView() {
   const askBox = `<form class="ask" data-form="ask" role="search">
     <input name="q" type="search" maxlength="200" value="${esc(S.q)}" placeholder="${esc(t("askPh"))}" aria-label="${esc(t("askAria"))}" enterkeyhint="search" autocomplete="off" ${S.asking ? "disabled" : ""}>
     <button type="submit" aria-label="${esc(t("askGo"))}" ${S.asking ? "disabled" : ""}><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></form>
-    ${S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
+    ${S.steps && S.asking && !S.askErr ? stepsHtml() : S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
     ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}
-    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}" role="status">${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</p>${(S.askNote || []).map((k) => `<p class="askst note" role="status">${esc(t(k))}</p>`).join("")}` : ""}`;
+    ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}${S.steps?.done ? " st" : ""}" role="status"><span>${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</span></p>${S.steps?.done ? stepsHtml(true) : ""}${(S.askNote || []).map((k) => `<p class="askst note" role="status">${esc(t(k))}</p>`).join("")}` : ""}`;
   // 조건은 한 줄: 인원 · 메뉴 ▾ · 1인 예산 ▾(누르면 아래 판에서 고름, 칩이 세 줄로 늘어 코스를 밀어내던 것, #63 1·12)
   const dd = `<span class="dd" aria-hidden="true">▾</span>`;
   const conds = `<div class="conds" role="group" aria-label="${esc(t("condAria"))}">
@@ -970,10 +1000,10 @@ document.addEventListener("click", (e) => {
 function act(a, ds) {
   const b = { dataset: ds };
   // 조건을 손으로 바꾸면 AI 까닭은 지움(그 조건으로 쓴 글이라 같은 코스가 나와도 맞지 않을 수 있음)
-  if (a === "ppl") { S.people = Math.min(10, Math.max(1, S.people + +b.dataset.d)); store.set("people", S.people); S.pick = null; S.why = null; S.heard = null; render(); }
-  else if (a === "menu") { S.menu = b.dataset.m; S.pick = null; S.why = null; S.heard = null; S.sheet = ""; render(); }
-  else if (a === "nobudget") { S.budget = 0; S.pick = null; S.why = null; S.heard = null; S.sheet = ""; render(); }
-  else if (a === "bud") { S.budget = +b.dataset.b || 0; S.pick = null; S.why = null; S.heard = null; S.sheet = ""; render(); }
+  if (a === "ppl") { S.people = Math.min(10, Math.max(1, S.people + +b.dataset.d)); store.set("people", S.people); S.pick = null; S.why = null; S.heard = null; S.steps = null; render(); }
+  else if (a === "menu") { S.menu = b.dataset.m; S.pick = null; S.why = null; S.heard = null; S.steps = null; S.sheet = ""; render(); }
+  else if (a === "nobudget") { S.budget = 0; S.pick = null; S.why = null; S.heard = null; S.steps = null; S.sheet = ""; render(); }
+  else if (a === "bud") { S.budget = +b.dataset.b || 0; S.pick = null; S.why = null; S.heard = null; S.steps = null; S.sheet = ""; render(); }
   else if (a === "menus") menuSheet();
   else if (a === "buds") budSheet();
   else if (a === "tshop") shopSheet(b.dataset.id, true);
@@ -983,8 +1013,8 @@ function act(a, ds) {
     const tx = document.querySelector(".copytx");
     if (tx) { tx.focus(); tx.select(); let done = false; try { done = document.execCommand("copy"); } catch { done = false; } if (done) { closeSheet(); toast(t(b.dataset.k || "linkCopied")); } }
   }
-  else if (a === "nocond" && FLAGS[b.dataset.k]) { S[b.dataset.k] = false; S.pick = null; S.why = null; S.heard = null; render(); }
-  else if (a === "braise") { S.budget = +b.dataset.b; S.pick = null; S.why = null; S.heard = null; render(); }
+  else if (a === "nocond" && FLAGS[b.dataset.k]) { S[b.dataset.k] = false; S.pick = null; S.why = null; S.heard = null; S.steps = null; render(); }
+  else if (a === "braise") { S.budget = +b.dataset.b; S.pick = null; S.why = null; S.heard = null; S.steps = null; render(); }
   else if (a === "shop") shopSheet(b.dataset.id);
   else if (a === "list") listSheet();
   else if (a === "askopen") { S.askOpen = !S.askOpen; render(); if (S.askOpen) { const q = document.querySelector('form.ask input[name="q"]'); if (q) q.focus(); } }
