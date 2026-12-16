@@ -382,7 +382,7 @@ function today() {
       <div class="nums">
         <div class="${hot("went")}"><p class="l">골목상권 가게로 간 비율</p><p class="v">${wr == null ? "–" : `${wr}<small>%</small>`}${up("went", (n) => `${n}팀`)}</p><p class="c">${cp.tickets ? `코스 받은 ${cp.tickets}팀(${cp.people}명) 중 ${cp.went}팀 계산` : "코스 받은 팀 없음"}${cp.fake ? ` · 가상 ${cp.fake}팀 포함` : ""}</p>${barP(wr)}</div>
         <div class="${hot("used")}"><p class="l">골목상권 가게 쿠폰 계산</p><p class="v">${cp.used}<small>장</small>${up("used", (n) => `${n}장`)}</p><p class="c">${shopsN}곳 ${num(shopsN * quota)}장 중 · 결제 ${won(cp.amount)}</p>${barP(shopsN * quota ? (cp.used / (shopsN * quota)) * 100 : 0)}</div>
-        <div class="${hot("off")}"><p class="l">할인 금액</p><p class="v">${num(cp.off)}<small>원</small>${up("off", (n) => won(n))}</p><p class="c">${cp.amount ? `결제 금액의 ${Math.round((cp.off / cp.amount) * 100)}%` : "결제 없음"} · 가게가 낸 중개 수수료 ${won(cp.fee)}</p></div>
+        <div class="${hot("off")}"><p class="l">할인 금액</p><p class="v${cp.off >= 10000 ? " long" : ""}"><span class="nb">${num(cp.off)}<small>원</small></span>${up("off", (n) => won(n))}</p><p class="c">${cp.amount ? `결제 금액의 ${Math.round((cp.off / cp.amount) * 100)}%` : "결제 없음"} · 가게가 낸 중개 수수료 ${won(cp.fee)}</p></div>
         <div class="${hot("ride")}"><p class="l">택시 합승</p><p class="v">${rd.matched}<small>건 매칭</small>${up("ride", (n) => `${n}명`)}</p><p class="c">신청 ${rd.people}명 중 ${rd.people - rd.waiting}명 매칭</p></div>
       </div>
       ${d.dm && (d.dm.q || d.dm.hold) ? `<p class="dmline"><b>손님·사장님 문의</b> 질문 ${d.dm.q}건 · 방문 예약 ${d.dm.hold}건(잡힘 ${d.dm.held}) · 외국어 ${d.dm.foreign}건${d.dm.sec != null ? ` · 사장님 답까지 보통 ${d.dm.sec < 60 ? `${d.dm.sec}초` : `${Math.round(d.dm.sec / 60)}분`}` : ""}</p>` : ""}
