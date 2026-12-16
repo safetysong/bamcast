@@ -170,6 +170,12 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .st.mt td b.no { color: #F9A8D4; }
 .st.mt tr.on th, .st.mt tr.on td { background: rgba(157,178,255,.10); }
 .st.mt tr.on th { color: var(--moon2); box-shadow: inset 3px 0 0 var(--moon); }
+.st.yt td { font-size: 17px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.st.yt td b { font-size: 20px; white-space: nowrap; }
+.st.yt tr.on th, .st.yt tr.on td { background: rgba(157,178,255,.10); }
+.st.yt tr.on th { color: var(--moon2); box-shadow: inset 3px 0 0 var(--moon); }
+.st.yt tbody th { min-width: 8.5em; }
+@media (max-width: 640px) { .st.yt { min-width: 0; } .st.yt th:nth-child(n+2):nth-child(-n+5), .st.yt td:nth-child(n+2):nth-child(-n+5) { display: none; } }
 .st .pk { display: inline-block; margin-left: 8px; font-size: 15px; font-weight: 800; padding: 1px 10px; border-radius: 999px; background: var(--moon); color: #0B1020; vertical-align: 2px; }
 @media (max-width: 600px) {
   .st.ct { min-width: 0; }

@@ -224,13 +224,44 @@ function aiCost(M, U) {
     ${rows.map(([job, when, b, model, why, cost]) => `<tr><th>${esc(job)}<span class="w">${esc(when)}</span></th><td><span class="badge ${badge(b)}">${esc(b)}</span><span>${model}</span></td><td><span class="why">${esc(why)}</span></td><td class="cv">${cost}</td></tr>`).join("")}
     </tbody></table></div>
     <p class="note">늘 드는 값은 하루 두 번 도는 오늘 밤 조사뿐, ${scan ? `하루 약 <b>${usd(scan.한번 * 2)}</b>(한 달 약 ${Math.round(scan.한번 * 2 * 30)}달러, 추정)` : "하루 약 1.8달러(추정)"} · 손님·사장님·보고서는 누를 때만 한 번에 2센트 아래 · 같은 판은 저장해 둔 답을 다시 씀${wn ? ` · 서버 기록 지난 7일 <b>${num(wn)}번, ${usd(wu)}</b>` : ""}</p>
-  </section>
+  </section>${yearCost(R)}
   <section class="sec" id="models"><div class="sh"><h2>Claude 모델·노력도 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · 같은 시험 문제를 모델마다 개발 도구 안에서 풀게 해 채점(서비스 API 값은 안 씀)</p></div>
     <p class="note">${esc(M.방법)}</p>
     <div class="stw"><table class="st mt"><thead><tr><th>조합</th><th>말로 찾기<br>조건 모두 맞음</th><th>어려운 말<br>(지시 무시·달러 등)</th><th>까닭 문장<br>서버 검사 통과</th><th>혜택 문구<br>길이 지킴</th><th>값(입력/출력)<br>100만 토큰당</th></tr></thead><tbody>
     ${M.조합.map((r) => `<tr class="${r.고름 ? "on" : ""}"><th>${esc(r.모델)} · ${esc(r.노력도)}${r.고름 ? `<span class="pk">지금 씀</span>` : ""}</th><td>${chk(r.조건)}</td><td>${chk(r.어려운말)}</td><td>${chk(r.까닭)}</td><td>${pc(r.혜택길이)}</td><td><b>${r.값[0]} / ${r.값[1]}달러</b></td></tr>`).join("")}
     </tbody></table></div>
     <p class="note"><b>${esc(G.모델)} · ${esc(G.노력도)}</b>를 고른 까닭: 모든 검사를 통과한 두 조합 가운데 생각에 쓰는 토큰이 적어 더 쌈 · 싼 모델은 까닭 문장이 길이를 넘거나 「라멘 = 국물 요리」를 놓쳐, 서버가 그 문장을 버리고 정해진 문장으로 바꿈</p>
+  </section>`;
+}
+
+// 1년 AI 운영 비용(12/17 08시 28분 기획자 지시)
+//   한 번 값: 위 실측(R), 말로 찾기는 실측 없어 추정 0.02달러(부르기 2번 어림)
+//   규모: 제출한 기획안 7장(2028 가게 1,500곳·6개 구·매출 10.0억 원, 2029 가게 4,500곳·15개 구·29.4억 원)
+//   손님: 가게마다 주 8팀 × 50주 = 연 400팀(기획안 7장 수수료 가정), 모든 팀이 말로 찾기를 한 번씩 쓴다고 크게 잡음
+//   혜택 문구 가게마다 하루 한 번, 보고서 구마다 하루 한 번, 오늘 밤 조사는 번화가를 한 번에 찾아 규모와 관계없이 하루 두 번
+//   환율: 1달러 = 1,322원(2026.12.14 서울 외환시장 마감 1,322.3원, SBS Biz)
+const FX = 1322, VISITS = 400;
+const YEAR_SCALE = [
+  { 이름: "지금 시연", 설명: "종로·을지로 가게 12곳", 가게: 12, 구: 1, 매출억: null },
+  { 이름: "2028년", 설명: "가게 1,500곳 · 6개 구", 가게: 1500, 구: 6, 매출억: 10.0 },
+  { 이름: "2029년", 설명: "가게 4,500곳 · 15개 구", 가게: 4500, 구: 15, 매출억: 29.4 },
+];
+const man = (won) => `${num(Math.round(won / 1e4))}만 원`;
+const cheon = (won) => { const k = Math.round(won / 1e3); return k % 10 ? `${Math.floor(k / 10)}만 ${k % 10}천 원` : `${k / 10}만 원`; };
+const aboutMan = (won) => (won >= 1e7 ? `약 ${num(Math.round(won / 1e6) * 100)}만 원` : `약 ${num(Math.round(won / 1e5) * 10)}만 원`);
+function yearCost(R) {
+  const one = (k, est) => (R[k] ? R[k].한번 : est);
+  const rows = YEAR_SCALE.map((s) => {
+    const p = [one("오늘 밤 조사", 0.9) * 2 * 365, one("혜택 문구", 0.01) * s.가게 * 365, one("말로 찾기", 0.02) * s.가게 * VISITS, one("보고서 문장", 0.02) * s.구 * 365].map((u) => u * FX);
+    const tot = p.reduce((a, b) => a + b, 0);
+    return { s, p, tot, pct: s.매출억 ? (tot / (s.매출억 * 1e8)) * 100 : null };
+  });
+  const y28 = rows[1], shop = (one("혜택 문구", 0.01) * 365 + one("말로 찾기", 0.02) * VISITS) * FX;
+  return `<section class="sec" id="year"><div class="sh"><h2>1년 운영하면 AI 값은? ${y28.s.이름} ${aboutMan(y28.tot)}, 매출의 ${r1(y28.pct)}%</h2><p>추정 · 1달러 ${num(FX)}원으로 셈</p></div>
+    <div class="stw"><table class="st yt"><thead><tr><th>규모</th><th>오늘 밤 조사</th><th>혜택 문구</th><th>말로 찾기</th><th>보고서</th><th>1년 합계</th><th>매출 대비</th></tr></thead><tbody>
+    ${rows.map((r) => `<tr class="${r === y28 ? "on" : ""}"><th>${esc(r.s.이름)}<span class="w">${esc(r.s.설명)}</span></th>${r.p.map((w) => `<td>${man(w)}</td>`).join("")}<td><b>${aboutMan(r.tot)}</b></td><td>${r.pct == null ? "–" : `<b>${r1(r.pct)}%</b>`}</td></tr>`).join("")}
+    </tbody></table></div>
+    <p class="note">가게 한 곳에 드는 AI 값 연 약 <b>${cheon(shop)}</b> · 가정: 손님은 기획안 7장대로 가게마다 주 8팀 × 50주, 모든 팀이 말로 찾기를 한 번씩 쓴다고 크게 잡음, 혜택 문구는 가게마다 하루 한 번, 보고서는 구마다 하루 한 번 · 한 번 값은 위 표 · 1달러 ${num(FX)}원(12월 14일 서울 외환시장 마감)</p>
   </section>`;
 }
 
