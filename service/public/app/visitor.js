@@ -889,12 +889,12 @@ function shopSheet(id, fromTicket = false) {
   openSheet(sheetHtml(v(s.name), esc(v(s.name)), body));
 }
 function listSheet() {
-  // 만석과 오는 손님으로 빈자리가 다 찬 가게는 목록 뒤로(#43), 줄마다 「메뉴 · 1인 값 · 걸어서 n분」 + 자리·할인(#63 7), 맨 아래 큰길 가게는 회색 줄로(#63 19)
+  // 만석과 오는 손님으로 빈자리가 다 찬 가게는 목록 뒤로(#43), 줄마다 「메뉴 · 1인 값 · 걸어서 n분」 + 자리·할인(#63 7), 맨 아래 큰길 가게는 회색 줄로(#63 19), 큰길 참여 가게는 「지금 만석」, 비참여는 「웨이팅이 예상돼요」(기획자 12/16 21:20)
   const off = (s) => (s.status === "만석" || fullBy(S.snap, s) ? 1 : 0);
   const rows = [...S.snap.shops].sort((a, b) => off(a) - off(b) || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
     ${photo(s.id, "lph", v(s.sig || s.menu)) || foodPic(s.menu)}<span class="b" style="flex:1">${shopNm(s.name)}${oneLine(s.id, "one1")}
     <span class="meta"><span class="ds">${t("listRow", esc(v(s.sig || s.menu)), won(s.price), s.walk)}</span>${seatTag(s)}${couponNow(s) ? `<span class="lo">${t("deal", rateOf(s))} (${t("cap", won(s.offer))})</span>` : ""}</span></span></button></li>`).join("");
-  const big = (S.snap.main || []).map((s) => `<li class="bigr"><span class="b" style="flex:1">${shopNm(s.name)}<span class="meta"><span class="ds">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</span><span>${t("bigRow")}</span></span></span></li>`).join("");
+  const big = [...(S.snap.main || [])].sort((a, b) => (b.join ? 1 : 0) - (a.join ? 1 : 0)).map((s) => `<li class="bigr"><span class="b" style="flex:1">${shopNm(s.name)}<span class="meta"><span class="ds">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</span><span${s.join ? ' class="bj"' : ""}>${t(s.join ? "bigJoin" : "bigRow")}</span></span></span></li>`).join("");
   openSheet(sheetHtml(t("listH"), t("listH"), `<ul class="list">${rows}</ul>${big ? `<p class="lab">${t("bigH")}</p><ul class="list">${big}</ul>` : ""}`));
 }
 // 메뉴·1인 예산: 칩 줄 대신 아래 판에서 고름(고르면 판이 닫히고 코스가 바로 바뀜)

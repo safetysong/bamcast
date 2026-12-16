@@ -94,7 +94,7 @@ await v.click('[data-act="menu"][data-m="한식"]');
 await v.waitForFunction(() => document.querySelector(".course .stop .nm")?.innerText === "인쇄골목 국밥", null, { timeout: 5000 }).catch(() => {});
 ok("손님 한식: 인쇄골목 국밥", (await first()) === "인쇄골목 국밥", await first());
 ok("손님 한식: 자리 찬 줄 그대로", (await text(v, ".mainout.full")).endsWith("솥밥 골목집"), await text(v, ".mainout.full"));
-ok("손님 한식: 큰길 줄에 메뉴 이름(서울시 판 모두 4곳과 헷갈리지 않게)", /^역 앞 큰길 한식 \d곳은 빈자리를 몰라 뺐어요/.test(await text(v, ".mainout:not(.full)")), await text(v, ".mainout:not(.full)"));
+ok("손님 한식: 큰길 줄에 메뉴 이름(서울시 판 모두 4곳과 헷갈리지 않게)", /^역 앞 큰길 한식 \d곳은 웨이팅이 예상돼요/.test(await text(v, ".mainout:not(.full)")), await text(v, ".mainout:not(.full)"));
 const v360 = await page({ ...PHONE, viewport: { width: 360, height: 780 } }, "손님 360");
 await v360.goto(`${BASE}/?r=${ROOM}`);
 await v360.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
@@ -151,7 +151,7 @@ ok("빈자리 칸: 골목 가게 8곳", seatRows.length === 8, seatRows.length);
 ok("빈자리 칸: 솥밥 6석이 4+2명으로 다 참 · 다음 팀은 다른 가게로", seatRows[0]?.c === "f" && seatRows[0].t === "솥밥 골목집 6석 다 참 · 다음 팀은 다른 가게로" && seatRows[0].on === 6 && seatRows[0].all === 6, seatRows[0]);
 ok("빈자리 칸: 인쇄골목 8석 중 3석 · 1팀 오는 중", seatRows[1]?.t === "인쇄골목 국밥 8석 중 3석 · 1팀 오는 중" && seatRows[1].on === 3 && seatRows[1].all === 8, seatRows[1]);
 ok("빈자리 칸: 만석 칼국수는 칸 없이 안 보냄", seatRows.some((r) => r.c === "x" && r.t === "골목 칼국수 만석 · 안 보냄" && r.all === 0), seatRows.find((r) => r.t.startsWith("골목 칼국수")));
-ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 빈자리를 몰라 코스에 안 넣음 · 23시 .+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
+ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 웨이팅이 예상돼 코스에 안 넣음 · 23시 .+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
 // #45·#63 점검 2: 넓은 화면(1440×900)은 띠 → 오늘 밤 지금까지 숫자 넷·방금 일어난 일 → 지도(왼쪽) | 빈자리 칸(오른쪽), 지도·빈자리 칸 위쪽이 첫 화면 안
 const lay = await city.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r(".band"), nw = r(".now"), se = r(".grid > .seats"), mp = r(".grid > .mapc .map svg"); return { b: b && Math.round(b.bottom), nt: nw && Math.round(nw.top), nb: nw && Math.round(nw.bottom), st: se && Math.round(se.top), sl: se && Math.round(se.left), mt: mp && Math.round(mp.top), ml: mp && Math.round(mp.left), h: innerHeight }; });
 ok("띠 바로 아래 숫자 칸, 그 아래 지도(왼쪽)·빈자리 칸(오른쪽), 모두 첫 화면 안에서 시작", lay.nt >= lay.b && lay.nt - lay.b < 40 && lay.nb <= lay.h && lay.st > lay.nb && lay.st - lay.nb < 60 && lay.sl > lay.ml && lay.st < lay.h - 200 && lay.mt < lay.h - 200, lay);

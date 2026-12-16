@@ -431,7 +431,7 @@ function seatBoard(d, h, L) {
   return `<section class="seats" aria-label="골목 가게 빈자리">
     <div class="sh"><h3>골목 가게 빈자리 · 자리만큼 나눠 보냄</h3><p class="leg"><span class="lk"><i class="on"></i>코스로 오는 손님</span><span class="lk"><i></i>빈자리</span></p></div>
     <ul>${rows}</ul>
-    ${mains ? `<p class="unit">역 앞 큰길 ${mains}곳은 빈자리를 몰라 코스에 안 넣음 · ${h}시 ${esc(L.name)} 예상</p>` : ""}
+    ${mains ? `<p class="unit">역 앞 큰길 ${mains}곳은 웨이팅이 예상돼 코스에 안 넣음 · ${h}시 ${esc(L.name)} 예상</p>` : ""}
   </section>`;
 }
 // 동마다 시연 시각 실제(생활인구 밤만, 동네가 여러 동일 때): 중구청 주무관 대역 「을지로와 명동을 따로 봐야 중구 일이 됩니다」(12/10)

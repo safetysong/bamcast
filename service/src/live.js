@@ -40,7 +40,7 @@ const FULL_ASK = 30; // 만석을 누르고 몇 분(방 시계) 뒤에 「아직
 const UNDO_KEEP = 10 * 60e3, TICKET_KEEP = 12 * 3600e3, MAX_TICKET = 3000, MAX_BAD = 12, BAD_WAIT = 10 * 60e3; // 12번 틀리면 마지막으로 틀린 때부터 10분 막음
 const ALLEY = SHOPDATA.shops.filter((s) => s.street === "골목");
 // 역 앞 큰길 가게(참여 안 함, 빈자리를 올리지 않음): 손님 코스 위 「큰길 N곳은 뺐어요」 한 줄에만 씀
-const MAIN = SHOPDATA.shops.filter((s) => s.street === "큰길").map((s) => ({ name: s.name, menu: s.menu, price: s.price, walk: s.walk }));
+const MAIN = SHOPDATA.shops.filter((s) => s.street === "큰길").map((s) => ({ name: s.name, menu: s.menu, price: s.price, walk: s.walk, join: !!s.join }));
 // 방문객 첫 화면 예보 한 줄: 시연 상권 동들을 합친 밤 예보(평소 같은 요일 대비 %), 기본은 금요일 밤 9/11 다시 보기
 //   (처음엔 행사 없는 보통 금요일로 골랐으나 12/16 다시 찾아보니 서울라이트 DDP 가을(큰)·종로한복축제 개막이 있던 밤, scan.js SCAN_0911)
 //   (21~23시 실제 +17·+18·+17%, 1시간 전 예보 +15·+19·+17%로 맞힘, 낮 12시 예보 +8·+9·+7%와 지난주 그대로는 평소로 놓침)
