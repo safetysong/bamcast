@@ -109,5 +109,47 @@ ok("서버 판이 있으면 그것(빈 목록이어도)", v.src === "server" && 
 ok("둘 다 없으면 none", S.scanView("2027-03-01", null, pre).src === "none" && S.scanView("2027-03-01", null, null).events.length === 0);
 ok("미리 찾아 둔 판 모양", S.SCAN_PRE && Array.isArray(S.SCAN_PRE.events));
 
+// 6 진행판 「지금 찾기」(#98): 단계 줄·흘려 받기·누른 때 칸·10분 잠금
+const steps = [];
+S.stepOf({ type: "server_tool_use", name: "web_search", input: { query: "을지로 <b>연말</b> 행사" } }, (e, d) => steps.push([e, d]));
+S.stepOf({ type: "web_search_tool_result", content: [1, 2, 3, 4].map((i) => ({ type: "web_search_result", title: "기사 " + i, url: `https://www.news${i}.example.kr/x` })) }, (e, d) => steps.push([e, d]));
+S.stepOf({ type: "web_search_tool_result", content: { type: "web_search_tool_result_error", error_code: "unavailable" } }, (e, d) => steps.push([e, d]));
+S.stepOf({ type: "text", text: "x" }, (e, d) => steps.push([e, d]));
+ok("검색어 줄(꺾쇠 뺌)", steps[0][0] === "search" && steps[0][1].q === "을지로 b연말/b 행사", steps[0]);
+ok("출처 줄: 수·앞 3개·사이트만(www 뺌)", steps[1][0] === "found" && steps[1][1].n === 4 && steps[1][1].top.length === 3 && steps[1][1].top[0].host === "news1.example.kr" && !JSON.stringify(steps[1]).includes("https"), steps[1]);
+ok("검색 오류는 출처 0곳, 글 블록은 줄 없음", steps[2][1].n === 0 && steps.length === 3, steps);
+// 흘려 받기 가짜: 블록마다 contentBlock, 끝에 finalMessage
+const blocks = [{ type: "server_tool_use", id: "s1", name: "web_search", input: { query: "성수 공연" } }, { type: "web_search_tool_result", tool_use_id: "s1", content: [{ type: "web_search_result", title: "성수 공연", url: "https://news.example.kr/a1" }] }, { type: "tool_use", id: "t1", name: "save_events", input: { events: [{ ...good, date: "2026-12-18", area: "성수" }] } }];
+const fakeStream = { beta: { messages: { create: async () => { throw new Error("흘려 받기가 있으면 create를 안 씀"); }, stream: () => { const on = {}; const fin = (async () => { await null; for (const b of blocks) for (const f of on.contentBlock || []) f(b); return { stop_reason: "tool_use", content: blocks }; })(); return { on(e, f) { (on[e] ||= []).push(f); return this; }, finalMessage: () => fin }; } } } };
+const got = [];
+const rs = await S.runScan(fakeStream, {}, "2026-12-18", (e, d) => got.push(e));
+ok("흘려 받으며 조사: 검색·출처 줄, 행사 저장", got.join() === "search,found" && rs.events && rs.events.length === 1 && rs.searches === 1, { got, rs });
+const rs2 = await S.runScan({ beta: { messages: { create: async () => ({ stop_reason: "tool_use", content: blocks }) } } }, {}, "2026-12-18", (e) => got.push("c:" + e));
+ok("흘려 받기가 없으면 응답마다 모아서 줄", got.slice(2).join() === "c:search,c:found" && rs2.events.length === 1, got);
+const db2 = new DatabaseSync(":memory:");
+const c2 = new LiveCore({ exec: (q, ...v) => { const st = db2.prepare(q); return /^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...v) : (st.run(...v), []); } }, () => now);
+now = kst("2026-12-18T09:05");
+c2.scanSave("2026-12-18", "17", "2026-12-17 17:00", { events: [], searches: 1 });
+ok("누른 때 칸 HHMM 넣기", c2.scanSave("2026-12-18", "0905", "2026-12-18 09:05", { events: [ev[0]], searches: 2 }) === 1);
+c2.scanSave("2026-12-18", "12", "2026-12-18 12:03", { events: ev, searches: 4 });
+ok("「12」가 「0905」보다 뒤", c2.scanGet({ day: "2026-12-18" }).saved.slot === "17");
+const c3 = new LiveCore({ exec: (q, ...v) => { const st = db2.prepare(q); return /^\s*(SELECT|PRAGMA)/i.test(q) ? st.all(...v) : (st.run(...v), []); } }, () => now);
+db2.exec("DELETE FROM scan");
+c3.scanSave("2026-12-18", "12", "x", { events: [], searches: 1 }); c3.scanSave("2026-12-18", "1205", "y", { events: ev, searches: 2 });
+ok("1205가 12보다 뒤, 1705가 17보다 뒤", c3.scanGet({ day: "2026-12-18" }).saved.slot === "1205" && (c3.scanSave("2026-12-18", "17", "z", { events: [] }), c3.scanSave("2026-12-18", "1705", "w", { events: [] }), c3.scanGet({ day: "2026-12-18" }).saved.slot === "1705"));
+ok("이상한 HHMM은 안 넣음", c3.scanSave("2026-12-18", "2460", "t", { events: [] }) === 0 && c3.scanSave("2026-12-18", "9:05", "t", { events: [] }) === 0);
+const T0 = Date.parse("2026-12-18T00:00:00Z");
+ok("AI 꺼짐·기록 없음이면 off", c3.scanNowTake(T0, false).off === true);
+ok("처음 누름은 go", c3.scanNowTake(T0, true).go === true);
+ok("찾는 중 다른 방이 누르면 busy", c3.scanNowTake(T0 + 30e3, true).busy === true);
+ok("기록 넣기", c3.scanNowPut({ at: T0, t: "09:00", steps: [{ e: "search", d: { q: "a" } }], done: { n: 1 } }) === 1);
+ok("10분 안은 다시 보기", c3.scanNowTake(T0 + 9 * 60e3, true).replay?.done.n === 1);
+ok("AI가 꺼져도 기록이 있으면 다시 보기", c3.scanNowTake(T0 + 60e3, false).replay?.t === "09:00");
+ok("10분 지나면 다시 go", c3.scanNowTake(T0 + 10 * 60e3 + 1, true).go === true);
+c3.scanNowPut({ at: T0 + 20 * 60e3, t: "09:20", steps: [], done: { why: "AI 조사 실패" }, why: "AI 조사 실패" });
+ok("실패 기록은 1분 안엔 다시 보기, 1분 뒤엔 새로 찾기", c3.scanNowTake(T0 + 20 * 60e3 + 30e3, true).replay && c3.scanNowTake(T0 + 21 * 60e3 + 1, true).go === true);
+ok("관리자 열쇠 확인: 방이 아니면 거짓", c3.call("adminOk", "1.1.1.1", { admin: "x" }).ok === false);
+ok("밖에서 기록 넣는 길 없음", c3.call("scanNowPut", "1.1.1.1", {}).status === 404 && c3.call("scanNowTake", "1.1.1.1", {}).status === 404);
+
 console.log(fail ? `AI 조사 시험: 통과 ${pass}, 실패 ${fail}` : `모두 통과(${pass}개, 실제 Claude API 부름 0번)`);
 process.exit(fail ? 1 : 0);

@@ -376,6 +376,9 @@ function client(env, kind = "기타", opt = {}) {
   const c = new Anthropic({ apiKey: apiKey(env), maxRetries: 1, timeout: 45000, ...opt });
   const create = c.beta.messages.create.bind(c.beta.messages);
   c.beta.messages.create = async (req) => { const r = await create(req); await useLog(env, kind, r); return r; };
+  // 흘려 받기(진행판 「지금 찾기」, #98): 끝난 응답(finalMessage)을 받을 때 같은 기록
+  const stream = typeof c.beta.messages.stream === "function" ? c.beta.messages.stream.bind(c.beta.messages) : null;
+  if (stream) c.beta.messages.stream = (req) => { const st = stream(req), fm = st.finalMessage.bind(st); st.finalMessage = async () => { const r = await fm(); await useLog(env, kind, r); return r; }; return st; };
   return c;
 }
 const textOf = (msg) => msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
@@ -574,6 +577,59 @@ async function askRoute(req, env, u, ctx) {
     let r;
     try { r = await cachedObj(key, make(send)); } catch { r = { error: "잠시 뒤에 다시 눌러 주세요" }; }
     await send("done", r);
+    await w.close().catch(() => {});
+  })();
+  ctx?.waitUntil?.(work);
+  return new Response(readable, { headers: { "content-type": "text/event-stream; charset=utf-8", "cache-control": "no-store", "x-accel-buffering": "no" } });
+}
+
+// ---------- 진행판 「지금 찾기」(#98, 12/16 기획자 지시): AI 오늘 밤 조사를 지금 돌리며 단계를 흘려 보임 ----------
+// 방을 연 시연 관리자 화면 열쇠(admin)만, 모든 방이 함께 10분에 한 번만 Claude를 부름(live.js scanNowTake)
+// 흘려 보내는 줄(text/event-stream): start → search(검색어)·found(받은 페이지 수·제목 3개) 되풀이 → done(행사 수·큰 행사·검색 수)
+//   10분 안에 다시 누르면 replay: 마지막 조사의 단계 줄을 0.5초 간격으로 다시 보냄(Claude 안 부름)
+//   찾은 행사는 예약 실행과 같은 칸(scan, slot = 누른 때 HHMM)에 넣어 그 밤 예보 「행사 반영」에도 쓰임
+const SCAN_STEP_MS = 500;
+async function scanNowRoute(req, env, u, ctx) {
+  const room = roomOf(u), ip = ipOf(req);
+  if (!room || !env.LIVE) return json({ error: "시연 관리자 화면에서만 찾아요" }, 403);
+  let body = {};
+  try { body = await req.json(); } catch { body = {}; }
+  const who = await liveStub(env, room).call("adminOk", ip, { admin: String((body && body.admin) || "").slice(0, 20), rm: true });
+  if (!who || who.ok !== true) return json({ error: "시연 관리자 화면에서만 찾아요" }, 403);
+  const st = liveStub(env), now = Date.now();
+  const take = await st.scanNowTake(now, !!apiKey(env));
+  if (take.busy) return json({ error: "지금 찾는 중이에요, 잠시 뒤 다시 눌러 주세요" }, 429);
+  if (take.off) return json({ error: "AI가 꺼져 있어 지금 찾을 수 없어요" }, 503);
+  const { readable, writable } = new TransformStream();
+  const w = writable.getWriter(), enc = new TextEncoder();
+  const send = (ev, data) => w.write(enc.encode(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`)).catch(() => {});
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const work = (async () => {
+    if (take.replay) {
+      const x = take.replay;
+      await send("start", { replay: true, t: x.t });
+      for (const s of x.steps) { await sleep(SCAN_STEP_MS); await send(s.e, s.d); }
+      await sleep(SCAN_STEP_MS);
+      await send("done", { ...x.done, replay: true, t: x.t, next: Math.max(1, Math.ceil((x.at + 600e3 - Date.now()) / 60e3)) });
+      await w.close().catch(() => {});
+      return;
+    }
+    const k = new Date(now + 9 * 3600e3), day = k.toISOString().slice(0, 10), t = k.toISOString().slice(0, 16).replace("T", " "), slot = t.slice(11, 13) + t.slice(14, 16);
+    const steps = [];
+    await send("start", { t });
+    let r;
+    try {
+      const c = client(env, "오늘 밤 조사", { maxRetries: 0, timeout: 180000 });
+      const opts = { ...base(env, 6000), output_config: { effort: env.SCAN_EFFORT || "medium" } };
+      r = await runScan(c, opts, day, (e, d) => { if (steps.length < 40) steps.push({ e, d }); send(e, d); });
+    } catch { r = { why: "AI 조사 실패" }; }
+    const ev = Array.isArray(r.events) ? r.events : null;
+    const done = ev
+      ? { n: ev.length, searches: r.searches || 0, big: [...new Set(ev.filter((e) => e.size === "큰" && e.date === day).map((e) => e.name))].slice(0, 3), areas: [...new Set(ev.filter((e) => e.date === day).map((e) => e.area))].length }
+      : { why: String(r.why || "AI 조사 실패").slice(0, 40) };
+    try { await st.saveScan(day, slot, t, r); } catch { /* 기록이 안 돼도 화면에는 보임 */ }
+    try { await st.scanNowPut({ at: now, t, steps, done, why: ev ? "" : done.why }); } catch { /* 넘김 */ }
+    await send("done", { ...done, t, next: 10 });
     await w.close().catch(() => {});
   })();
   ctx?.waitUntil?.(work);
@@ -948,6 +1004,7 @@ export default {
     if (req.method === "POST" && u.pathname === "/api/shop") return handle(req, env, "shop");
     if (req.method === "POST" && u.pathname === "/api/report") return handle(req, env, "report");
     if (req.method === "POST" && u.pathname === "/api/ask") return askRoute(req, env, u, ctx);
+    if (req.method === "POST" && u.pathname === "/api/scan-now") return scanNowRoute(req, env, u, ctx);
     if (req.method === "POST" && u.pathname === "/api/brief") return briefRoute(req, env, u);
     if (req.method === "POST" && u.pathname === "/api/offer") return offerRoute(req, env, u);
     // 서울시 화면 보고서 건의·번화가 10곳 표: 저장된 자료로만 셈(AI·방 안 씀), 밤 이름 모양만 받음

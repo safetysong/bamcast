@@ -85,6 +85,9 @@ export class Live extends DurableObject {
   // AI 오늘 밤 조사(12/14): 예약 실행만 넣음, 이미 그 칸을 찾았는지 먼저 봄(Claude를 두 번 부르지 않게)
   async scanHas(day, slot) { return this.core.scanHas(day, slot); }
   async saveScan(day, slot, t, x) { return this.core.scanSave(day, slot, t, x); }
+  // 진행판 「지금 찾기」(#98): 10분 잠금·마지막 기록, 기본 "live"만 부름
+  async scanNowTake(now, ai) { return this.core.scanNowTake(now, ai); }
+  async scanNowPut(run) { return this.core.scanNowPut(run); }
   tell() {
     const m = JSON.stringify({ v: this.core.v });
     for (const ws of this.ctx.getWebSockets()) {

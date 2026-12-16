@@ -23,7 +23,31 @@ const store = new Map();
 globalThis.caches = { default: { match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => store.set(k.url, r) } };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 가짜 모델: 말로 찾기만 흉내(첫 번째는 조건 뽑기, 두 번째는 도구 결과의 숫자로 까닭 한 문장), 나머지는 오류 → 서버가 정해진 문장으로
-globalThis.__FakeAnthropic = class { constructor() { this.beta = { messages: { create: async (req) => {
+// 가짜 오늘 밤 조사(#98): 검색 3번(검색어·출처 제목) 뒤 save_events, 블록마다 WAIT/2초 걸림, 주소는 모두 example.kr(가짜)
+const kday = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+const scanBlocks = () => {
+  const d = kday(), r = (id, xs) => ({ type: "web_search_tool_result", tool_use_id: id, content: xs.map(([title, u]) => ({ type: "web_search_result", title, url: "https://" + u })) });
+  return [
+    { type: "server_tool_use", id: "s1", name: "web_search", input: { query: `서울 ${d.slice(5).replace("-", "월 ")}일 저녁 공연 축제` } },
+    r("s1", [["연말 서울 거리 행사 일정 모음", "news.example.kr/a1"], ["이번 주 서울 공연 안내", "ticket.example.kr/b2"], ["주말 축제 지도", "map.example.kr/c3"]]),
+    { type: "server_tool_use", id: "s2", name: "web_search", input: { query: "을지로 연말 행사 이번 주" } },
+    r("s2", [["을지로 골목 빛 축제 개막", "news.example.kr/a4"], ["중구 연말 문화 행사", "gu.example.kr/d5"]]),
+    { type: "server_tool_use", id: "s3", name: "web_search", input: { query: "잠실 공연 이번 주 저녁" } },
+    r("s3", [["잠실 실내 공연장 이번 주 일정", "ticket.example.kr/b6"]]),
+    { type: "tool_use", id: "t9", name: "save_events", input: { events: [
+      { area: "종로·을지로", date: d, start: "19:00", name: "을지로 골목 빛 축제(가상)", venue: "을지로3가", kind: "축제", size: "큰", url: "https://news.example.kr/a4" },
+      { area: "잠실", date: d, start: "19:30", name: "잠실 실내 공연(가상)", venue: "잠실 실내체육관", kind: "공연", size: "중간", url: "https://ticket.example.kr/b6" },
+    ] } },
+  ];
+};
+const scanMsg = (content) => ({ model: "claude-opus-5-5", stop_reason: "tool_use", content, usage: { input_tokens: 60000, output_tokens: 1500, server_tool_use: { web_search_requests: 3 } } });
+globalThis.__FakeAnthropic = class { constructor() { this.beta = { messages: { stream: (req) => {
+  if (!req.tools || !req.tools.some((t) => t.name === "save_events")) throw new Error("가상 서버: 흘려 받기는 오늘 밤 조사만 흉내");
+  const on = {}, bs = scanBlocks();
+  const fin = (async () => { await sleep(200); for (const b of bs) { await sleep(WAIT / 2); for (const f of on.contentBlock || []) f(b); } return scanMsg(bs); })();
+  return { on(ev, f) { (on[ev] ||= []).push(f); return this; }, finalMessage: () => fin };
+}, create: async (req) => {
+  if (req.tools && req.tools.some((t) => t.name === "save_events")) { await sleep(WAIT); return scanMsg(scanBlocks()); }
   await sleep(WAIT);
   const usage = { input_tokens: 2300, output_tokens: 120 };
   if (!req.tools || req.tools[0]?.name !== "find_course") throw new Error("가상 서버: 말로 찾기만 흉내");
@@ -44,7 +68,8 @@ fs.unlinkSync(tl); fs.unlinkSync(ti);
 const mk = () => { const db = new DatabaseSync(":memory:"); return { exec: (q, ...v) => { const st = db.prepare(q); return st.columns().length ? st.all(...v) : (st.run(...v), []); } }; };
 const cores = {};
 const core = (n) => (cores[n] ||= new LiveCore(mk(), () => Date.now()));
-const LIVE = { getByName: (n) => { const c = core(n); return { call: async (name, ip, b) => c.call(name, ip, b), gate: async () => true, aiTake: async (...a) => c.aiTake(...a), aiUse: async (...a) => c.aiUse(...a), aiUseGet: async () => c.aiUseGet() }; } };
+const LIVE = { getByName: (n) => { const c = core(n); return { call: async (name, ip, b) => c.call(name, ip, b), gate: async () => true, aiTake: async (...a) => c.aiTake(...a), aiUse: async (...a) => c.aiUse(...a), aiUseGet: async () => c.aiUseGet(),
+  saveScan: async (...a) => c.scanSave(...a), scanHas: async (...a) => c.scanHas(...a), scanNowTake: async (...a) => c.scanNowTake(...a), scanNowPut: async (...a) => c.scanNowPut(...a) }; } };
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".css": "text/css", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".mp4": "video/mp4" };
 // 정적 파일: Cloudflare 기본(html_handling auto-trailing-slash)처럼 /start → start.html, 폴더 → index.html
 const ASSETS = { fetch: async (req) => {

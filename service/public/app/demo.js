@@ -37,7 +37,7 @@ const SCENES = [
       const h = SC.pick(V); // 12/15 기획자 지시
       if (h && h.지속성) return { n: `틀린 예보 ${SC.cut(h)}% 적음`, t: `밤 붐빔 예보, 밤예보 AI 대 ${SC.BASE}`, s: SC.line(h) };
       return a && fl ? { n: `${Math.round(a.맞음 / 10)}번 대 ${Math.round(fl.맞음 / 10)}번`, t: "저녁 6시 「오늘 밤 붐빔」 예보 10번 중 맞은 수, AI 대 AI 없이 흐름만 따라가기", s: `잘못된 경보 ${num(a.헛경보)}번 대 ${num(fl.헛경보)}번${NB(V) ? ` · 새로 붐빌 곳을 저녁 6시에 미리 잡음 ${num(NB(V).ai)}개 대 ${num(NB(V).흐름)}개(${NB(V).이름 || "겨울·봄 24주"})` : ""} · 학습에 안 쓴 ${V.가을.이름}` } : null; },
-    acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 화면 「오늘 밤」 열기</a>`] },
+    acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 화면 「오늘 밤」 열기</a>`, scanBox()] },
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·중개 수수료(할인 규칙은 발표자 말로)
   { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 앱·서울시 화면이 바로 바뀜",
     ai: (d) => rt(d) ? "외국어 손님 앱은 AI 번역(태국어로 바꾸기), 첫 화면 1시간 뒤 예보는 실시간 밤이라 서울시 실시간 인구 예측을 받아 씀" : "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 앱은 AI 번역(태국어로 바꾸기)",
@@ -177,6 +177,41 @@ function crowdBox(d) {
     <p>${d.prep ? "18시 준비 때는 영업 전, 22시로 넘긴 뒤 눌러요" : "한식 4·3·2명 팀이 차례로 코스를 받음, 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로"}</p></div>
     ${r ? `<ol aria-label="방금 보낸 가상 손님">${r.map(team).join("")}</ol>` : ""}</div>`;
 }
+// AI 오늘 밤 조사 「지금 찾기」(#98, 12/16 기획자 지시): Claude가 고른 검색어와 받은 출처를 그 자리에서 한 줄씩
+//   모든 방이 함께 10분에 한 번만 새로 찾고, 그 안에 누르면 마지막 조사를 같은 순서로 다시 보여 줌(서버 /api/scan-now)
+function scanLine(x) {
+  if (x.e === "search") return `<li class="sq"><b>웹 검색</b>${esc(x.d.q)}</li>`;
+  if (x.e === "found") return `<li class="sf"><b>출처 ${x.d.n}곳</b>${esc((x.d.top || []).map((t) => t.title + (t.host ? ` (${t.host})` : "")).join(" · "))}</li>`;
+  return "";
+}
+function scanBox() {
+  const R = S.scan, L = S.scanLast;
+  const last = L && L.src === "server" ? `마지막 조사 ${esc(String(L.t || "").slice(11))} · 웹 검색 ${L.searches}번 · 행사 ${L.events.length}건` : L && L.src === "pre" ? `미리 찾아 둔 행사 ${L.events.length}건` : "";
+  const done = R && R.done ? (R.done.why ? `<p class="sdn warn">찾지 못했어요(${esc(R.done.why)})</p>`
+    : `<p class="sdn">행사 ${R.done.n}건 저장${R.done.big && R.done.big.length ? ` · 오늘 밤 예보에 큰 행사 반영: ${esc(R.done.big.join(", "))}` : " · 오늘 밤 큰 행사 없음"}${R.done.replay ? ` · ${esc(String(R.done.t || "").slice(11))}에 찾은 기록, ${R.done.next}분 뒤 새로 찾기` : ""}</p>`) : "";
+  return `<div class="scanb"><div class="sh"><button data-act="scan" ${R && R.run ? "disabled" : ""}>${R && R.run ? "찾는 중" : "지금 찾기"}</button>
+    <p><b>AI 오늘 밤 조사</b>${last ? ` · ${last}` : ""}</p></div>
+    ${R ? `<ol class="sst" aria-live="polite">${R.steps.map(scanLine).join("")}</ol>${done}` : ""}${R && R.err ? `<p class="sdn warn">${esc(R.err)}</p>` : ""}</div>`;
+}
+async function scanGo() {
+  if (!mine || (S.scan && S.scan.run)) return;
+  S.scan = { run: true, steps: [], done: null, err: "" }; render();
+  try {
+    const res = await fetch("/api/scan-now?r=" + encodeURIComponent(ROOM), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ admin: mine.admin }) });
+    if (!res.ok || !/event-stream/.test(res.headers.get("content-type") || "")) { const j = await res.json().catch(() => ({})); throw new Error(j.error || "잠시 뒤 다시 눌러 주세요"); }
+    const rd = res.body.getReader(), dec = new TextDecoder();
+    let buf = "";
+    const eat = () => { let i; while ((i = buf.indexOf("\n\n")) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const ev = (blk.match(/^event: (.*)$/m) || [])[1], dm = blk.match(/^data: (.*)$/m); let x = {}; try { x = dm ? JSON.parse(dm[1]) : {}; } catch { x = {}; }
+      if (ev === "search" || ev === "found") { S.scan.steps.push({ e: ev, d: x }); render(); } else if (ev === "done") { S.scan.done = x; } } };
+    for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); eat(); }
+    buf += "\n\n"; eat();
+    if (!S.scan.done) throw new Error("연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요");
+  } catch (e) { S.scan.err = e.name === "TypeError" ? "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" : e.message; }
+  S.scan.run = false;
+  scanLast();
+  render();
+}
+async function scanLast() { try { const r = await fetch("/api/live/scan", { cache: "no-store" }); if (r.ok) { S.scanLast = await r.json(); render(); } } catch { /* 없으면 줄만 비움 */ } }
 function playRec() {
   $layer.innerHTML = `<div class="vid" role="dialog" aria-label="녹화본"><video src="/rec/demo.mp4" controls autoplay playsinline></video><button data-act="vclose">닫기</button></div>`;
 }
@@ -203,6 +238,7 @@ if (ROOM) {
   connect({ onSnap: (d) => { S.snap = d; render(); } });
   fetch("/verify.json").then((r) => r.json()).then((V) => { S.V = V; render(); }).catch(() => {});
   fetch("/api/status").then((r) => r.json()).then((j) => { S.rec = !!j.rec; S.ai = !!j.ai; render(); }).catch(() => {});
+  if (mine) scanLast();
 }
 render();
 
@@ -250,6 +286,7 @@ document.addEventListener("click", async (e) => {
   if (a === "vclose") { $layer.innerHTML = ""; return; }
   if (a === "pres") return pres(!S.pres);
   if (a === "scene") return scene(+b.dataset.n);
+  if (a === "scan") return scanGo();
   if (a === "lang") {
     S.busy = true; S.err = ""; render();
     const body = { admin: mine.admin, lang: S.snap.stage && S.snap.stage.lang === "th" ? "" : "th" };

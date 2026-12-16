@@ -76,6 +76,7 @@ const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seat
 export const MODES = ["replay", "yday", "live"];
 const SEQ = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3]; // 낮 12시 예보를 1시간씩 이어 계산
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
+const SCAN_GAP = 10 * 60e3; // 진행판 「지금 찾기」는 10분에 한 번(그 안에 누르면 마지막 기록을 다시 보임)
 const PAST = 28; // 평소 = 그 밤 앞 4주 안의 밤들
 const kstT = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
 const addDay = (night, d) => new Date(Date.parse(night + "T00:00:00Z") + d * 864e5).toISOString().slice(0, 10);
@@ -276,13 +277,33 @@ export class LiveCore {
   }
   // AI 오늘 밤 조사 넣기(예약 실행만 부름): x = runScan 결과({events, searches} 또는 {why}), 30일 지난 것 지움
   scanSave(day, slot, t, x) {
-    if (!/^\d{4}-\d\d-\d\d$/.test(String(day || "")) || !["12", "17"].includes(String(slot)) || !x) return 0;
+    // slot: 예약 실행은 "12"·"17", 진행판 「지금 찾기」는 누른 때 「HHMM」(글자 차례로 "12" < "1205" < "17" < "1705"라 scanGet이 그날 마지막 조사를 고름)
+    if (!/^\d{4}-\d\d-\d\d$/.test(String(day || "")) || !/^(12|17|([01]\d|2[0-3])[0-5]\d)$/.test(String(slot)) || !x) return 0;
     if (!Array.isArray(x.events)) { this.set("scanBad", `${t} ${String(x.why || "").slice(0, 40)}`); return 0; }
     const js = JSON.stringify({ events: x.events.slice(0, 30), searches: x.searches || 0 });
     if (js.length > 20000) return 0;
     this.sql.exec("INSERT OR REPLACE INTO scan (day, slot, t, js) VALUES (?, ?, ?, ?)", day, String(slot), String(t || ""), js);
     const cut = new Date(this.now() + 9 * 3600e3 - 30 * 864e5).toISOString().slice(0, 10);
     this.sql.exec("DELETE FROM scan WHERE day < ?", cut);
+    return 1;
+  }
+  // 진행판 「지금 찾기」(#98, 12/16 기획자 지시): 모든 방이 함께 10분에 한 번만 Claude를 부름
+  //   10분 안에 다시 누르면 마지막 조사 기록(단계 줄)을 다시 보여 줌, 찾는 중(기록 전 5분 안)이면 busy, 실패한 조사는 1분 뒤 다시 찾을 수 있음
+  scanNowTake(now, ai) {
+    let last = null;
+    try { last = JSON.parse(this.get("scanNow") || "null"); } catch { last = null; }
+    const age = last && Number.isFinite(last.at) ? now - last.at : Infinity;
+    if (last && last.steps && age < SCAN_GAP && !(last.why && age >= 60e3)) return { replay: last };
+    if (last && !last.steps && age < 5 * 60e3) return { busy: true };
+    if (!ai) return last && last.steps && !last.why ? { replay: last } : { off: true };
+    this.set("scanNow", JSON.stringify({ at: now }));
+    return { go: true };
+  }
+  scanNowPut(run) {
+    if (!run || !Number.isFinite(run.at) || !Array.isArray(run.steps)) return 0;
+    const js = JSON.stringify({ ...run, steps: run.steps.slice(0, 40) });
+    if (js.length > 16000) return 0;
+    this.set("scanNow", js);
     return 1;
   }
   scanHas(day, slot) { return this.sql.exec("SELECT 1 FROM scan WHERE day=? AND slot=?", String(day), String(slot)).length > 0; }
@@ -507,6 +528,8 @@ export class LiveCore {
     if (name === "shopMap") return this.shopMap();
     if (name === "rtDump") return this.rtDump(body);
     if (name === "scanGet") return this.scanGet(body);
+    // 진행판 「지금 찾기」(#98): 그 방을 연 시연 관리자 화면 열쇠인지만 봄(입구 index.js가 부름)
+    if (name === "adminOk") return { ok: !!(this.get("room") && body.admin && body.admin === this.get("admin")) };
     if (name === "keys") return { keys: this.keys() }; // 입구가 운영 비밀번호를 확인한 뒤에만 부름
     // 18시 혜택 문구: 입구(/api/offer)만 부름(LIVE_POST에 없어 손님 앱이 직접 못 부름), 문구는 서버가 AI로 만든 것만 저장
     if (name === "offerFacts") return this.offerFacts(body);

@@ -124,15 +124,40 @@ export function cleanEvents(list, from, seen) {
   return out.sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start) || a.area.localeCompare(b.area));
 }
 
+// 조사 단계 한 줄(진행판 「지금 찾기」가 흘려 보임, #98): 응답 블록 하나 → emit(이름, 값)
+//   search = Claude가 고른 검색어, found = 그 검색으로 받은 페이지 수와 앞 3개 제목·사이트(주소 전체는 안 보냄)
+const hostOf = (x) => { try { return new URL(String(x)).hostname.replace(/^www\./, "").slice(0, 40); } catch { return ""; } };
+export function stepOf(b, emit) {
+  if (!b || typeof b !== "object" || typeof emit !== "function") return;
+  if (b.type === "server_tool_use" && b.name === "web_search") {
+    const q = plain(b.input && b.input.query, 80);
+    if (q) emit("search", { q });
+  } else if (b.type === "web_search_tool_result") {
+    const xs = Array.isArray(b.content) ? b.content.filter((x) => x && x.type === "web_search_result") : [];
+    emit("found", { n: xs.length, top: xs.slice(0, 3).map((x) => ({ title: plain(x.title, 70), host: hostOf(x.url) })) });
+  }
+}
+
 // Claude 한 번(웹 검색은 서버 도구라 Anthropic 쪽에서 돎) → {events, searches} 또는 {why}
 //   c: Anthropic 클라이언트(시험은 가짜), opts: 모델·토큰 등 기본값
-export async function runScan(c, opts, from) {
+//   emit(있으면): 단계마다 한 줄(stepOf), 클라이언트에 stream이 있으면 블록이 끝나는 순간마다, 없으면 응답마다 모아서
+export async function runScan(c, opts, from, emit) {
   const user = { role: "user", content: scanPrompt(from) };
   const tools = [{ type: "web_search_20260209", name: "web_search", max_uses: MAX_SEARCH }, SAVE_TOOL];
+  const live = typeof emit === "function" && typeof c.beta.messages.stream === "function";
   let acc = [];
   for (let turn = 0; turn < 4; turn++) {
     const messages = acc.length ? [user, { role: "assistant", content: acc }] : [user];
-    const r = await c.beta.messages.create({ ...opts, system: SCAN_SYSTEM, tools, tool_choice: { type: "auto" }, messages });
+    const req = { ...opts, system: SCAN_SYSTEM, tools, tool_choice: { type: "auto" }, messages };
+    let r;
+    if (live) {
+      const s = c.beta.messages.stream(req);
+      s.on("contentBlock", (b) => { try { stepOf(b, emit); } catch { /* 한 줄 못 보여도 조사는 계속 */ } });
+      r = await s.finalMessage();
+    } else {
+      r = await c.beta.messages.create(req);
+      if (emit) for (const b of r.content || []) stepOf(b, emit);
+    }
     acc = acc.concat(r.content || []);
     if (r.stop_reason === "refusal") return { why: "조사를 거절함" };
     const call = (r.content || []).find((b) => b.type === "tool_use" && b.name === "save_events");
