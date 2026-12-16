@@ -117,21 +117,59 @@ const CSS = `#tg-ov{position:fixed;left:0;top:0;width:0;height:0;pointer-events:
 #tg-ov .bx{position:fixed;border:3px dashed #F76707;border-radius:12px;box-shadow:0 0 0 5px rgba(247,103,7,.18)}
 #tg-ov .bb{position:fixed;max-width:270px;background:#1F2937;color:#fff;font:700 15px/1.45 Pretendard,system-ui,sans-serif;letter-spacing:-.2px;padding:9px 12px;border-radius:10px;box-shadow:0 8px 22px rgba(0,0,0,.28)}`;
 const find = (d, sel) => (typeof sel === "function" ? sel(d) : d.querySelector(sel));
+// 12/17 새벽: 폰 화면 안 이름표는 어디에 두어도 시간표·지도 글을 조금씩 덮었음(1단계 「19시~21시」 줄, 3단계 지도 범례)
+//   → 폰 옆에 빈자리(이름표 폭 + 화살 자리)가 있으면 이름표를 폰 밖에 두고 주황 줄로 점선 상자와 이음, 자리가 없으면(두 폰·서울시 화면·좁은 화면) 예전처럼 화면 안
+const SIDE_W = 230, SIDE_GAP = 18;
+function sideTag(n, x, y, x2, y2) {
+  const id = "tg-side-" + n;
+  let el = document.getElementById(id);
+  const m = MARKS[n], f = F[n];
+  if (x == null || !m?.say || f.fr.hidden || !f.ifr || innerWidth <= 900) { if (el) el.hidden = true; return false; }
+  const st = $("stage").getBoundingClientRect(), bx = f.box.getBoundingClientRect();
+  const s = bx.width / (f.ifr.offsetWidth || bx.width);
+  let lo = st.left, hi = st.right; // 이 폰 옆 빈자리: 무대 끝과 옆에 보이는 다른 화면 사이
+  for (const o of SHOWN) {
+    if (o === n || F[o].fr.hidden) continue;
+    const q = F[o].box.getBoundingClientRect();
+    if (q.right <= bx.left) lo = Math.max(lo, q.right + 6); else if (q.left >= bx.right) hi = Math.min(hi, q.left - 6);
+  }
+  const left = bx.left - lo - 6, right = hi - bx.right - 6; // 6 = 폰 테두리
+  const room = Math.min(SIDE_W, Math.max(left, right) - SIDE_GAP - 12); // 이름표 폭은 빈자리만큼(150px보다 좁으면 화면 안에)
+  const onL = room >= 150 && left >= right, onR = room >= 150 && !onL;
+  if (!onL && !onR) { if (el) el.hidden = true; return false; }
+  if (!el) { el = document.createElement("div"); el.id = id; el.className = "tg-side"; el.setAttribute("aria-hidden", "true"); el.innerHTML = "<i></i><b></b>"; document.body.appendChild(el); }
+  const b = el.querySelector("b"), ln = el.querySelector("i");
+  if (b.textContent !== m.say) b.textContent = m.say;
+  b.style.maxWidth = Math.floor(room) + "px";
+  el.hidden = false;
+  el.classList.toggle("r", onR);
+  const cy = Math.max(bx.top + 20, Math.min(bx.bottom - 20, bx.top + ((y + y2) / 2) * s));
+  const h = b.offsetHeight;
+  const top = Math.max(st.top + 8, Math.min(st.bottom - h - 8, cy - h / 2));
+  const edge = onL ? bx.left + x * s : bx.left + x2 * s; // 점선 상자 가장자리(바깥 문서 좌표)
+  const bw = b.offsetWidth; // 글 길이만큼(최대 SIDE_W), 폰 쪽 끝을 맞춤
+  const bl = onL ? bx.left - 6 - SIDE_GAP - bw : bx.right + 6 + SIDE_GAP;
+  b.style.left = bl + "px"; b.style.top = top + "px";
+  const l1 = onL ? bl + bw : edge, l2 = onL ? edge : bl;
+  ln.style.left = Math.min(l1, l2) + "px"; ln.style.width = Math.max(0, Math.abs(l2 - l1)) + "px"; ln.style.top = Math.round(cy - 1) + "px";
+  return onL ? "L" : "R";
+}
 function draw(n) {
   const d = doc(n), m = MARKS[n];
   if (!d?.body) return;
   let ov = d.getElementById("tg-ov");
   const el = m && !F[n].fr.hidden ? find(d, m.sel) : null;
   const r = el?.getBoundingClientRect();
-  if (!r || r.width < 2 || r.height < 2) { if (ov && ov.dataset.k) { ov.innerHTML = ""; ov.dataset.k = ""; } return; }
+  if (!r || r.width < 2 || r.height < 2) { sideTag(n); if (ov && ov.dataset.k) { ov.innerHTML = ""; ov.dataset.k = ""; } return; }
   if (!d.getElementById("tg-css")) { const s = d.createElement("style"); s.id = "tg-css"; s.textContent = CSS; d.head.appendChild(s); }
   if (!ov) { ov = d.createElement("div"); ov.id = "tg-ov"; ov.setAttribute("aria-hidden", "true"); d.documentElement.appendChild(ov); }
   const vw = d.documentElement.clientWidth, vh = d.defaultView.innerHeight, p = 6;
   const x = Math.max(3, r.left - p), y = Math.max(3, r.top - p), x2 = Math.min(vw - 3, r.right + p), y2 = Math.min(vh - 3, r.bottom + p);
-  const k = [n, m.say, x, y, x2, y2].map((v) => (typeof v === "number" ? Math.round(v) : v)).join("|");
+  const out = m.say ? sideTag(n, x, y, x2, y2) : (sideTag(n), false); // 폰 옆 빈자리에 이름표를 두면 화면 속 이름표는 안 그림
+  const k = [n, m.say, out, x, y, x2, y2].map((v) => (typeof v === "number" ? Math.round(v) : v)).join("|");
   if (ov.dataset.k === k) return;
   ov.dataset.k = k;
-  ov.innerHTML = `<div class="bx" style="left:${x}px;top:${y}px;width:${Math.max(8, x2 - x)}px;height:${Math.max(8, y2 - y)}px"></div>${m.say ? `<div class="bb">${esc(m.say)}</div>` : ""}`;
+  ov.innerHTML = `<div class="bx" style="left:${x}px;top:${y}px;width:${Math.max(8, x2 - x)}px;height:${Math.max(8, y2 - y)}px"></div>${m.say && !out ? `<div class="bb">${esc(m.say)}</div>` : ""}`;
   const bb = ov.querySelector(".bb");
   if (bb) {
     const bh = bb.offsetHeight, bw = bb.offsetWidth;
@@ -182,7 +220,7 @@ async function tap(n, sel, say = "") {
   const cur = find(doc(n), sel) || el;
   if (cur.disabled) throw new Error("화면 속 단추가 아직 눌리지 않아요");
   cur.click();
-  if (MARKS[n]?.sel === sel) { MARKS[n] = { sel, say: "" }; draw(n); } // 누른 뒤엔 이름표를 치워 다음 화면을 가리지 않게(점선은 남김)
+  if (MARKS[n]?.sel === sel) unmark(n); // 누른 뒤엔 이름표·점선을 치움(12/17: 누른 질문 칩이 사라지면 같은 자리 다음 칩에 점선이 남아 「다른 칩」을 짚었음)
   await sleep(120);
 }
 async function digits(n, act, ds) { for (const c of ds) { await tap(n, `[data-act="${act}"][data-k="${c}"]`); await sleep(0); } }
@@ -487,6 +525,7 @@ async function goStep(i) {
   save();
   if (i >= STEPS.length) return guide();
   T.busy = true; guide();
+  $("guide").scrollTop = 0; // 12/17 1280×720: 앞 단계 큰 단추를 누르려 내린 자리 그대로라 새 단계 제목이 가려졌음
   try { await STEPS[i].enter(); }
   catch (e) { T.err = `${e.message}. ${side()} 화면을 직접 눌러 보거나 「새 방에서 다시」를 눌러 주세요`; }
   T.busy = false;

@@ -42,6 +42,11 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 .fr.wide .box { border-radius: 10px; box-shadow: 0 0 0 4px #232D52, 0 16px 40px rgba(0,0,0,.45); }
 .box iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: #fff; }
 .fr.dim .box { opacity: .5; }
+/* 폰 옆 안내 이름표(tour.js side): 밝은 주황 바탕 + 주황 줄로 화면 속 점선 상자와 이음 */
+.tg-side { position: fixed; inset: 0; pointer-events: none; z-index: 40; }
+.tg-side[hidden] { display: none; }
+.tg-side b { position: fixed; width: max-content; max-width: 230px; background: #FFF4E6; color: #1F2937; border: 2px solid #F76707; border-radius: 12px; padding: 10px 13px; font: 700 15px/1.45 Pretendard, system-ui, sans-serif; letter-spacing: -.2px; box-shadow: 0 10px 26px rgba(0,0,0,.35); word-break: keep-all; }
+.tg-side i { position: fixed; height: 2px; background: #F76707; }
 .wait { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--t3); font-size: 16px; padding: 24px; }
 
 /* 안내 칸 */

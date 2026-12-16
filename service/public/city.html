@@ -100,14 +100,15 @@ body.light { min-height: 100vh; }
 body.light .cw .t { color: var(--l1); }
 .lnote { margin-top: 4px; font-size: 15px; color: var(--l2); }
 .rank .p { width: 48px; text-align: right; color: var(--l2); font-weight: 600; }
-.nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: 8px; border-top: 1px solid var(--lln); }
-.nums > div { padding: 12px 14px 4px 0; }
-.nums > div + div { padding-left: 18px; border-left: 1px solid var(--lln); }
+.nums { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, .8fr); margin-top: 8px; border-top: 1px solid var(--lln); } /* 12/17 「골목상권 가게 쿠폰 계산」이 1280~1920 폭에서 두 줄 → 긴 이름 두 칸을 넓히고 짧은 「택시 합승」 칸을 줄임 */
+.nums > div { padding: 12px 10px 4px 0; }
+.nums > div + div { padding-left: 14px; border-left: 1px solid var(--lln); }
 .nums .l { font-size: 16px; font-weight: 700; color: var(--l2); }
 .nums .v { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; display: flex; flex-wrap: wrap; align-items: baseline; } /* ▲가 칸에 안 들어가면 다음 줄로(옆 칸과 겹치지 않게) */
 .nums .v small { font-size: 18px; font-weight: 700; color: var(--l2); margin-left: 3px; }
 .nums .v .nb { white-space: nowrap; } /* 숫자와 단위(원)를 한 줄로 */
-.nums .v.long { font-size: clamp(28px, 2.5vw, 40px); } /* 다섯 자리 넘는 금액 */
+.nums > div { container-type: inline-size; }
+.nums .v.long { font-size: clamp(28px, 2.5vw, 40px); font-size: clamp(24px, 20cqi, 40px); } /* 다섯 자리 넘는 금액, 12/17: 화면 폭(vw)이 아니라 칸 폭(cqi)에 맞춤(999,999원이 1440·1920 폭에서 칸을 넘었음), 앞 줄은 칸 폭 단위를 모르는 옛 브라우저용 */
 .nums .c { font-size: 15px; color: var(--l2); }
 /* 오른 숫자: ▲와 0.3초 한 번 빛남(움직임 줄이기 설정이면 tokens.css가 멈춤) */
 .up { margin-left: 10px; font-size: 18px; font-weight: 800; color: var(--ink); letter-spacing: 0; }
