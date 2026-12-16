@@ -98,6 +98,12 @@ body.light { min-height: 100vh; }
 .cx-st li.on i { background: #3B82F6; color: #fff; }
 .cx-st li.ok { color: #CBD5E1; }
 .cx-st li.ok i { background: #10B981; color: #04120C; }
+.cx-st li[style*="animation-delay"] { animation: stin .35s ease-out both; }
+@keyframes stin { from { opacity: .35; } }
+.cx-h .dt { margin-left: 8px; padding: 2px 8px; border-radius: 999px; background: #1E293B; color: #BFDBFE; font-size: 13px; font-weight: 700; }
+.cx-h em.res { display: block; margin: 4px 0 2px; font-style: normal; font-size: 18px; font-weight: 800; color: #FBBF24; }
+.cx-ev .sw { margin-top: 2px; font-size: 13px; color: #92400E; }
+.cx-ev .sx { margin-top: 6px; font-size: 13px; color: #64748B; }
 .cx-num { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
 .cx-num div { padding: 8px 12px; border-radius: 10px; background: #111A2E; min-width: 0; }
 .cx-num b { display: block; font-size: 28px; font-weight: 800; color: #fff; font-variant-numeric: tabular-nums; line-height: 1.15; }

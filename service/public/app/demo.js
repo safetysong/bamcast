@@ -185,6 +185,8 @@ const SAK = { "홍대·합정": ["홍대", "합정", "마포", "상수"], 신촌
   성수: ["성수", "서울숲"], 건대입구: ["건대", "광진", "어린이대공원"], 강남역: ["강남", "서초", "코엑스", "삼성동"], 잠실: ["잠실", "송파", "올림픽", "롯데"], 사당: ["사당", "동작"], 신림: ["신림", "관악"] };
 const areasOf = (q) => Object.keys(SAK).filter((a) => SAK[a].some((k) => String(q || "").includes(k)));
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+// 조사한 날(서버 기록 시각, 없으면 지금 한국 날짜): 「오늘(12월 16일) 밤」, 위 장면(9월 11일 다시 보기)과 헷갈리지 않게
+const scanDay = (t) => { let m = /^\d{4}-(\d\d)-(\d\d)/.exec(String(t || "")); if (!m) { const k = new Date(Date.now() + 9 * 3600e3).toISOString(); m = /^\d{4}-(\d\d)-(\d\d)/.exec(k); } return `오늘(${+m[1]}월 ${+m[2]}일) 밤`; };
 const hm10 = (t) => { const m = /(\d\d):(\d\d)$/.exec(String(t || "")); if (!m) return ""; const x = (+m[1] * 60 + +m[2] + 10) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
 const SM = { w: 440, h: 300 };
 function scanGeo() {
@@ -235,25 +237,27 @@ function scanBox() {
   const R = S.scan, L = S.scanLast;
   if (!R) {
     const last = L && L.src === "server" ? `마지막 조사 ${esc(String(L.t || "").slice(11))} · 웹 검색 ${L.searches}번` : "웹 검색으로 오늘 밤 서울 행사를 찾아 예보에 반영";
-    return `<div class="cx idle"><div class="cx-h"><p><b>AI 오늘 밤 조사</b><span>${last}</span></p><button data-act="scan">지금 찾기</button></div></div>`;
+    return `<div class="cx idle"><div class="cx-h"><p><b>AI 오늘 밤 조사</b><span class="dt">${esc(scanDay(L && L.t))}</span><span>${last}</span></p><button data-act="scan">지금 찾기</button></div></div>`;
   }
   const D = R.done && !R.done.why ? R.done : null, nq = R.steps.filter((x) => x.e === "search").length, ns = R.steps.filter((x) => x.e === "found").reduce((a, x) => a + (x.d.n || 0), 0);
-  const lastE = R.steps.length ? R.steps[R.steps.length - 1].e : "";
-  const stage = D ? 4 : !R.run ? 0 : !nq ? 1 : lastE === "search" ? 2 : 3;
-  const ST = ["검색어 정하기", "웹 검색", "출처 읽기", "행사 정리·예보 반영"];
-  const steps = ST.map((t, i) => `<li class="${stage > i + 1 || (D && i === 3) ? "ok" : stage === i + 1 ? "on" : ""}"><i aria-hidden="true">${stage > i + 1 || (D && i === 3) ? "✓" : i + 1}</i><span>${t}</span></li>`).join("");
+  // 단계는 앞으로만 감: 검색과 출처 읽기는 되풀이라 한 칸에 몇 번째인지 셈(심사 넷 지적 「단계가 뒤로 감」)
+  const stage = D ? 5 : !nq ? 1 : 2;
+  const ST = ["검색어 정하기", `웹 검색·출처 읽기${nq && !D ? ` ${nq}번째` : ""}`, "행사 정리", "예보 반영"];
+  const steps = ST.map((t, i) => `<li class="${stage > i + 1 ? "ok" : stage === i + 1 ? "on" : ""}" style="${D && i > 1 ? `animation-delay:${(i - 1) * 350}ms` : ""}"><i aria-hidden="true">${stage > i + 1 ? "✓" : i + 1}</i><span>${t}</span></li>`).join("");
   const sec = D && D.ms ? Math.round(D.ms / 1000) : R.sec || 0;
-  const head = R.replay ? `다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록${!R.run ? ` · 새로 찾기는 ${hm10(R.t)}부터` : ""}`
-    : R.run ? `<span class="live">찾는 중</span>` : D ? `다 찾음 · ${esc(String(R.t || "").slice(11))}` : "";
+  const big = D ? (D.today || []).filter((e) => e.size === "큰") : [];
+  const res = D ? `<em class="res">오늘 밤 행사 ${(D.today || []).length}건${big.length && D.chg ? ` · ${esc(big.map((e) => e.area).filter((a, i, x) => x.indexOf(a) === i).join("·"))} 오늘 밤 예보 +${D.chg}%` : ""}</em>` : "";
+  const head = R.replay ? `${res}다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록${!R.run ? ` · 새로 찾기는 ${hm10(R.t)}부터` : ""}`
+    : R.run ? `<span class="live">찾는 중</span>` : D ? `${res}조사 끝 · ${esc(String(R.t || "").slice(11))}` : "";
   const num = (v, t, cls = "") => `<div class="${cls}"><b>${v}</b><span>${t}</span></div>`;
   const tm = R.replay ? (D && D.ms ? `${sec}초` : "다시 보기") : mmss(sec);
   const nums = num(nq, "웹 검색") + num(ns, "출처") + num(D ? (D.today || []).length : "–", "오늘 밤 행사") + num(tm, R.replay ? "실제 걸린 시간" : "걸린 시간", "tmw");
   const cards = D ? ((D.today || []).length ? `<ul class="cx-ev">${D.today.map((e, i) => `<li class="${e.size === "큰" ? "big" : ""}"><p class="sa"><i aria-hidden="true">${i + 1}</i><b>${esc(e.area)}</b>${e.start ? ` · ${esc(e.start)}` : ""} · ${esc(e.size)} 행사</p><p class="sn">${esc(e.name)}</p>
-      <p class="ss">출처 ${esc(e.host || "검색 결과")}</p>${e.size === "큰" && D.chg ? `<p class="se"><span class="bar"><span${R.pins2 ? "" : ' class="nw"'}></span></span>오늘 밤 예보 +${D.chg}% 반영</p>` : ""}</li>`).join("")}</ul>`
+      <p class="ss">출처 ${esc(e.host || "검색 결과")}</p>${e.size === "큰" && D.chg ? `<p class="se"><span class="bar"><span${R.pins2 ? "" : ' class="nw"'}></span></span>오늘 밤 예보 +${D.chg}% 반영</p><p class="sw">지난 큰 행사 밤에 잰 값</p>` : `<p class="sx">큰 행사만 예보에 반영</p>`}</li>`).join("")}</ul>`
       : `<p class="cx-no">오늘 밤 행사 없음, 예보는 그대로</p>`) + (D.n > (D.today || []).length ? `<p class="cx-more">사흘 동안 찾은 행사 ${D.n}건은 사장님 준비 화면 내일·모레 예보에 씀</p>` : "") : "";
   if (D) R.pins2 = true;
   const err = R.done && R.done.why ? `찾지 못했어요(${esc(R.done.why)})` : R.err ? esc(R.err) : "";
-  const html = `<div class="cx${R.run ? " run" : ""}"><div class="cx-h"><p><b>AI 오늘 밤 조사</b><span>${head}</span></p><button data-act="scan" ${R.run ? "disabled" : ""}>${R.run ? "찾는 중" : "지금 찾기"}</button></div>
+  const html = `<div class="cx${R.run ? " run" : ""}"><div class="cx-h"><p><b>AI 오늘 밤 조사</b><span class="dt">${esc(scanDay(R.t))}</span><span>${head}</span></p>${R.run ? "" : `<button data-act="scan">지금 찾기</button>`}</div>
     <ol class="cx-st">${steps}</ol><div class="cx-num">${nums}</div>
     <div class="cx-bd">${scanLog(R)}${scanMap(R)}</div>${cards}${err ? `<p class="cx-err">${err}</p>` : ""}</div>`;
   R.shown = R.steps.length;
