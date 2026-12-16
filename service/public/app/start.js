@@ -4,7 +4,7 @@
 // 이야기는 시간 순서: 낮 12시 데이터 읽기 → 예보 → 사장님 할인 → 밤 9시 40분 손님 골목으로 → 묻고 방문 예약 → 아침 7시 서울시 보고서
 // 숫자는 손으로 쓰지 않음: 기본 판 스냅샷(GET /api/live, 9월 11일 밤 다시 보기)과 verify.json(score.js와 같은 말)
 // 폰(640 아래)은 무대를 숨기고 멈춘 칸(.pflow)을 보임, 같은 숫자를 data-k로 함께 채움
-import { esc, store, api, level } from "./ui.js";
+import { esc, store, api, level, num } from "./ui.js";
 import { freeSeats, nextHour } from "./course.js";
 import * as SC from "./score.js";
 import AM from "./alleymap_data.js";
@@ -541,6 +541,16 @@ addEventListener("keydown", (e) => { if (full && e.key === "Escape") setFull(fal
 const [d, v] = await Promise.all([getJson("/api/live"), getJson("/verify.json")]);
 try { picture(d); } catch (x) { console.error(x); }
 try { proof(v); } catch (x) { console.error(x); }
+// 첫 화면 숫자 카드: 서울시 혼잡도 예측과 견준 잘못된 경보(verify.json 「서울시예측.단계」 그대로, 손으로 쓴 숫자 없음)
+try {
+  const D = v?.서울시예측?.단계, A = D?.AI, S = D?.서울시표시, nights = v?.서울시예측?.["1시간전"]?.밤;
+  if (A && S && S.헛경보 > A.헛경보) {
+    const md = (x) => { const [, m, dd] = x.split("-"); return `${+m}월 ${+dd}일`; };
+    $("p1a").textContent = num(S.헛경보); $("p1b").textContent = num(A.헛경보);
+    $("p1c").textContent = `${nights?.length ? `${md(nights[0])}~${md(nights[nights.length - 1]).replace(/^\d+월 /, "")} ` : ""}실시간 ${D.시험밤}밤 · 혼잡 단계 맞힘 ${Math.round(S.같음)}% → ${Math.round(A.같음)}%`;
+    $("proof1").hidden = false;
+  }
+} catch (x) { console.error(x); }
 try { build(); } catch (x) { console.error(x); }
 st.classList.add("ready");
 window.__render = (x) => { t = x; render(x); paintPlay(); };   // 시험용: 원하는 시각의 모습

@@ -65,8 +65,7 @@ function openPage() {
   <section class="open"><h2>새 시연 방</h2><p>종로·을지로 · 손님 주소 1개 · 골목 가게 8곳 · 처음 22시</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     <button class="cta" data-act="open" ${S.busy ? "disabled" : ""}>${S.busy ? "여는 중" : "방 열기"}</button>
-    ${recent.length ? `<p class="recent">이 기기에서 연 방 ${recent.map((r) => `<a href="/demo?r=${esc(r.room)}">${esc(r.room)}</a>`).join("")}</p>` : ""}</section>
-  <p class="old"><a href="/before.html">지난 판 보기</a></p>`;
+    ${recent.length ? `<p class="recent">이 기기에서 연 방 ${recent.map((r) => `<a href="/demo?r=${esc(r.room)}">${esc(r.room)}</a>`).join("")}</p>` : ""}</section>`;
 }
 
 function roomPage() {

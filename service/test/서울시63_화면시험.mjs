@@ -52,7 +52,7 @@ const pc = await page({ viewport: { width: 1440, height: 900 } }, "진행판");
 await pc.goto(BASE + "/demo");
 await pc.waitForSelector('[data-act="open"]');
 ok(await pc.$eval(".cta", (e) => getComputedStyle(e).backgroundColor) === "rgb(157, 178, 255)" && await pc.$eval(".cta", (e) => getComputedStyle(e).color) === "rgb(11, 16, 32)", "방 열기 단추 대표 달빛 + 짙은 글(#63 점검 19, 12/16 #101 어두운 판)");
-ok(await pc.evaluate(() => { const a = document.querySelector('.old a[href="/before.html"]'), c = document.querySelector(".cta"); return !!a && a.textContent === "지난 판 보기" && a.getBoundingClientRect().top - c.getBoundingClientRect().bottom >= 120; }), "「지난 판 보기」는 방 열기 단추에서 멀리 아래");
+ok(await pc.evaluate(() => !document.querySelector('a[href="/before.html"], a[href="/before"]') && !!document.querySelector(".cta")), "지난 판(/before) 링크는 화면에 없음(12/16 기획자 지시, 주소만 남김)");
 await pc.click('[data-act="open"]');
 await pc.waitForURL(/\/demo\?r=\d{4}$/);
 const ROOM = new URL(pc.url()).searchParams.get("r");

@@ -37,7 +37,19 @@ h1 { font-size: clamp(30px, 2.9vw, 42px); line-height: 1.2; letter-spacing: -0.0
 .go { display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 28px; border-radius: 30px; background: var(--moon); color: #0B1020; font-size: 20px; font-weight: 800; text-decoration: none; transition: transform .15s, background .15s; }
 .go small { font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(11,16,32,.14); }
 .go:hover { background: var(--moon2); } .go:active { transform: scale(.97); }
-.gonote { font-size: 15px; color: var(--t3); }
+.gonote { font-size: 16px; color: var(--t2); text-decoration: underline; text-underline-offset: 4px; }
+.gonote:hover { color: var(--t1); }
+.go.ghost { background: transparent; color: var(--moon2); border: 1.5px solid var(--moon); }
+.go.ghost:hover { background: rgba(157,178,255,.12); }
+.proof1 { padding: 20px 24px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); }
+.proof1 .pk { font-size: 16px; font-weight: 700; color: var(--t2); }
+.proof1 .pl { font-size: 20px; font-weight: 800; margin-top: 6px; }
+.proof1 .pn { display: flex; align-items: baseline; gap: 6px; }
+.proof1 .pn b { font-size: clamp(40px, 4vw, 56px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; color: var(--moon2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.proof1 .pn s { text-decoration: none; color: var(--t3); margin-right: 8px; }
+.proof1 .pn em { font-style: normal; margin-left: 8px; }
+.proof1 .pn small { font-size: 18px; font-weight: 700; color: var(--t2); }
+.proof1 .pc { font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 10px; }
 
 /* ── 소개 영상 틀(1280×720 무대를 칸 폭에 맞춰 줄임) ── */
 .stageWrap { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px); }
@@ -283,7 +295,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 @media (max-width: 640px) {
   .nav ul { display: none; } .go { width: 100%; justify-content: center; }
   .cards { grid-template-columns: minmax(0, 1fr); }
-  .who3 li { grid-template-columns: 56px 1fr; font-size: 16px; }
+  .go.ghost { width: 100%; justify-content: center; }
   .sub { font-size: 17px; }
 }
 
@@ -367,15 +379,14 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <p class="eb">서울시 데이터로 밤을 예보하는 야간경제 서비스</p>
       <h1>오늘 밤 어디가 붐빌지 미리 알려 드려요</h1>
       <p class="sub">붐비는 큰길 대신 자리가 남은 골목 가게로 손님을 안내해요</p>
+      <div class="goRow"><a class="go" href="/tour?q=1">1분 둘러보기</a><a class="go ghost" href="/demo">내 폰으로 체험하기</a><a class="gonote" href="/tour">8단계 모두 보기 · 5분</a></div>
     </div>
-    <div>
-      <ul class="who3">
-        <li><b>손님</b><span>큰길 대신 골목 가게 코스와 할인, 가게에 문의하고 방문 예약</span></li>
-        <li><b>사장님</b><span>낮 12시 AI 예보로 오늘 밤 시간표, 가게 한산한 시간대에만 할인</span></li>
-        <li><b>서울시</b><span>발달상권 붐빔과 골목으로 간 손님, 일일 보고서</span></li>
-      </ul>
-      <div class="goRow"><a class="go" href="/tour">서비스 둘러보기 시작 <small>5분</small></a><span class="gonote">가입 없이 바로</span></div>
-    </div>
+    <aside class="proof1" id="proof1" aria-label="서울시 예측과 견준 결과" hidden>
+      <p class="pk">서울시 혼잡도 예측과 견줌</p>
+      <p class="pl">잘못된 경보</p>
+      <p class="pn"><b><s id="p1a"></s>→<em id="p1b"></em></b><small>번</small></p>
+      <p class="pc" id="p1c"></p>
+    </aside>
   </section>
 
   <div class="stageWrap">

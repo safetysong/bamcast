@@ -11,7 +11,11 @@ import { wentOf } from "./brief.js";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const $ = (id) => document.getElementById(id);
 const mine = ROOM ? store.get("demo." + ROOM) : null;
-const SK = "tour." + ROOM;
+// ?q=1: 1분 둘러보기(12/16 기획자 지시), 다섯 단계만, 단계에 들어가면 화면 속 단추를 저절로 눌러 한 번에 한 장면
+const Q = new URLSearchParams(location.search).get("q") === "1";
+const QS = Q ? "&q=1" : "";
+const SK = "tour." + ROOM + (Q ? ".q" : "");
+if (Q) { const b = document.querySelector(".brand span"); if (b) b.textContent = "1분 둘러보기"; }
 const T = { i: 0, max: 0, k: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); T.k = 0; } catch { /* 저장 안 되는 창 */ }
 const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, max: T.max, shop: T.shop, cshop: T.cshop, crowd: T.crowd, rec: T.rec, dm: T.dm })); } catch { /* 없음 */ } };
@@ -23,7 +27,7 @@ async function openRoom() {
   store.set("demo." + r.data.room, { keys: r.data.keys, admin: r.data.admin, at: Date.now() });
   const recent = (store.get("demo.list") || []).filter((x) => Date.now() - x.at < 24 * 3600e3);
   store.set("demo.list", [{ room: r.data.room, at: Date.now() }, ...recent].slice(0, 5));
-  location.replace("/tour?r=" + r.data.room);
+  location.replace("/tour?r=" + r.data.room + QS);
 }
 const admin = (name, body = {}) => api(name, { ...body, admin: mine.admin });
 async function snap(q = {}) {
@@ -188,7 +192,7 @@ async function pickShop() {
 }
 const hrs = (hs) => `${hs[0]}시~${(hs[hs.length - 1] + 1) % 24 === 0 ? "밤 12" : (hs[hs.length - 1] + 1) % 24}시`;
 
-const STEPS = [
+const ALL = [
   { c: "낮 12시 예보", who: "사장님 앱",
     t: "낮 12시, 사장님이 오늘 밤을 미리 봐요",
     see: "사장님 앱 「낮 12시 AI 예보」 띠, 오늘 밤 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
@@ -260,7 +264,7 @@ const STEPS = [
     acts: [
       { l: "다른 손님 3팀 먼저 보내기", skip: () => !!T.crowd || !!ticket(),
         run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "가상 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(700); await mark("guest", "ol.course", "앞 팀이 채운 가게는 빠지고 코스가 다시 나와요"); } },
-      { l: "4명으로 바꾸고 쿠폰 받기", skip: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
+      { l: "4명으로 바꾸고 쿠폰 받기", full: true, skip: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
         run: async () => {
           for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]', i ? "" : "인원 4명으로"); await sleep(200); }
           await tap("guest", '[data-act="take"]', "이 코스로 쿠폰 받기");
@@ -408,6 +412,8 @@ const STEPS = [
         } },
     ] },
 ];
+// 1분 둘러보기: 낮 12시 예보 → 사장님 할인 → 밤 예보 → 골목으로 나눠 보냄 → 일일 보고서(쿠폰 받기처럼 손이 많이 가는 차례는 뺌)
+const STEPS = Q ? [0, 1, 2, 3, 6].map((i) => ({ ...ALL[i], acts: ALL[i].acts.filter((a) => !a.full) })) : ALL;
 
 // ---------- 안내 칸 ----------
 function guide() {
@@ -445,7 +451,7 @@ function endGuide() {
       <p><span class="badge ai2">귀가 예보 AI</span>서울 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
       <p><span class="badge cl">Claude</span>할인 문구·번역, 코스 이유, 보고서 첫 줄${esc(offAI())}</p></div>
     <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기</a>
-      <div class="nav2"><button data-act="prev">← 앞 단계</button><button data-act="again">새 방에서 다시</button></div></div>`;
+      <div class="nav2"><button data-act="prev">← 앞 단계</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">8단계 모두 보기</a>` : ""}</div></div>`;
   chips();
 }
 
@@ -463,6 +469,7 @@ async function goStep(i) {
   // 이미 해 둔 차례는 건너뜀(새로 고친 뒤 이어 볼 때)
   while (STEPS[i].acts[T.k]?.skip?.()) T.k++;
   guide();
+  if (Q && !T.err) while (STEPS[i].acts[T.k] && !T.err && T.i === i) await doAct();
 }
 async function doAct() {
   const S = STEPS[T.i], a = S.acts[T.k];
@@ -482,12 +489,12 @@ document.addEventListener("click", (e) => {
   else if (a === "next") goStep(T.i + 1);
   else if (a === "prev") goStep(Math.max(0, T.i - 1));
   else if (a === "go") goStep(+b.dataset.i);
-  else if (a === "again") { try { sessionStorage.removeItem(SK); } catch { /* 없음 */ } location.href = "/tour"; }
+  else if (a === "again") { try { sessionStorage.removeItem(SK); } catch { /* 없음 */ } location.href = "/tour" + (Q ? "?q=1" : ""); }
 });
 
 // ---------- 시작 ----------
 if (!ROOM || !mine?.admin) {
-  if (ROOM) location.replace("/tour"); // 다른 기기에서 연 방 주소는 열쇠가 없어 새 방으로
+  if (ROOM) location.replace("/tour" + (Q ? "?q=1" : "")); // 다른 기기에서 연 방 주소는 열쇠가 없어 새 방으로
   else openRoom();
 } else {
   const [v, st] = await Promise.all([fetch("/verify.json").then((r) => r.json()).catch(() => null), fetch("/api/status").then((r) => r.json()).catch(() => ({}))]);
