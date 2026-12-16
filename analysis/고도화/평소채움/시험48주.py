@@ -7,6 +7,9 @@
 #   FILL : 같은 묶음 2밤 이상이면 그것만, 아니면 다른 묶음 평균 × R(다른 묶음이 없으면 같은 묶음 1밤)
 #   MIXm : (같은 묶음 밤 수 × 같은 묶음 평균 + m × 다른 묶음 평균 × R) ÷ (같은 묶음 밤 수 + m)
 #   POOL : 모든 밤을 쓰되 다른 묶음 밤은 × R로 같은 묶음 크기로 맞춰 평균
+#   MIX2_4: (뒤에 더함) 같은 묶음 4밤 미만일 때만 MIX2, 4밤부터 그것만(실시간 금·토 비율이 생활인구보다 커서 오래 섞으면 치우침, 결과18)
+#   MIX2_2: (뒤에 더함) 같은 묶음 2밤 미만일 때만 MIX2(지금 규칙이 같은 묶음만 쓰기 시작하는 때와 같음)
+#   고르기 잣대는 처음 여섯 방법으로 정했고 MIX2_4·MIX2_2는 고르기에 넣지 않음(뒤에 더한 것이라)
 # - 고르는 잣대(잼 전에 정함): 고르기 기간, L = 1~14일 평균 평소 오차가 가장 작은 것, 단 L = 28일 오차가 OLD보다 0.3%p 넘게 크면 뺌
 # 실행: python3 -I 시험48주.py <tab.pkl> <출력.json>
 import sys, json, warnings, numpy as np, pandas as pd
@@ -29,7 +32,7 @@ def ratio(i, weeks):
     return np.nanmean(s, 1) / np.nanmean(o, 1)  # (area, 9)
 
 
-METHODS = ["OLD", "FILL", "MIX1", "MIX2", "MIX4", "POOL"]
+METHODS = ["OLD", "FILL", "MIX1", "MIX2", "MIX4", "POOL", "MIX2_4", "MIX2_2"]
 
 
 def est(i, L, R):
@@ -47,6 +50,8 @@ def est(i, L, R):
     out["FILL"] = sm if ns >= 2 else (fo if no else sm)
     for m in (1, 2, 4):
         out[f"MIX{m}"] = (ns * np.nan_to_num(sm) + m * fo) / (ns + m) if no else sm
+    out["MIX2_2"] = sm if ns >= 2 else out["MIX2"]
+    out["MIX2_4"] = sm if ns >= 4 else out["MIX2"]  # 뒤에 더한 것(결과18 「바꾼 것」): 같은 묶음 4밤부터는 그것만
     out["POOL"] = np.nanmean(np.concatenate([V[:, sk], V[:, ok] * R[:, None, :]], 1), 1) if no else sm
     return out, ns, no
 
@@ -95,7 +100,7 @@ for per, start, nw in [("고르기", "2024-07-01", 78), ("최종", "2025-12-29",
 sel = out["고르기"]
 cands = []
 for w in ("4주", "8주"):
-    for m in METHODS:
+    for m in METHODS[:6]:
         if sel[w][28][m]["평소오차"] > sel[w][28]["OLD"]["평소오차"] + 0.3: continue
         cands.append((sel[w + "_L1-14평균"][m], w, m))
 cands.sort(); out["고른것"] = {"방법": cands[0][2], "비율기간": cands[0][1], "고르기_L1-14평소오차": cands[0][0]}

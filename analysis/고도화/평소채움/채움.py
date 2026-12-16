@@ -3,6 +3,7 @@
 #   묶음 1 = 금·토 밤, 0 = 그 밖, 밤의 시각: 6~23시는 그날, 0~5시는 다음 날(서비스 nightOf와 같음)
 # - 평소(MIX2) = (같은 묶음 밤 수 × 같은 묶음 평균 + 2 × 다른 묶음 평균 × R) ÷ (같은 묶음 밤 수 + 2)
 #   다른 묶음 밤이 없으면 같은 묶음 평균, 둘 다 없으면 없음
+#   MIX2_k: 같은 묶음 밤이 k밤 이상이면(MIX2_2·MIX2_4) 같은 묶음 평균만(실시간 금·토 비율이 생활인구 비율보다 커서 오래 섞으면 평소가 치우침)
 import numpy as np, pandas as pd, warnings
 warnings.filterwarnings("ignore")
 M = 2
@@ -43,4 +44,5 @@ def usual(vals, wk, R, method="MIX2", m=M):
     if not no or not np.isfinite(R): return sm
     fo = om * R
     if method == "FILL": return sm if ns >= 2 else fo
+    if method.startswith("MIX2_") and ns >= int(method[5:]): return sm  # MIX2_k: 같은 묶음 k밤부터는 그것만
     return (ns * (sm or 0) + m * fo) / (ns + m)
