@@ -116,12 +116,12 @@ html { scroll-padding-bottom: 140px; }
   .snav nav { width: 100%; overflow-x: auto; scrollbar-width: none; margin: 0 -4px; }
   .snav nav::-webkit-scrollbar { display: none; }
   .snav ul { padding: 0 4px 2px; }
-  .snav a.sl { height: 40px; padding: 0 12px; font-size: 15px; }
+  .snav a.sl { height: 44px; padding: 0 12px; font-size: 15px; } /* 누르는 곳 44px(12/17 점검 9) */
   .snav a.sl.go2 { margin-left: 2px; }
   /* 폰 폭: 「서비스 둘러보기」가 메뉴 끝에서 잘려 보여(12/16 밤 점검), 로고 줄 오른쪽으로 올림 */
   .snav .in { position: relative; }
   .snav li:has(> .go2) { position: absolute; right: max(4vw, 16px); top: 8px; }
-  .snav a.sl.go2 { margin-left: 0; height: 40px; }
+  .snav a.sl.go2 { margin-left: 0; height: 44px; }
   .ssub .tabs2 > * { font-size: 15px; padding: 3px 8px 0; height: 48px; }
   .ssub .in { min-height: 48px; }
 }

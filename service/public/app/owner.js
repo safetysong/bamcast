@@ -182,7 +182,7 @@ function paintDock() {
     h = (S.link === "poll" ? `<p class="toast">연결이 느려요, 10초마다 새로 읽어요</p>` : "") + (S.err ? `<p class="toast err" role="alert">${esc(S.err)}</p>` : "")
       + (sheet ? sheet.replace("<section class=\"", `<section class="${kind !== dockKind ? "rise " : ""}`) : "");
   }
-  if (h !== dockHtml) { dockHtml = h; $dock.innerHTML = h; }
+  if (h !== dockHtml) { dockHtml = h; $dock.innerHTML = h; $dock.querySelectorAll(".kth").forEach((k) => { k.scrollTop = k.scrollHeight; }); } // 대화는 맨 아래(새 말)부터 보이게
   dockKind = kind;
   $app.style.paddingBottom = $dock.offsetHeight ? $dock.offsetHeight + 12 + "px" : "";
 }
@@ -190,15 +190,28 @@ function paintDock() {
 //   한 번 누르면 그 틀이 손님 앱에 손님 말로 감(사장님은 글을 쓰지 않음), 기다리는 질문이 여럿이면 오래 기다린 것부터 하나씩
 const LANG_KO = { ko: "한국어", en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
 const agoT = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return s < 60 ? "방금" : `${Math.floor(s / 60)}분 전`; };
+// 말풍선 하나(사장님 답은 오른쪽, 손님 말은 왼쪽 + 외국어 손님은 원문 작게)
+const dmBub = (c, fl) => (x) => x.who === "o"
+    ? `<div class="kr me"><p class="kb">${esc(dmText("ko", x.k, x.p))}</p></div>`
+    : `<div class="kr"><span class="kav" aria-hidden="true">${I.users}</span><div><p class="kn">손님 ${c.people}명${fl ? ` · ${LANG_KO[c.lang]}` : ""}</p><p class="kb">${esc(dmText("ko", x.k, x.p))}</p>${fl ? `<p class="korig" lang="${esc(c.lang)}">${esc(dmText(c.lang, x.k, x.p, vIn))}</p>` : ""}</div></div>`;
+// 둘러보기 「가게에 문의하기」 단계(body data-tf="dm")에서 답을 다 보낸 뒤: 판이 닫혀 사장님 폰이 비지 않게 마지막 대화를 그대로 보여 줌(단추 없음, 12/17 점검 8)
+function dmLast(m) {
+  const last = (c) => c.msgs[c.msgs.length - 1]?.ms || 0;
+  const c = (m.dm || []).filter((x) => x.msgs?.length).sort((a, b) => last(b) - last(a))[0];
+  if (!c) return "";
+  const g = [...c.msgs].reverse().find((x) => x.who !== "o");
+  return `<section class="dmo" data-t="${esc(c.ticket)}done" aria-label="손님 질문">
+    <p class="dk"><b>${g && g.k === "hold" ? "방문 예약 요청" : "손님 질문"}</b><span>${agoT(m.now - last(c))}</span></p>
+    <div class="kth">${c.msgs.slice(-4).map(dmBub(c, c.lang !== "ko")).join("")}</div>
+  </section>`;
+}
 function dmSheet(m) {
   const all = (m.dm || []).filter((x) => x.wait);
-  if (!all.length) return "";
+  if (!all.length) return document.body.dataset.tf === "dm" ? dmLast(m) : "";
   const c = all[0], w = c.wait, msg = c.msgs.find((x) => x.n === w.n), dis = S.busy ? "disabled" : "";
   const prev = c.msgs.filter((x) => x.n < w.n).slice(-2);
   const fl = c.lang !== "ko";
-  const bub = (x) => x.who === "o"
-    ? `<div class="kr me"><p class="kb">${esc(dmText("ko", x.k, x.p))}</p></div>`
-    : `<div class="kr"><span class="kav" aria-hidden="true">${I.users}</span><div><p class="kn">손님 ${c.people}명${fl ? ` · ${LANG_KO[c.lang]}` : ""}</p><p class="kb">${esc(dmText("ko", x.k, x.p))}</p>${fl ? `<p class="korig" lang="${esc(c.lang)}">${esc(dmText(c.lang, x.k, x.p, vIn))}</p>` : ""}</div></div>`;
+  const bub = dmBub(c, fl);
   return `<section class="dmo" data-t="${esc(c.ticket)}${w.n}" aria-label="손님 질문">
     <p class="dk"><b>${w.k === "hold" ? "방문 예약 요청" : "손님 질문"}</b><span>${agoT(m.now - w.ms)}${all.length > 1 ? ` · 기다리는 질문 ${all.length}개` : ""}</span></p>
     <div class="kth">${prev.map(bub).join("")}${bub(msg)}</div>

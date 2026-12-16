@@ -550,7 +550,7 @@ function acc() {
       <p class="plan2 evn">처음 공개한 행사 2곳(${EVT.기획곳}) 붐빈 ${EVT.기획붐빈}시간은 처음 만든 AI(100%)도 지금 AI도 ${EVT.기획지금}시간 모두 맞힘 · 10월 4일은 방법을 고를 때 쓴 밤</p>
     </details>` : ""}
     <p class="seoul">${V.서울시예측 ? esc(V.서울시예측.한줄 || "") : "서울 실시간 도시데이터의 인구 예측과 비교: 12월 8일부터 10분마다 모으는 중, 본선 때 그 밤까지의 결과를 이 자리에"}</p>
-    <p class="src">검증 숫자: ${esc(V.근거.join(", "))} · ${esc(S.D.night.src)}</p>
+    <p class="src">검증 숫자: <a href="/ai">AI 검증 결과</a> · ${esc(S.D.night.src)}</p>
   </section>`;
 }
 

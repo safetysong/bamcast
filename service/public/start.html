@@ -35,7 +35,7 @@ body { background: var(--bg); color: var(--t1); }
 .nav a.l.go2:hover { background: rgba(157,178,255,.26); }
 
 .hero { max-width: 1240px; margin: 0 auto; padding: 26px max(4vw, 16px) 22px; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); gap: 20px 40px; align-items: end; }
-.eb { font-size: 19px; font-weight: 700; color: var(--moon); text-wrap: balance; } /* 12/16 20:47 기획자 지시 16→19 */
+.eb { font-size: 19px; font-weight: 700; color: var(--moon); text-wrap: balance; word-break: keep-all; } /* 12/16 20:47 기획자 지시 16→19 */
 h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; text-wrap: balance; }
 .sub { font-size: 21px; line-height: 1.5; color: var(--t2); margin-top: 12px; }
 .who3 { list-style: none; display: grid; gap: 8px; }
@@ -45,7 +45,7 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .go { display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 28px; border-radius: 30px; background: var(--moon); color: #0B1020; font-size: 20px; font-weight: 800; text-decoration: none; transition: transform .15s, background .15s; }
 .go small { font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(11,16,32,.14); }
 .go:hover { background: var(--moon2); } .go:active { transform: scale(.97); }
-.gonote { font-size: 16px; color: var(--t2); text-decoration: underline; text-underline-offset: 4px; }
+.gonote { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; font-size: 16px; color: var(--t2); text-decoration: underline; text-underline-offset: 4px; } /* 누르는 곳 44px(12/17 점검) */
 .gonote:hover { color: var(--t1); }
 .go.ghost { background: transparent; color: var(--moon2); border: 1.5px solid var(--moon); }
 .go.ghost:hover { background: rgba(157,178,255,.12); }
