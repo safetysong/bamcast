@@ -75,7 +75,7 @@ function render(L) {
   const days = Math.min(...A.filter((z) => !z.none && z.days).map((z) => z.days)), same = A.filter((z) => !z.none).every((z) => z.same);
   $("app").innerHTML = `<p class="eb"><i class="dot" aria-hidden="true"></i>서울시 · 실시간 혼잡도</p>
     <h1>지금 서울 발달상권 10곳, 평소보다 얼마나 붐비고 2시간쯤 뒤엔 어떨까</h1>
-    <ol class="what" aria-label="이 화면에서 보는 것"><li><b>지금 사람 수</b><span>서울시가 10분마다 알려 주는 실제 인구</span></li><li><b>평소 대비</b><span>같은 요일·같은 시각 지난 밤들과 견줌</span></li><li><b>1~2시간 뒤</b><span>서울시 예측을 받아 붐빔 예보 AI가 단계로 다시 판단</span></li></ol>
+    <ol class="what" aria-label="이 화면에서 보는 것"><li><b>지금 사람 수</b><span>서울시 실시간 인구, 서버가 10~30분마다 받음</span></li><li><b>평소 대비</b><span>같은 요일·같은 시각 지난 밤들과 견줌</span></li><li><b>1~2시간 뒤</b><span>서울시 예측을 받아 붐빔 예보 AI가 단계로 다시 판단</span></li></ol>
     <p class="use">실시간 밤에는 손님 앱 서울 지도와 사장님 시간표가 이 값을 그대로 써요</p>
     <p class="how">서버가 서울시 실시간 인구를 10분마다(시연 상권) 또는 30분마다 받아 쌓음 · 마지막 자료 ${got ? esc(got.slice(5, 10).replace("-", "/") + " " + got.slice(11)) : "없음"}${m != null ? `(${m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`})` : ""}${stale ? " · 지금은 받기가 멈춰 있어 마지막 값을 보여요" : ""} · 평소 = 같은 시각 지난 ${Number.isFinite(days) ? `${days}밤` : "밤들"} 평균${same ? "(금·토 밤은 금·토끼리)" : ""}</p>
     <div class="lst" role="table" aria-label="발달상권 10곳 지금과 2시간쯤 뒤">
