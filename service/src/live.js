@@ -9,6 +9,7 @@ import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
+import { RATIO, ratioOf, usualMix } from "../src/usualfill.js"; // 평소 채움: 같은 요일 묶음 밤이 2밤 안 될 때 서울시 생활인구 금·토 비율로 채움(analysis/고도화/결과18)
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
 import { scanView, SCAN_PRE, SCAN_0911, evBoost, boostPct } from "../src/scan.js"; // AI 오늘 밤 조사로 찾은 행사를 실시간 밤 낮 12시 예보에 반영(12/16)
@@ -345,23 +346,23 @@ export class LiveCore {
   }
   rtAreas() {
     const mid = (r) => (r.mn + r.mx) / 2;
-    const place = (p) => {
+    const place = (p, area) => {
       const cur = this.sql.exec("SELECT * FROM rt WHERE place=? ORDER BY t DESC LIMIT 1", p)[0];
       if (!cur) return null;
-      // 평소: 같은 시(時)의 지난 밤들 평균, 같은 요일 묶음(금·토 밤 / 그 밖)이 2밤 넘으면 그것만
-      const per = (wk) => this.sql.exec("SELECT night, avg((mn + mx) / 2.0) AS m FROM rt WHERE place=? AND h=? AND night<>?" + (wk == null ? "" : " AND wk=?") + " GROUP BY night", ...[p, cur.h, cur.night, ...(wk == null ? [] : [wk])]);
-      let past = per(cur.wk), same = true;
-      if (past.length < 2) { past = per(null); same = false; }
+      // 평소: 같은 시(時)의 지난 밤들 평균, 같은 요일 묶음(금·토 밤 / 그 밖)이 2밤 넘으면 그것만,
+      //   모자라면 다른 묶음 평균 × 서울시 생활인구 금·토 비율로 채움(usualMix, 결과18)
+      const rows = this.sql.exec("SELECT night, max(wk) AS wk, avg((mn + mx) / 2.0) AS m FROM rt WHERE place=? AND h=? AND night<>? GROUP BY night", p, cur.h, cur.night);
+      const u = usualMix(rows, cur.wk, ratioOf(RATIO, area, cur.wk, cur.h)), same = u.ns >= 2;
       let fcs = [];
       try { fcs = JSON.parse(cur.fc || "[]"); } catch { fcs = []; }
       const fc = fcs[0];
       // 2시간 뒤 단계: 붐빔 예보 AI가 서울시 실시간 인구 예측을 받아 서울시 실제 단계 기준으로 다시 판단(src/lvai.js, 결과14)
       const ai = lvAt(cur, fcs, 2);
-      return { place: p, t: cur.t, now: mid(cur), lvl: cur.lvl, usual: past.length ? past.reduce((s, x) => s + x.m, 0) / past.length : null, days: past.length, same, next: fc ? { t: fc[0].slice(11), v: (fc[1] + fc[2]) / 2, lvl: fc[3] } : null,
+      return { place: p, t: cur.t, now: mid(cur), lvl: cur.lvl, usual: u.v, days: same ? u.ns : u.ns + u.no, same, fill: u.fill, next: fc ? { t: fc[0].slice(11), v: (fc[1] + fc[2]) / 2, lvl: fc[3] } : null,
         ai: ai ? { t: ai.t.slice(11), lvl: ai.lvl, seoul: ai.seoul, hot: ai.hot } : null };
     };
     return Object.entries(PLACES).map(([area, ps]) => {
-      const xs = ps.map(place).filter(Boolean);
+      const xs = ps.map((p) => place(p, area)).filter(Boolean);
       if (!xs.length) return { area, none: true };
       const all = xs.length === ps.length && xs.every((x) => x.usual);
       const now = xs.reduce((s, x) => s + x.now, 0), usual = all ? xs.reduce((s, x) => s + x.usual, 0) : null;
@@ -425,7 +426,8 @@ export class LiveCore {
       const all = new Set(rows.map((x) => x.night)), same = new Set(rows.filter((x) => x.wk === wk).map((x) => x.night)), use = same.size >= 2 ? same : all;
       const sum = (f) => { let t = 0; for (const p of ps) { const v = f(p); if (v == null) return null; t += v; } return t; };
       const A = (h) => sum((p) => cur[p + "|" + h] ?? null);
-      const B = (h) => sum((p) => { const xs = (past[p + "|" + h] || []).filter((x) => use.has(x.night)); return xs.length ? xs.reduce((t, x) => t + x.m, 0) / xs.length : null; });
+      // 평소: 같은 요일 묶음 2밤 이상이면 그것만, 모자라면 다른 묶음 × 생활인구 금·토 비율로 채움(usualMix, 결과18)
+      const B = (h) => sum((p) => usualMix(past[p + "|" + h] || [], wk, ratioOf(RATIO, area, wk, h)).v);
       const q = (h) => SHAPE.r[area]?.[dow]?.[h] ?? null;
       const a12 = A(12);
       const N = (h) => { if (a12 == null) return null; let v = a12; for (const k of SEQ.slice(0, SEQ.indexOf(h))) { if (q(k) == null) return null; v *= q(k); } return v; };

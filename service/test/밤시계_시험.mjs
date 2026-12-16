@@ -56,7 +56,10 @@ ok("낮 12시 예보 19시 = 12시 2.5만 × 12→19 비율 곱", z.n[0] === Mat
 ok("낮 12시 예보 3시 = 2→3까지 이어 곱", z.n[8] === Math.round(n3), [z.n[8], n3]);
 const hz = pk.areas["홍대·합정"];
 ok("홍대·합정: 3곳 더함 3.6만, 22시는 합정역이 없어 빈 칸", hz.a[0] === 36000 && hz.a[3] === null, hz.a);
-ok("홍대·합정 평소: 같은 요일 묶음이 없어 주중 2밤 평균 3곳 3만", hz.b[0] === 30000 && hz.days === 2 && hz.same === false, { b: hz.b[0], days: hz.days, same: hz.same });
+// 평소 채움(결과18): 금·토 밤이 하나도 없으면 주중 평균 × 서울시 생활인구 금·토 비율(홍대·합정 19시)
+const { RATIO: RT } = await import("../src/usualfill.js");
+const rh = RT.r["홍대·합정"]["1"]["19"];
+ok("홍대·합정 평소: 같은 요일 묶음이 없어 주중 2밤 평균 3곳 3만 × 생활인구 금·토 비율", rh > 1 && hz.b[0] === Math.round(30000 * rh) && hz.days === 2 && hz.same === false, { b: hz.b[0], want: Math.round(30000 * rh), rh, days: hz.days, same: hz.same });
 ok("홍대·합정 23시 1시간 앞도 빈 칸(22시 실제가 없음)", hz.r[4] === null && hz.r[3] !== null, hz.r);
 ok("자료 없는 번화가는 모두 빈 칸", pk.areas["강남역"].a.every((v) => v === null) && pk.areas["강남역"].days === 0);
 ok("번화가 10곳 모두", Object.keys(pk.areas).length === 10);
