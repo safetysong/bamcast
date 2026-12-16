@@ -284,7 +284,7 @@ function nav() {
   const d = S.snap;
   return `<header class="snav"><div class="in"><a class="sb" href="/" target="_top" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
     <nav aria-label="화면"><ul>${SNAV.map(([h, t]) => `<li><a class="sl" href="${h}" target="_top"${h === "/city" ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}<li><a class="sl go2" href="/tour" target="_top">서비스 둘러보기</a></li></ul></nav></div></header>
-    <div class="ssub"><div class="in"><nav class="tabs2" role="tablist" aria-label="서울시 화면">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}<a href="/now" target="_top">실시간 현황</a></nav>
+    <div class="ssub"><div class="in"><nav class="tabs2" role="tablist" aria-label="서울시 화면">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}<a href="/now" target="_top">실시간 혼잡도</a></nav>
     <p class="navr">${navR()}</p></div></div>`;
 }
 

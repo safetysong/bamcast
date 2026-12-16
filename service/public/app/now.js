@@ -73,7 +73,7 @@ function render(L) {
   const got = A.filter((z) => !z.none && z.t).map((z) => String(z.t)).sort().at(-1) || null, m = ago(got); // 받은 자료의 가장 늦은 시각(한국 시각 YYYY-MM-DD HH:MM)
   const stale = m != null && m > 60;
   const days = Math.min(...A.filter((z) => !z.none && z.days).map((z) => z.days)), same = A.filter((z) => !z.none).every((z) => z.same);
-  $("app").innerHTML = `<p class="eb"><i class="dot" aria-hidden="true"></i>서울시 · 실시간 현황</p>
+  $("app").innerHTML = `<p class="eb"><i class="dot" aria-hidden="true"></i>서울시 · 실시간 혼잡도</p>
     <h1>지금 서울 발달상권 10곳, 평소보다 얼마나 붐비고 2시간쯤 뒤엔 어떨까</h1>
     <ol class="what" aria-label="이 화면에서 보는 것"><li><b>지금 사람 수</b><span>서울시가 10분마다 알려 주는 실제 인구</span></li><li><b>평소 대비</b><span>같은 요일·같은 시각 지난 밤들과 견줌</span></li><li><b>1~2시간 뒤</b><span>서울시 예측을 받아 붐빔 예보 AI가 단계로 다시 판단</span></li></ol>
     <p class="use">실시간 밤에는 손님 앱 서울 지도와 사장님 시간표가 이 값을 그대로 써요</p>
@@ -98,7 +98,7 @@ async function load() {
     if (!d.live || !d.live.areas || !d.live.areas.length) throw new Error("실시간 인구를 아직 못 받았어요");
     render(d.live);
   } catch (e) {
-    if (!$("app").querySelector(".lst")) $("app").innerHTML = `<p class="eb">서울시 · 실시간 현황</p><h1>서울 실시간 인구를 못 불러왔어요</h1><p class="err">${esc(String(e.message || e))}, 1분 뒤 다시 읽어요</p>${scanBlock(SC)}`;
+    if (!$("app").querySelector(".lst")) $("app").innerHTML = `<p class="eb">서울시 · 실시간 혼잡도</p><h1>서울 실시간 인구를 못 불러왔어요</h1><p class="err">${esc(String(e.message || e))}, 1분 뒤 다시 읽어요</p>${scanBlock(SC)}`;
   }
 }
 load();

@@ -286,7 +286,7 @@ function evBlock(P) {
     <p class="fck"><span class="aim" title="AI가 웹에서 찾음">AI</span> 오늘 밤 근처 행사 · AI가 웹에서 찾음</p>
     <p class="fch">${esc(head)}</p>
     <ul class="evl">${L.map((e) => `<li><b>${esc(e.name)}</b><span>${esc([e.start, e.venue, e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</span></li>`).join("")}</ul>
-    ${E.length > L.length ? `<p class="fcl">그 밖 ${E.length - L.length}개 · 실시간 현황에서 모두 봐요</p>` : ""}
+    ${E.length > L.length ? `<p class="fcl">그 밖 ${E.length - L.length}개 · 실시간 혼잡도에서 모두 봐요</p>` : ""}
     ${big && ef ? `<p class="fcl">큰 행사로 일대 혼잡 예상, 낮 12시 예보에 평소보다 +${Math.round(ef * 10) / 10}% 반영</p>` : ""}
   </section>`;
 }
