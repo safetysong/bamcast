@@ -7,6 +7,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#141B2E">
 <title>밤예보 AI</title>
+<meta name="description" content="서울시 데이터로 밤을 예보하는 야간 골목상권 활성화 서비스">
+<meta property="og:type" content="website">
+<meta property="og:title" content="밤예보 AI">
+<meta property="og:description" content="서울시 데이터로 밤을 예보하는 야간 골목상권 활성화 서비스">
+<meta property="og:image" content="https://bamcast.safetysong91.workers.dev/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
@@ -57,18 +65,18 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .proof1 .p1fr b { font-size: clamp(30px, 2.8vw, 40px); color: var(--moon2); margin-top: 2px; }
 .proof1 .p1fr b small { font-size: .62em; font-weight: 800; color: var(--moon2); letter-spacing: -0.02em; }
 .proof1 .p1bar { margin-top: 10px; display: grid; gap: 7px; }
-.proof1 .p1bar p { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 2.6em; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; color: var(--t2); }
+.proof1 .p1bar p { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 2.6em; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--t2); }
 .proof1 .p1bar i { display: block; height: 10px; border-radius: 5px; background: rgba(255,255,255,.06); overflow: hidden; }
 .proof1 .p1bar em { display: block; height: 100%; border-radius: 5px; background: var(--moon); }
 .proof1 .p1bar .p1old em { background: #7A8399; }
 .proof1 .p1bar s { text-decoration: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--t1, #fff); }
-.proof1 .p1c { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 14px; line-height: 1.5; color: var(--t2); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ln); }
+.proof1 .p1c { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ln); }
 .proof1 .p1c span:last-child { color: var(--moon2); font-weight: 700; white-space: nowrap; }
-@media (max-width: 400px) { .proof1 { padding: 18px 16px 14px; } .proof1 .p1g { gap: 0 14px; } .proof1 .p1g > div + div { padding-left: 14px; } .proof1 .p1bar p { grid-template-columns: 4.6em minmax(0, 1fr) 2.4em; font-size: 13px; } }
+@media (max-width: 400px) { .proof1 { padding: 18px 16px 14px; } .proof1 .p1g { gap: 0 14px; } .proof1 .p1g > div + div { padding-left: 14px; } .proof1 .p1bar p { grid-template-columns: 4.6em minmax(0, 1fr) 2.4em; font-size: 15px; } }
 
 /* ── 소개 영상 틀(1280×720 무대를 칸 폭에 맞춰 줄임) ── */
 .stageWrap { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px); }
-.box { position: relative; width: min(100%, calc((100svh - 310px) * 16 / 9)); min-width: min(100%, 720px); margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #0E1428; border: 1px solid var(--ln); cursor: pointer; }
+.box { position: relative; width: min(100%, calc((100svh - 120px) * 16 / 9)); min-width: min(100%, 720px); margin: 0 auto; aspect-ratio: 16 / 9; border-radius: 20px; overflow: hidden; background: #0E1428; border: 1px solid var(--ln); cursor: pointer; }
 .st { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; font-size: 20px; cursor: default; }
 .st .bgd { position: absolute; inset: 0; background-image: radial-gradient(rgba(157,178,255,.10) 1.3px, transparent 1.5px); background-size: 32px 32px;
   -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000, transparent 90%); mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000, transparent 90%); }
@@ -234,6 +242,8 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 /* 장면 5: 묻고 방문 예약 */
 .q1 { left: 120px; top: 172px; width: 330px; height: 700px; }
 .q2 { left: 830px; top: 172px; width: 330px; height: 700px; }
+/* 폰은 실제 비율(330×700) 그대로 두고 무대 아래로 들어가는 부분은 흐리게(12/17 새벽, 뚝 잘려 보임) */
+.o3, .q1, .q2 { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 470px, transparent 546px); mask-image: linear-gradient(180deg, #000 0, #000 470px, transparent 546px); }
 .hd { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--ln); }
 .lt .hd { border-color: #E3E5EA; }
 .av { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 19px; background: #2A3358; color: var(--moon); flex: none; }
@@ -320,6 +330,43 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 @media (hover: hover) and (pointer: fine) { .pb:hover { background: rgba(255,255,255,.18); } .seek:hover .tr { height: 7px; margin-top: -3.5px; } }
 
 /* 아래: 화면 바로 열기 */
+/* 사업화 계획: 기획안 7장 숫자 그대로(12/16 밤) */
+.biz { max-width: 1240px; margin: 0 auto; padding: 40px max(4vw, 16px) 8px; }
+.biz .bzh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.biz .bzh p { width: 100%; font-size: 16px; font-weight: 700; color: var(--moon); }
+.biz h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.2; }
+.biz .est { font-size: 15px; font-weight: 700; color: var(--t3); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--ln); }
+.bzg { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 14px; margin-top: 18px; }
+.bzc { margin: 0; padding: 18px 20px 14px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); display: grid; grid-template-rows: auto 1fr auto; gap: 10px; }
+.bzc .cap2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 16px; font-weight: 700; }
+.bzc .lg { display: flex; gap: 14px; font-size: 15px; font-weight: 600; color: var(--t2); }
+.bzc .lg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.bzc .lg .rv { background: var(--moon); } .bzc .lg .cs { background: #5A6484; }
+.yrs { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; min-height: 230px; align-items: end; border-bottom: 1px solid var(--ln); }
+.yr { position: relative; height: 100%; display: flex; align-items: flex-end; justify-content: center; gap: 4px; }
+.yr .b { position: relative; width: min(30px, 40%); border-radius: 5px 5px 0 0; }
+.yr .b.rv { background: var(--moon); } .yr .b.cs { background: #5A6484; }
+.yr .b em { position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); font-style: normal; font-size: 15px; font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.yr .b.cs em { color: var(--t3); font-weight: 700; }
+.yr .tag { position: absolute; top: 0; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 15px; font-weight: 800; color: #0B1020; background: var(--c1); padding: 2px 8px; border-radius: 999px; }
+.yx { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; text-align: center; font-size: 15px; font-weight: 700; color: var(--t2); }
+.bzk { display: grid; gap: 10px; }
+.bzk div { padding: 14px 18px; border-radius: 18px; background: var(--r1); border: 1px solid var(--ln); display: grid; gap: 2px; }
+.bzk p { font-size: 15px; font-weight: 700; color: var(--t2); }
+.bzk b { font-size: clamp(26px, 2.6vw, 32px); font-weight: 800; letter-spacing: -0.02em; color: var(--t1); }
+.bzk b small { font-size: 0.6em; margin-left: 2px; }
+.bzk span { font-size: 15px; color: var(--t3); line-height: 1.45; }
+.bzk .hi { background: linear-gradient(135deg, rgba(157,178,255,.18), rgba(45,212,191,.10)); border-color: rgba(157,178,255,.45); }
+.bzw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
+.bzw div { padding: 14px 16px; border-radius: 18px; background: var(--r1); border: 1px solid var(--ln); display: grid; gap: 4px; align-content: start; }
+.bzw p { font-size: 15px; font-weight: 700; color: var(--moon); }
+.bzw p small { font-size: 15px; font-weight: 600; color: var(--t3); margin-left: 6px; }
+.bzw b { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.bzw span { font-size: 15px; color: var(--t2); line-height: 1.45; }
+.bzn { margin-top: 12px; font-size: 15px; color: var(--t3); line-height: 1.6; }
+.bzn b { color: var(--t1); }
+@media (max-width: 960px) { .bzg { grid-template-columns: minmax(0, 1fr); } .bzw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .biz { padding-top: 30px; } .bzw { grid-template-columns: minmax(0, 1fr); } .yrs { gap: 6px; min-height: 200px; } .yx { gap: 6px; } .yr .b { width: 42%; } .yr .b em { font-size: 15px; } .yr .b.cs em { display: none; } .yr .tag { font-size: 15px; padding: 1px 6px; } }
 .screens { max-width: 1240px; margin: 0 auto; padding: 30px max(4vw, 16px) 34px; }
 .screens h2 { font-size: 20px; font-weight: 800; }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
@@ -573,6 +620,29 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
     <section class="col"><p class="no">6 · 다음 날 아침</p><h3>어젯밤 예보, 얼마나 맞았을까?</h3>
       <p class="t2"><b>매일 아침</b> 어젯밤 예보와 실제 현황 비교를 보고서로</p></section>
   </div></div>
+
+  <section class="biz" aria-labelledby="bizH">
+    <div class="bzh"><p>사업화 계획</p><h2 id="bizH">2028년 흑자 전환, 2031년 매출 연 70.6억 원</h2><span class="est">추정</span></div>
+    <div class="bzg">
+      <figure class="bzc" aria-label="5년 매출과 비용, 억 원, 추정: 2027년 매출 0.8 비용 3.1, 2028년 매출 10.0 비용 6.3, 2029년 매출 29.4 비용 12.5, 2030년 매출 48.1 비용 19.6, 2031년 매출 70.6 비용 26.4">
+        <div class="cap2"><span>5년 매출·비용(억 원, 추정)</span><span class="lg"><span><i class="rv"></i>매출</span><span><i class="cs"></i>비용</span></span></div>
+        <div class="yrs" aria-hidden="true"><div class="yr"><i class="b rv" style="height:1.0%"><em>0.8</em></i><i class="b cs" style="height:3.9%"><em>3.1</em></i></div><div class="yr"><span class="tag" style="top:auto;bottom:calc(12.5% + 34px)">흑자 전환</span><i class="b rv" style="height:12.5%"><em>10.0</em></i><i class="b cs" style="height:7.9%"><em>6.3</em></i></div><div class="yr"><i class="b rv" style="height:36.8%"><em>29.4</em></i><i class="b cs" style="height:15.6%"><em>12.5</em></i></div><div class="yr"><i class="b rv" style="height:60.1%"><em>48.1</em></i><i class="b cs" style="height:24.5%"><em>19.6</em></i></div><div class="yr"><i class="b rv" style="height:88.2%"><em>70.6</em></i><i class="b cs" style="height:33.0%"><em>26.4</em></i></div></div>
+        <div class="yx" aria-hidden="true"><span>2027</span><span>2028</span><span>2029</span><span>2030</span><span>2031</span></div>
+      </figure>
+      <div class="bzk">
+        <div><p>시장 크기: 서울 야간 가게 매출</p><b>연 11.1조<small>원</small></b><span>21~06시 생활 업종, 서울시 상권분석서비스 2025</span></div>
+        <div class="hi"><p>서울시가 얻는 것(2029년, 추정)</p><b>골목 가게 매출 720억<small>원</small> 증가</b><span>떠날 방문객까지 골목으로, 가게마다 연 1,600만 원</span></div>
+        <div><p>서울시 목표(5년 뒤)</p><b>야간소비 연 5조<small>원</small> 추가</b><span>서울시 발표(2026년 8월 20일), 소상공인 야간매출 비중 50% 이상</span></div>
+      </div>
+    </div>
+    <div class="bzw">
+      <div><p>골목 가게<small>먼저</small></p><b>보낸 방문객 한 팀 1,000원</b><span>기본 무료, 시범 뒤 간편결제 결제액 3%(건당 최대 1,500원)</span></div>
+      <div><p>자치구<small>먼저</small></p><b>구당 연 2,000만 원</b><span>행사 날 인파 예보·골목 안내, 매주 골목 보고서</span></div>
+      <div><p>관광 기업<small>2028~</small></p><b>기업당 연 600만 원</b><span>호텔·여행 앱과 객실 QR에 방문객용 서비스</span></div>
+      <div><p>귀가 연결<small>2027 하반기~</small></p><b>연결 1명당 500원</b><span>택시 플랫폼·심야 운송에 막차 뒤 귀가 방문객 연결(플랫폼이 냄)</span></div>
+    </div>
+    <p class="bzn">가게 수익 계산(추정): 빈 시간에 온 한 팀이 4만 원을 쓰면 <b>남는 돈 약 2만 3천 원</b>(재료비 1만 4천 원, 할인 2,000원, 수수료 1,000원) · AI 운영비 한 달 약 7만 원(하루 약 1.8달러, 추정), 방문객 70팀 수수료면 나와요 · 자료: 밤예보 AI 예선 기획안 7장, 서울시 보도자료(2026.8.20)</p>
+  </section>
 
   <section class="screens">
     <h2>화면 바로 열기</h2>

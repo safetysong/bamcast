@@ -171,7 +171,7 @@ function period(V) {
 
 function three(V) {
   const G = V.귀가, a = G.줄.find((r) => r.종류 === "ai"), b = G.줄.find((r) => r.이름.startsWith("지난주"));
-  return `<section class="sec"><div class="sh"><h2>이 서비스의 AI는 셋, 나머지는 규칙</h2><p>AI라고 부르는 것은 데이터로 배운 것만</p></div>
+  return `<section class="sec"><div class="sh"><h2>이 서비스의 AI 셋</h2><p>AI라고 부르는 것은 데이터로 배운 것만</p></div>
     <div class="ai3">
       <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 서울시 실시간 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울 실시간 도시데이터로 배움)</p>
         <p class="n">${V.저녁6시.줄[0].맞음}%<small>적중률</small></p><p class="c">위 표 · 저녁 6시 붐빔 예보 적중률, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p></div>

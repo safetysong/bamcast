@@ -454,7 +454,7 @@ function endGuide() {
   $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>낮 12시 예보에서 일일 보고서까지, 같은 방(${esc(ROOM)}번)에서 실제로 누른 기록이에요</p>
     <div class="links">${links.map(([u, t], j) => `<a class="${j === 3 ? "main1" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
     <ol class="recap">${STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.t)}</p><p class="rs">${esc(s.ai().filter((x) => x[0]).map((x) => x[0][1]).join(" · "))}</p></div><p class="rn">${r ? `${esc(String(r.n))}${r.u ? ` ${esc(r.u)}` : ""}<small>${esc(r.short || r.cap.split(", ")[0])}</small>` : "–"}</p></li>`; }).join("")}</ol>`;
-  $("guide").innerHTML = `<p class="gn">둘러보기 끝</p><h1 class="gt">예보는 AI가, 나눠 보내기와 할인은 규칙이 해요</h1>
+  $("guide").innerHTML = `<p class="gn">둘러보기 끝</p><h1 class="gt">오늘 밤 붐빌 동네를 AI가 미리 읽고, 웨이팅 없는 골목 가게로 손님을 나눠요</h1>
     <div class="ai"><p class="gk">이 서비스의 AI 셋</p>
       <p><span class="badge ai1">붐빔 예보 AI</span>서울 생활인구로 배움, 낮 12시·저녁 6시·밤 1시간마다</p>
       <p><span class="badge ai2">귀가 예보 AI</span>서울 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
