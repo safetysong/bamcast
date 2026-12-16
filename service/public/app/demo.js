@@ -11,6 +11,7 @@ import * as SC from "./score.js";
 import { fullBy, freeSeats, nextHour } from "./course.js";
 import { wentOf } from "./brief.js";
 import { hr } from "./aistrip.js";
+import AM from "./alleymap_data.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
@@ -35,7 +36,7 @@ const SCENES = [
     // 큰 숫자는 AI와 같은 크기의 비교 상대(AI 없이 흐름만 따라가기)를 나란히(시안 심사: 「10번 중 7번」만 두면 「70%면 보통」으로 읽힘)
     good: () => { const V = S.V, R = V && V.저녁6시 && V.저녁6시.줄, a = R && R.find((r) => r.종류 === "ai"), fl = R && R.find((r) => r.이름 === "흐름 따라가기");
       const h = SC.pick(V); // 12/15 기획자 지시
-      if (h && h.지속성) return { n: `틀린 예보 ${SC.cut(h)}% 적음`, t: `밤 붐빔 예보, 밤예보 AI 대 ${SC.BASE}`, s: SC.line(h) };
+      if (h && h.지속성) return { n: `틀린 예보 ${SC.cut(h)}% 적음`, t: `밤 붐빔 예보, 밤예보 AI 대 ${SC.BASE}`, s: SC.line(h), bars: [["밤예보 AI", SC.hit(h.ai)], [SC.BASE, SC.hit(h.지속성)]], bt: "붐빔 예보 적중률" };
       return a && fl ? { n: `${Math.round(a.맞음 / 10)}번 대 ${Math.round(fl.맞음 / 10)}번`, t: "저녁 6시 「오늘 밤 붐빔」 예보 10번 중 맞은 수, AI 대 AI 없이 흐름만 따라가기", s: `잘못된 경보 ${num(a.헛경보)}번 대 ${num(fl.헛경보)}번${NB(V) ? ` · 새로 붐빌 곳을 저녁 6시에 미리 잡음 ${num(NB(V).ai)}개 대 ${num(NB(V).흐름)}개(${NB(V).이름 || "겨울·봄 24주"})` : ""} · 학습에 안 쓴 ${V.가을.이름}` } : null; },
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 화면 「오늘 밤」 열기</a>`, scanBox()] },
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·중개 수수료(할인 규칙은 발표자 말로)
@@ -52,7 +53,7 @@ const SCENES = [
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#report" target="_blank" rel="noopener">서울시 화면 「일일 보고서」 열기</a>`] },
 ];
 
-const head = () => `<header class="dh"><h1>밤예보 AI · 시연 관리자 화면</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;
+const head = () => `<header class="dh"><h1><a class="hm" href="/" title="처음 화면"><i aria-hidden="true"></i>밤예보 AI</a> · 시연 관리자 화면</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;
 const visitorUrl = () => `${location.origin}/?r=${ROOM}`;
 const ownerUrl = (id, k) => `${location.origin}/shop?r=${ROOM}&s=${id}&k=${k}`;
 
@@ -139,20 +140,36 @@ function nextFc(d) {
   return { nx, p, n, lvl: p == null ? { lv: 0, name: "–" } : level(p) };
 }
 const sign = (x) => (x > 0 ? "+" : "") + x;
-// 시안 B: 장면 1에 「큰길 → 골목 빈자리 → 나눠 보냄」 세 칸
-function flow3(d) {
-  const { nx, p, n, lvl } = nextFc(d);
-  // 예보 바뀜은 손님·사장님·서울시 화면과 같은 규칙(1시간 전 다시 예보가 낮 12시 예보와 3%p 넘게 다름), 실시간 밤은 AI 모델이 아니라 「AI」를 빼고 씀
+// 장면 1 그림(12/16 #101 기획자 지시):
+//   흰 상자 세 칸(큰길·골목 점·나눠 보냄 글)을 첫 화면 1분 소개 영상 장면 2·4와 같은 그림으로 바꿈
+//   왼쪽: 그 밤 시각마다 평소보다 몇 %(막대, 다음 시각 막대에 예보 이름표), 오른쪽: 을지로3가 실제 지도(© OpenStreetMap 기여자, ODbL)에 큰길 붐빔 띠와 골목 가게 셋, 역에서 걷는 길에 4·3·2명
+//   글은 옛 세 칸 글 그대로(새 문구 없음), 숫자는 방 스냅샷(d.fc·d.shops)에서만
+const LVC = ["var(--c2)", "var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
+function stage1(d) {
+  const fc = d.fc, { nx, p, n, lvl } = nextFc(d);
+  const vals = fc.h.map((h, k) => (fc.r && fc.r[k] != null ? fc.r[k] : fc.n && fc.n[k] != null ? fc.n[k] : 0)), mx = Math.max(...vals, 10), ni = fc.h.indexOf(nx);
+  const dw = "일월화수목금토"[new Date(fc.night + "T00:00:00Z").getUTCDay()];
   const chg = p != null && n != null && Math.abs(p - n) >= 3, who = rt(d) ? "낮 12시 예보" : "낮 12시 AI 예보";
   const why = n == null ? "" : chg ? `${who} ${sign(n)}%에서 ${p > n ? "올림" : "내림"}` : `${who} ${sign(n)}% 그대로`;
+  const bars = fc.h.map((h, k) => `<div class="b l${level(vals[k]).lv}${k === ni ? " pk" : ""}"><u>${esc(sign(vals[k]))}%</u><i style="height:${Math.max(4, Math.round((Math.max(vals[k], 0) / mx) * 100))}%"></i><s>${h}시</s></div>`).join("");
   const open = d.shops.filter((s) => s.status !== "만석").map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
-  // 자리 점: 가게마다 빈자리 수만큼 점(한 줄 = 한 가게)
-  const dots = open.map((x) => `<span class="sd">${"<i></i>".repeat(Math.min(x.f, 12))}</span>`).join("");
-  // 나눠 보냄 예: 4·3·2명 팀을 자리가 되는 서로 다른 가게로(시연 관리자 화면 「가상 손님 3팀 보내기」와 같은 팀 크기, 보여 주기용 셈)
-  const used = new Set(), teams = [4, 3, 2].map((k) => { const x = open.find((o) => o.f >= k && !used.has(o.s.id)); if (x) used.add(x.s.id); return { k, nm: x ? x.s.name : "자리 없음" }; });
-  return `<div class="flow3"><div class="f1"><b>큰길 · ${hr(nx)} ${esc(lvl.name)} 예상</b><span>평소보다 <em>${p == null ? "–" : sign(p) + "%"}</em></span>${why ? `<span class="sm">${esc(why)}</span>` : ""}</div><i aria-hidden="true">→</i>
-    <div class="f2"><b>골목 가게 ${open.length}곳 · 빈자리 ${num(seats)}석</b><span class="dots" aria-hidden="true">${dots}</span><span class="sm">시연용 예시 가게, 사장님 앱이 알림</span></div><i aria-hidden="true">→</i>
-    <div class="f3"><b>자리만큼 나눠 보냄</b><ul>${teams.map((x) => `<li><em>${x.k}명</em> → ${esc(x.nm)}</li>`).join("")}</ul><span class="sm">한 가게로 몰리지 않게</span></div></div>`;
+  const used = new Set(), teams = [4, 3, 2].map((k) => { const x = open.find((o) => o.f >= k && !used.has(o.s.id) && AM.shops[o.s.id] && !AM.shops[o.s.id].out); if (x) used.add(x.s.id); return { k, x }; });
+  const lab = AM.labels.map((l) => { const c = l.c.find((q) => q[0] > 122 && q[0] < 330 && q[1] > 14 && q[1] < 244) || l.c[0]; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
+  const routes = teams.filter((t) => t.x && AM.path["@>" + t.x.s.id]).map((t) => `<path class="rt" d="${AM.path["@>" + t.x.s.id]}"/>`).join("");
+  const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id], left = q.x > 300; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.3)"><circle r="11" class="pb"/><image href="/img/${esc(t.x.s.id)}.jpg" x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#s1c)" preserveAspectRatio="xMidYMid slice"/><circle r="10" class="ring"/><rect class="bd" x="${left ? -40 : 7}" y="-22" width="33" height="13" rx="6.5"/><text class="bt" x="${left ? -23.5 : 23.5}" y="-12.4" text-anchor="middle">${t.k}명</text><text class="nm" x="${left ? -15 : 15}" y="4" text-anchor="${left ? "end" : "start"}">${esc(t.x.s.name)}</text></g>`; }).join("");
+  // 보기: 역과 고른 가게 셋(이름표 폭 포함)이 모두 들어오게, 남는 쪽은 바탕 지도가 채움(meet)
+  const pts = [AM.sta, ...teams.filter((t) => t.x).map((t) => [AM.shops[t.x.s.id].x, AM.shops[t.x.s.id].y])];
+  const vx0 = Math.min(...pts.map((q) => q[0])) - 95, vx1 = Math.max(...pts.map((q) => q[0])) + 95, vy0 = Math.min(...pts.map((q) => q[1])) - 34, vy1 = Math.max(...pts.map((q) => q[1])) + 26;
+  const map = `<svg viewBox="${Math.round(vx0)} ${Math.round(vy0)} ${Math.round(vx1 - vx0)} ${Math.round(vy1 - vy0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="을지로3가역 둘레 지도: 큰길 붐빔, 골목 가게 셋으로 나눠 보냄"><defs><clipPath id="s1c"><circle r="9.5"/></clipPath><filter id="s1g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
+    <rect x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
+    <path class="heat g" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/><path class="heat" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/>${lab}${routes}
+    <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="8" y="-7">을지로3가역</text></g>${pins}</svg>`;
+  return `<div class="st1">
+    <figure class="s1c"><figcaption><b>${esc(md(fc.night))}(${dw}) 밤 ${esc(d.area || "종로·을지로")}</b><span>평소 ${dw}요일보다</span></figcaption>
+      ${ni >= 0 ? `<p class="call"><b>큰길 · ${esc(hr(nx))} ${esc(lvl.name)} 예상</b><em>${p == null ? "–" : esc(sign(p)) + "%"}</em>${why ? `<small>${esc(why)}</small>` : ""}</p>` : ""}
+      <div class="bars">${bars}</div></figure>
+    <figure class="s1m"><figcaption><b>골목 가게 ${open.length}곳 · 빈자리 ${num(seats)}석</b><span>자리만큼 나눠 보냄 · 한 가게로 몰리지 않게</span></figcaption>
+      <div class="mp">${map}<span class="osm">© OpenStreetMap</span><span class="ex">시연용 예시 가게</span></div></figure></div>`;
 }
 // 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 화면이 따라옴), 지금 장면의 세 줄과 그 장면에서 누를 것만 순서대로
 function scenes(d) {
@@ -163,9 +180,9 @@ function scenes(d) {
   const g = sc.good(d), acts = mine ? sc.acts(d) : [];
   return `<div class="scn"><div class="steps" role="group" aria-label="장면">${SCENES.map(step).join("")}</div>
     <h2 class="sct"><i>${cur}</i>${esc(sc.t(d))}</h2>
-    ${cur === 1 ? flow3(d) : ""}
+    ${cur === 1 ? stage1(d) : ""}
     <dl class="say"><dt>볼 것</dt><dd>${esc(sc.see)}</dd><dt>AI가 한 일</dt><dd>${esc(sc.ai(d))}</dd>
-      <dt>좋은 점</dt><dd class="good">${g ? `<b class="big">${esc(g.n)}</b><span class="gt">${esc(g.t)}${g.s ? `<small>${esc(g.s)}</small>` : ""}</span>` : "불러오는 중"}</dd></dl>
+      <dt>좋은 점</dt><dd class="good">${g ? `<b class="big">${esc(g.n)}</b><span class="gt">${esc(g.t)}${g.s && !g.bars ? `<small>${esc(g.s)}</small>` : ""}</span>${g.bars ? `<div class="gb"><p>${esc(g.bt)}</p>${g.bars.map(([k, v], i) => `<div class="${i ? "" : "me"}"><span>${esc(k)}</span><i><b style="width:${Math.max(2, Math.min(100, Math.round(v)))}%"></b></i><em>${Math.round(v)}%</em></div>`).join("")}</div>` : ""}` : "불러오는 중"}</dd></dl>
     ${acts.length ? `<ol class="acts" aria-label="이 장면에서 누를 것">${acts.map((a, i) => `<li><i>${"①②③④"[i]}</i>${a}</li>`).join("")}</ol>` : ""}</div>`;
 }
 // 22시 손님 몰림 장면(처음 보는 발표자 「단추가 없어서 무대에서 제일 불안」): 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음,
