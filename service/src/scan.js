@@ -126,7 +126,7 @@ export function cleanEvents(list, from, seen) {
 
 // 조사 단계 한 줄(진행판 「지금 찾기」가 흘려 보임, #98): 응답 블록 하나 → emit(이름, 값)
 //   search = Claude가 고른 검색어, found = 그 검색으로 받은 페이지 수와 앞 3개 제목·사이트(주소 전체는 안 보냄)
-const hostOf = (x) => { try { return new URL(String(x)).hostname.replace(/^www\./, "").slice(0, 40); } catch { return ""; } };
+export const hostOf = (x) => { try { return new URL(String(x)).hostname.replace(/^www\./, "").slice(0, 40); } catch { return ""; } };
 export function stepOf(b, emit) {
   if (!b || typeof b !== "object" || typeof emit !== "function") return;
   if (b.type === "server_tool_use" && b.name === "web_search") {

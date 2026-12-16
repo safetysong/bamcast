@@ -180,33 +180,45 @@ function crowdBox(d) {
 // AI 오늘 밤 조사 「지금 찾기」(#98, 12/16 기획자 지시): Claude가 고른 검색어와 받은 출처를 그 자리에서 한 줄씩
 //   모든 방이 함께 10분에 한 번만 새로 찾고, 그 안에 누르면 마지막 조사를 같은 순서로 다시 보여 줌(서버 /api/scan-now)
 function scanLine(x) {
-  if (x.e === "search") return `<li class="sq"><b>웹 검색</b>${esc(x.d.q)}</li>`;
-  if (x.e === "found") return `<li class="sf"><b>출처 ${x.d.n}곳</b>${esc((x.d.top || []).map((t) => t.title + (t.host ? ` (${t.host})` : "")).join(" · "))}</li>`;
+  if (x.e === "search") return `<li class="sq"><b>웹 검색</b><span>${esc(x.d.q)}</span></li>`;
+  if (x.e === "found") return `<li class="sf"><b>출처 ${x.d.n}곳</b><span>${(x.d.top || []).slice(0, 2).map((t) => `${esc(t.title)}${t.host ? ` <small>${esc(t.host)}</small>` : ""}`).join("<br>")}</span></li>`;
   return "";
+}
+const hm10 = (t) => { const m = /(\d\d):(\d\d)$/.exec(String(t || "")); if (!m) return ""; const x = (+m[1] * 60 + +m[2] + 10) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
+function scanCards(D) {
+  const xs = D.today || [];
+  const card = (e) => `<li class="${e.size === "큰" ? "big" : ""}"><p class="sa"><b>${esc(e.area)}</b>${e.start ? ` · ${esc(e.start)}` : ""} · ${esc(e.size)} 행사</p><p class="sn">${esc(e.name)}</p>
+    <p class="ss">출처 ${esc(e.host || "검색 결과")}</p>${e.size === "큰" && D.chg ? `<p class="se">오늘 밤 예보 +${D.chg}% 반영</p>` : ""}</li>`;
+  return `<p class="sdn">오늘 밤 행사 ${xs.length}건${D.n > xs.length ? ` · 사흘 동안 ${D.n}건` : ""} 찾음${xs.length ? "" : ", 오늘 밤 예보는 그대로"}</p>${xs.length ? `<ul class="scard">${xs.map(card).join("")}</ul>` : ""}`;
 }
 function scanBox() {
   const R = S.scan, L = S.scanLast;
-  const last = L && L.src === "server" ? `마지막 조사 ${esc(String(L.t || "").slice(11))} · 웹 검색 ${L.searches}번 · 행사 ${L.events.length}건` : L && L.src === "pre" ? `미리 찾아 둔 행사 ${L.events.length}건` : "";
-  const done = R && R.done ? (R.done.why ? `<p class="sdn warn">찾지 못했어요(${esc(R.done.why)})</p>`
-    : `<p class="sdn">행사 ${R.done.n}건 저장${R.done.big && R.done.big.length ? ` · 오늘 밤 예보에 큰 행사 반영: ${esc(R.done.big.join(", "))}` : " · 오늘 밤 큰 행사 없음"}${R.done.replay ? ` · ${esc(String(R.done.t || "").slice(11))}에 찾은 기록, ${R.done.next}분 뒤 새로 찾기` : ""}</p>`) : "";
+  const sub = R && R.run ? (R.replay ? `다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록` : `<span class="live">찾는 중 ${R.sec || 0}초</span>`)
+    : R && R.replay ? `다시 보기 · ${esc(String(R.t || "").slice(11))}에 찾은 기록 · 새로 찾기는 ${hm10(R.t)}부터`
+    : L && L.src === "server" ? `마지막 조사 ${esc(String(L.t || "").slice(11))} · 웹 검색 ${L.searches}번` : "";
+  const wait = R && R.run && !R.replay ? `<li class="wait"><b></b><span>AI가 ${R.steps.length ? "다음 검색어를 고르거나 행사를 고르는 중" : "검색어를 고르는 중"}</span></li>` : "";
+  const end = R && R.done ? (R.done.why ? `<p class="sdn warn">찾지 못했어요(${esc(R.done.why)})</p>` : scanCards(R.done)) : "";
   return `<div class="scanb"><div class="sh"><button data-act="scan" ${R && R.run ? "disabled" : ""}>${R && R.run ? "찾는 중" : "지금 찾기"}</button>
-    <p><b>AI 오늘 밤 조사</b>${last ? ` · ${last}` : ""}</p></div>
-    ${R ? `<ol class="sst" aria-live="polite">${R.steps.map(scanLine).join("")}</ol>${done}` : ""}${R && R.err ? `<p class="sdn warn">${esc(R.err)}</p>` : ""}</div>`;
+    <p><b>AI 오늘 밤 조사</b>${sub ? ` · ${sub}` : ""}</p></div>
+    ${R ? `<ol class="sst" aria-live="polite">${R.steps.map(scanLine).join("")}${wait}</ol>${end}` : ""}${R && R.err ? `<p class="sdn warn">${esc(R.err)}</p>` : ""}</div>`;
 }
 async function scanGo() {
   if (!mine || (S.scan && S.scan.run)) return;
-  S.scan = { run: true, steps: [], done: null, err: "" }; render();
+  S.scan = { run: true, steps: [], done: null, err: "", sec: 0 }; render();
+  const t0 = Date.now(), tick = setInterval(() => { if (S.scan && S.scan.run && !S.scan.replay) { S.scan.sec = Math.round((Date.now() - t0) / 1000); render(); } }, 1000);
   try {
     const res = await fetch("/api/scan-now?r=" + encodeURIComponent(ROOM), { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ admin: mine.admin }) });
     if (!res.ok || !/event-stream/.test(res.headers.get("content-type") || "")) { const j = await res.json().catch(() => ({})); throw new Error(j.error || "잠시 뒤 다시 눌러 주세요"); }
     const rd = res.body.getReader(), dec = new TextDecoder();
     let buf = "";
     const eat = () => { let i; while ((i = buf.indexOf("\n\n")) >= 0) { const blk = buf.slice(0, i); buf = buf.slice(i + 2); const ev = (blk.match(/^event: (.*)$/m) || [])[1], dm = blk.match(/^data: (.*)$/m); let x = {}; try { x = dm ? JSON.parse(dm[1]) : {}; } catch { x = {}; }
-      if (ev === "search" || ev === "found") { S.scan.steps.push({ e: ev, d: x }); render(); } else if (ev === "done") { S.scan.done = x; } } };
+      if (ev === "start") { S.scan.replay = !!x.replay; S.scan.t = x.t || ""; render(); }
+      else if (ev === "search" || ev === "found") { S.scan.steps.push({ e: ev, d: x }); render(); } else if (ev === "done") { S.scan.done = x; } } };
     for (;;) { const { value, done } = await rd.read(); if (done) break; buf += dec.decode(value, { stream: true }); eat(); }
     buf += "\n\n"; eat();
     if (!S.scan.done) throw new Error("연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요");
   } catch (e) { S.scan.err = e.name === "TypeError" ? "연결이 끊겼어요, 잠시 뒤 다시 눌러 주세요" : e.message; }
+  clearInterval(tick);
   S.scan.run = false;
   scanLast();
   render();

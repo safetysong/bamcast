@@ -87,10 +87,25 @@ body.light { min-height: 100vh; }
 .scanb .sh p { font-size: 15px; color: var(--l2); flex: 1; min-width: 240px; }
 .scanb .sh p b { color: var(--ink); font-weight: 800; }
 .scanb ol { list-style: none; margin-top: 8px; }
-.scanb li { display: flex; gap: 4px 12px; padding: 7px 0; border-top: 1px solid var(--lln); font-size: 15px; color: var(--l1); line-height: 1.45; min-width: 0; overflow-wrap: anywhere; }
-.scanb li b { flex: none; min-width: 76px; font-weight: 800; color: var(--ink); }
-.scanb li.sf b { color: var(--l2); }
-.scanb .sdn { margin-top: 8px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.scanb .sst li { display: flex; gap: 4px 12px; padding: 7px 0; border-top: 1px solid var(--lln); font-size: 15px; color: var(--l1); line-height: 1.45; min-width: 0; overflow-wrap: anywhere; animation: sin .35s ease-out; }
+.scanb .sst li b { flex: none; min-width: 76px; font-weight: 800; color: var(--ink); }
+.scanb .sst li.sf b { color: var(--l2); }
+.scanb .sst li small { font-size: 13px; color: var(--l2); }
+.scanb .sst li.wait span { color: var(--l2); font-weight: 700; }
+.scanb .sst li.wait b::before, .scanb .live::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #2563EB; margin-right: 6px; animation: blink 1s infinite; }
+.scanb .live { color: #1D4ED8; font-weight: 800; }
+@keyframes sin { from { opacity: 0; transform: translateY(4px); } }
+@keyframes blink { 50% { opacity: .2; } }
+@media (prefers-reduced-motion: reduce) { .scanb .sst li, .scanb .sst li.wait b::before, .scanb .live::before { animation: none; } }
+.scanb .sdn { margin-top: 10px; font-size: 16px; font-weight: 800; color: var(--ink); }
+.scanb .scard { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin-top: 8px; }
+.scanb .scard li { padding: 12px 14px; border-radius: 14px; background: #fff; border: 1.5px solid var(--lln); min-width: 0; }
+.scanb .scard li.big { border-color: #2563EB; }
+.scanb .scard .sa { font-size: 14px; color: var(--l2); }
+.scanb .scard .sa b { color: var(--ink); }
+.scanb .scard .sn { font-size: 17px; font-weight: 800; color: var(--ink); margin-top: 2px; overflow-wrap: anywhere; }
+.scanb .scard .ss { font-size: 13px; color: var(--l2); margin-top: 4px; }
+.scanb .scard .se { display: inline-block; margin-top: 8px; padding: 3px 10px; border-radius: 999px; background: #DBEAFE; color: #1D4ED8; font-size: 14px; font-weight: 800; }
 .scanb .sdn.warn { color: #9A3412; }
 .numh { margin-top: 18px; font-size: 16px; font-weight: 800; color: var(--l1); }
 .nums { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--lln); }
