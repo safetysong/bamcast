@@ -6,7 +6,7 @@ import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, stName, lvTag, 
 import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, vIn, thumb, md, wd, hr, hrS } from "./i18n.js";
 import { dmText, sugQ, ui, HOLD_ANS, HOLD_MIN } from "./dm.js";
 import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy, freeSeats } from "./course.js";
-import { alleyMap, walkMin } from "./alleymap.js";
+import { alleyMap, walkMin, nvMount } from "./alleymap.js";
 import { LOOK, CREDIT } from "./look.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
@@ -624,6 +624,7 @@ function render() {
   const view = { home: homeView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>${t("checking")}</p></div>` }[S.view] || homeView;
   S.dirty = false;
   $app.innerHTML = view();
+  nvMount(); // 골목 지도가 있으면 네이버 지도를 끼움(https에서만, 못 뜨면 그림 지도)
   if (S.view === "amount") tickTimer();
   syncNav();
 }
