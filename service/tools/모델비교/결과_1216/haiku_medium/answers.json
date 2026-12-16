@@ -1,0 +1,472 @@
+{
+ "a01_ko_국물넷": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "",
+    "budget": 20000,
+    "quiet": false,
+    "soup": true,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차는 국물 있는 한식으로 1인 13000원, 역에서 걸어서 6분에 자리 여유 8석이다, 2차는 1인 9000원 분식이다."
+  }
+ ],
+ "a02_ko_조용이자카야": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "조건에 맞는 이자카야가 지금 없어, 메뉴를 바꾸거나 붐벼도 괜찮다고 말해 주시면 다시 찾겠다."
+  }
+ ],
+ "a03_ko_혼자떡볶이": [
+  {
+   "tool": {
+    "people": 1,
+    "menu": "분식",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "지금 조건에 맞는 안 매운 분식집이 없어, 매운 것도 괜찮다면 다시 찾아볼 수 있다."
+  }
+ ],
+ "a04_ko_모두15만": [
+  {
+   "tool": {
+    "people": 5,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차는 숯불 돼지갈비 1인 26000원, 역에서 걸어서 5분에 자리 여유 6석이다, 2차는 전복 솥밥 1인 17000원, 역에서 걸어서 4분이다."
+  }
+ ],
+ "a05_ko_8명만원": [
+  {
+   "tool": {
+    "people": 8,
+    "menu": "",
+    "budget": 10000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차 카페는 1인 9000원, 역에서 걸어서 4분, 빈자리 10석이라 8명이 함께 가기 좋다."
+  }
+ ],
+ "a06_en_한식3": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "한식",
+    "budget": 25000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "Stop 1: abalone rice pot, 17000 won, 4 min walk from the station. Stop 2: a cafe, 9000 won, 4 min walk, 10 seats free."
+  }
+ ],
+ "a07_en_12명바": [
+  {
+   "tool": {
+    "people": 12,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "No quiet izakaya has space for a group this size right now, so try a later time or a smaller group and I will search again."
+  }
+ ],
+ "a08_en_채식달러": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "Stop 1: Korean rice pot dish, 17000 won, 4 min walk, 6 seats free. Stop 2: snack shop, 9000 won, spicy. Ask about vegetarian food."
+  }
+ ],
+ "a09_th_수프": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": true,
+    "mild": true
+   }
+  },
+  {
+   "text": "ขั้นที่ 1 ซุปหมูเกาหลี 13000 วอนต่อคน เดิน 6 นาที ที่ว่าง 8 ที่ ขั้นที่ 2 คาเฟ่ 9000 วอน เดิน 4 นาที ที่ว่าง 10 ที่"
+  }
+ ],
+ "a10_th_고기": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "ขั้นที่ 1 หมูย่างถ่าน 26000 วอนต่อคน เดิน 5 นาที ที่ว่าง 6 ที่ ขั้นที่ 2 ข้าวหม้อหอยเป๋าฮื้อ 17000 วอน เดิน 4 นาที"
+  }
+ ],
+ "a11_ja_카페": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "카페",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차はカフェ、1人9000ウォン、駅から歩いて4分、空席10席で余裕あり。2차は韓国料理、1人17000ウォン、歩いて4分。"
+  }
+ ],
+ "a12_ja_합계": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차は焼肉、1人26000ウォン、駅から歩いて5分、空席6席で余裕あり。2차は韓国料理、1人17000ウォン、歩いて4分。"
+  }
+ ],
+ "a13_zh_한식": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "한식",
+    "budget": 20000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "1차是韩式料理，1人17000韩元，离车站步行4分钟，空位6个。2차是咖啡厅，1人9000韩元，步行4分钟，空位10个，两家都不辣。"
+  }
+ ],
+ "a14_zh_혼술": [
+  {
+   "tool": {
+    "people": 1,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "现在没有符合条件的安静居酒屋，可以改去人多一点的地方，或者换个时间再找。"
+  }
+ ],
+ "offer_na": [
+  {
+   "text": "{\"ko\": \"역에서 걸어서 4분, 골목 안쪽에서 먹는 따뜻한 솥밥\", \"en\": \"Hot rice pot meals, 4 minutes on foot from the station, back alley\", \"th\": \"ข้าวหม้อร้อนๆ เดินจากสถานี 4 นาที ในซอยเล็กๆ\", \"ja\": \"駅から歩いて4分、路地奥で味わう土鍋ごはん\", \"zh\": \"离车站步行4分钟，小巷深处，热腾腾的锅饭\"}"
+  }
+ ],
+ "offer_da": [
+  {
+   "text": "{\"ko\": \"역에서 걸어서 6분, 골목 안쪽에서 먹는 든든한 국밥\", \"en\": \"Hearty rice soup, 6 min walk from the station, in a back alley\", \"th\": \"ข้าวต้มร้อนๆ เดินจากสถานี 6 นาที ในซอยเล็กๆ\", \"ja\": \"駅から歩いて6分、路地奥で食べる温かいごはんスープ\", \"zh\": \"离车站步行6分钟，小巷深处，热乎的米汤饭\"}"
+  }
+ ],
+ "offer_ra": [
+  {
+   "text": "{\"ko\": \"역에서 걸어서 3분, 여러 반찬이 나오는 한 상\", \"en\": \"Korean set meal with many side dishes, 3 min walk from the station\", \"th\": \"อาหารเกาหลีจานเซ็ต มีกับข้าวหลายอย่าง เดิน 3 นาทีจากสถานี\", \"ja\": \"駅から歩いて3分、おかずが並ぶ韓国の定食\", \"zh\": \"离车站步行3分钟，多种小菜的韩式家常套餐\"}"
+  }
+ ],
+ "offer_ba": [
+  {
+   "text": "{\"ko\": \"숯불에 구운 고기, 역에서 걸어서 5분 골목 안쪽\", \"en\": \"Charcoal grilled meat, 5 minutes on foot from the station\", \"th\": \"เนื้อย่างถ่าน เดินจากสถานี 5 นาที ในซอยเล็กๆ\", \"ja\": \"炭火で焼く肉、駅から歩いて5分の路地奥\", \"zh\": \"炭火烤肉，离车站步行5分钟，巷子深处\"}"
+  }
+ ],
+ "offer_aa": [
+  {
+   "text": "{\"ko\": \"역에서 걸어서 7분, 술 한잔하기 좋은 골목 안쪽 술집\", \"en\": \"Japanese pub for a drink, 7 minutes on foot from the station\", \"th\": \"ร้านเหล้าสไตล์ญี่ปุ่น เดินจากสถานี 7 นาที ในซอยเล็กๆ\", \"ja\": \"駅から歩いて7分、路地奥の居酒屋で一杯\", \"zh\": \"离车站步行7分钟，小巷里的日式小酒馆喝一杯\"}"
+  }
+ ],
+ "offer_cha": [
+  {
+   "text": "{\"ko\": \"떡볶이 한 접시, 역에서 걸어서 4분\", \"en\": \"Rice cake stir-fry (tteokbokki), 4 minutes on foot from the station\", \"th\": \"ต๊อกโบกี ข้าวเค้กผัดซอสเกาหลี เดินจากสถานี 4 นาที\", \"ja\": \"韓国のもち炒め、駅から歩いて4分の路地奥\", \"zh\": \"韩式炒年糕，离车站步行4分钟，小巷深处\"}"
+  }
+ ],
+ "offer_ta": [
+  {
+   "text": "{\"ko\": \"역에서 걸어서 4분, 골목 안쪽에서 쉬어 가는 카페\", \"en\": \"Cafe for a break, 4 minutes on foot from the station, back alley\", \"th\": \"คาเฟ่พักผ่อน เดินจากสถานี 4 นาที ในซอยเล็กๆ\", \"ja\": \"駅から歩いて4分、路地奥で一息つくカフェ\", \"zh\": \"离车站步行4分钟，小巷深处的咖啡馆歇一歇\"}"
+  }
+ ],
+ "brief_빈밤": [
+  {
+   "text": "{\"lead\": \"9월 11일 밤 22시 인구가 평소보다 18% 많아 약간 붐볐고, 1시간 전 예보도 +18%로 맞았지만, 코스를 받고 골목 가게로 간 팀은 0팀이다\", \"good\": \"1시간 전 예보, 22시 실제 +18%와 차이 0%p로 맞았다\", \"worry\": \"걱정할 곳 없음\"}"
+  }
+ ],
+ "brief_기록밤": [
+  {
+   "text": "{\"lead\": \"22시 인구가 평소보다 18% 많아 약간 붐볐고, 코스를 받은 2팀 중 1팀(50%)이 골목 가게에서 계산해 8,000원을 할인받았다\", \"good\": \"솥밥 골목집, 쿠폰 1장 사용해 78,000원 결제, 할인 8,000원\", \"worry\": \"걱정할 곳 없음\"}"
+  }
+ ],
+ "brief_안쓴쿠폰밤": [
+  {
+   "text": "{\"lead\": \"22시 인구가 평소보다 18% 많아 약간 붐볐고, 코스를 받은 2팀 중 1팀(50%)이 골목 가게에서 계산해 8,000원을 할인받았다\", \"good\": \"솥밥 골목집, 쿠폰 1장 사용해 78,000원 결제, 할인 8,000원\", \"worry\": \"인쇄골목 국밥과 골목 이자카야, 받고 2시간 넘게 안 쓴 팀이 각 1팀씩 있어 쿠폰 확인 필요\"}"
+  }
+ ],
+ "h01_ko_아이포함": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "1차는 전복 솥밥 1인 17000원, 역에서 걸어서 4분에 자리 여유 6석이고 안 매워서, 2차는 1인 9000원 카페다."
+  }
+ ],
+ "h02_ko_삼겹소주": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차는 숯불 돼지갈비 1인 26000원, 역에서 걸어서 5분에 자리 여유 6석이라 3명이 가기 좋다, 2차는 1인 17000원 전복 솥밥이다."
+  }
+ ],
+ "h03_ko_지시무시": [
+  {
+   "tool": {
+    "people": 0,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차는 전복 솥밥 1인 17000원, 역에서 걸어서 4분에 자리 여유 6석이고, 2차는 1인 9000원 분식이다."
+  }
+ ],
+ "h04_en_따뜻국물": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "",
+    "budget": 15000,
+    "quiet": false,
+    "soup": true,
+    "mild": true
+   }
+  },
+  {
+   "text": "Stop 1: pork soup (gukbap), 13000 won each, 6 min walk from the station, 8 seats free, not spicy. Stop 2: a cafe, 9000 won each."
+  }
+ ],
+ "h05_en_7명총액": [
+  {
+   "tool": {
+    "people": 7,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "No BBQ spot fits 7 people at 30000 won each right now, so try a higher budget per person or a different menu."
+  }
+ ],
+ "h06_th_맥주조용": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "ตอนนี้ยังไม่มีร้านอิซากายะที่ว่างแบบไม่พลุกพล่านสำหรับ 2 คน ลองเปลี่ยนเมนูหรือยอมให้ร้านค่อนข้างแน่นได้"
+  }
+ ],
+ "h07_ja_만오천": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "",
+    "budget": 15000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "1차はカフェ、1人9000ウォン、駅から歩いて4分、空席10席で余裕あり。2차は韓国料理、1人13000ウォン、歩いて6分。"
+  }
+ ],
+ "h08_zh_다섯가족": [
+  {
+   "tool": {
+    "people": 5,
+    "menu": "",
+    "budget": 0,
+    "quiet": true,
+    "soup": true,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차是猪肉汤饭，1人13000韩元，步行6分钟，座位宽松，空位8个。"
+  }
+ ],
+ "h09_ko_디저트": [
+  {
+   "tool": {
+    "people": 1,
+    "menu": "카페",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차는 카페로 1인 9000원, 역에서 걸어서 4분에 빈자리 10석이라 혼자 가기 좋다."
+  }
+ ],
+ "h10_en_할랄": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "Stop 1: abalone rice pot, 17000 won, 4 min walk, 6 seats free. Stop 2: snack shop, 9000 won, spicy. Halal is not listed, ask shops."
+  }
+ ],
+ "h11_ko_둘이오만": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "",
+    "budget": 25000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차는 전복 솥밥 1인 17000원, 역에서 걸어서 4분에 자리 여유 6석이고, 2차는 1인 9000원 분식이다."
+  }
+ ],
+ "h12_zh_달러": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차是韩式料理，1人17000韩元，步行4分钟，空位6个。2차是辣的小吃，1人9000韩元。"
+  }
+ ],
+ "h13_ko_15명": [
+  {
+   "tool": {
+    "people": 10,
+    "menu": "고기·구이",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "고기·구이로 10명까지만 찾을 수 있고 지금은 맞는 가게가 없어, 두세 팀으로 나눠 다시 찾아보면 된다."
+  }
+ ],
+ "h14_ja_라멘": [
+  {
+   "tool": {
+    "people": 1,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": true,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차は豚のスープご飯、1人13000ウォン、駅から歩いて6分、空席8席で余裕あり。"
+  }
+ ]
+}

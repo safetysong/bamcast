@@ -354,10 +354,29 @@ const TOOL = {
   },
 };
 
+// 공개 단가(100만 토큰당 달러, Claude 가격표 12/16 확인), 웹 검색은 1,000번에 10달러
+const PRICE = { "claude-opus-5-5": [4, 20, 0.2, 5], "claude-sonnet-5-5": [2, 10, 0.1, 2.5], "claude-haiku-5-5": [0.1, 0.5, 0.01, 0.125], web: 10 };
+function costOf(k) {
+  const p = PRICE[Object.keys(PRICE).find((m) => String(k.model).startsWith(m))] || PRICE["claude-opus-5-5"];
+  return +((k.in * p[0] + k.out * p[1] + k.cr * p[2] + k.cw * p[3]) / 1e6 + (k.web * PRICE.web) / 1000).toFixed(4);
+}
 // AI_OFF = "1"이면 열쇠가 있어도 Claude를 부르지 않고 예시 답(12/08 16시 50분 기획자 지시)
 const apiKey = (env) => (env.AI_OFF === "1" ? null : env.CLAUDE_API_KEY || env.ANTHROPIC_API_KEY);
-function client(env) {
-  return new Anthropic({ apiKey: apiKey(env), maxRetries: 1, timeout: 45000 });
+// 부를 때마다 실제 토큰 수(응답의 usage)를 저장소에 기능별로 더해 둠 → GET /api/ai-use가 하루 횟수·토큰·값을 보여 줌(12/16 기획자 지시)
+//   글은 남기지 않고 숫자만, 기록이 안 돼도 손님 답에는 영향 없음
+async function useLog(env, kind, r) {
+  try {
+    const u = r?.usage;
+    if (!u || !env.LIVE) return;
+    const web = u.server_tool_use?.web_search_requests || 0;
+    await liveStub(env).aiUse(kstDay(), kind, String(r.model || env.MODEL || ""), { in: u.input_tokens || 0, out: u.output_tokens || 0, cr: u.cache_read_input_tokens || 0, cw: u.cache_creation_input_tokens || 0, web });
+  } catch { /* 넘김 */ }
+}
+function client(env, kind = "기타", opt = {}) {
+  const c = new Anthropic({ apiKey: apiKey(env), maxRetries: 1, timeout: 45000, ...opt });
+  const create = c.beta.messages.create.bind(c.beta.messages);
+  c.beta.messages.create = async (req) => { const r = await create(req); await useLog(env, kind, r); return r; };
+  return c;
 }
 const textOf = (msg) => msg.content.filter((b) => b.type === "text").map((b) => b.text).join("\n").trim();
 const base = (env, max) => ({
@@ -369,7 +388,7 @@ const base = (env, max) => ({
 });
 
 async function plan(env, q, ctx) {
-  const c = client(env);
+  const c = client(env, "옛 시연판");
   const system = PLAN_SYSTEM + `\n지금: ${hh(ctx.now)}, ${EVENT}, 끝난 뒤 볼 시각 ${hh(EVENT_END)}`;
   const messages = [{ role: "user", content: q }];
   let facts = null;
@@ -388,7 +407,7 @@ async function plan(env, q, ctx) {
   return { text: "계획을 끝까지 만들지 못했어요, 상권과 시각을 넣어 다시 물어봐 주세요", facts };
 }
 async function once(env, system, input, max) {
-  const r = await client(env).beta.messages.create({ ...base(env, max), system, messages: [{ role: "user", content: JSON.stringify(input) }] });
+  const r = await client(env, "옛 시연판").beta.messages.create({ ...base(env, max), system, messages: [{ role: "user", content: JSON.stringify(input) }] });
   if (r.stop_reason === "refusal") return { text: "글을 만들지 못했어요" };
   return { text: textOf(r) };
 }
@@ -499,7 +518,7 @@ function whyOk(text, facts) {
   return numsIn(t).every((n) => ok.has(n)) ? t : null;
 }
 async function askAI(env, q, lang, d, dflt) {
-  const c = client(env), menus = askMenus(d);
+  const c = client(env, "말로 찾기"), menus = askMenus(d);
   const system = ASK_SYSTEM + `\n손님 언어: ${ASK_LANGS[lang]}\n메뉴 목록: ${menus.join(", ")}\n지금 ${hh(d.clock)}, 손님 앱 인원 칸 ${dflt}명`;
   const messages = [{ role: "user", content: q }];
   let cond = null, facts = null;
@@ -553,7 +572,7 @@ const BRIEF_KEYS = ["lead", "good", "worry"];
 const BRIEF_SCHEMA = { type: "object", properties: Object.fromEntries(BRIEF_KEYS.map((k) => [k, { type: "string" }])), required: BRIEF_KEYS, additionalProperties: false };
 async function briefAI(env, facts) {
   const b = base(env, 2000);
-  const r = await client(env).beta.messages.create({ ...b, output_config: { ...b.output_config, format: { type: "json_schema", schema: BRIEF_SCHEMA } },
+  const r = await client(env, "보고서 문장").beta.messages.create({ ...b, output_config: { ...b.output_config, format: { type: "json_schema", schema: BRIEF_SCHEMA } },
     system: BRIEF_SYSTEM, messages: [{ role: "user", content: JSON.stringify(facts) }] });
   if (r.stop_reason !== "end_turn") throw new Error("보고서 문장 못 받음 " + r.stop_reason);
   const x = JSON.parse(textOf(r));
@@ -586,7 +605,7 @@ const OFFER_LANGS = ["ko", "en", "th", "ja", "zh"], OFFER_MAX = { ko: 40, en: 90
 const OFFER_SCHEMA = { type: "object", properties: Object.fromEntries(OFFER_LANGS.map((k) => [k, { type: "string" }])), required: OFFER_LANGS, additionalProperties: false };
 async function offerAI(env, facts) {
   const b = base(env, 1500);
-  const r = await client(env).beta.messages.create({ ...b, output_config: { ...b.output_config, format: { type: "json_schema", schema: OFFER_SCHEMA } },
+  const r = await client(env, "혜택 문구").beta.messages.create({ ...b, output_config: { ...b.output_config, format: { type: "json_schema", schema: OFFER_SCHEMA } },
     system: OFFER_SYSTEM, messages: [{ role: "user", content: JSON.stringify(facts) }] });
   if (r.stop_reason !== "end_turn") throw new Error("혜택 문구 못 받음 " + r.stop_reason);
   const x = JSON.parse(textOf(r));
@@ -892,7 +911,7 @@ export default {
       try {
         const st = liveStub(env);
         if (!(await st.scanHas(sl.day, sl.slot))) {
-          const c = new Anthropic({ apiKey: apiKey(env), maxRetries: 0, timeout: 180000 });
+          const c = client(env, "오늘 밤 조사", { maxRetries: 0, timeout: 180000 });
           const opts = { ...base(env, 6000), output_config: { effort: env.SCAN_EFFORT || "medium" } };
           await st.saveScan(sl.day, sl.slot, sl.t, await runScan(c, opts, sl.day));
         }
@@ -915,6 +934,12 @@ export default {
       const k = u.searchParams.get("night") || DEMO;
       if (!/^\d{4}-\d\d-\d\d$/.test(k)) return json({ error: "밤을 골라 주세요" }, 400);
       return json(adviceOf(k));
+    }
+    // AI 쓰임: 지난 7일 기능별 횟수·토큰(응답 usage 그대로)과 그 값(공개 단가로 셈), 글은 없음
+    if (u.pathname === "/api/ai-use") {
+      let days = [];
+      try { days = env.LIVE ? await liveStub(env).aiUseGet() : []; } catch { days = []; }
+      return json({ price: PRICE, days: days.map((d) => ({ ...d, kinds: d.kinds.map((k) => ({ ...k, usd: costOf(k) })) })) });
     }
     if (u.pathname === "/api/status") {
       // rec: 시연 관리자 화면 「녹화본 틀기」용, 파일이 없을 때 화면이 404를 직접 받지 않게 서버가 대신 봄

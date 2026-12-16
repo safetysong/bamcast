@@ -73,6 +73,9 @@ export class Live extends DurableObject {
   }
   // AI 부르기 하루 상한(기본 "live"만 부름, 한 저장소라 서버 조각이 여럿이어도 한 번에 셈, 셈은 live.js aiTake)
   async aiTake(day, room, cap, roomCap) { return this.core.aiTake(day, room, cap, roomCap); }
+  // AI 쓰임(토큰 수) 더하기·읽기, 셈은 live.js aiUse·aiUseGet
+  async aiUse(day, kind, model, u) { return this.core.aiUse(day, kind, model, u); }
+  async aiUseGet() { return this.core.aiUseGet(); }
   // 기본 "live"만 부름(방은 rt가 비어 있음)
   async rtPack(night) { return this.core.rtPack(night); }
   // 예약 실행이 받은 서울 실시간 인구를 넣음(밖에서 부르는 길 없음, LIVE_POST에 없음)

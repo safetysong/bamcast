@@ -195,6 +195,29 @@ export class LiveCore {
     this.set(all, n + 1); this.set(one, m + 1);
     return true;
   }
+  // AI 쓰임 더하기(입구 index.js useLog가 기본 "live"에서 부름): 날·기능·모델마다 횟수와 토큰, 7일 지난 것은 지움
+  aiUse(day, kind, model, u) {
+    const k = `use:${day}:${String(kind).slice(0, 20)}:${String(model).slice(0, 40)}`;
+    let o = {};
+    try { o = JSON.parse(this.get(k) || "{}"); } catch { o = {}; }
+    const n = (x) => (Number.isFinite(+x) && +x >= 0 ? +x : 0);
+    for (const f of ["in", "out", "cr", "cw", "web"]) o[f] = (o[f] || 0) + n(u?.[f]);
+    o.n = (o.n || 0) + 1;
+    this.set(k, JSON.stringify(o));
+    const old = new Date(Date.parse(day) - 7 * 864e5).toISOString().slice(0, 10);
+    this.sql.exec("DELETE FROM meta WHERE k LIKE 'use:%' AND substr(k, 5, 10) < ?", old);
+    return true;
+  }
+  aiUseGet() {
+    const by = {};
+    for (const r of this.sql.exec("SELECT k, v FROM meta WHERE k LIKE 'use:%' ORDER BY k")) {
+      const [, day, kind, ...m] = r.k.split(":");
+      let o = {};
+      try { o = JSON.parse(r.v); } catch { continue; }
+      (by[day] ||= []).push({ kind, model: m.join(":"), n: o.n || 0, in: o.in || 0, out: o.out || 0, cr: o.cr || 0, cw: o.cw || 0, web: o.web || 0 });
+    }
+    return Object.keys(by).sort().reverse().map((day) => ({ day, kinds: by[day] }));
+  }
   log(k, text) {
     this.sql.exec("INSERT INTO ev (t, k, text) VALUES (?, ?, ?)", this.now(), k, text);
     this.sql.exec("DELETE FROM ev WHERE n <= (SELECT max(n) FROM ev) - ?", MAX_EVENT);
@@ -1111,7 +1134,8 @@ export class LiveCore {
     if (!o) return { error: "오늘은 할인할 한산한 시간대가 없어요", status: 409 };
     const s = ALLEY.find((x) => x.id === shop), sg = (p) => (p > 0 ? "+" : "") + p + "%";
     return { facts: {
-      가게: s.name, 메뉴: s.menu, 일인_가격: won(s.price), 역에서_걸어서: s.walk + "분", 골목: "큰길에서 한 블록 안쪽 골목",
+      가게: s.name, 메뉴: s.menu, 일인_가격: "1인 " + won(s.price), // 「1인」의 1도 사실 칸에 있어야 숫자 지킴이가 문구를 살림(12/16 모델 비교 가상 환경에서 찾음)
+      역에서_걸어서: s.walk + "분", 골목: "큰길에서 한 블록 안쪽 골목",
       빈_시각: `${o.hours[0]}시~${(o.hours.at(-1) + 1) % 24}시`,
       그_시각_이_동네_낮12시_예보: o.hours.map((h, j) => ({ 시각: h + "시", 평소_같은_요일보다: sg(o.fc[j]) })),
     } };

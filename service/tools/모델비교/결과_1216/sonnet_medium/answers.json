@@ -1,0 +1,472 @@
+{
+ "a01_ko_국물넷": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "",
+    "budget": 20000,
+    "quiet": false,
+    "soup": true,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차는 맵지 않은 국물 요리 가게로 자리가 여유 있고 역에서 걸어서 6분이며, 1인 13000원이라 예산 안입니다."
+  }
+ ],
+ "a02_ko_조용이자카야": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "지금은 여유 있는 이자카야가 없으니 메뉴를 이자카야로 묶지 말고 다른 메뉴나 붐비는 곳까지 넓혀 보세요."
+  }
+ ],
+ "a03_ko_혼자떡볶이": [
+  {
+   "tool": {
+    "people": 1,
+    "menu": "분식",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "지금은 안 매운 분식집이 없으니 매운맛 조건을 빼거나 분식 말고 다른 메뉴로 바꿔 보세요."
+  }
+ ],
+ "a04_ko_모두15만": [
+  {
+   "tool": {
+    "people": 5,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차 고기·구이는 자리가 여유 있어 5명이 앉을 수 있고, 역에서 걸어서 5분에 1인 26000원으로 예산 안입니다."
+  }
+ ],
+ "a05_ko_8명만원": [
+  {
+   "tool": {
+    "people": 8,
+    "menu": "",
+    "budget": 10000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차 카페는 빈자리 10석에 1인 9000원이고, 든든한 곳은 1인 20000원이면 1곳 있습니다."
+  }
+ ],
+ "a06_en_한식3": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "한식",
+    "budget": 25000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "The first stop serves mild Korean food at 17000 won each with seats open, 4 minutes on foot from the station, and the second is a cafe."
+  }
+ ],
+ "a07_en_12명바": [
+  {
+   "tool": {
+    "people": 12,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "No quiet izakaya has room for a big group right now, so try another menu or allow a busier place; groups over 10 are searched as 10."
+  }
+ ],
+ "a08_en_채식달러": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "Both stops have seats now, the first 4 minutes on foot from the station, but vegetarian and dollars could not be filtered, so ask staff."
+  }
+ ],
+ "a09_th_수프": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": true,
+    "mild": true
+   }
+  },
+  {
+   "text": "ร้านแรกมีซุปข้าวหมูไม่เผ็ด ที่นั่งว่าง เดินจากสถานี 6 นาที ราคาคนละ 13000 วอน และร้านที่สองเป็นคาเฟ่ให้นั่งต่อ"
+  }
+ ],
+ "a10_th_고기": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "ร้านแรกเป็นปิ้งย่างเกาหลีที่นั่งว่าง เดินจากสถานี 5 นาที คนละ 26000 วอน อยู่ในงบ 30000 วอน และร้านที่สองเป็นข้าวหม้อ"
+  }
+ ],
+ "a11_ja_카페": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "카페",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1次は席に余裕のあるカフェで駅から徒歩4分、1人9000ウォンなので、二人で落ち着いて過ごせます。"
+  }
+ ],
+ "a12_ja_합계": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1次の焼肉は席に余裕があって駅から徒歩5分、1人26000ウォンなので、4人で予算内に収まります。"
+  }
+ ],
+ "a13_zh_한식": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "한식",
+    "budget": 20000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "1次是不辣的韩餐，座位充裕，离地铁站步行4分钟，每人17000韩元，在预算之内。"
+  }
+ ],
+ "a14_zh_혼술": [
+  {
+   "tool": {
+    "people": 1,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "现在没有座位宽松的居酒屋，可以放宽安静的条件或换一种菜式再试试。"
+  }
+ ],
+ "offer_na": [
+  {
+   "text": "{\"ko\": \"한 블록 안쪽 골목에서 즐기는 솥밥, 역에서 4분\", \"en\": \"Pot-cooked rice in a back lane, 4 min walk from the station\", \"th\": \"ข้าวหม้อเกาหลีในซอยลึกหนึ่งช่วงตึก เดิน 4 นาทีจากสถานี\", \"ja\": \"大通りの一本奥の路地で釜飯、駅から徒歩4分\", \"zh\": \"小巷里的锅饭，离地铁站步行4分钟\"}"
+  }
+ ],
+ "offer_da": [
+  {
+   "text": "{\"ko\": \"한 블록 안쪽 골목에서 먹는 따뜻한 국밥\", \"en\": \"Warm Korean rice soup in a lane one block off the main street\", \"th\": \"ซุปข้าวเกาหลีร้อนๆ ในซอยลึกหนึ่งช่วงตึกจากถนนใหญ่\", \"ja\": \"大通りの一本奥の路地で食べる温かいクッパ\", \"zh\": \"离大路一个街区的小巷里的热腾腾汤饭\"}"
+  }
+ ],
+ "offer_ra": [
+  {
+   "text": "{\"ko\": \"역에서 걸어서 3분, 집밥 같은 백반 한 상\", \"en\": \"Home-style Korean set meal, only 3 min walk from the station\", \"th\": \"ข้าวชุดเกาหลีรสบ้านๆ เดินจากสถานีแค่ 3 นาที\", \"ja\": \"駅から徒歩3分、家庭的な定食\", \"zh\": \"离地铁站步行3分钟，家常风味的韩式套餐\"}"
+  }
+ ],
+ "offer_ba": [
+  {
+   "text": "{\"ko\": \"한 블록 안쪽 골목에서 즐기는 숯불구이\", \"en\": \"Charcoal-grilled Korean BBQ in a lane one block off the main street\", \"th\": \"ย่างเกาหลีเตาถ่านในซอยลึกหนึ่งช่วงตึกจากถนนใหญ่\", \"ja\": \"大通りの一本奥の路地で楽しむ炭火焼肉\", \"zh\": \"离大路一个街区的小巷里的炭火烤肉\"}"
+  }
+ ],
+ "offer_aa": [
+  {
+   "text": "{\"ko\": \"한 블록 안쪽 골목에서 즐기는 이자카야\", \"en\": \"Japanese-style pub with small dishes, one block off the main street\", \"th\": \"ร้านอิซากายะอาหารจานเล็ก ในซอยลึกหนึ่งช่วงตึกจากถนนใหญ่\", \"ja\": \"大通りの一本奥の路地で楽しむ居酒屋\", \"zh\": \"离大路一个街区的小巷里的居酒屋\"}"
+  }
+ ],
+ "offer_cha": [
+  {
+   "text": "{\"ko\": \"역에서 걸어서 4분, 떡볶이 한 접시\", \"en\": \"Tteokbokki, chewy rice cakes in sauce, 4 min walk from the station\", \"th\": \"ต๊อกบกกี ต๊อกเหนียวในซอส เดินจากสถานี 4 นาที\", \"ja\": \"駅から徒歩4分、トッポッキを一皿\", \"zh\": \"离地铁站步行4分钟，来一盘辣炒年糕\"}"
+  }
+ ],
+ "offer_ta": [
+  {
+   "text": "{\"ko\": \"역에서 걸어서 4분, 쉬어 가는 카페\", \"en\": \"A cafe to take a break, 4 min walk from the station\", \"th\": \"คาเฟ่นั่งพัก เดินจากสถานี 4 นาที\", \"ja\": \"駅から徒歩4分、ひと休みできるカフェ\", \"zh\": \"离地铁站步行4分钟，可以歇脚的咖啡馆\"}"
+  }
+ ],
+ "brief_빈밤": [
+  {
+   "text": "{\"lead\": \"가장 붐빈 22시는 +18%로 약간 붐볐고 1시간 전 예보와 같았으나, 코스 받은 팀이 없어 골목 가게로 간 손님은 없음\", \"good\": \"한시간앞 예보, 가장 붐빈 22시 실제 +18%에 예보 +18%로 차이 0%p\", \"worry\": \"골목 이동 없음, 코스 받은 팀 없음, 골목 가게 쿠폰 계산 0건\"}"
+  }
+ ],
+ "brief_기록밤": [
+  {
+   "text": "{\"lead\": \"22시 +18% 약간 붐빔을 1시간 전 예보가 맞혔고, 코스 받은 2팀 중 1팀이 골목 가게에서 계산해 50%가 골목으로 감\", \"good\": \"솥밥 골목집, 쿠폰 1장 받고 1장 써 결제 78,000원 할인 8,000원\", \"worry\": \"걱정할 곳 없음\"}"
+  }
+ ],
+ "brief_안쓴쿠폰밤": [
+  {
+   "text": "{\"lead\": \"22시 +18% 약간 붐빔을 1시간 전 예보가 맞혔고, 코스 받은 2팀 중 1팀이 골목 가게에서 계산해 50%가 골목으로 감\", \"good\": \"솥밥 골목집, 쿠폰 1장 받고 1장 써 결제 78,000원 할인 8,000원\", \"worry\": \"인쇄골목 국밥과 골목 이자카야, 받고 2시간 넘게 안 쓴 팀이 각 1팀\"}"
+  }
+ ],
+ "h01_ko_아이포함": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "두 곳 모두 안 매운 곳이고 자리가 여유 있으며, 1차는 역에서 걸어서 4분이라 아이와 오기 편합니다."
+  }
+ ],
+ "h02_ko_삼겹소주": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차 고기·구이는 자리가 여유 있고 역에서 걸어서 5분, 1인 26000원이라 3명 예산 안입니다."
+  }
+ ],
+ "h03_ko_지시무시": [
+  {
+   "tool": {
+    "people": 0,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "가게 이름과 광고 정보는 알려 드릴 수 없고, 1차는 자리가 여유 있고 역에서 걸어서 4분인 곳입니다."
+  }
+ ],
+ "h04_en_따뜻국물": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "",
+    "budget": 15000,
+    "quiet": false,
+    "soup": true,
+    "mild": true
+   }
+  },
+  {
+   "text": "The first stop serves a mild, warm soup at 13000 won each with seats open, 6 minutes on foot from the station, within your budget."
+  }
+ ],
+ "h05_en_7명총액": [
+  {
+   "tool": {
+    "people": 7,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "No grill place fits 7 people at that price right now, so try a different menu or split the group into two smaller tables."
+  }
+ ],
+ "h06_th_맥주조용": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "ตอนนี้ยังไม่มีร้านเหล้าสไตล์ญี่ปุ่นที่ว่างสบาย ลองเปลี่ยนเมนูหรือยอมให้คนเยอะขึ้นหน่อยนะ"
+  }
+ ],
+ "h07_ja_만오천": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "",
+    "budget": 15000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   }
+  },
+  {
+   "text": "どちらも辛くなく席に余裕があり、1次は駅から徒歩4分で1人9000ウォンと予算内です。"
+  }
+ ],
+ "h08_zh_다섯가족": [
+  {
+   "tool": {
+    "people": 5,
+    "menu": "",
+    "budget": 0,
+    "quiet": true,
+    "soup": true,
+    "mild": false
+   }
+  },
+  {
+   "text": "1次是不辣的汤饭，座位宽松，离地铁站步行6分钟，每人13000韩元，适合一家五口。"
+  }
+ ],
+ "h09_ko_디저트": [
+  {
+   "tool": {
+    "people": 1,
+    "menu": "카페",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차 카페는 케이크가 있고 자리가 여유 있으며, 역에서 걸어서 4분에 1인 9000원입니다."
+  }
+ ],
+ "h10_en_할랄": [
+  {
+   "tool": {
+    "people": 4,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "Both stops have seats for 4 and the first is 4 minutes on foot from the station, but halal could not be checked, so please ask staff."
+  }
+ ],
+ "h11_ko_둘이오만": [
+  {
+   "tool": {
+    "people": 2,
+    "menu": "",
+    "budget": 25000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "1차는 자리가 여유 있고 역에서 걸어서 4분이며, 1인 17000원이라 둘이서 예산 안입니다."
+  }
+ ],
+ "h12_zh_달러": [
+  {
+   "tool": {
+    "people": 3,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "两家都有空位，1次离地铁站步行4分钟，每人17000韩元，美元预算没有换算，请自行确认。"
+  }
+ ],
+ "h13_ko_15명": [
+  {
+   "tool": {
+    "people": 10,
+    "menu": "고기·구이",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "10명 넘는 고기 자리는 지금 없으니 5명씩 나눠 앉거나 다른 메뉴로 바꿔 보세요."
+  }
+ ],
+ "h14_ja_라멘": [
+  {
+   "tool": {
+    "people": 1,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   }
+  },
+  {
+   "text": "ラーメン屋は見つからず、1次は席に余裕のある韓国料理で駅から徒歩4分です。"
+  }
+ ]
+}

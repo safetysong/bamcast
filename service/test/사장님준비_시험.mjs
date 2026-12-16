@@ -108,7 +108,7 @@ ok("planDraft 안 들어감", R.get("pd:na") === null);
 
 // 4) 사실 칸(할인 숫자 없음)
 const F = R.call("offerFacts", "o", { rm: true, shop: "na", key: K.na });
-ok("사실 칸: 가게·메뉴·1인 가격·걸어서·빈 시각·예보", F.facts && F.facts.가게 === "솥밥 골목집" && F.facts.일인_가격 === "17,000원" && F.facts.빈_시각 === "21시~0시" && F.facts.그_시각_이_동네_낮12시_예보.length === 3, F);
+ok("사실 칸: 가게·메뉴·1인 가격·걸어서·빈 시각·예보", F.facts && F.facts.가게 === "솥밥 골목집" && F.facts.일인_가격 === "1인 17,000원" && F.facts.빈_시각 === "21시~0시" && F.facts.그_시각_이_동네_낮12시_예보.length === 3, F);
 ok("사실 칸: 할인 금액·%·장수 없음", !/2,000|2000|20%|10장/.test(JSON.stringify(F.facts)), F.facts);
 ok("사실 칸: 열쇠 틀리면 403", R.call("offerFacts", "o", { rm: true, shop: "na", key: "xxxxxxxxxx" }).status === 403);
 ok("사실 칸: 칼국수(제안 없음) 409", R.call("offerFacts", "o", { rm: true, shop: "ka", key: K.ka }).status === 409);
