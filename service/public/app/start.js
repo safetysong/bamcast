@@ -4,7 +4,7 @@
 // 이야기는 시간 순서: 낮 12시 데이터 읽기 → 예보 → 사장님 할인 → 밤 9시 40분 손님 골목으로 → 묻고 방문 예약 → 아침 7시 서울시 보고서
 // 숫자는 손으로 쓰지 않음: 기본 판 스냅샷(GET /api/live, 9월 11일 밤 다시 보기)과 verify.json(score.js와 같은 말)
 // 폰(640 아래)은 무대를 숨기고 멈춘 칸(.pflow)을 보임, 같은 숫자를 data-k로 함께 채움
-import { esc, store, api, level, num } from "./ui.js";
+import { esc, level, num } from "./ui.js";
 import { freeSeats, nextHour } from "./course.js";
 import * as SC from "./score.js";
 import AM from "./alleymap_data.js";
@@ -136,28 +136,6 @@ function proof(v) {
   all("n3").forEach((el) => { el.textContent = SC.pct(e.ai.인원정확도); });
 }
 
-/* ---------- 사장님 앱 열기(시연 방을 새로 열고 첫 가게 열쇠로 들어감) ---------- */
-async function openOwner() {
-  const t = $("ownerTxt"), err = $("err"), was = t ? t.textContent : "";
-  if (t) t.textContent = "가게 여는 중";
-  err.hidden = true;
-  const r = await api("room", {});
-  if (!r.ok || !r.data.room) { if (t) t.textContent = was; err.textContent = r.data.error || "가게를 못 열었어요, 다시 눌러 주세요"; err.hidden = false; return; }
-  store.set("demo." + r.data.room, { keys: r.data.keys, admin: r.data.admin, at: Date.now() });
-  const recent = (store.get("demo.list") || []).filter((x) => Date.now() - x.at < 24 * 3600e3);
-  store.set("demo.list", [{ room: r.data.room, at: Date.now() }, ...recent].slice(0, 5));
-  const [id, k] = Object.entries(r.data.keys)[0];
-  location.href = `/shop?r=${r.data.room}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(k)}`;
-}
-let opening = false;
-document.addEventListener("click", async (e) => {
-  const b = e.target.closest('[data-act="owner"]');
-  if (!b) return;
-  e.preventDefault();
-  if (opening) return;
-  opening = true;
-  try { await openOwner(); } finally { opening = false; }
-});
 
 /* ---------- 소개 영상 ---------- */
 const st = $("st"), box = $("box");

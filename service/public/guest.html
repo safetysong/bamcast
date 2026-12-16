@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141B2E">
+<title>밤예보 AI · 손님 앱</title>
+<!-- 폰 폭에서는 폰 그림 없이 손님 앱 그대로(폰 안에 폰을 넣지 않음) -->
+<script>if (innerWidth <= 760) location.replace("/?app=1" + (location.hash || ""));</script>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+/* 손님 PC 화면(12/16 22:23 기획자 지시)
+   서비스 머리줄 그대로 → 왼쪽: 손님 앱이 하는 일 세 단계와 내 폰으로 여는 QR, 오른쪽: 폰 그림 안 실제 손님 앱 */
+body { background: var(--bg); color: var(--t1); }
+.flow { list-style: none; display: grid; gap: 12px; margin-top: 26px; counter-reset: f; }
+.flow li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; padding: 16px 18px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); }
+.flow li::before { counter-increment: f; content: counter(f); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(157,178,255,.16); color: var(--moon2); font-size: 18px; font-weight: 800; }
+.flow b { display: block; font-size: 19px; font-weight: 800; line-height: 1.35; }
+.flow span { display: block; font-size: 16px; color: var(--t2); margin-top: 2px; line-height: 1.45; }
+.qrw { display: flex; align-items: center; gap: 18px; margin-top: 22px; padding: 16px 18px; border-radius: 16px; border: 1px dashed var(--ln); }
+.qrw .qr { flex: none; width: 120px; height: 120px; border-radius: 10px; overflow: hidden; background: #fff; }
+.qrw .qr svg { display: block; width: 100%; height: 100%; }
+.qrw b { display: block; font-size: 18px; font-weight: 800; }
+.qrw span { display: block; font-size: 16px; color: var(--t2); margin-top: 4px; }
+</style>
+</head>
+<body>
+<header class="snav">
+  <div class="in">
+    <a class="sb" href="/" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
+    <nav aria-label="화면"><ul>
+      <li><a class="sl" href="/guest" aria-current="page">손님</a></li>
+      <li><a class="sl" href="/owner">사장님</a></li>
+      <li><a class="sl" href="/city">서울시</a></li>
+      <li><a class="sl" href="/ai">AI 검증 결과</a></li>
+      <li><a class="sl go2" href="/tour">서비스 둘러보기</a></li>
+    </ul></nav>
+  </div>
+</header>
+
+<main class="pv">
+  <section class="pvl">
+    <p class="eb">손님 앱</p>
+    <h1>골목 코스·할인·문의하기</h1>
+    <p class="sub">1시간 뒤 붐빔 예보, 빈자리 가게, 계산대 QR, 택시 합승</p>
+    <ol class="flow">
+      <li><div><b>서울 동네별 붐빔 예보</b><span>번화가 10곳 중 오늘 밤 붐빌 곳과 덜 붐빌 곳</span></div></li>
+      <li><div><b>웨이팅 없는 골목 가게 코스</b><span>빈자리가 있는 가게만, 붐비는 시간에는 할인</span></div></li>
+      <li><div><b>사장님께 묻고 자리 잡기</b><span>AI 추천 질문으로 묻고, 방문 예약까지</span></div></li>
+    </ol>
+    <div class="qrw"><div class="qr" id="qr" aria-hidden="true"></div><div><b>내 폰으로 열기</b><span>폰 카메라로 찍으면 같은 앱이 열려요</span></div></div>
+  </section>
+  <div class="pvr">
+    <div class="phone" id="ph"><div class="wait">손님 앱 여는 중</div></div>
+    <p class="pcap">폰 화면 그대로예요, 눌러서 써 보세요</p>
+  </div>
+</main>
+
+<script src="/lib/qrcode.js"></script>
+<script type="module">
+import { qrSvg } from "/app/ui.js";
+const ph = document.getElementById("ph");
+const f = document.createElement("iframe");
+f.title = "손님 앱";
+f.src = "/?app=1&lang=ko"; // 둘레 페이지가 한국어라 폰 안도 한국어로 시작(앱 안 언어 단추로 바꿀 수 있음)
+f.addEventListener("load", () => ph.querySelector(".wait")?.remove());
+ph.append(f);
+// 폰 그림: 폭 390 그대로(줄이면 글씨가 15px 아래로 작아짐), 높이는 화면에 맞춰 560~844(앱은 폰 안에서 내려 봄)
+function fit() {
+  if (innerWidth <= 760) { location.replace("/?app=1"); return; }
+  const top = document.querySelector(".snav").offsetHeight;
+  const h = Math.min(844, Math.max(560, innerHeight - top - 24 - 40 - 30)); // 위아래 여백과 아래 한 줄
+  ph.style.width = "390px"; ph.style.height = h + "px"; f.style.height = h + "px";
+}
+addEventListener("resize", fit); fit();
+try { document.getElementById("qr").innerHTML = qrSvg(location.origin + "/?app=1", 120, "손님 앱 QR"); } catch { document.querySelector(".qrw").hidden = true; }
+</script>
+</body>
+</html>

@@ -542,6 +542,29 @@ html:not([lang="ko"]) .thumb b { font-size: 16px; line-height: 1.15; text-align:
 .fcrow b { color: var(--t1); font-weight: 800; }
 .fcinfo .stripw { margin: 0 0 12px; }
 @media (max-height: 700px) { .mtop .amap .mlg { display: none; } .mtop .amap .mw { height: 128px; } } /* 작은 폰(360×640): 지도 범례를 숨겨 1차 사진·순서 띠가 첫 화면에, 색 뜻은 코스 카드 상태 표시에 있음 */
+/* 서울 전체 동네 예보·고른 동네(12/16 22:23 기획자 지시) */
+.top .pill.back { flex: none; padding: 0 12px 0 10px; gap: 4px; font-weight: 700; color: var(--t1); }
+.top .pill.back span { font-size: 22px; line-height: 1; margin-top: -2px; }
+.smap { margin: 12px -4px 0; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); overflow: hidden; }
+.smap svg { display: block; width: 100%; height: auto; }
+.smap .pin { cursor: pointer; }
+.slg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 15px; color: var(--t2); }
+.slg span { display: inline-flex; align-items: center; gap: 6px; }
+.slg i { width: 12px; height: 12px; border-radius: 50%; }
+.slg i.lv1 { background: var(--c1); } .slg i.lv2 { background: var(--c2); } .slg i.lv3 { background: var(--c3); } .slg i.lv4 { background: var(--c4); }
+.alist { list-style: none; margin-top: 10px; display: grid; gap: 8px; }
+.arow { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--r1); border: 1px solid var(--ln); text-align: left; transition: background .15s, transform .15s; }
+.arow:hover { background: var(--r2); } .arow:active { transform: scale(.98); }
+.arow.pilot { border-color: rgba(157,178,255,.55); background: linear-gradient(90deg, rgba(157,178,255,.14), var(--r1) 70%); }
+.arow .an { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.arow .nm { font-size: 18px; font-weight: 800; }
+.arow .pb { align-self: flex-start; font-size: 15px; font-weight: 700; color: var(--moon2); }
+.arow .ar { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.arow .ap { font-size: 15px; color: var(--t2); font-variant-numeric: tabular-nums; }
+.arow .chev { flex: none; font-size: 24px; color: var(--t3); }
+.pilotc { padding-bottom: 28px; }
+.pilotc > p:first-child { font-size: 17px; color: var(--t2); line-height: 1.5; }
+.pilotc .ghost { width: 100%; margin-top: 10px; border: 1.5px solid var(--moon); background: rgba(157,178,255,.1); }
 </style>
 </head>
 <body class="dark">

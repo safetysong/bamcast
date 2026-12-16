@@ -8,6 +8,7 @@ import { dmText, sugQ, ui, HOLD_ANS, HOLD_MIN } from "./dm.js";
 import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy, freeSeats } from "./course.js";
 import { alleyMap, walkMin, nvMount } from "./alleymap.js";
 import { LOOK, CREDIT } from "./look.js";
+import { seoulMap, gap } from "./seoulmap.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
@@ -55,7 +56,7 @@ const loadLL = () => LL || (LL = fetch("/shops.json").then((r) => r.json()).then
 const NBUS = { 을지로3가: ["N15 N26 N30 N31 N37 N62 N73", 73], 종로3가: ["N15 N26 N31 N37 N62", 174], 을지로입구: ["N15 N26 N30 N31 N37 N62 N73 N75", 129] };
 
 const S = {
-  snap: null, view: "home", link: "", started: false, busy: false, err: "", note: "",
+  snap: null, view: ROOM ? "home" : "seoul", area: "", link: "", started: false, busy: false, err: "", note: "",
   people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", budget: 0, quiet: false, soup: false, mild: false, pick: null,
   q: "", asking: 0, why: null, askErr: "", heard: null, heardAI: false, dirty: false, askOpen: false, aiOn: false,
   tk: store.get(TK), ticket: null, pending: null,
@@ -140,17 +141,17 @@ function onSnap(d) {
   }
   if (!S.started) {
     S.started = true;
-    if (S.ticket && S.view === "home") S.view = "ticket";
+    if (S.ticket && (S.view === "home" || S.view === "seoul")) S.view = "ticket";
     if (S.pending) {
       const code = S.pending; S.pending = null;
       if (S.ticket) return check(code);
-      S.note = "needTicket"; scrollTo(0, 0);
+      S.view = "home"; S.note = "needTicket"; scrollTo(0, 0);
     }
     if (S.view === "amount") { if (S.ticket) return render(); S.view = "home"; S.hold = null; } // 금액 넣던 표로 다시 열림(티켓이 없어졌으면 처음으로)
   }
   dmOnSnap();
   if (S.view === "home" && typingQ()) { S.dirty = true; return; }
-  if (["home", "ticket", "ride", "noroom"].includes(S.view)) render();
+  if (["home", "ticket", "ride", "noroom", "seoul", "area"].includes(S.view)) render();
 }
 
 // ---------- 코스 고르기: 규칙은 course.js 하나(서버 말로 찾기와 같음), 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳 ----------
@@ -290,8 +291,8 @@ function rideBand() {
 // 머리줄: 제목 + 오른쪽 단추들 + 언어 단추(모든 화면 같은 자리)
 // 외국어는 모든 화면 언어 단추에 작은 「AI」 표(번역이 AI라고 밝힘, 5회차 대역 12: 태국어 화면에 AI 번역 표시가 언어 판 안에만 있었음)
 const langPill = () => `<button class="pill lang" data-act="lang" aria-label="${esc(t("langAria") + (L !== "ko" ? " · " + t("aiTag") : ""))}">${I.globe}<span>${L.toUpperCase()}</span>${L !== "ko" ? `<small class="ait" aria-hidden="true">AI</small>` : ""}</button>`;
-function top(title, right) {
-  return `<header class="top"><h1>${title}</h1><span class="tr">${right || ""}${langPill()}</span></header>`;
+function top(title, right, back = "") {
+  return `<header class="top">${back}<h1>${title}</h1><span class="tr">${right || ""}${langPill()}</span></header>`;
 }
 const linkPill = () => `<span class="pill"><i class="dot ${S.link}" id="dot"></i>${S.snap ? S.snap.clock + ":00" : ""}</span>`;
 
@@ -370,7 +371,7 @@ function homeView() {
   const stations = trains().map((x) => `${esc(v(x.st))} ${x.t}`).join(", ");
   const urgent = rideUrgent(), band = rideBand();
   const nCp = cs.filter((s) => couponNow(s)).length;
-  return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`) + `
+  return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`, backSeoul()) + `
   ${S.note ? `<div class="alert" role="alert"><b>${t(S.note + "H")}</b><p>${t(S.note)}</p></div>` : ""}
   <section class="hero">
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))} · ${t("demoShops")}${L !== "ko" ? ` · ${t("aiTag")}` : ""}</p>
@@ -394,6 +395,85 @@ function homeView() {
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <div class="dock">${cs.length ? `<button class="cta" data-act="take" ${S.busy ? "disabled" : ""}>${S.busy ? t("taking") : S.ticket ? t("takeNew") : t("take")}</button>${S.ticket ? "" : `<p class="fine">${nCp ? t("takeFine", nCp) : t("noSignup")}</p>`}` : ""}</div>`;
+}
+
+// ---------- 서울 전체 동네 예보 → 동네 고르기(12/16 22:23 기획자 지시) ----------
+//   번화가 10곳(서울시 화면 지도와 같은 발달상권·같은 셈): 시범 동네(종로·을지로)는 코스 화면과 같은 값(fc), 다른 동네는 같은 밤 생활인구 동 합(data.json) 또는 실시간 사람 수(fc.abs)
+//   시범 동네를 고르면 지금 코스 화면, 다른 동네는 그 동네 시간대별 예보·가까운 덜 붐비는 동네·시범 동네 안내
+let D = null, Dp = null;
+const loadD = () => Dp || (Dp = fetch("/data.json").then((r) => r.json()).then((j) => { D = j; if (S.view === "seoul" || S.view === "area") render(); }).catch(() => { Dp = null; }));
+if (S.view === "seoul") loadD();
+const backSeoul = () => `<button class="pill back" data-act="seoul" aria-label="${esc(t("areaList"))}"><span aria-hidden="true">‹</span> ${t("seoulBack")}</button>`;
+function areaPct(a, key, i) {
+  const fc = S.snap.fc;
+  if (i < 0) return null;
+  if (a === AREA) return fc[key]?.[i] ?? null;
+  if (fc.src === "rt") { const o = fc.abs?.[a], x = o?.[key]?.[i], b = o?.b?.[i]; return x == null || !b ? null : Math.round((x / b - 1) * 100); }
+  const nt = D.night.nights[fc.night];
+  if (!nt) return null;
+  let x = 0, b = 0;
+  for (const c of D.org[a].codes) { const q = nt[c]; if (!q || q[key]?.[i] == null || !q.b?.[i]) return null; x += q[key][i]; b += q.b[i]; }
+  return b ? Math.round((x / b - 1) * 100) : null;
+}
+const areaFc = (a, i) => areaPct(a, "r", i) ?? areaPct(a, "n", i);
+const lvOf = (p) => (p == null ? { lv: 0, name: "–" } : level(p));
+const W0 = () => Math.min(480, innerWidth) - 32; // 지도가 그려질 폭(앱 폭 - 양옆 16)
+const legend = () => `<p class="slg">${[1, 2, 3, 4].map((k) => `<span><i class="lv${k}" aria-hidden="true"></i>${esc(v(level([-20, 0, 20, 40][k - 1]).name))}</span>`).join("")}</p>`;
+function areaRows(hi) {
+  return Object.keys(D.org).map((a) => { const p = areaFc(a, hi); return { a, p, l: lvOf(p) }; })
+    .sort((x, y) => (y.p ?? -999) - (x.p ?? -999) || x.a.localeCompare(y.a));
+}
+function seoulView() {
+  const fc = S.snap.fc, [, mo, da] = fc.night.split("-").map(Number), eb = `<p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}</p>`;
+  if (!D) { loadD(); return top(t("seoulT"), linkPill()) + `<section class="hero">${eb}</section><div class="gone"><p>${t("loading")}</p></div>`; }
+  const { nx, hi } = nextFc(), rows = areaRows(hi), lv = Object.fromEntries(rows.map((r) => [r.a, r.l.lv]));
+  const busy = rows.filter((r) => r.l.lv >= 3).length;
+  return top(t("seoulT"), linkPill()) + `
+  <section class="hero">
+    ${eb}
+    <h2>${t("seoulH", t("heroHr", nx))}</h2>
+    <p class="fcrow"><span>${t("seoulSub", busy)}</span></p>
+    <div class="smap">${seoulMap(D, lv, { sel: AREA, W: W0(), name: (a) => v(a), aria: t("seoulAria") })}</div>
+    ${legend()}
+  </section>
+  <section class="sect">
+    <div class="secth"><b>${t("areaList")}</b></div>
+    <ul class="alist">${rows.map((r) => `<li><button class="arow${r.a === AREA ? " pilot" : ""}" data-act="area" data-a="${esc(r.a)}">
+      <span class="an"><span class="nm">${esc(v(r.a))}</span>${r.a === AREA ? `<span class="pb">${t("pilotB")}</span>` : ""}</span>
+      <span class="ar">${lvTag(r.l.lv, v(r.l.name))}<span class="ap">${r.p == null ? "–" : sgn(r.p)}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join("")}</ul>
+    <p class="src">${t(fc.src === "rt" ? "srcRt" : "srcFc")}</p>
+  </section>`;
+}
+function areaView() {
+  const a = S.area, fc = S.snap.fc, h = S.snap.clock;
+  if (!D) { loadD(); return top(esc(v(a)), linkPill(), backSeoul()) + `<div class="gone"><p>${t("loading")}</p></div>`; }
+  const { nx, hi } = nextFc(), p = areaFc(a, hi), l = lvOf(p), [, mo, da] = fc.night.split("-").map(Number);
+  const from = fc.h.indexOf(h);
+  const strip = fc.h.slice(Math.max(0, from)).map((x, i) => {
+    const j = Math.max(0, from) + i, val = (i === 0 ? areaPct(a, "a", j) : null) ?? areaFc(a, j), q = lvOf(val);
+    return `<div class="${i === 0 ? "now" : ""}${j === hi && i ? " nx" : ""}"><span class="col lv${q.lv}"><i style="height:${Math.round(5 + Math.min(17, Math.max(0, val || 0) * 0.9))}px"></i></span><span class="v">${val == null ? "–" : sgn(val)}</span><span class="h">${i === 0 ? t("nowLab") : hrS(x)}</span></div>`;
+  }).join("");
+  // 가까운 덜 붐비는 동네: 이 동네보다 낮은 단계, 지도 점이 가까운 차례로 셋
+  const calm = areaRows(hi).filter((r) => r.a !== a && r.p != null && (p == null || r.l.lv < l.lv || (r.l.lv <= 2 && r.p < p))).sort((x, y) => gap(D, a, x.a) - gap(D, a, y.a)).slice(0, 3);
+  return top(esc(v(a)).replace("·", "·<wbr>"), linkPill(), backSeoul()) + `
+  <section class="hero">
+    <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}</p>
+    <h2>${l.lv ? t("heroA", t("heroHr", nx), esc(v(a)), esc(v(l.name))) : `${t("heroHr", nx)} ${esc(v(a))}`}</h2>
+    <p class="fcrow"><span>${t("vsUsual", p == null ? "–" : sgn(p))}</span></p>
+    <div class="smap sm2">${seoulMap(D, { [a]: l.lv, ...Object.fromEntries(calm.map((r) => [r.a, r.l.lv])) }, { sel: a, W: W0(), name: (x) => v(x), aria: t("seoulAria") })}</div>
+  </section>
+  <section class="sect fcinfo">
+    <div class="stripw"><p class="sh"><span>${t("stripH")}</span></p><div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div></div>
+  </section>
+  ${calm.length ? `<section class="sect">
+    <div class="secth"><b>${t("calmH")}</b></div>
+    <ul class="alist">${calm.map((r) => `<li><button class="arow${r.a === AREA ? " pilot" : ""}" data-act="area" data-a="${esc(r.a)}"><span class="an"><span class="nm">${esc(v(r.a))}</span>${r.a === AREA ? `<span class="pb">${t("pilotB")}</span>` : ""}</span><span class="ar">${lvTag(r.l.lv, v(r.l.name))}<span class="ap">${sgn(r.p)}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join("")}</ul>
+  </section>` : ""}
+  <section class="sect pilotc">
+    <p>${esc(t("pilotCard", v(AREA)))}</p>
+    <button class="ghost" data-act="area" data-a="${esc(AREA)}">${esc(t("pilotGo", v(AREA)))}</button>
+    <p class="src">${t(fc.src === "rt" ? "srcRt" : "srcFc")}</p>
+  </section>`;
 }
 
 function ticketView() {
@@ -621,7 +701,7 @@ function render() {
   if (S.view !== S.toastView) { document.querySelector(".toast")?.remove(); S.toastView = S.view; }
   if (S.view === "result") { setLayer(resultView()); syncNav(); return; }
   setLayer(S.sheet || "");
-  const view = { home: homeView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>${t("checking")}</p></div>` }[S.view] || homeView;
+  const view = { home: homeView, seoul: seoulView, area: areaView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>${t("checking")}</p></div>` }[S.view] || homeView;
   S.dirty = false;
   $app.innerHTML = view();
   nvMount(); // 골목 지도가 있으면 네이버 지도를 끼움(https에서만, 못 뜨면 그림 지도)
@@ -630,7 +710,7 @@ function render() {
 }
 
 // ---------- 폰 「뒤로」(#63 9): 티켓·찍기·번호·금액·귀가 화면과 아래 판을 열 때 기록 하나, 뒤로는 그 화면의 닫기·취소와 같은 일 ----------
-const DEEP = ["ride", "scan", "code", "amount", "result", "checking"];
+const DEEP = ["ride", "scan", "code", "amount", "result", "checking", "area"];
 //   #64 처음 보는 사람 시험: 코스(home)에서 티켓을 받거나 열면 기록 하나 더(tkPushed), 티켓에서 뒤로 → 코스(앱 밖 빈 화면으로 나가지 않게)
 let navPushed = false, navSkip = 0, tkPushed = false;
 function syncNav() {
@@ -1044,6 +1124,9 @@ function act(a, ds) {
   }
   else if (a === "amt") typeAmount(b.dataset.k);
   else if (a === "pay") pay();
+  else if (a === "back" && S.view === "area") { S.view = "seoul"; render(); scrollTo(0, 0); }
+  else if (a === "area") { if (!ds.a || !D?.org[ds.a]) return; if (ds.a === AREA) { S.view = "home"; S.err = ""; } else { S.view = "area"; S.area = ds.a; } render(); scrollTo(0, 0); }
+  else if (a === "seoul") { S.view = "seoul"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "back") { stopCam(); S.view = S.view === "ride" ? (S.from === "ticket" && S.ticket ? "ticket" : "home") : S.ticket ? "ticket" : "home"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "ride") { S.from = S.view; S.view = "ride"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "rdir") { S.rideDir = b.dataset.v; store.set("rideDir", S.rideDir); render(); }

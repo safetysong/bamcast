@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#141B2E">
+<title>밤예보 AI · 사장님 앱</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+/* 사장님 PC 화면(12/16 22:23 기획자 지시)
+   서비스 머리줄 그대로 → 왼쪽: 종류 칸 + 골목 가게 8곳 카드(대표 메뉴·지금 자리·할인), 오른쪽: 고른 가게의 사장님 앱(폰 그림)
+   가게 열쇠는 방 하나를 열어 받음(첫 화면 「사장님 앱」과 같은 방식, 24시간 안에 연 방이 있으면 다시 씀), 폰 폭에서는 고른 가게 사장님 앱으로 바로 */
+body { background: var(--bg); color: var(--t1); }
+.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.kinds button { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r2); color: var(--t2); font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, color .15s; }
+.kinds button small { font-size: 15px; font-weight: 600; color: var(--t3); }
+.kinds button:hover { background: var(--r3); color: var(--t1); }
+.kinds button[aria-pressed="true"] { background: var(--moon); color: #0B1020; }
+.kinds button[aria-pressed="true"] small { color: #0B1020; }
+.shops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; list-style: none; }
+.shops button { width: 100%; height: 100%; text-align: left; display: grid; gap: 6px; padding: 16px 18px; border-radius: 16px; background: var(--r1); border: 1.5px solid var(--ln); transition: border-color .15s, background .15s, transform .15s; }
+.shops button:hover { background: var(--r2); }
+.shops button:active { transform: scale(.98); }
+.shops button[aria-current="true"] { border-color: var(--moon); background: linear-gradient(135deg, rgba(157,178,255,.16), var(--r1) 70%); }
+.shops .k { font-size: 15px; font-weight: 700; color: var(--moon2); }
+.shops .n { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.shops .m { font-size: 16px; color: var(--t2); }
+.shops .row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-top: 2px; }
+.shops .st { font-size: 15px; font-weight: 700; padding: 2px 10px; border-radius: 999px; }
+.shops .st.s1 { color: var(--c1); background: rgba(45,212,191,.12); }
+.shops .st.s2 { color: var(--c2); background: rgba(253,224,71,.12); }
+.shops .st.s4 { color: #FFB3CF; background: rgba(244,114,182,.14); }
+.shops .off { font-size: 15px; color: var(--t2); }
+.err { margin-top: 14px; font-size: 16px; color: #FFB3CF; }
+@media (max-width: 1100px) { .shops { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body>
+<header class="snav">
+  <div class="in">
+    <a class="sb" href="/" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
+    <nav aria-label="화면"><ul>
+      <li><a class="sl" href="/guest">손님</a></li>
+      <li><a class="sl" href="/owner" aria-current="page">사장님</a></li>
+      <li><a class="sl" href="/city">서울시</a></li>
+      <li><a class="sl" href="/ai">AI 검증 결과</a></li>
+      <li><a class="sl go2" href="/tour">서비스 둘러보기</a></li>
+    </ul></nav>
+  </div>
+</header>
+
+<main class="pv">
+  <section class="pvl">
+    <p class="eb">사장님 앱</p>
+    <h1>오늘 밤 시간표·빈자리</h1>
+    <p class="sub">낮 12시 예보, 시간대 할인, 손님 질문에 추천 답변</p>
+    <div class="kinds" id="kinds" role="group" aria-label="가게 종류"></div>
+    <ul class="shops" id="shops" aria-label="골목 가게"></ul>
+    <p class="err" id="err" hidden></p>
+  </section>
+  <div class="pvr">
+    <div class="phone" id="ph"><div class="wait" id="wait">가게 여는 중</div></div>
+    <p class="pcap" id="cap">폰 화면 그대로예요, 눌러서 써 보세요</p>
+  </div>
+</main>
+
+<script type="module">
+import { store, api, won, stName, STATUS_LV, esc } from "/app/ui.js";
+const $ = (id) => document.getElementById(id);
+const KINDS = ["한식", "고기·구이", "이자카야", "분식", "카페"];
+const S = { room: null, keys: null, shops: [], kind: "", sel: new URLSearchParams(location.search).get("s") || "" };
+
+// 가게 열쇠: 24시간 안에 이 브라우저가 연 방이 있으면 다시 씀, 없으면 새 방(첫 화면 「사장님 앱」 단추와 같은 저장 자리)
+async function room() {
+  for (const x of (store.get("demo.list") || []).filter((x) => Date.now() - x.at < 24 * 3600e3)) {
+    const m = store.get("demo." + x.room);
+    if (m && m.keys && Object.keys(m.keys).length) return { room: x.room, keys: m.keys };
+  }
+  const r = await api("room", {});
+  if (!r.ok || !r.data.room) throw new Error(r.data?.error || "가게를 못 열었어요, 새로 고쳐 주세요");
+  store.set("demo." + r.data.room, { keys: r.data.keys, admin: r.data.admin, at: Date.now() });
+  const recent = (store.get("demo.list") || []).filter((x) => Date.now() - x.at < 24 * 3600e3);
+  store.set("demo.list", [{ room: r.data.room, at: Date.now() }, ...recent].slice(0, 5));
+  return { room: r.data.room, keys: r.data.keys };
+}
+const shopUrl = (id) => `/shop?r=${S.room}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(S.keys[id])}`;
+
+function paint() {
+  const n = (k) => S.shops.filter((s) => !k || s.menu === k).length;
+  $("kinds").innerHTML = [["", "전체"], ...KINDS.map((k) => [k, k])].filter(([k]) => n(k)).map(([k, nm]) => `<button type="button" data-k="${esc(k)}" aria-pressed="${S.kind === k}">${esc(nm)} <small>${n(k)}</small></button>`).join("");
+  $("shops").innerHTML = S.shops.filter((s) => !S.kind || s.menu === S.kind).map((s) => `<li><button type="button" data-s="${esc(s.id)}" aria-current="${s.id === S.sel}">
+    <span class="k">${esc(s.menu)}</span><span class="n">${esc(s.name)}</span><span class="m">${esc(s.sig)} · ${won(s.price)}</span>
+    <span class="row"><span class="st s${STATUS_LV[s.status] || 2}">${esc(stName(s.status))}</span>${s.offer > 0 && s.hours?.length ? `<span class="off">${s.hours.map((h) => h + "시").join("·")} 할인</span>` : ""}</span></button></li>`).join("");
+}
+let ifr = null;
+function show(id) {
+  if (!S.keys?.[id]) return;
+  S.sel = id;
+  history.replaceState(null, "", `/owner?s=${encodeURIComponent(id)}`);
+  if (innerWidth <= 760) { location.href = shopUrl(id); return; }
+  if (!ifr) { ifr = document.createElement("iframe"); ifr.title = "사장님 앱"; ifr.addEventListener("load", () => $("wait")?.remove()); $("ph").append(ifr); }
+  ifr.src = shopUrl(id);
+  paint();
+}
+// 폰 그림: 폭 390 그대로(글씨가 줄지 않게), 높이는 화면에 맞춰 560~844
+function fit() {
+  const top = document.querySelector(".snav").offsetHeight, h = Math.min(844, Math.max(560, innerHeight - top - 24 - 40 - 30));
+  $("ph").style.width = "390px"; $("ph").style.height = h + "px";
+  if (ifr) ifr.style.height = h + "px";
+}
+addEventListener("resize", fit);
+document.addEventListener("click", (e) => {
+  const k = e.target.closest("[data-k]");
+  if (k) { S.kind = k.dataset.k; paint(); return; }
+  const b = e.target.closest("[data-s]");
+  if (b) show(b.dataset.s);
+});
+// 지금 자리·할인은 방 상태 그대로(사장님 앱에서 바꾸면 20초 안에 목록에도)
+async function load() {
+  const r = await fetch(`/api/live?r=${S.room}`).then((x) => x.json()).catch(() => null);
+  if (r && Array.isArray(r.shops)) { S.shops = r.shops.filter((s) => S.keys[s.id]); paint(); }
+}
+(async () => {
+  try {
+    Object.assign(S, await room());
+    await load();
+    if (!S.keys[S.sel]) S.sel = S.shops[0]?.id || Object.keys(S.keys)[0];
+    fit(); show(S.sel);
+    setInterval(load, 20e3);
+  } catch (e) { $("wait").textContent = ""; $("err").textContent = e.message; $("err").hidden = false; }
+})();
+</script>
+</body>
+</html>
