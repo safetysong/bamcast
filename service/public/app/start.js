@@ -171,7 +171,9 @@ const fit = () => {
 const ro = new ResizeObserver(fit); ro.observe(box); fit();
 addEventListener("resize", fit);
 
-const RM = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 12/16 20:47 기획자 지시: PC의 「애니메이션 효과」를 끈 기기(움직임 줄이기)에서는 끝 장면에 멈춘 채 열리고 재생해도 2초 만에 끝났음
+//   → 이 영상은 멈춤·되감기·크게 보기 조작이 있는 본문 영상이라 움직임 줄이기와 상관없이 처음부터 재생(꾸밈 움직임은 CSS에서 그대로 줄임)
+const RM = false;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const eo = (x) => 1 - Math.pow(1 - x, 4);                                   // 빠르게 나가 부드럽게 멈춤
 const eio = (x) => (x < 0.5 ? 8 * x ** 4 : 1 - Math.pow(-2 * x + 2, 4) / 2);
@@ -547,7 +549,11 @@ try {
   const T = SC.top(v);
   if (T) {
     $("p1a").textContent = T.acc; $("p1b").textContent = `약 ${T.k}배`;
-    $("p1c").textContent = `${SC.OLD} 경보 정확도 ${T.accOld}%, 잘못된 경보 비율 ${T.farOld}% · ${SC.TESTED}`;
+    $("p1av").textContent = `${SC.OLD} ${T.accOld}%`;
+    const mx = Math.max(T.far, T.farOld, 1);
+    $("p1b1").style.width = `${Math.max(3, (T.far / mx) * 100)}%`; $("p1b1t").textContent = `${T.far}%`;
+    $("p1b2").style.width = `${Math.max(3, (T.farOld / mx) * 100)}%`; $("p1b2t").textContent = `${T.farOld}%`;
+    $("p1c").textContent = SC.TESTED;
     $("proof1").hidden = false;
   }
 } catch (x) { console.error(x); }
@@ -558,6 +564,5 @@ window.__render = (x) => { t = x; render(x); paintPlay(); };   // 시험용: 원
 const q = new URLSearchParams(location.search), qs = +q.get("s"), qt = q.get("t");
 if (qs >= 1 && qs <= CH.length) seek((CH[qs] ? CH[qs][0] : END) - 0.6, false);
 else if (qt != null && qt !== "" && Number.isFinite(+qt)) seek(+qt, false);
-else if (RM) seek(56, false);
 else { render(0); setPlay(true); }
 paintPlay(); wake(3500);
