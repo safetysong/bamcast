@@ -189,7 +189,7 @@ function scanCards(D) {
   const xs = D.today || [];
   const card = (e) => `<li class="${e.size === "큰" ? "big" : ""}"><p class="sa"><b>${esc(e.area)}</b>${e.start ? ` · ${esc(e.start)}` : ""} · ${esc(e.size)} 행사</p><p class="sn">${esc(e.name)}</p>
     <p class="ss">출처 ${esc(e.host || "검색 결과")}</p>${e.size === "큰" && D.chg ? `<p class="se">오늘 밤 예보 +${D.chg}% 반영</p>` : ""}</li>`;
-  return `<p class="sdn">오늘 밤 행사 ${xs.length}건${D.n > xs.length ? ` · 사흘 동안 ${D.n}건` : ""} 찾음${xs.length ? "" : ", 오늘 밤 예보는 그대로"}</p>${xs.length ? `<ul class="scard">${xs.map(card).join("")}</ul>` : ""}`;
+  return `<p class="sdn">${xs.length ? `오늘 밤 행사 ${xs.length}건 찾음` : "오늘 밤 행사 없음, 예보는 그대로"}${D.n > xs.length ? ` · 사흘 동안 ${D.n}건` : ""}</p>${xs.length ? `<ul class="scard">${xs.map(card).join("")}</ul>` : ""}`;
 }
 function scanBox() {
   const R = S.scan, L = S.scanLast;
