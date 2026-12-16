@@ -106,7 +106,7 @@ function scanSec(S) {
   const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) && S.effect.큰.chg > 0 ? S.effect.큰 : null;
   const src = S.src === "server" ? "서버가 Claude 웹 검색으로 찾은 판" : "Claude 웹 검색으로 미리 찾아 둔 판";
   const c2 = big ? [num(big), "개", "큰 행사(축제·큰 공연·경기)", "출처 주소는 검색 결과에 실제로 있던 것만 남김"]
-    : today ? [num(today), "개", "오늘 밤 열리는 행사", "실시간 보기의 발달상권 줄에 「오늘 밤 행사」로 붙음"]
+    : today ? [num(today), "개", "오늘 밤 열리는 행사", "실시간 현황의 발달상권 줄에 「오늘 밤 행사」로 붙음"]
     : [num(new Set(S.events.map((e) => e.url)).size), "곳", "행사마다 붙인 출처 주소", "검색 결과에 실제로 있던 주소만 남김"];
   return `<section class="sec" id="scan"><div class="sh"><h2>실시간 밤: AI가 웹을 뒤져 오늘 밤 행사를 찾아 예보 곁에 둠</h2><p>${dotd(S.day)}~${dotd(S.to)} 밤 · ${src}${S.t ? ` · ${esc(S.t)}` : ""}</p></div>
     <div class="big3${E ? "" : " k2"}">
@@ -114,7 +114,7 @@ function scanSec(S) {
       <div><p class="v">${c2[0]}<small>${c2[1]}</small></p><p class="l">${c2[2]}</p><p class="c">${c2[3]}</p></div>
       ${E ? `<div><p class="v">+${r1(E.chg)}<small>%</small></p><p class="l">큰 행사 밤, 그 동네 인구가 평소보다</p><p class="c">지난 약 4년치 서울 생활인구로 측정${E.n ? ` · ${num(E.n)}밤` : ""}</p></div>` : ""}
     </div>
-    <p class="note">생활인구는 닷새 늦게 공개돼 오늘 밤 행사를 자료로는 미리 알 수 없음, 그래서 <b>AI가 하루 두 번 웹을 검색해 그날 밤 행사를 찾아 발달상권 붐빔 예보 곁에 붙임</b> · <a href="/now#scan">실시간 보기에서 행사 목록 보기</a></p>
+    <p class="note">생활인구는 닷새 늦게 공개돼 오늘 밤 행사를 자료로는 미리 알 수 없음, 그래서 <b>AI가 하루 두 번 웹을 검색해 그날 밤 행사를 찾아 발달상권 붐빔 예보 곁에 붙임</b> · <a href="/now#scan">실시간 현황에서 행사 목록 보기</a></p>
   </section>`;
 }
 

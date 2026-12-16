@@ -1,4 +1,4 @@
-// 실시간 보기(now.html): GET /api/live(기본 판, 읽기만)의 live = 서버가 10분마다 받아 쌓은 서울 실시간 인구(OA-21285)
+// 실시간 현황(now.html, 12/16까지 「실시간 보기」): GET /api/live(기본 판, 읽기만)의 live = 서버가 10분마다 받아 쌓은 서울 실시간 인구(OA-21285)
 //   발달상권 10곳: 지금 실제(장소 인구 범위의 가운데) · 평소(같은 시각 지난 밤들) 대비 % · 서울시 실시간 인구 예측(FCST_PPLTN 첫 칸, 받은 시각이 :30 전이면 다음 정각·뒤면 그다음 정각)
 //   · 2시간 뒤 단계(붐빔 예보 AI가 서울시 실시간 인구 예측을 받아 다시 판단, src/lvai.js), 아래 카드 숫자는 /verify.json 「서울시예측」
 //   12/14 바꿈: 「1시간 뒤 우리 예보(규칙)」 칸을 뺌, 인구 숫자는 서울시 예측을 그대로 받아 쓰고(결과14) AI는 단계 판단을 맡음
@@ -73,8 +73,10 @@ function render(L) {
   const got = A.filter((z) => !z.none && z.t).map((z) => String(z.t)).sort().at(-1) || null, m = ago(got); // 받은 자료의 가장 늦은 시각(한국 시각 YYYY-MM-DD HH:MM)
   const stale = m != null && m > 60;
   const days = Math.min(...A.filter((z) => !z.none && z.days).map((z) => z.days)), same = A.filter((z) => !z.none).every((z) => z.same);
-  $("app").innerHTML = `<p class="eb"><i class="dot" aria-hidden="true"></i>실시간 보기 · 서울 실시간 도시데이터</p>
+  $("app").innerHTML = `<p class="eb"><i class="dot" aria-hidden="true"></i>서울시 · 실시간 현황</p>
     <h1>지금 서울 발달상권 10곳, 평소보다 얼마나 붐비고 2시간쯤 뒤엔 어떨까</h1>
+    <ol class="what" aria-label="이 화면에서 보는 것"><li><b>지금 사람 수</b><span>서울시가 10분마다 알려 주는 실제 인구</span></li><li><b>평소 대비</b><span>같은 요일·같은 시각 지난 밤들과 견줌</span></li><li><b>1~2시간 뒤</b><span>서울시 예측을 받아 붐빔 예보 AI가 단계로 다시 판단</span></li></ol>
+    <p class="use">실시간 밤에는 손님 앱 서울 지도와 사장님 시간표가 이 값을 그대로 써요</p>
     <p class="how">서버가 서울시 실시간 인구를 10분마다(시연 상권) 또는 30분마다 받아 쌓음 · 마지막 자료 ${got ? esc(got.slice(5, 10).replace("-", "/") + " " + got.slice(11)) : "없음"}${m != null ? `(${m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`})` : ""}${stale ? " · 지금은 받기가 멈춰 있어 마지막 값을 보여요" : ""} · 평소 = 같은 시각 지난 ${Number.isFinite(days) ? `${days}밤` : "밤들"} 평균${same ? "(금·토 밤은 금·토끼리)" : ""}</p>
     <div class="lst" role="table" aria-label="발달상권 10곳 지금과 2시간쯤 뒤">
       <div class="hd" role="row"><span>발달상권</span><span>지금 실제</span><span>평소 대비(왼쪽 여유 · 오른쪽 붐빔)</span><span>서울시 실시간 인구 예측 · 1시간쯤 뒤</span><span><b class="hb">붐빔 예보 AI</b> 2시간쯤 뒤 단계</span></div>
@@ -96,7 +98,7 @@ async function load() {
     if (!d.live || !d.live.areas || !d.live.areas.length) throw new Error("실시간 인구를 아직 못 받았어요");
     render(d.live);
   } catch (e) {
-    if (!$("app").querySelector(".lst")) $("app").innerHTML = `<p class="eb">실시간 보기</p><h1>서울 실시간 인구를 못 불러왔어요</h1><p class="err">${esc(String(e.message || e))}, 1분 뒤 다시 읽어요</p>${scanBlock(SC)}`;
+    if (!$("app").querySelector(".lst")) $("app").innerHTML = `<p class="eb">서울시 · 실시간 현황</p><h1>서울 실시간 인구를 못 불러왔어요</h1><p class="err">${esc(String(e.message || e))}, 1분 뒤 다시 읽어요</p>${scanBlock(SC)}`;
   }
 }
 load();

@@ -229,19 +229,25 @@ const ALL = [
       run: async () => { await tap("owner", '[data-act="up"]', "할인 등록"); await waitFor("owner", ".plandone", 9000); await mark("owner", "section.pv", "손님 앱에 이렇게 보여요(다국어 5개)"); } }] },
 
   { c: "밤 예보", who: "손님 앱",
-    t: "밤 10시, 손님 앱 맨 위는 1시간 뒤 예보",
-    see: "손님 앱 맨 위에 23시 이 동네 붐빔 예보와 골목 가게 빈자리 수, 평소보다 몇 %, 낮 12시 예보보다 올랐는지 내렸는지",
+    t: "밤 10시, 손님 앱은 서울 번화가 10곳 예보부터",
+    see: "서울 지도에 23시 번화가 10곳 붐빔 예보, 붐빌 동네를 누르면 그 동네 1시간 뒤 예보와 골목 가게 빈자리 수, 평소보다 몇 %",
     ai: () => [[B.ai1, "저녁 6시에 그 밤을 다시 예보하고, 밤에는 1시간마다 지금 인구를 넣어 고쳐요"], [null, "시연은 서울 생활인구로 지난 9월 11일(금) 밤을 다시 보는 것"]],
     good: () => { const h = SC.pick(T.V); if (h && h.지속성) return { n: `${SC.cut(h)}%`, u: "틀린 예보 적음", cap: `${SC.BASE}와 비교, ${SC.line(h)}`, short: `틀린 예보 ${SC.cut(h)}% 적음` };
       const a = VR().find((r) => r.종류 === "ai"), f = VR().find((r) => r.이름 === "흐름 따라가기"); return a && f ? { n: `10번 중 ${Math.round(a.맞음 / 10)}`, u: "번 맞음", cap: `저녁 6시 「오늘 밤 붐빔」 예보가 맞은 비율 ${a.맞음}%, AI 없이 흐름만 따라가면 ${f.맞음}%`, short: `「붐빔」 예보 맞은 비율 ${a.맞음}%, 흐름만은 ${f.맞음}%`, sub: `잘못된 경보 ${a.헛경보}번 대 ${f.헛경보}번 · 처음 보는 ${T.V.가을.이름}` } : null; },
     enter: async () => {
       await setClock(22);
-      label("guest", "손님 앱 · 종로·을지로");
+      label("guest", "손님 앱 · 서울 전체");
       show(["guest"]);
-      await setSrc("guest", `/?r=${ROOM}`);
-      await mark("guest", "section.hero", "1시간 뒤 붐빔 AI 예보");
+      // 12/16 22시 23분 기획자 지시
+      //   9/11 23시는 번화가 10곳 중 종로·을지로만 「약간 붐빔」(+17%) → 서울 지도에서 그 동네를 눌러 골목 가게로
+      await setSrc("guest", `/?r=${ROOM}&v=seoul`);
+      await mark("guest", ".smap", "서울 번화가 10곳, 23시 붐빔 예보");
     },
-    acts: [{ l: "시간대별 흐름 보기", run: async () => { await mark("guest", ".stripw", "시각마다 평소보다 몇 %, 점선은 낮 12시 예보"); } }] },
+    acts: [
+      // 서울 전체 화면에도 section.hero가 있어서, 지도(.smap)가 없을 때만 동네로 들어간 것으로 봄
+      { l: "붐빌 동네 종로·을지로 누르기", skip: () => { const d = doc("guest"); return !!d?.querySelector("section.hero") && !d.querySelector(".smap"); },
+        run: async () => { await tap("guest", '.arow[data-a="종로·을지로"]', "오늘 밤 붐빌 동네"); label("guest", "손님 앱 · 종로·을지로"); await mark("guest", "section.hero", "1시간 뒤 붐빔 AI 예보"); } },
+      { l: "시간대별 흐름 보기", run: async () => { await mark("guest", ".stripw", "시각마다 평소보다 몇 %, 점선은 낮 12시 예보"); } }] },
 
   { c: "골목 추천", who: "손님 앱",
     t: "손님을 빈자리 있는 골목 가게로 나눠요",
@@ -441,7 +447,7 @@ function chips() {
 }
 const side = () => (matchMedia("(max-width: 900px)").matches ? "아래" : "왼쪽");
 function endGuide() {
-  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 보기"]].filter((x) => x[0]);
+  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 현황"]].filter((x) => x[0]);
   show([]);
   $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>낮 12시 예보에서 일일 보고서까지, 같은 방(${esc(ROOM)}번)에서 실제로 누른 기록이에요</p>
     <div class="links">${links.map(([u, t], j) => `<a class="${j === 3 ? "main1" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
