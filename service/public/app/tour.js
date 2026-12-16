@@ -135,9 +135,23 @@ function draw(n) {
   const bb = ov.querySelector(".bb");
   if (bb) {
     const bh = bb.offsetHeight, bw = bb.offsetWidth;
-    const top = y2 + 8 + bh < vh - 4 ? y2 + 8 : y - 8 - bh > 4 ? y - 8 - bh : Math.min(vh - bh - 4, y + 8);
-    bb.style.top = top + "px";
-    bb.style.left = Math.max(6, Math.min(vw - bw - 6, x)) + "px";
+    // 12/17 새벽 점검: 이름표가 늘 짚은 곳 왼쪽 아래에 붙어 그 자리 글(「4명 방문 예약」, 말풍선 시각, 서울시 제목)을 덮었음
+    //   → 둘 수 있는 자리(아래·위 × 오른쪽·왼쪽 끝, 상자 안 오른쪽 아래) 가운데 화면 글을 가장 적게 덮는 곳(같으면 앞 순서)
+    const cx = (l) => Math.max(6, Math.min(vw - bw - 6, l));
+    const cand = [[y2 + 8, cx(x2 - bw)], [y2 + 8, cx(x)], [y - 8 - bh, cx(x2 - bw)], [y - 8 - bh, cx(x)], [y2 - 8 - bh, cx(x2 - bw - 8)]]
+      .filter(([t]) => t > 4 && t + bh < vh - 4);
+    const texts = [];
+    const tw = d.createTreeWalker(d.body, NodeFilter.SHOW_TEXT);
+    for (let t = tw.nextNode(); t && texts.length < 600; t = tw.nextNode()) {
+      if (!t.textContent.trim() || ov.contains(t)) continue;
+      const rg = d.createRange(); rg.selectNodeContents(t);
+      for (const q of rg.getClientRects()) if (q.bottom > 0 && q.top < vh && q.width > 1) texts.push(q);
+    }
+    const cover = ([t, l]) => texts.reduce((a, q) => a + Math.max(0, Math.min(l + bw, q.right) - Math.max(l, q.left)) * Math.max(0, Math.min(t + bh, q.bottom) - Math.max(t, q.top)), 0);
+    let best = cand[0] || [Math.max(4, Math.min(vh - bh - 4, y + 8)), cx(x2 - bw)], bc = best ? cover(best) : 0;
+    for (const c of cand.slice(1)) { const v = cover(c); if (v < bc - 1) { best = c; bc = v; } }
+    bb.style.top = best[0] + "px";
+    bb.style.left = best[1] + "px";
   }
 }
 setInterval(() => NAMES.forEach(draw), 300);
@@ -168,6 +182,7 @@ async function tap(n, sel, say = "") {
   const cur = find(doc(n), sel) || el;
   if (cur.disabled) throw new Error("화면 속 단추가 아직 눌리지 않아요");
   cur.click();
+  if (MARKS[n]?.sel === sel) { MARKS[n] = { sel, say: "" }; draw(n); } // 누른 뒤엔 이름표를 치워 다음 화면을 가리지 않게(점선은 남김)
   await sleep(120);
 }
 async function digits(n, act, ds) { for (const c of ds) { await tap(n, `[data-act="${act}"][data-k="${c}"]`); await sleep(0); } }
