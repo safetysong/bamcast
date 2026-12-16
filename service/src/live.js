@@ -11,6 +11,7 @@ import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
+import { scanView, SCAN_PRE, evBoost, boostPct } from "../src/scan.js"; // AI 오늘 밤 조사로 찾은 행사를 실시간 밤 낮 12시 예보에 반영(12/16)
 import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·방문 예약(A안, 12/15): 정해진 틀만 주고받음
 const LANG_KO = { ko: "", en: "영어 ", th: "태국어 ", ja: "일본어 ", zh: "중국어 " };
 
@@ -391,7 +392,11 @@ export class LiveCore {
     if (m === "replay") return { ...areaFc(this.get("night")), src: "replay", mode: m };
     const want = this.rtNight(m), p = this.ext && this.ext.night === want ? this.ext : this.rtPack(want), z = p && p.areas[AREA];
     const pct = (k) => z[k].map((v, i) => (v == null || !z.b[i] ? null : Math.round((v / z.b[i] - 1) * 100)));
-    const f = z ? { n: pct("n"), r: pct("r"), a: pct("a") } : null;
+    // AI 오늘 밤 조사(src/scan.js)로 그 밤 이 번화가에 효과를 잰 크기의 행사가 있으면 낮 12시 예보(n)에만 잰 효과를 씌움, 1시간 전(r)·실제(a)는 그대로
+    const SV = p ? scanView(p.night, this.scanGet({ day: p.night }).saved, SCAN_PRE) : null;
+    const boost = (area) => (SV ? evBoost(SV.events, SV.effect, p.night, area) : null);
+    const ev = z ? boost(AREA) : null;
+    const f = z ? { n: pct("n").map((x) => (ev ? boostPct(x, ev.chg) : x)), r: pct("r"), a: pct("a") } : null;
     const have = f ? f.a.filter((x) => x != null).length : 0;
     // 어젯밤은 실제가 4시각 넘게 있어야, 지금 실제는 낮 12시 예보가 있어야 보임
     const ok = f && (m === "yday" ? have >= 4 : f.n.some((x) => x != null));
@@ -399,8 +404,8 @@ export class LiveCore {
       const short = !z || !z.a.concat(z.n).some((x) => x != null) ? `${want.slice(5).replace("-", "/")} 밤 실시간 인구를 아직 못 받음` : !z.days ? "평소와 견줄 지난 밤 실시간 자료가 아직 없음" : m === "live" ? "오늘 낮 12시 실시간 인구가 없음" : "실제 자료가 4시각이 안 됨";
       return { ...areaFc(null), src: "replay", mode: m, want, short };
     }
-    return { night: p.night, w: p.w, tag: "", h: H, ...f, last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, src: "rt", mode: m, days: z.days, same: z.same, got: p.got, have, rs: z.rs || null,
-      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => [k, { a: v.a, b: v.b, n: v.n, r: v.r, rs: v.rs || null, lv: v.lv || null, at: (PLACES[k] || []).join(", ") }])) };
+    return { night: p.night, w: p.w, tag: "", h: H, ...f, last: AI.last[AREA], acc: AI.night.all.한시간앞.맞은비율, src: "rt", mode: m, days: z.days, same: z.same, got: p.got, have, rs: z.rs || null, ev,
+      abs: Object.fromEntries(Object.entries(p.areas).map(([k, v]) => { const e = boost(k); return [k, { a: v.a, b: v.b, n: e ? v.n.map((x) => (x == null ? x : Math.round(x * (1 + e.chg / 100)))) : v.n, r: v.r, rs: v.rs || null, lv: v.lv || null, ev: e, at: (PLACES[k] || []).join(", ") }]; })) };
   }
   // 시연 관리자 화면: 밤 시계 고르기(그 방을 연 시연 관리자 화면만, 기본 공용 판은 늘 9월 11일), 지금 실제는 19~3시에 시연 시각이 실제 시각을 따라감
   setMode({ admin, mode }) {

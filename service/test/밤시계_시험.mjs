@@ -109,7 +109,11 @@ const f = s.fc;
 ok("어젯밤: 실시간 인구로 셈", f.src === "rt" && f.mode === "yday" && f.night === "2026-12-18" && f.w === "금" && f.days === 2 && f.same === true && f.got === "03:30", { src: f.src, night: f.night, days: f.days });
 ok("평소 대비 %: 실제 +13%", f.a.every((x) => x === 13), f.a);
 ok("1시간 앞 19시 %", f.r[0] === Math.round((Math.round(32000 * q["18"]) / 30000 - 1) * 100), f.r);
-ok("낮 12시 예보 19시 %", f.n[0] === Math.round((Math.round(n19) / 30000 - 1) * 100), f.n);
+// 12/18 종로·을지로는 미리 찾은 판에 중간 행사(서울빛초롱축제 등)가 있어 낮 12시 예보에 잰 효과(+0.9%)를 곱함(12/16 #85)
+const { evBoost, boostPct, scanView, SCAN_PRE } = await import("../src/scan.js");
+const SV18 = scanView("2026-12-18", null, SCAN_PRE), EV18 = evBoost(SV18.events, SV18.effect, "2026-12-18", "종로·을지로");
+ok("행사 반영: 12/18 종로·을지로 중간 행사", f.ev && f.ev.size === "중간" && f.ev.chg === EV18.chg && f.ev.names.length > 0, f.ev);
+ok("낮 12시 예보 19시 % (행사 반영)", f.n[0] === boostPct(Math.round((Math.round(n19) / 30000 - 1) * 100), EV18.chg), f.n);
 ok("서울시 판 지도용 10곳 사람 수", f.abs && Object.keys(f.abs).length === 10 && f.abs["종로·을지로"].a[0] === 34000 && f.abs["홍대·합정"].a[3] === null, f.abs && f.abs["종로·을지로"]);
 ok("막차·정확도 칸 그대로", f.last && f.last.각역 && typeof f.acc === "number");
 ok("판 크기 30KB 아래", JSON.stringify(s).length < 30e3, JSON.stringify(s).length);

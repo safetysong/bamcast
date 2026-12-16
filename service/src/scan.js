@@ -154,3 +154,19 @@ export function scanView(day, saved, pre) {
   const ev = pre && Array.isArray(pre.events) ? pre.events.filter((e) => e && e.date >= day && e.date <= to) : [];
   return { day, to, src: ev.length ? "pre" : "none", t: ev.length ? pre.t || "" : "", by: ev.length ? pre.by || "" : "", events: ev, effect };
 }
+
+// 예보에 반영(12/16 기획자 지시): 그 밤·그 번화가에서 찾은 행사 중 지난 자료로 효과를 잰 크기(큰·중간)만, 가장 큰 것 하나
+//   effect[크기].chg = 지난 약 4년치 생활인구로 잰 행사 밤 인구 변화 %(scan_pre.js effect), 잰 값이 없거나 0 아래면 반영 안 함
+//   돌려줌: { size, chg, names(그 크기 행사 이름 3개까지) } 또는 null
+export function evBoost(events, effect, night, area) {
+  if (!Array.isArray(events) || !effect || typeof effect !== "object") return null;
+  for (const size of SIZES) {
+    const ef = effect[size], chg = ef && Number(ef.chg);
+    if (!Number.isFinite(chg) || chg <= 0) continue;
+    const names = [...new Set(events.filter((e) => e && e.area === area && e.date === night && e.size === size).map((e) => String(e.name || "")))].filter(Boolean);
+    if (names.length) return { size, chg, names: names.slice(0, 3) };
+  }
+  return null;
+}
+// 평소 대비 % 하나에 행사 효과를 곱해 씌움(예: +10% 예보, 행사 +9.9% → +21%)
+export const boostPct = (p, chg) => (p == null || !Number.isFinite(p) ? p : Math.round(((1 + p / 100) * (1 + chg / 100) - 1) * 100));
