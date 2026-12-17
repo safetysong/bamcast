@@ -7,6 +7,9 @@
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+// 12/18 동네 화면 두 단계: 조건 고르기 → 「추천 받기」를 눌러야 코스·쿠폰 단추가 나옴(티켓 화면이면 그대로)
+async function toRec(p) { await p.waitForSelector('[data-act="take"], [data-act="rec"], [data-act="scan"]'); if (await p.locator('[data-act="rec"]').count()) { await p.locator('[data-act="rec"]').click(); await p.waitForSelector('[data-act="take"], .empty'); } }
+
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.argv[2] || "http://127.0.0.1:8787";
@@ -85,7 +88,7 @@ console.log("방", ROOM);
 // 2) 손님: 4명으로 티켓
 const v = await page(PHONE, "손님");
 await v.goto(`${BASE}/?r=${ROOM}`);
-await v.waitForSelector('[data-act="take"]');
+await toRec(v); await v.waitForSelector('[data-act="take"]');
 for (let i = 0; i < 2; i++) await tap(v, '[data-act="ppl"][data-d="1"]');
 await shot(v, "1_손님_첫화면");
 await look(v, "손님 첫 화면");
@@ -505,7 +508,7 @@ await tap(pc, '[data-act="clock"][data-h="22"]');
 await waitText(pc, /시연 시각 22시/);
 const en = await page({ ...PHONE, locale: "en-US" }, "손님 영어");
 await en.goto(`${BASE}/?r=${ROOM}`);
-await en.waitForSelector('[data-act="take"]');
+await toRec(en); await en.waitForSelector('[data-act="take"]');
 ok(await en.evaluate(() => document.documentElement.lang) === "en", "폰 언어 영어 → 영어 화면");
 ok(/20% off the bill/.test(await textOf(en)) && /up to ₩2,000 per person/.test(await textOf(en)), "영어: 20% off the bill · up to ₩2,000 per person");
 ok(await en.locator(".note.ai").count() === 1, "외국어엔 AI 번역 알림 한 줄");
@@ -527,13 +530,13 @@ await hangul(en, "태국어 첫 화면");
 await look(en, "태국어 첫 화면");
 await shot(en, "32_태국어_첫화면");
 await en.reload();
-await en.waitForSelector('[data-act="take"]');
+await toRec(en); await en.waitForSelector('[data-act="take"]');
 ok(await en.evaluate(() => document.documentElement.lang) === "th", "고른 언어는 다시 열어도 그대로");
 // 일·중은 주소 ?lang=
 for (const [l, re, f] of [["ja", /お会計の20%引き[\s\S]*1人最大2,000ウォン/, "33_일본어_첫화면"], ["zh", /消费金额减20%[\s\S]*每人最多2,000\u2060?韩\u2060?元/, "34_중국어_첫화면"]]) {
   const p = await page(PHONE, "손님 " + l);
   await p.goto(`${BASE}/?r=${ROOM}&lang=${l}`);
-  await p.waitForSelector('[data-act="take"]');
+  await toRec(p); await p.waitForSelector('[data-act="take"]');
   ok(re.test(await textOf(p)), `${l}: 할인 문구`);
   await hangul(p, l + " 첫 화면");
   await look(p, l + " 첫 화면");
@@ -616,7 +619,7 @@ await waitText(pc, /시연 시각 22시/);
 const narrow = await page({ ...PHONE, viewport: { width: 360, height: 780 } }, "좁은 폰");
 for (const l of ["ko", "en", "th", "ja", "zh"]) {
   await narrow.goto(`${BASE}/?r=${ROOM}&lang=${l}`);
-  await narrow.waitForSelector('[data-act="take"]');
+  await toRec(narrow); await narrow.waitForSelector('[data-act="take"]');
   await look(narrow, `360 ${l} 첫 화면`);
 }
 for (const l of ["ko", "en", "th", "ja", "zh"]) {
@@ -707,10 +710,10 @@ await viewer.context().close();
 // 손님 폰 둘(한국어 폰·영어 폰) → 태국어로 바꾸기 → 둘 다 태국어 → 다시 누르면 각자 원래 언어
 const kv = await page(PHONE, "손님 한국어 폰");
 await kv.goto(`${BASE}/?r=${ROOM}`);
-await kv.waitForSelector('[data-act="take"]');
+await toRec(kv); await kv.waitForSelector('[data-act="take"]');
 const ev = await page({ ...PHONE, locale: "en-US" }, "손님 영어 폰");
 await ev.goto(`${BASE}/?r=${ROOM}`);
-await ev.waitForSelector('[data-act="take"]');
+await toRec(ev); await ev.waitForSelector('[data-act="take"]');
 const langOf = (p) => p.evaluate(() => document.documentElement.lang);
 ok(await langOf(kv) === "ko" && await langOf(ev) === "en", "처음엔 폰 언어(한국어·영어)");
 ok(/태국어로 바꾸기/.test(await pc.innerText('[data-act="lang"]')), "단추 「태국어로 바꾸기」");
@@ -829,7 +832,7 @@ ok(/^알아들은 것: 4명 · 한식 · /.test(hd) && await kask.inputValue('.a
 {
   const kf = await kask.context().newPage();
   await kf.goto(`${BASE}/?r=${ROOM}`);
-  await kf.waitForSelector('[data-act="take"]');
+  await toRec(kf); await kf.waitForSelector('[data-act="take"]');
   // 판정은 새로 연 화면으로(먼저 열린 kask 창은 그대로 쓰던 중이라 저장소에 다시 쓸 수 있음)
   const k0 = await condsOf(kf);
   ok(k0.ppl !== "4명" && k0.menu !== "한식" && !k0.bud && !(await kf.locator(".askst.heard").count()) && !(await kf.locator('[data-act="scan"]').count()), `다시 들어오면 처음부터: 조건·쓴 글·티켓 화면 없음 ${JSON.stringify(k0)}`);

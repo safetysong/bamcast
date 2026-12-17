@@ -63,6 +63,27 @@ html.framed, html.framed * { scrollbar-width: none; } html.framed ::-webkit-scro
 .chip.dirc small { margin-left: 8px; font-size: 15px; font-weight: 600; }
 .chip .dd { margin-left: 4px; font-size: 15px; }
 .conds .chip { padding: 0 14px; }
+/* 조건 고르기 칸(12/18): 줄마다 왼쪽 이름표·오른쪽 고르기, 메뉴·예산은 이름표 아래 칩 줄, 고른 칩은 달빛 색 */
+.qform { margin-top: 14px; padding: 2px 16px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); }
+.qrow { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 0; }
+.qrow + .qrow { border-top: 1px solid var(--ln); }
+.qrow.qcol { display: block; }
+.ql { font-size: 16px; font-weight: 700; color: var(--t2); white-space: nowrap; }
+.qcol .opts { margin-top: 10px; }
+.seg { display: inline-flex; gap: 6px; }
+.seg .chip { padding: 0 14px; }
+/* 추천 칸: 고른 조건 한 줄(+ 조건 바꾸기) · 다른 코스 추천 · 전체 가게 현황 */
+.csum { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; padding: 4px 4px 4px 14px; border-radius: 12px; background: var(--r1); border: 1px solid var(--ln); }
+.csum .cs { font-size: 15px; color: var(--t2); font-weight: 600; line-height: 1.4; }
+.csum .lk { flex: none; height: 44px; padding: 0 12px; color: var(--moon); font-weight: 800; font-size: 15px; white-space: nowrap; }
+.ghost.altb, .ghost.allb { height: 52px; border: 1.5px solid var(--ln); white-space: nowrap; }
+.ghost.altb { margin-top: 16px; border-color: var(--moon); }
+.ghost.altb:disabled { color: var(--t3); border-color: var(--ln); }
+.ghost.allb { color: var(--t1); }
+.qsect .allb { margin-top: 14px; }
+.altn { margin-left: 4px; padding: 1px 9px; border-radius: 999px; background: var(--r2); font-size: 15px; color: var(--t2); font-weight: 700; }
+#rec, #qcard { scroll-margin-top: 6px; }
+.sub.lsum { margin: 0 0 6px; color: var(--t2); }
 /* 키 작은 폰(SE·접힌 폰 등): 첫 화면에 1차 가게 이름까지 보이게 위를 조금씩 줄임 */
 @media (max-height: 700px) {
   .hero h2 { font-size: 21px; margin-top: 2px; }

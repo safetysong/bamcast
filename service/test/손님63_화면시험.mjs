@@ -8,6 +8,9 @@
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+// 12/18 동네 화면 두 단계: 조건 고르기 → 「추천 받기」를 눌러야 코스·쿠폰 단추가 나옴(티켓 화면이면 그대로)
+async function toRec(p) { await p.waitForSelector('[data-act="take"], [data-act="rec"], [data-act="scan"]'); if (await p.locator('[data-act="rec"]').count()) { await p.locator('[data-act="rec"]').click(); await p.waitForSelector('[data-act="take"], .empty'); } }
+
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.argv[2] || "http://127.0.0.1:8787";
@@ -39,51 +42,71 @@ const R = await post("room", "", {});
 const ROOM = R.room;
 console.log("방", ROOM);
 
-// ① 첫 화면에 1차 카드
+// ① 첫 화면(12/18 두 단계): 들어가면 코스를 바로 들이밀지 않고 조건 고르기 칸 + 「추천 받기」, 누르면 추천 칸 머리로 옮겨 1차 카드
 const v = await page(PHONE, "손님");
 await v.goto(`${BASE}/?r=${ROOM}`);
-await v.waitForSelector('[data-act="take"]');
+await v.waitForSelector('[data-act="rec"]');
 await sleep(300);
-// #70(기획자 12/12 가게 사진·맛·장점으로 어필): 카드 맨 위 음식 사진으로 카드가 길어져, 첫 화면 기준을 「카드 전체」에서 「사진·이름·사장님 한마디」로 바꿈
-// #118(기획자 12/16 22:16 지시로 네이버 지도 250px): 한마디 전체는 밀어야 보여, 기준을 「사진·이름 + 한마디 첫 줄」로
+ok((await v.locator(".course .stop").count()) === 0 && (await v.locator('[data-act="take"]').count()) === 0, "들어가면 코스·쿠폰 단추 없이 조건 고르기부터");
+const q1 = await box(v, ".qsect .secth"), p1 = await box(v, '.qform .qrow'), dk0 = await box(v, ".dock");
+ok(q1 && p1 && dk0 && p1.bottom <= dk0.top, "390×844: 「오늘 밤 코스 고르기」·인원 줄이 첫 화면에 보임", { q1, p1, dk0 });
+ok(/^조건에 맞는 골목 가게 \d+곳$/.test(await v.innerText(".dock .fine")) && /^추천 받기$/.test(await v.innerText('.dock [data-act="rec"]')), "고정 단추 「추천 받기」 + 「조건에 맞는 골목 가게 N곳」");
+await clean(v, "조건 고르기");
+await shot(v, "1_조건고르기_390");
+await v.locator('[data-act="rec"]').click();
+await v.waitForSelector('[data-act="take"]');
+await sleep(700);
+// #70·#118 기준 그대로: 추천 칸으로 옮긴 뒤 1차 사진·이름·사장님 한마디 첫 줄이 보임
 const c1 = await box(v, ".course .stop .one"), n1 = await box(v, ".course .stop .nm"), d1 = await box(v, ".dock");
-ok(c1 && n1 && d1 && n1.bottom <= d1.top && c1.top + 24 <= d1.top, "390×844: 1차 사진·이름·사장님 한마디 첫 줄이 첫 화면에 보임", { n1, c1, d1 });
-await clean(v, "첫 화면");
-await shot(v, "1_첫화면_390");
+ok(c1 && n1 && d1 && n1.top >= 0 && n1.bottom <= d1.top && c1.top + 24 <= d1.top, "390×844: 「추천 받기」 뒤 1차 사진·이름·사장님 한마디 첫 줄이 보임", { n1, c1, d1 });
+ok(/^오늘 밤 추천 코스$/.test(await v.innerText(".rsect .secth b")) && (await v.locator(".course .stop").count()) === 2, "1차 → 2차(기본)면 「오늘 밤 추천 코스」 두 곳");
+await clean(v, "추천 코스");
+await shot(v, "1_추천코스_390");
 for (const [w, h] of [[360, 640], [375, 667]]) {
   const s = await page({ ...PHONE, viewport: { width: w, height: h } }, `${w}`);
   await s.goto(`${BASE}/?r=${ROOM}`);
+  await s.waitForSelector('[data-act="rec"]');
+  const qh = await box(s, ".qsect .secth"), dk = await box(s, ".dock");
+  ok(qh && dk && qh.bottom <= dk.top, `${w}×${h}: 「오늘 밤 코스 고르기」 제목이 첫 화면에 보임`, { qh, dk });
+  await s.locator('[data-act="rec"]').click();
   await s.waitForSelector('[data-act="take"]');
-  await sleep(300);
-  // #70: 작은 폰은 1차 음식 사진과 순서 띠(「1차 · 역에서 걸어서 n분」)가 첫 화면에 보이면 됨(이름은 한 번 밀면 보임)
-  const nm = await box(s, ".course .stop .ord"), dk = await box(s, ".dock");
-  ok(nm && dk && nm.bottom <= dk.top + 2, `${w}×${h}: 1차 음식 사진·순서 띠가 첫 화면에 보임`, { nm, dk });
+  await sleep(700);
+  // #70: 작은 폰은 1차 음식 사진과 순서 띠(「1차 · 역에서 걸어서 n분」)가 보이면 됨(이름은 한 번 밀면 보임)
+  const nm = await box(s, ".course .stop .ord"), dk2 = await box(s, ".dock");
+  ok(nm && dk2 && nm.top >= 0 && nm.bottom <= dk2.top + 2, `${w}×${h}: 「추천 받기」 뒤 1차 음식 사진·순서 띠가 보임`, { nm, dk2 });
   ok(await s.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), `${w}: 가로 넘침 없음`);
-  await shot(s, `1_첫화면_${w}`);
+  await shot(s, `1_추천_${w}`);
   await s.context().close();
 }
 ok((await v.locator(".strip .now").count()) === 1 && (await v.locator(".strip .old, .strip .nx, .stripw .sleg").count()) === 0, "시간 띠: 「지금」 칸 하나만 칠함, 점선·테두리·범례 없음(12/17)");
 
-// ② 메뉴·예산 아래 판
-await v.locator('[data-act="menus"]').click();
-await v.waitForSelector('.sheet [data-act="menu"]');
-ok((await v.locator('.sheet [data-act="menu"]').count()) === 8, "메뉴 판: 아무거나 + 메뉴 7개(#121 분식·양식 더함)");
-await shot(v, "2_메뉴판");
-await v.locator('.sheet [data-act="menu"][data-m="한식"]').click();
+// ② 다른 코스 추천 → 조건 바꾸기 → 메뉴·예산·1차만을 그 자리에서 고름 → 추천 가게 한 곳
+const ids0 = await v.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join());
+const an0 = await v.innerText(".altb .altn");
+await v.locator('[data-act="alt"]').click();
 await sleep(300);
-ok(!(await v.$(".sheet")) && (await v.getAttribute('.conds [data-act="menus"]', "data-m")) === "한식", "한식 고르면 판 닫히고 칩에 「한식」");
-await v.locator('[data-act="buds"]').click();
-await v.waitForSelector('.sheet [data-act="bud"]');
-await v.locator('.sheet [data-act="bud"][data-b="20000"]').click();
-await sleep(300);
-ok(/20,000/.test(await v.innerText('.conds [data-act="buds"]')) && !(await v.$(".sheet")), "1인 예산 판: 2만 원 고르면 칩에 20,000");
-await v.locator('[data-act="buds"]').click();
-await v.locator('.sheet [data-act="nobudget"]').click();
-await sleep(300);
-ok((await v.getAttribute('.conds [data-act="buds"]', "aria-pressed")) === "false", "「상관없음」이면 예산 빠짐");
-await v.locator('[data-act="menus"]').click();
-await v.locator('.sheet [data-act="menu"][data-m=""]').click();
-await sleep(300);
+const ids1 = await v.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join());
+ok(/^1\/\d+$/.test(an0) && /^2\/\d+$/.test(await v.innerText(".altb .altn")) && ids1 !== ids0, "「다른 코스 추천」: 1/N → 2/N, 다른 가게 묶음", { an0, ids0, ids1 });
+await v.locator('[data-act="redo"]').click();
+await v.waitForSelector(".qform");
+ok((await v.locator('.qform [data-act="menu"]').count()) === 8, "메뉴: 판 없이 그 자리에 아무거나 + 메뉴 7개(#121 분식·양식)");
+await v.locator('.qform [data-act="menu"][data-m="한식"]').click();
+await v.locator('.qform [data-act="bud"][data-b="20000"]').click();
+await sleep(200);
+ok((await v.getAttribute('.qform [data-act="menu"][data-m="한식"]', "aria-pressed")) === "true" && (await v.getAttribute('.qform [data-act="bud"][data-b="20000"]', "aria-pressed")) === "true" && !(await v.$(".sheet")), "한식·2만 원 고르면 그 칩이 켜짐(아래 판 없음)");
+await shot(v, "2_조건_한식");
+await v.locator('.qform [data-act="nobudget"]').click();
+await v.locator('.qform [data-act="stops"][data-n="1"]').click();
+await v.locator('[data-act="rec"]').click();
+await v.waitForSelector('[data-act="take"]');
+ok(/^오늘 밤 추천 가게$/.test(await v.innerText(".rsect .secth b")) && (await v.locator(".course .stop").count()) === 1 && /^이 가게로 할인 쿠폰 받기$/.test(await v.innerText('[data-act="take"]')) && /^2명 · 1차만 · 한식$/.test((await v.innerText(".csum .cs")).replace(/\s+/g, " ")), "1차만 · 한식 → 「오늘 밤 추천 가게」 한 곳, 「이 가게로 할인 쿠폰 받기」, 조건 한 줄");
+await shot(v, "2_추천가게");
+await v.locator('[data-act="redo"]').click();
+await v.locator('.qform [data-act="menu"][data-m=""]').click();
+await v.locator('.qform [data-act="stops"][data-n="2"]').click();
+await v.locator('[data-act="rec"]').click();
+await v.waitForSelector('[data-act="take"]');
+ok((await v.locator(".course .stop").count()) === 2, "다시 1차 → 2차 · 아무거나 → 두 곳");
 
 // ③ 가게 판에서 2차 바꾸기 → 알림·빛남
 await v.locator('[data-act="list"]').click();
@@ -191,7 +214,7 @@ ok(t2 && t2.used && t2.amount === 30000 && !t2.voided, "다시 계산 뒤 쿠폰
 // ⑥ 외국 손님 직원 카드
 const e = await page({ ...PHONE, locale: "en-US" }, "영어");
 await e.goto(`${BASE}/?r=${ROOM}`);
-await e.waitForSelector('[data-act="take"]');
+await toRec(e); await e.waitForSelector('[data-act="take"]');
 await e.locator('[data-act="take"]').click();
 await e.waitForSelector('[data-act="scan"]');
 ok((await e.locator('.dock [data-act="staff"]').count()) === 0 && (await e.locator('.st.now [data-act="staff"]').count()) === 1, "영어: 「Show to staff」는 지금 갈 가게 줄에(아래 칸 낮게)");
@@ -213,7 +236,7 @@ console.log(errors.length ? "브라우저 오류:\n  " + errors.join("\n  ") : "
   const b = await page(PHONE, "뒤로64");
   await b.goto("about:blank");
   await b.goto(`${BASE}/?r=${ROOM}`);
-  await b.waitForSelector('[data-act="take"]');
+  await toRec(b); await b.waitForSelector('[data-act="take"]');
   const at = () => b.evaluate(() => (document.querySelector(".st") ? "티켓" : document.querySelector('[data-act="take"]') ? "코스" : "다른"));
   await b.locator('[data-act="take"]').click();
   await b.waitForSelector(".st");
