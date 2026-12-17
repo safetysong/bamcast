@@ -10,11 +10,11 @@ import { ROOM, esc, won, num, store, connect, api, qrSvg, level, stName } from "
 import * as SC from "./score.js";
 import { fullBy, freeSeats, nextHour, closedNow } from "./course.js";
 import { wentOf } from "./brief.js";
-import { pinTag } from "./pintag.js";
+import { pinTag, pinFlip } from "./pintag.js";
 import { hr } from "./aistrip.js";
 import AM from "./alleymap_data.js";
 import { LOOK } from "./look.js"; // 가게 사진은 같은 메뉴 예시 사진(새 가게 id로 된 사진 파일은 없음)
-import { nvUnder } from "./nvbase.js";
+import { nvUnder, xyOf } from "./nvbase.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
@@ -123,7 +123,8 @@ function roomPage() {
   // 장면 1 지도: 그림 밑에 네이버 지도를 깖(https에서만, 12/17 기획자 지시)
   const mp = $app.querySelector(".s1m .mp");
   // 핀(사진·인원·이름)은 지도 단계와 상관없이 그림 지도일 때와 같은 픽셀 크기로(그림 1칸 약 1.2픽셀일 때 1.7배)
-  if (mp && S1V) nvUnder(mp, mp.querySelector("svg"), S1V, "s1", (k) => mp.querySelectorAll(".pin").forEach((g) => g.setAttribute("transform", g.getAttribute("transform").replace(/scale\([^)]*\)/, `scale(${(2 / k).toFixed(3)})`))));
+  if (mp) pinFlip(mp);
+  if (mp && S1V) nvUnder(mp, mp.querySelector("svg"), S1V, "s1", (k) => { mp.querySelectorAll(".pin").forEach((g) => g.setAttribute("transform", g.getAttribute("transform").replace(/scale\([^)]*\)/, `scale(${(2 / k).toFixed(3)})`))); pinFlip(mp); });
 }
 // 시각: 장면 단추와 다른 네모 칸 모양(#63 점검 14, 검은 알약 줄 셋이 같아 헷갈림), 장면 1·2를 고르면 22시로 저절로
 function clockRow(d) {
@@ -171,20 +172,28 @@ function stage1(d) {
   const bars = fc.h.map((h, k) => `<div class="b l${level(vals[k]).lv}${k === ni ? " pk" : ""}"><u>${say(k) ? esc(sign(vals[k])) + "%" : ""}</u><i style="height:${Math.max(4, Math.round((Math.max(vals[k], 0) / mx) * 100))}%"></i><s>${h}시</s></div>`).join("");
   const open = d.shops.filter((s) => s.status !== "만석" && !closedNow(d, s)).map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
   // 세 가게는 서로 100m(그림 56칸) 넘게 떨어진 곳을 먼저(12/17 가게를 넓힌 뒤 역 옆 세 집이 붙어 이름표가 겹침, 「흩어지는 느낌」)
+  // 가게 자리는 실제 좌표(ll)로(12/17 기획자 지시), 없으면 그림 지도 자리
+  const XY = (s) => (Array.isArray(s.ll) && s.ll.length === 2 ? xyOf(s.ll) : AM.shops[s.id] ? [AM.shops[s.id].x, AM.shops[s.id].y] : null);
   const used = new Set(), can = (o, k) => o.f >= k && !used.has(o.s.id) && AM.shops[o.s.id] && !AM.shops[o.s.id].out;
-  const far = (o) => [...used].every((u) => Math.hypot(AM.shops[u].x - AM.shops[o.s.id].x, AM.shops[u].y - AM.shops[o.s.id].y) >= 56);
+  const far = (o) => [...used].every((u) => { const a = XY(d.shops.find((x) => x.id === u)), b = XY(o.s); return Math.hypot(a[0] - b[0], a[1] - b[1]) >= 56; });
   // 그리고 역에서 동서 170m·남북 100m 안(네이버 지도 17단계 한 칸에 셋이 다 들어와 핀이 작아지지 않게)
-  const near = (o) => Math.abs(AM.shops[o.s.id].x - AM.sta[0]) <= 95 && Math.abs(AM.shops[o.s.id].y - AM.sta[1]) <= 56;
+  const near = (o) => { const q = XY(o.s); return Math.abs(q[0] - AM.sta[0]) <= 95 && Math.abs(q[1] - AM.sta[1]) <= 56; };
   const teams = [4, 3, 2].map((k) => { const x = open.find((o) => can(o, k) && far(o) && near(o)) || open.find((o) => can(o, k) && far(o)) || open.find((o) => can(o, k)); if (x) used.add(x.s.id); return { k, x }; });
   const shown = teams.filter((t) => t.x); // 제목 숫자는 지도에 그린 가게만(12/16 심사 「7곳·45석인데 지도엔 3곳」)
-  const routes = teams.filter((t) => t.x && AM.path["@>" + t.x.s.id]).map((t) => `<path class="rt" d="${AM.path["@>" + t.x.s.id]}"/>`).join("");
-  const vmax = `${Math.max(...teams.map((t) => t.k), 1)}명`;
-  const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id]; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.7)">${pinTag(t.x.s.name, `${t.k}명`, vmax, 2)}</g>`; }).join("");
+  // 걷는 길은 길 그물 끝까지, 거기서 실제 가게 자리까지는 점선으로 이음
+  const routes = teams.filter((t) => t.x && AM.path["@>" + t.x.s.id]).map((t) => { const P = AM.path["@>" + t.x.s.id], e = P.match(/[-\d.]+[ ,][-\d.]+\s*$/), q = XY(t.x.s); const lk = e && q ? `<path class="rt lk" d="M${e[0].trim().replace(",", " ")}L${q[0].toFixed(1)} ${q[1].toFixed(1)}"/>` : ""; return `<path class="rt" d="${P}"/>${lk}`; }).join("");
+  // 가게 표 두 갈래(12/17 기획자 지시): 골목은 청록 「빈자리 n석」, 큰길 참여 가게는 분홍 「웨이팅 n팀」
+  //   글씨는 1440 폭에서 15px 넘게(px 2 → 1.7, 서울시63 화면시험 「지도 표 13.7px」)
+  const seatTx = (t) => `빈자리 ${t.x.f}석`, vmax = teams.filter((t) => t.x).map(seatTx).sort((a, b) => b.length - a.length)[0] || "";
+  const pins = teams.filter((t) => t.x).map((t) => { const q = XY(t.x.s); return `<g class="pin" transform="translate(${q[0].toFixed(1)},${q[1].toFixed(1)}) scale(1.7)">${pinTag(t.x.s.name, seatTx(t), vmax, 1.7)}</g>`; }).join("");
   // 보기: 역과 고른 가게 셋(이름표 폭 포함)이 모두 들어오게, 남는 쪽은 바탕 지도가 채움(meet)
-  const pts = [AM.sta, ...teams.filter((t) => t.x).map((t) => [AM.shops[t.x.s.id].x, AM.shops[t.x.s.id].y])];
+  const pts = [AM.sta, ...teams.filter((t) => t.x).map((t) => XY(t.x.s))];
   const vx0 = Math.min(...pts.map((q) => q[0])) - 140, vx1 = Math.max(...pts.map((q) => q[0])) + 140, vy0 = Math.min(...pts.map((q) => q[1])) - 46, vy1 = Math.max(...pts.map((q) => q[1])) + 30;
   // 길 이름: 가게 핀·인원 표지·가게 이름·역 둘레와 보기 가장자리는 건너뜀(겹치거나 잘리지 않게)
-  const box = [[AM.sta[0] - 20, AM.sta[1] - 40, AM.sta[0] + 130, AM.sta[1] + 15], ...teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id]; return q.x > 300 ? [q.x - 170, q.y - 50, q.x + 30, q.y + 30] : [q.x - 30, q.y - 50, q.x + 170, q.y + 30]; })];
+  const box = [[AM.sta[0] - 20, AM.sta[1] - 40, AM.sta[0] + 130, AM.sta[1] + 15], ...teams.filter((t) => t.x).map((t) => { const [x, y] = XY(t.x.s); return x > 300 ? [x - 170, y - 50, x + 30, y + 30] : [x - 30, y - 50, x + 170, y + 30]; })];
+  // 큰길 웨이팅 가게는 이 보기 안에 들어오는 곳만(보기를 넓히면 골목 핀이 작아짐), 이름은 첫 낱말(청와옥 등)
+  const wl = d.wait || {};
+  const wpins = (d.main || []).filter((s) => s.join && wl[s.id] && (AM.main[s.name] || Array.isArray(s.ll))).map((s) => { const [x, y] = Array.isArray(s.ll) && s.ll.length === 2 ? xyOf(s.ll) : AM.main[s.name]; if (x < vx0 + 70 || x > vx1 - 70 || y < vy0 + 34 || y > vy1 - 4) return ""; const tx = `웨이팅 ${wl[s.id].n}팀`; return `<g class="pin jam" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(1.7)">${pinTag(s.name.split(" ")[0], tx, tx, 1.7)}</g>`; }).join("");
   const ok = (q) => q[0] > vx0 + 50 && q[0] < vx1 - 50 && q[1] > vy0 + 18 && q[1] < vy1 - 8 && box.every(([a, b, c, e]) => q[0] < a || q[0] > c || q[1] < b || q[1] > e);
   const lab = AM.labels.map((l) => { const c = l.c.find(ok); if (!c) return ""; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
   // 네이버 지도 바탕을 깔 때 꼭 보일 범위: 역·가게 둘레(이름표는 핀 크기 맞춤으로 늘 같은 픽셀이라 넓게 잡지 않음)
@@ -192,7 +201,7 @@ function stage1(d) {
   const map = `<svg viewBox="${Math.round(vx0)} ${Math.round(vy0)} ${Math.round(vx1 - vx0)} ${Math.round(vy1 - vy0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="을지로3가역 둘레 지도: 큰길 붐빔, 골목 가게 셋으로 나눠 보냄"><defs><clipPath id="s1c"><circle r="9.5"/></clipPath><filter id="s1g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
     <rect class="mbg" x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
     <path class="heat g" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/><path class="heat" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/>${lab}${routes}
-    <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="9" y="-9">을지로3가역</text></g>${pins}</svg>`;
+    <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="9" y="-9">을지로3가역</text></g>${wpins}${pins}</svg>`;
   return `<div class="st1">
     <figure class="s1c"><figcaption><b>${esc(md(fc.night))}(${dw}) 밤 ${esc(d.area || "종로·을지로")}</b><span>평소 ${dw}요일보다</span></figcaption>
       ${ni >= 0 ? `<p class="call"><b>큰길 · ${esc(hr(nx))} ${esc(lvl.name)} 예상</b><em>${p == null ? "–" : esc(sign(p)) + "%"}</em>${why ? `<small>${esc(why)}</small>` : ""}</p>` : ""}

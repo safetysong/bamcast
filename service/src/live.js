@@ -40,7 +40,7 @@ const FULL_ASK = 30; // 만석을 누르고 몇 분(방 시계) 뒤에 「아직
 const UNDO_KEEP = 10 * 60e3, TICKET_KEEP = 12 * 3600e3, MAX_TICKET = 3000, MAX_BAD = 12, BAD_WAIT = 10 * 60e3; // 12번 틀리면 마지막으로 틀린 때부터 10분 막음
 const ALLEY = SHOPDATA.shops.filter((s) => s.street === "골목");
 // 역 앞 큰길 가게(참여 안 함, 빈자리를 올리지 않음): 손님 코스 위 「큰길 N곳은 뺐어요」 한 줄에만 씀
-const MAIN = SHOPDATA.shops.filter((s) => s.street === "큰길").map((s) => ({ id: s.id, name: s.name, menu: s.menu, price: s.price, walk: s.walk, join: !!s.join }));
+const MAIN = SHOPDATA.shops.filter((s) => s.street === "큰길").map((s) => ({ id: s.id, name: s.name, menu: s.menu, price: s.price, walk: s.walk, join: !!s.join, ll: s.ll || null }));
 // 원격 줄서기(12/17 기획자 지시): 큰길 참여 가게(join)가 웨이팅을 받음
 //   말은 테이블링·캐치테이블 도움말에서 씀(원격 줄서기·호출·착석·순서 미루기 최대 2회·노쇼 취소)
 export const WAITS = SHOPDATA.shops.filter((s) => s.street === "큰길" && s.join);
@@ -249,7 +249,7 @@ export class LiveCore {
     const st = r ? { status: r.status, seats: r.seats, offer: r.offer, hours: JSON.parse(r.hours), t: r.t } : { ...BASE[id], t: 0 };
     // 18시 준비 때: 사장님이 아직 안 고른 가게는 오늘 할인 없음(고르면 그 값, 22시로 넘기면 안 고른 가게는 기본값)
     if (this.get("prep") && !this.get("plan:" + id)) { st.offer = 0; st.hours = []; }
-    return { id, name: s.name, dong: s.dong, menu: s.menu, sig: s.sig || "", soup: !!s.soup, spicy: s.spicy || 0, price: s.price, walk: s.walk, close: s.close || null, street: "골목", ...st,
+    return { id, name: s.name, dong: s.dong, menu: s.menu, sig: s.sig || "", soup: !!s.soup, spicy: s.spicy || 0, price: s.price, walk: s.walk, close: s.close || null, street: "골목", ll: s.ll || null, ...st,
       rate: +this.get("rate:" + id) || RATE, pitch: JSON.parse(this.get("pitch:" + id) || "null"),
       ...(this.get("prep") ? { plan: this.get("plan:" + id) || null } : {}) };
   }

@@ -10,8 +10,10 @@ import { freeSeats, nextHour, closedNow } from "./course.js";
 import * as SC from "./score.js";
 import AM from "./alleymap_data.js";
 import { LOOK } from "./look.js";
-import { pinTag } from "./pintag.js";
-import { nvUnder } from "./nvbase.js";
+import { pinTag, pinFlip } from "./pintag.js";
+import { nvUnder, xyOf } from "./nvbase.js";
+// 가게 자리: 실제 좌표(ll)가 있으면 그것(12/17 기획자 지시), 없으면 그림 지도 자리
+const XY = (x) => (Array.isArray(x.ll) && x.ll.length === 2 ? xyOf(x.ll) : AM.shops[x.id] ? [AM.shops[x.id].x, AM.shops[x.id].y] : null);
 // #114 실제 가게: 사진은 look.js의 같은 메뉴 예시 사진(없는 가게는 빈 동그라미)
 const picOf = (id) => LOOK[id]?.pic || "";
 
@@ -33,7 +35,7 @@ const ptsOf = (d) => (d.match(/[ML][^ML]+/g) || []).map((seg) => seg.slice(1).tr
 function mapDraw(three) {
   const sv = $("msv"); if (!sv) return;
   const lab = AM.labels.map((l) => { const c = l.c.find((q) => q[0] > 122 && q[0] < 330 && q[1] > 14 && q[1] < 244) || l.c[0]; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
-  const pins = three.map((o, k) => { const s = AM.shops[o.x.id]; if (!s) return ""; return `<g class="pin" transform="translate(${s.x},${s.y})">${pinTag(o.x.name, `0/${Math.min(o.f, 8)}`, "8/8", 1.6)}</g>`; }).join("");
+  const pins = three.map((o, k) => { const s = XY(o.x); if (!s) return ""; return `<g class="pin" transform="translate(${s[0].toFixed(1)},${s[1].toFixed(1)})">${pinTag(o.x.name, `빈자리 ${Math.min(o.f, 8)}석`, "빈자리 8석", 1.6)}</g>`; }).join("");
   sv.innerHTML = `<defs><clipPath id="pc"><circle r="8"/></clipPath><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
     <rect class="mbg" x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
     <path class="heat" id="heat" d="${AM.band}"/>${lab}
@@ -42,11 +44,12 @@ function mapDraw(three) {
   // 큰길 손님 자리: 붐빔 띠 위 고르게(보기 안쪽만)
   const hp = $("heat"), Lh = hp.getTotalLength(), band = [];
   for (let d = 0; d < Lh; d += 15) { const q = hp.getPointAtLength(d); if (q.x > 124 && q.x < 368 && q.y > 12 && q.y < 244) band.push([q.x, q.y]); }
-  const paths = three.map((o) => ptsOf(AM.path["@>" + o.x.id] || ""));
+  const paths = three.map((o) => { const P = ptsOf(AM.path["@>" + o.x.id] || ""), e = XY(o.x); if (P.length && e) P.push(e); return P; }); // 길 그물 끝에서 실제 가게 자리까지 이어 걸음
   MAPV = { band, paths, ppl: $("ppl"), heat: hp, pins: [...sv.querySelectorAll(".pin")] };
   // 네이버 지도 바탕(12/17 기획자 지시): 지도판 밑에 깔고 그림 바탕은 숨김(https에서만, 그 밖은 그림 지도 그대로)
   //   네이버는 정수 확대 단계만 돼서 그림 1칸이 처음 설계(약 2.1픽셀)보다 작아질 수 있음 → 가게 핀은 같은 픽셀 크기로 맞춤
-  nvUnder($("map"), sv, [116, 4, 266, 252], "s4", (k) => MAPV.pins.forEach((g) => g.setAttribute("transform", g.getAttribute("transform").replace(/\s*scale\([^)]*\)/, "") + ` scale(${(2.1 / k).toFixed(3)})`)));
+  nvUnder($("map"), sv, [116, 4, 266, 252], "s4", (k) => { MAPV.pins.forEach((g) => g.setAttribute("transform", g.getAttribute("transform").replace(/\s*scale\([^)]*\)/, "") + ` scale(${(2.1 / k).toFixed(3)})`)); pinFlip($("map")); });
+  pinFlip($("map"));
 }
 
 /* ---------- 기본 판 자료로 채우기 ---------- */
@@ -82,7 +85,7 @@ function picture(d, V) {
   const nx = fc.h.includes(22) ? 22 : nextHour(fc, d.clock), i = fc.h.indexOf(nx), p = i >= 0 ? (fc.r?.[i] ?? fc.n?.[i]) : null;   // 장면 2 정점과 같은 밤 10시
   if (p != null) $("roadT").textContent = `${hrT(nx)} ${level(p).name} ${sign(p)}`;
   // 지도판 안(가장자리 빼고)에서 서로 100m(그림 56칸) 넘게 떨어진 세 가게를 먼저(12/17 가게를 넓힌 뒤 역 옆 세 집이 붙어 겹침, 「흩어지는 느낌」)
-  const q = (o) => AM.shops[o.x.id], inV = (o) => q(o) && !q(o).out && q(o).x > 150 && q(o).x < 350 && q(o).y > 34 && q(o).y < 226;
+  const q = (o) => { const p = XY(o.x); return p && { x: p[0], y: p[1], out: AM.shops[o.x.id] && AM.shops[o.x.id].out }; }, inV = (o) => q(o) && !q(o).out && q(o).x > 150 && q(o).x < 350 && q(o).y > 34 && q(o).y < 226;
   const three = [];
   for (const o of OPEN) if (three.length < 3 && inV(o) && three.every((t) => Math.hypot(q(t).x - q(o).x, q(t).y - q(o).y) >= 56)) three.push(o);
   for (const o of OPEN) if (three.length < 3 && !three.includes(o)) three.push(o);
@@ -394,7 +397,7 @@ function build(V) {
       ques.forEach((q, k) => { const n = k === jamK ? waiting : 0; if (q.childElementCount !== n) q.innerHTML = '<i class="w"></i>'.repeat(n); });
       const jam = waiting > 0 && t >= T1 - 0.6;
       if (shopsEl[jamK]) shopsEl[jamK].classList.toggle("jam", jam);
-      pins.forEach((pn, k) => { pn.classList.toggle("jam", k === jamK && jam); const bt = pn.querySelector(".bt"); const s = `${got[k]}/${seatsOf(k).length}`; if (bt.textContent !== s) bt.textContent = s; });
+      pins.forEach((pn, k) => { pn.classList.toggle("jam", k === jamK && jam); const bt = pn.querySelector(".bt"); const left = seatsOf(k).length - got[k], s = left > 0 ? `빈자리 ${left}석` : "만석"; if (bt.textContent !== s) bt.textContent = s; });
     });
   }
 

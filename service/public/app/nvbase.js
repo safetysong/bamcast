@@ -44,6 +44,9 @@ export function nvLoad() {
 // 그림 좌표(alleymap_data.js, 가로 AM.w칸 = 640m) → 위도·경도(tools/골목지도_넣기.py와 같은 값)
 const LAT0 = 37.5665, LON0 = 126.9918, WM = 640, MLAT = 111000, MLON = 111000 * Math.cos((LAT0 * Math.PI) / 180), H0 = AM.h0 || AM.h;
 const ll = (x, y) => [LAT0 - ((y - H0 / 2) * WM) / AM.w / MLAT, LON0 + ((x - AM.w / 2) * WM) / AM.w / MLON];
+// 거꾸로: 실제 가게 좌표(shops.json ll [위도, 경도]) → 그림 좌표(12/17 기획자 지시)
+//   그림 지도(alleymap_data.js)의 가게 자리는 이름표가 안 겹치게 좌우로 벌린 자리라 네이버 지도 위에서는 실제 자리를 씀
+export const xyOf = (q) => [AM.w / 2 + ((q[1] - LON0) * MLON * AM.w) / WM, H0 / 2 - ((q[0] - LAT0) * MLAT * AM.w) / WM];
 const KEEP = new Map(); // 칸 이름 → { el, map, z, c, W, H } (화면을 다시 그려도 지도는 하나를 옮겨 씀)
 const ON = new Set(); // 네이버 지도를 깐 칸들(인증이 안 되면 그림 지도로 되돌림)
 const SV = new Set(); // 보기(viewBox)를 바꾼 그림들(인증이 안 되면 원래 보기로)
@@ -109,9 +112,15 @@ export function nvUnder(holder, svg, view, key, onFit) {
     if (k.c !== c) { k.map.setCenter(new nm.LatLng(la, lo)); k.c = c; }
     // 그림 좌표 → 지도 칸 픽셀: 지금 보이는 지도 경계(남서·북동)로 셈(벡터 지도는 투영 픽셀이 화면 픽셀과 달라서 경계로 셈, 그림 타일 지도도 같은 값)
     // 벡터 지도는 크기·자리·확대를 한 박자 늦게 반영함 → 지금 한 번, 멈춘 뒤(idle)마다 다시 맞춤
-    k.fit = () => { if (svg.isConnected) fitSvg(k.map, svg, view, W, H, onFit); };
+    // 12/17: 막 만든 벡터 지도는 다 준비되기 전(약 2초)에 부른 확대·자리 바꾸기를 버림(진행판이 17단계에 머물러 가게 셋 중 둘이 밖으로)
+    //   → 맞출 때마다 지금 확대·자리가 정한 값과 다르면 다시 넣음
+    k.fit = () => {
+      if (!svg.isConnected) return;
+      if (k.map.getZoom() !== k.z) { k.map.setZoom(k.z, false); k.map.setCenter(new nm.LatLng(la, lo)); }
+      fitSvg(k.map, svg, view, W, H, onFit);
+    };
     k.fit();
     if (!k.idle) k.idle = nm.Event.addListener(k.map, "idle", () => k.fit && k.fit());
-    setTimeout(() => k.fit && k.fit(), 600); // 이미 멈춰 있어 idle이 안 올 때
+    [600, 1500, 3000].forEach((t) => setTimeout(() => k.fit && k.fit(), t)); // 이미 멈춰 있어 idle이 안 올 때, 준비가 늦을 때
   }, () => {});
 }

@@ -76,8 +76,9 @@ ok(await pc.evaluate(() => { const d = document.querySelector("details.own"); re
 ok(await pc.evaluate(() => { const b = document.querySelector(".qrp .qrb").getBoundingClientRect(); return b.width >= 300 && b.bottom <= innerHeight; }), "손님 QR 300px 이상, 첫 화면 안");
 const keys = await pc.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.demo." + r)).keys, ROOM);
 // 골목 가게 수는 shops.json에서 셈(#121 가게 넓히기로 8곳 → 47곳)
-const NALLEY = (await (await fetch(`${BASE}/shops.json`)).json()).shops.filter((s) => s.street === "골목").length;
-ok(Object.keys(keys).length === NALLEY, `사장님 열쇠 ${NALLEY}개`);
+// 12/17 웨이팅: 큰길 참여 가게(join)도 사장님 웨이팅 관리판 열쇠를 받음
+const SH = (await (await fetch(`${BASE}/shops.json`)).json()).shops, NALLEY = SH.filter((s) => s.street === "골목").length, NJOIN = SH.filter((s) => s.street === "큰길" && s.join).length;
+ok(Object.keys(keys).length === NALLEY + NJOIN, `사장님 열쇠 ${NALLEY + NJOIN}개(골목 ${NALLEY} + 큰길 웨이팅 ${NJOIN})`);
 ok((await pc.locator(".shop").count()) === NALLEY, `사장님 주소 ${NALLEY}줄`);
 console.log("방", ROOM);
 
