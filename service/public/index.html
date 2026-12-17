@@ -256,6 +256,31 @@ html.nvlock, html.nvlock body { overflow: hidden; }
 .list .bigr { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ln); color: var(--t3); }
 .list .bigr .nm { color: var(--t2); }
 .list .bigr .bj { color: var(--t2); font-weight: 700; }
+/* 원격 줄서기(12/17): 큰길 참여 가게 줄은 밝게 + 분홍 「웨이팅 n팀」과 줄서기 단추, 첫 화면·티켓 맨 위 내 웨이팅 카드(호출되면 분홍 큰 카드) */
+.list .bigr.wr { color: var(--t2); }
+.list .bigr.wr .nm { color: var(--t1); }
+.list .bigr.wr .bj, .wbig, .wmine, .wcard .wk, .wcard .wno { color: #F9A8D4; }
+.bigr .mini { width: auto; margin-top: 10px; border: 0; }
+.bigr .mini, .wcard .mini { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r3); color: var(--moon2); font-size: 16px; font-weight: 700; flex: none; }
+.bigr .wj { background: var(--c3); color: #2A0A1C; }
+.wmine, .wone { display: block; margin-top: 8px; font-size: 15px; font-weight: 700; }
+.wone { color: var(--t3); }
+.wcard { margin: 4px 16px 12px; padding: 16px; border-radius: 16px; background: var(--r2); border: 1px solid rgba(244,114,182,.45); }
+.wcard .wk { font-size: 15px; font-weight: 700; }
+.wcard .wn { margin-top: 2px; font-size: 18px; font-weight: 800; color: var(--t1); }
+.wcard .wno { margin-left: 6px; font-size: 22px; }
+.wcard .wd { margin-top: 2px; font-size: 17px; color: var(--t2); }
+.wcard .wm { margin-top: 6px; font-size: 15px; color: var(--moon2); }
+.wcard .wbtn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.wcard.call { background: var(--c3); border-color: var(--c3); }
+.wcard.call .wk { font-size: 24px; font-weight: 900; }
+.wcard.call .wk, .wcard.call .wn, .wcard.call .wno, .wcard.call .wd { color: #2A0A1C; }
+.wcard.call .mini { background: rgba(42,10,28,.14); color: #2A0A1C; }
+.wcard.end { border-color: var(--ln); }
+.wsum { font-size: 16px; color: var(--t3); }
+.wbig { margin-top: 6px; font-size: 22px; font-weight: 800; }
+.wppl { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; font-weight: 700; }
+.cta.wgo { margin-top: 16px; }
 .rows { margin-top: 12px; border-top: 1px solid var(--ln); }
 .rows div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ln); font-size: 17px; }
 .rows dt, .rows .k { color: var(--t3); font-weight: 600; flex: none; }

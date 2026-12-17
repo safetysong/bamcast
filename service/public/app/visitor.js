@@ -11,7 +11,7 @@ import { LOOK, CREDIT } from "./look.js";
 import { seoulMap, gap } from "./seoulmap.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
-const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live");
+const TK = "t." + (ROOM || "live"), RK = "r." + (ROOM || "live"), WK = "w." + (ROOM || "live"); // WK: 원격 줄서기 번호(이 폰에만)
 const HOLD_MS = 5 * 60e3;
 const AREA = "종로·을지로", NEAR_STN = "을지로3가"; // 시연 상권(12/10 홍대·합정에서 바꿈), 가게 걸어가는 시간은 을지로3가역 앞에서
 const I = {
@@ -60,6 +60,7 @@ const S = {
   q: "", asking: 0, why: null, askErr: "", heard: null, heardAI: false, dirty: false, askOpen: false, aiOn: false,
   tk: store.get(TK), ticket: null, pending: null,
   cam: null, camOn: false, digits: "", hold: null, amount: "", result: null,
+  waitId: store.get(WK), wait: null, wShop: "", wPpl: 0,
   rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", rideGender: "", from: "home", howOpen: false,
 };
 // 성별은 신청할 때만 보내고 이 폰에도 남기지 않음(여럿이 돌려 쓰는 시연 폰에 남지 않게, 12/10 #62), 전에 남긴 값도 지움
@@ -113,7 +114,7 @@ addEventListener("hashchange", () => {
 
 // 「말로 찾기」 옆 AI 표시는 서버 AI가 켜져 있을 때만(꺼져 있으면 정해진 규칙이 읽어서 AI라 하지 않음), 입력 중이면 다시 그리기를 미룸
 fetch("/api/status").then((r) => r.json()).then((j) => { S.aiOn = j.ai === true; if (!S.aiOn || !S.snap) return; if (S.view === "home" && typingQ()) S.dirty = true; else render(); }).catch(() => {});
-const conn = connect({ params: () => ({ t: S.tk || "", ride: S.rideId || "" }), onSnap, onLink: (s) => { S.link = s; const d = document.getElementById("dot"); if (d) d.className = "dot " + s; } });
+const conn = connect({ params: () => ({ t: S.tk || "", ride: S.rideId || "", w: S.waitId || "" }), onSnap, onLink: (s) => { S.link = s; const d = document.getElementById("dot"); if (d) d.className = "dot " + s; } });
 
 function onSnap(d) {
   S.snap = d;
@@ -132,6 +133,15 @@ function onSnap(d) {
       // 할인 확인 화면을 보는 중에 사장님이 그 계산을 취소하면 티켓으로 돌아가 알림(파랑 화면이 남아 「할인 받음」으로 읽히지 않게)
       //   취소가 이 계산보다 뒤일 때만(다시 계산하기 전에 만든 늦은 판이 와도 성공 화면을 닫지 않음, #63 검토)
       if (S.view === "result" && S.result?.kind === "ok" && S.ticket.stops.some((x) => x.name === S.result.shop && x.coupon?.voided && x.coupon.voided.ms > (S.result.ms || 0))) { S.view = "ticket"; S.result = null; setTimeout(() => toast(t("voidedT")), 0); }
+    }
+  }
+  // 원격 줄서기: 가게가 호출하면(기다림 → 호출) 진동과 알림, 내가 다른 폰에서 취소했거나 없어진 줄은 지움
+  if (S.waitId && d.myWait) {
+    const was = S.wait?.st;
+    if (d.myWait.gone || (d.myWait.st === "x" && d.myWait.why === "me")) { S.waitId = null; S.wait = null; store.set(WK, null); }
+    else {
+      S.wait = d.myWait;
+      if (was === "w" && S.wait.st === "c") { try { navigator.vibrate?.([200, 100, 200]); } catch { /* 진동 없는 기기 */ } setTimeout(() => toast(t("wCallH")), 0); }
     }
   }
   if (S.rideId && d.myRide) {
@@ -372,6 +382,7 @@ function homeView() {
   const nCp = cs.filter((s) => couponNow(s)).length;
   return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`, backSeoul()) + `
   ${S.note ? `<div class="alert" role="alert"><b>${t(S.note + "H")}</b><p>${t(S.note)}</p></div>` : ""}
+  ${waitCard()}
   <section class="hero">
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}${L !== "ko" ? ` · ${t("aiTag")}` : ""}</p>
     <h2>${lvl.lv ? t("heroA", t("heroHr", nx), esc(v(AREA)), esc(v(lvl.name))) : `${t("heroHr", nx)} ${esc(v(AREA))}`}<br>${t("heroSeats", free.length, num(seatSum))}</h2>
@@ -497,6 +508,7 @@ function ticketView() {
       ${used ? `<span class="stamp" aria-label="${esc(t("usedAt", c.used))}"><b>${t("stamp")}</b><em>${c.used}</em></span>` : ""}</div>`;
   };
   return top(t("tkTitle"), `<button class="pill" data-act="home">${t("newCourse")}</button>`) + `
+  ${waitCard()}
   ${urgent ? `<div class="urg">${rideBand()}</div>` : ""}
   <div class="tk">
     <div class="tktop"><span class="moon"></span><p class="tkd">${t("tkd", tk.ms ? ago(tk.ms) : esc(tk.t), tk.people)}</p><p class="tkt">${t("tkt", esc(v(AREA)))}</p></div>
@@ -888,13 +900,63 @@ function shopSheet(id, fromTicket = false) {
     ${fromTicket ? "" : s.status === "만석" ? `<p class="nodeal">${t("fullNo")}</p>` : closedNow(S.snap, s) ? `<p class="nodeal">${t("closedNo")}</p>` : `<div class="two stk">${btn(0)}${btn(1)}</div>`}`;
   openSheet(sheetHtml(v(s.name), esc(v(s.name)), body));
 }
+// ---------- 원격 줄서기(큰길 참여 가게): 줄서기 판 → 첫 화면·티켓 맨 위 카드(기다림 · 호출 · 착석/노쇼) ----------
+function waitSheet(id) {
+  const s = (S.snap.main || []).find((x) => x.id === id), wl = S.snap.wait?.[id];
+  if (!s || !wl) return;
+  if (S.wShop !== id) S.err = "";
+  S.wShop = id; S.wPpl = S.wPpl || S.people;
+  const body = `<p class="wsum">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</p>
+    <p class="wbig">${wl.n ? t("wLine", wl.n, wl.min) : t("wNone")}</p>
+    <div class="wppl"><span>${t("wPpl")}</span><span class="step"><button data-act="wppl" data-d="-1" aria-label="${esc(t("minus"))}" ${S.wPpl <= 1 ? "disabled" : ""}>−</button><span>${t("ppl", S.wPpl)}</span><button data-act="wppl" data-d="1" aria-label="${esc(t("plus"))}" ${S.wPpl >= 10 ? "disabled" : ""}>+</button></span></div>
+    <p class="note">${t("wHow", 10)}</p>
+    ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+    <button class="cta wgo" data-act="wgo" ${S.busy ? "disabled" : ""}>${t("wGo", S.wPpl)}</button>`;
+  openSheet(sheetHtml(v(s.name), esc(v(s.name)), body));
+}
+function waitCard() {
+  const w = S.wait;
+  if (!w || w.gone || !S.snap) return "";
+  const nm = esc(v(w.name)), no = `<b class="wno">${t("wNo", w.no)}</b>`;
+  if (w.st === "c") {
+    const ago = Math.max(0, Math.floor((S.snap.now - (w.calledMs || S.snap.now)) / 60e3));
+    return `<section class="wcard call" role="alert"><p class="wk">${t("wCallH")}</p><p class="wn">${nm} ${no}</p><p class="wd">${t("wCallP", w.callMin)} · ${t("wAgo", ago)}</p><div class="wbtn"><button class="mini" data-act="wout">${t("wOut")}</button></div></section>`;
+  }
+  if (w.st === "s" || w.st === "x") return `<section class="wcard end" role="status"><p class="wn">${nm} ${no}</p><p class="wd">${t(w.st === "s" ? "wSeat" : "wNoShow")}</p><div class="wbtn"><button class="mini" data-act="wclose">${t("close")}</button></div></section>`;
+  return `<section class="wcard"><p class="wk">${t("wIng")}</p><p class="wn">${nm} ${no}</p><p class="wd">${w.ahead ? t("wAhead", w.ahead, w.min) : t("wNext")}</p>${w.ahead >= 2 ? `<p class="wm">${t("wMean")}</p>` : ""}
+    <div class="wbtn"><button class="mini" data-act="wpush" ${w.push >= w.maxPush || S.busy ? "disabled" : ""}>${t("wPush", w.push, w.maxPush)}</button><button class="mini" data-act="wout">${t("wOut")}</button></div></section>`;
+}
+function waitOutSheet() {
+  if (!S.wait) return;
+  openSheet(sheetHtml(t("wOutQ"), t("wOutQ"), `<p class="wsum">${esc(v(S.wait.name))} · ${t("wNo", S.wait.no)}</p><div class="two stk"><button class="ghost" data-act="close">${t("wKeep")}</button><button class="cta" data-act="woutgo">${t("wOut")}</button></div>`));
+}
+async function waitSend(name, body, after) {
+  if (S.busy) return;
+  S.busy = true; S.err = "";
+  const r = await api(name, body);
+  S.busy = false;
+  if (!r.ok) { S.err = tErr(r.data.error) || t("retry"); if (name === "wait" && S.sheet) waitSheet(S.wShop); else { toast(S.err); S.err = ""; } }
+  else after(r.data);
+  render(); conn.refresh(true);
+}
+const waitGo = () => waitSend("wait", { shop: S.wShop, people: S.wPpl, lang: L, prev: S.waitId || "" }, (d) => {
+  S.waitId = d.wait.id; S.wait = d.wait; store.set(WK, S.waitId); closeSheet(); setTimeout(() => { scrollTo(0, 0); toast(t("wDone", d.wait.no)); }, 0); // 맨 위 내 웨이팅 카드가 보이게
+});
+const waitPush = () => S.waitId && waitSend("waitPush", { id: S.waitId }, (d) => { S.wait = d.wait; toast(t("wPushed", d.wait.ahead)); });
+const waitOut = () => S.waitId && waitSend("waitOut", { id: S.waitId }, () => { S.waitId = null; S.wait = null; store.set(WK, null); closeSheet(); toast(t("wOuted")); });
 function listSheet() {
   // 만석과 오는 손님으로 빈자리가 다 찬 가게는 목록 뒤로(#43), 줄마다 「메뉴 · 1인 값 · 걸어서 n분」 + 자리·할인(#63 7), 맨 아래 큰길 가게는 회색 줄로(#63 19), 큰길 참여 가게는 「지금 만석」, 비참여는 「웨이팅이 예상돼요」(기획자 12/16 21:20)
   const off = (s) => (closedNow(S.snap, s) ? 2 : s.status === "만석" || fullBy(S.snap, s) ? 1 : 0); // #118 영업 끝난 가게는 맨 뒤
   const rows = [...S.snap.shops].sort((a, b) => off(a) - off(b) || byScore(a, b)).map((s) => `<li><button data-act="shop" data-id="${s.id}">
     ${photo(s.id, "lph", v(s.sig || s.menu)) || foodPic(s.menu)}<span class="b" style="flex:1">${shopNm(s.name)}${oneLine(s.id, "one1")}
     <span class="meta"><span class="ds">${t("listRow", esc(v(s.sig || s.menu)), won(s.price), s.walk)}</span>${seatTag(s)}${couponNow(s) ? `<span class="lo">${t("deal", rateOf(s))} (${t("cap", won(s.offer))})</span>` : ""}</span></span></button></li>`).join("");
-  const big = [...(S.snap.main || [])].sort((a, b) => (b.join ? 1 : 0) - (a.join ? 1 : 0)).map((s) => `<li class="bigr"><span class="b" style="flex:1">${shopNm(s.name)}<span class="meta"><span class="ds">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</span><span${s.join ? ' class="bj"' : ""}>${t(s.join ? "bigJoin" : "bigRow")}</span></span></span></li>`).join("");
+  // 큰길 참여 가게는 원격 줄서기(웨이팅 n팀 · 약 n분 예상 + 단추, 12/17 기획자 지시), 비참여는 회색 「웨이팅이 예상돼요」
+  const wOn = S.wait && ["w", "c"].includes(S.wait.st);
+  const wRight = (s) => (wOn && S.wait.shop === s.id ? `<span class="wmine">${t("wMine", S.wait.no)}</span>` : wOn ? `<span class="wone">${t("wOne")}</span>` : `<button class="mini wj" data-act="wjoin" data-id="${esc(s.id)}">${t("wJoin")}</button>`);
+  const big = [...(S.snap.main || [])].sort((a, b) => (b.join ? 1 : 0) - (a.join ? 1 : 0)).map((s) => {
+    const wl = s.join && S.snap.wait?.[s.id];
+    return `<li class="bigr${wl ? " wr" : ""}"><span class="b" style="flex:1">${shopNm(s.name)}<span class="meta"><span class="ds">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</span><span${s.join ? ' class="bj"' : ""}>${wl ? (wl.n ? t("wLine", wl.n, wl.min) : t("wNone")) : t(s.join ? "bigJoin" : "bigRow")}</span></span>${wl ? wRight(s) : ""}</span></li>`;
+  }).join("");
   openSheet(sheetHtml(t("listH"), t("listH"), `<ul class="list">${rows}</ul>${big ? `<p class="lab">${t("bigH")}</p><ul class="list">${big}</ul>` : ""}`));
 }
 // 메뉴·1인 예산: 칩 줄 대신 아래 판에서 고름(고르면 판이 닫히고 코스가 바로 바뀜)
@@ -1144,6 +1206,13 @@ function act(a, ds) {
     const nowRow = b.dataset.to === "next" && document.querySelector(".st.now");
     if (nowRow) nowRow.scrollIntoView({ block: "center" }); else scrollTo(0, 0);
   }
+  else if (a === "wjoin") { S.wPpl = 0; waitSheet(b.dataset.id); }
+  else if (a === "wppl") { S.wPpl = Math.min(10, Math.max(1, S.wPpl + +b.dataset.d)); waitSheet(S.wShop); }
+  else if (a === "wgo") waitGo();
+  else if (a === "wpush") waitPush();
+  else if (a === "wout") waitOutSheet();
+  else if (a === "woutgo") waitOut();
+  else if (a === "wclose") { S.waitId = null; S.wait = null; store.set(WK, null); render(); }
   else if (a === "share") share();
   else if (a === "dm") dmOpen(b.dataset.id);
   else if (a === "dmq") dmSend(b.dataset.q);
