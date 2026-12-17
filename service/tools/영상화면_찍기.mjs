@@ -2,8 +2,10 @@
 //   장면 1: 실시간 예보 현황(/now)의 「AI가 방금 한 일」 칸이 한 줄씩 차는 모습(배포판에서 GET으로 받아 둔 자료를 끼움)
 //   장면 3: 사장님 앱 18:00 준비 「오늘 밤 제안」 → 할인 등록
 //   장면 4: 손님 앱 22시 첫 화면(코스)
-//   장면 5: 영어 손님이 묻고 사장님이 AI 추천 답변을 누름, 방문 예약
-//   장면 6: 서울시 화면(어젯밤 예보와 실제·일·월·년 통계)
+//   장면 5 웨이팅: 손님 앱 가게 목록 → 큰길 맛집 원격 줄서기 → 첫 화면 맨 위 내 웨이팅 카드(12/17 밤 영상 계획)
+//   장면 6 질문하기: 쿠폰을 받지 않은 영어 손님이 가게에 묻고 사장님이 AI 추천 답변을 누름, 방문 예약
+//   장면 7 택시 합승: 밤 12시 손님 첫 화면 막차 띠 → 방향·성별 고르기 → 합승 매칭 완료
+//   장면 8: 서울시 화면(어젯밤 예보와 실제) 한 장
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev --var LOCAL_SEED:1)를 띄우고
 //   배포판 자료를 GET으로 받아 둔 폴더(live.json = GET /api/live, scan.json = GET /api/live/scan)를 줌
 //   node tools/영상화면_찍기.mjs <배포 자료 폴더> [주소=http://127.0.0.1:8788]
@@ -114,24 +116,49 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await ctx.close();
 }
 
-// 장면 5: 영어 손님 4명이 첫 가게에 묻고(추천 질문), 사장님이 AI 추천 답변을 누름 → 10분 안에 도착 예약 → 확정
+// 장면 5 웨이팅: 22시 손님 앱(한국어), 가게 목록 맨 아래 큰길 맛집 「원격 줄서기」 → 인원 고르고 줄서기 → 첫 화면 맨 위 내 웨이팅 카드
+{
+  const ctx = await phone("ko"), p = await pageOf(ctx, "guestWait");
+  await p.goto(`${SHOW}/?r=${room}`);
+  await p.waitForSelector('[data-act="list"]'); await sleep(1500);
+  await p.locator('[data-act="list"]').first().click(); await p.waitForSelector('[data-act="wjoin"]'); await sleep(500);
+  // 판 안에서 큰길 맛집 줄이 판 가운데쯤 오게 내림
+  await p.evaluate(() => { const b = document.querySelector('[data-act="wjoin"]'); b.closest("li").scrollIntoView({ block: "center" }); }); await sleep(600);
+  await jpg(p, "wa1");
+  const j = await box(p.locator('[data-act="wjoin"]'));
+  const wid = await p.locator('[data-act="wjoin"]').first().getAttribute("data-id");
+  const line = ((await p.locator('[data-act="wjoin"]').first().locator("xpath=ancestor::li[1]").locator(".bj").textContent().catch(() => "")) || "").trim();
+  const wname = ((await p.locator('[data-act="wjoin"]').first().locator("xpath=ancestor::li[1]").locator(".nm, b").first().textContent().catch(() => "")) || "").trim();
+  await p.locator('[data-act="wjoin"]').first().click(); await p.waitForSelector('[data-act="wgo"]'); await sleep(400);
+  for (let i = 0; i < 1; i++) { await p.locator('[data-act="wppl"][data-d="1"]').first().click(); await sleep(250); }
+  await sleep(400);
+  await jpg(p, "wa2");
+  const g = await box(p.locator('[data-act="wgo"]'));
+  await p.locator('[data-act="wgo"]').first().click(); await p.waitForSelector(".wcard", { timeout: 9000 }); await sleep(2600);   // 「n번으로 줄 섰어요」 알림이 사라진 뒤
+  await p.evaluate(() => scrollTo(0, 0)); await sleep(300);
+  await jpg(p, "wa3");
+  const card = await box(p.locator(".wcard"));
+  M.wa = { shop: wid, name: wname, line, j, g, card };
+  await ctx.close();
+}
+
+// 장면 6 질문하기: 쿠폰을 받지 않은 영어 손님 4명이 가게 목록에서 가게를 골라 묻고(쿠폰 없는 문의), 사장님이 AI 추천 답변을 누름 → 10분 안에 도착 예약 → 확정
 {
   const ec = await phone("en"), ge = await pageOf(ec, "guestEN");
   await ge.goto(`${SHOW}/?r=${room}&lang=en`);
-  await ge.waitForSelector('[data-act="take"]'); await sleep(800);
+  await ge.waitForSelector('[data-act="list"]'); await sleep(800);
   for (let i = 0; i < 2; i++) { await ge.locator('[data-act="ppl"][data-d="1"]').first().click(); await sleep(250); }
-  await ge.locator('[data-act="take"]').click(); await ge.waitForSelector('[data-act="scan"]', { timeout: 9000 }); await sleep(800);
-  const tk = await ge.evaluate((r) => localStorage.getItem("bamcast.t." + r), room);
-  const tid = (() => { try { const v = JSON.parse(tk); return typeof v === "string" ? v : v?.id || ""; } catch { return tk || ""; } })();
-  const snap = await (await fetch(`${B}/api/live?r=${room}&t=${encodeURIComponent(tid)}`)).json();
-  // #118: 말풍선 시각은 시연 시계 22시 + 실제 분이라 22:30에 닫는 가게(을지정육)면 닫은 뒤 시각에 예약하는 그림이 될 수 있어, 쿠폰 가게 중 가장 늦게 닫는 곳에 물음
-  const late = (id) => { const c = snap.shops?.find((x) => x.id === id)?.close; if (!c) return 9999; const [a, b] = c.split(":").map(Number); return (a < 6 ? a + 24 : a) * 60 + (b || 0); };
-  const c1 = [...(snap.myTicket?.stops || [])].filter((s) => s.coupon).sort((a, b) => late(b.id) - late(a.id))[0] || snap.myTicket?.stops?.[0];
-  if (!c1) throw new Error("첫 가게를 못 찾음");
+  const snap = await (await fetch(`${B}/api/live?r=${room}`)).json();
+  // #118: 말풍선 시각은 시연 시계 22시 + 실제 분이라 일찍 닫는 가게면 닫은 뒤 시각에 예약하는 그림이 될 수 있어, 빈자리 있는 가게 중 가장 늦게 닫는 곳에 물음
+  const late = (x) => { const c = x.close; if (!c) return 9999; const [a, b] = c.split(":").map(Number); return (a < 6 ? a + 24 : a) * 60 + (b || 0); };
+  const c1 = [...(snap.shops || [])].filter((x) => x.status !== "만석").sort((a, b) => late(b) - late(a))[0];
+  if (!c1) throw new Error("물을 가게를 못 찾음");
+  await ge.locator('[data-act="list"]').first().click(); await ge.waitForSelector(`.sheet [data-act="shop"][data-id="${c1.id}"]`); await sleep(500);
+  await ge.locator(`.sheet [data-act="shop"][data-id="${c1.id}"]`).first().click(); await ge.waitForSelector(`.sheet [data-act="dm"][data-id="${c1.id}"]`); await sleep(500);
   const oc = await phone("ko"), ow = await pageOf(oc, "ownerDM");
   await ow.goto(`${SHOW}/shop?r=${room}&s=${c1.id}&k=${keys[c1.id]}`); await sleep(1500);
   await jpg(ow, "w0");
-  await ge.locator(`[data-act="dm"][data-id="${c1.id}"]`).first().click(); await ge.waitForSelector('[data-act="dmq"]'); await sleep(800);
+  await ge.locator(`.sheet [data-act="dm"][data-id="${c1.id}"]`).first().click(); await ge.waitForSelector('[data-act="dmq"]'); await sleep(800);
   await jpg(ge, "e1");
   const q = await box(ge.locator('[data-act="dmq"]'));
   await ge.locator('[data-act="dmq"]').first().click(); await sleep(900);
@@ -162,7 +189,33 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await ec.close(); await oc.close();
 }
 
-// 장면 6: 서울시 화면, 가상 손님을 먼저 보내 기록을 채움(0%·0장이 안 나오게)
+// 장면 7 택시 합승: 밤 12시(막차까지 40분) 손님 첫 화면 띠 → 집 방향·성별 고르기(값 비교) → 합승 잡기 → 같은 방향 한 명 더(시연 단추) → 매칭 완료
+{
+  await post("clock", room, { h: 0, admin }); await sleep(500);
+  const ctx = await phone("ko"), p = await pageOf(ctx, "guestRide");
+  await p.goto(`${SHOW}/?r=${room}`);
+  await p.waitForSelector("button.band"); await sleep(2500);
+  await p.evaluate(() => { const b = document.querySelector("button.band"); if (b.getBoundingClientRect().bottom > innerHeight - 90) b.scrollIntoView({ block: "center" }); }); await sleep(400);
+  await jpg(p, "r1");
+  const band = await box(p.locator("button.band"));
+  const bandT = ((await p.locator("button.band").first().innerText()) || "").replace(/\s+/g, " ").trim();
+  await p.locator("button.band").first().click(); await p.waitForSelector('[data-act="rdir"]'); await sleep(500);
+  await p.locator('[data-act="rdir"]:not([data-v="@other"])').first().click(); await sleep(400);
+  await p.locator('[data-act="rgen"][data-v="여"]').first().click(); await sleep(500);
+  await jpg(p, "r2");
+  const go = await box(p.locator('[data-act="rgo"]'));
+  const dir = await box(p.locator('[data-act="rdir"][aria-pressed="true"]'));
+  await p.locator('[data-act="rgo"]').first().click(); await p.waitForSelector('[data-act="rfake"]', { timeout: 9000 }); await sleep(600);
+  await p.locator('[data-act="rfake"]').first().click(); await p.waitForSelector(".ride2", { timeout: 9000 }); await sleep(1200);
+  await p.evaluate(() => scrollTo(0, 0)); await sleep(300);
+  await jpg(p, "r3");
+  const mh = await box(p.locator(".ride2 .mh"));
+  M.ride = { band, bandT, dir, go, mh };
+  await post("clock", room, { h: 22, admin }); await sleep(500);
+  await ctx.close();
+}
+
+// 장면 8: 서울시 화면, 가상 손님을 먼저 보내 기록을 채움(0%·0장이 안 나오게), 영상은 어젯밤 예보와 실제 칸 한 장만 보임
 {
   for (const n of ["crowd", "crowd", "crowdPay"]) { await post(n, room, { admin }); await sleep(300); }
   const ctx = await ctxOf({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }), p = await pageOf(ctx, "city");
@@ -172,7 +225,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await jpg(p, "c1", { fullPage: true, clip: { x: 0, y: 0, width: 1280, height: H }, quality: 70 });
   // 영상이 내려 보는 자리: 예보와 실제 그래프 칸 위(y1)와 일·월·년 통계 칸 위(y2), 문서 맨 위 기준 CSS px
   const at = await p.evaluate(() => { const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }; return { chart: y("#chart"), rep: y("#stats") }; });
-  M.c = { w: 1280, h: H, y1: at.chart != null ? Math.max(0, at.chart - 110) : null, y2: at.rep != null ? Math.max(0, at.rep - 16) : null };
+  M.c = { w: 1280, h: H, y1: at.chart != null ? Math.max(0, at.chart - 60) : null, y2: at.rep != null ? Math.max(0, at.rep - 16) : null };
   await ctx.close();
 }
 

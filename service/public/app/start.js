@@ -100,7 +100,7 @@ function loadV(V) {
   if (nwv && V.now) nwv.innerHTML = Array.from({ length: V.now.n }, (_, j) => `<img alt="" data-v="n${j}">`).join("");
   if (V.now?.at) $("nowAt").textContent = String(V.now.at).replace(/:\d\d$/, "");
   // 폰(영상 무대를 숨기는 좁은 화면)에서는 받지 않고, 넓어져 무대가 보일 때 받음(그림 합 약 1.7MB)
-  const key = encodeURIComponent(V.now?.at || ""), els = [...document.querySelectorAll("#st [data-v]")];
+  const key = encodeURIComponent(V.now?.at || ""), els = [...document.querySelectorAll("#st img[data-v]")];
   let i = 0, on = false;
   const next = () => { const el = els[i++]; if (!el) return; el.onload = el.onerror = next; el.src = `/img/v/${el.dataset.v}.jpg?k=${key}`; };
   const go = () => { if (on || !box.offsetParent) return; on = true; removeEventListener("resize", go); next(); next(); };
@@ -199,18 +199,23 @@ const fly = (tok, a, b, t, t0, fd, lift = 60) => {
 
 // 장면: [시작 초, 이름, 무대 제목, 이야기 속 시각, 밤이면 1, 장면 칸 id]
 // 12/16 23시 장면 0(해결하려는 문제)을 맨 앞에 더함: 시각을 다시 매기지 않으려고 장면 0은 음수 시각(T0~0), 화면의 재생 시간은 t − T0
-// #117(12/17): 장면 1·3·4·5·6은 실제 서비스 화면 그림, 시계는 그림 속 시각과 맞춤(장면 1은 찍은 시각으로 시작 때 바꿈), 장면 5는 방문 예약까지라 51초까지
+// #117(12/17): 장면 1·3~8은 실제 서비스 화면 그림, 시계는 그림 속 시각과 맞춤(장면 1은 찍은 시각으로 시작 때 바꿈)
+// 12/17 밤 영상 계획(발표/소개영상_제작계획.md, 승인): 9장면 약 73초, 장면 제목은 「기능 + 장점」 한 줄, 웨이팅·질문하기·택시 합승을 넣고 서울시는 한 장
+//   장면 안 움직임은 그 장면 시작(B(i))에서 몇 초 뒤로 적음(장면 길이를 바꿔도 안이 함께 옮겨짐)
 const T0 = -6.5;
 const CH = [
-  [T0, "해결하려는 문제", "큰길은 붐비고 골목은 비어요", "", 1],
-  [0, "데이터 읽기", "10년치 데이터가 알려주는 오늘 밤", "낮 12:00", 0],
-  [9, "오늘 밤 예보", "오늘 밤 종로·을지로, 10시에 약간 붐벼요", "", 1],   // 12/17 새벽 점검: 막대는 밤에 1시간 앞 예보(fc.r)라 「낮 12:00」 시계와 안 맞음(앱 낮 12시 예보는 +8%) → 시계 없이, 말풍선에 「1시간 앞 AI 예보」
-  [19, "사장님 할인", "밤 9시 할인, 버튼 하나로 끝", "저녁 6:00", 1],
-  [27, "손님 골목으로", "줄 서지 말고 바로 앉으세요", "밤 10:00", 1],
-  [39, "문의하고 방문 예약", "외국인 손님도 번역기 없이 소통이 가능해요", "밤 10:06", 1],
-  [51, "서울시 통계", "어젯밤 예보와 10년 밤 인구 통계", "아침 7:00", 0],
+  [T0, "해결하려는 문제", "밤 매출 63%가 번화가 상권 16%에 몰려요", "", 1],
+  [0, "서울시 데이터", "서울시 데이터 넷을 AI가 읽어요", "낮 12:00", 0],
+  [6, "오늘 밤 예보", "오늘 밤 10시, 종로·을지로가 약간 붐벼요", "", 1],   // 12/17 새벽 점검: 막대는 밤에 1시간 앞 예보(fc.r)라 「낮 12:00」 시계와 안 맞음 → 시계 없이, 말풍선에 「1시간 앞 AI 예보」
+  [15, "사장님 할인", "사장님은 예보 보고 할인 한 번", "저녁 6:00", 1],
+  [23, "손님 골목으로", "줄 서지 말고 골목 빈자리로", "밤 10:00", 1],
+  [33.5, "원격 줄서기", "큰길 맛집은 원격 줄서기", "밤 10:00", 1],
+  [40.5, "문의하고 예약", "가게에 바로 묻고 예약까지", "밤 10:06", 1],
+  [52, "택시 합승", "막차 놓쳐도 같은 방향끼리 합승", "밤 12:00", 1],
+  [60, "서울시 결과", "다음 날 아침, 서울시는 결과를 봐요", "아침 7:00", 0],
 ];
-const END = 60;
+const END = 66.5;
+const B = (i) => CH[i][0];
 const STARTS = CH.map((c) => c[0]);
 // 보이는 영상의 시작: 장면 0 막대가 그려지기 시작하는 때(0:00), 12/17 밤 그려지는 모습을 다시 넣음
 const T0V = T0;
@@ -218,6 +223,7 @@ STARTS[0] = T0V;
 const LEN = END - T0V;
 const chAt = (t) => { let i = 0; for (let k = 0; k < STARTS.length; k++) if (t >= STARTS[k]) i = k; return i; };
 
+let GA = null;   // 귀가 예보 AI 성적(verify.json 귀가, 장면 7 「출발편 n%에 3명 이상 모임」)
 function build(V) {
   // 장면 묶음: 앞 장면이 지며 다음 장면이 켜짐
   CH.forEach((c, i) => {
@@ -238,14 +244,14 @@ function build(V) {
     clk.style.opacity = CH[i][3] ? k : 0;
   });
 
-  // 하늘: 낮(0~19초) → 저녁·밤(19~51초, 12월 저녁 6시는 이미 어두움) → 아침(51초~), 장면이 바뀔 때 0.9초 동안 섞임
+  // 하늘: 낮(장면 1·2) → 저녁·밤(장면 3~7, 12월 저녁 6시는 이미 어두움) → 아침(장면 8), 장면이 바뀔 때 0.9초 동안 섞임
   const skyD = $("skyD"), skyN = $("skyN"), skyM = $("skyM"), nt1 = !!CH[1][4];
   FN.push((t) => {
-    const n = Math.max(1 - P(t, -0.9, 0.9), nt1 ? 1 - P(t, 8.6, 0.9) : 0, P(t, 18.6, 0.9) * (1 - P(t, 50.6, 0.9))), m = P(t, 50.6, 0.9);   // 장면 0은 밤, 장면 1은 찍은 시각이 밤이면 밤
+    const n = Math.max(1 - P(t, -0.9, 0.9), nt1 ? 1 - P(t, B(2) - 0.4, 0.9) : 0, P(t, B(3) - 0.4, 0.9) * (1 - P(t, B(8) - 0.4, 0.9))), m = P(t, B(8) - 0.4, 0.9);   // 장면 0은 밤, 장면 1은 찍은 시각이 밤이면 밤
     skyN.style.opacity = n; skyM.style.opacity = m; skyD.style.opacity = 1 - Math.max(n, m);
   });
   const exm = document.querySelector(".exm");
-  if (exm) FN.push((t) => { exm.style.opacity = win(t, 19, 51, 0.4); });
+  if (exm) FN.push((t) => { exm.style.opacity = win(t, B(3), B(8), 0.4); });
   /* 장면 0 (−6.5~0초), 12/17 밤 다시: 상권 수 막대가 왼쪽부터 차고(숫자가 0에서 올라감) → 같은 범주끼리 곡선 띠가 아래로 흐름 →
      밤 매출 막대가 차며 발달상권이 16%에서 63%로 넓어짐 → 14배 칸에 상권 하나 밤 매출 가운데값 두 막대를 실제 길이 비율로 */
   const svg0 = $("ch0");
@@ -253,7 +259,7 @@ function build(V) {
     const crA = $("cr0a"), crB = $("cr0b"), crR = $("cr0r"), lbA = $("lb0a"), lbB = $("lb0b"), rb0 = $("rb0");
     const pcA = [...svg0.querySelectorAll("g[clip-path='url(#cp0a)'] .pc")], pcB = [...svg0.querySelectorAll("g[clip-path='url(#cp0b)'] .pc")];
     const tA = T0 + 0.3, tR = T0 + 1.1, tB = T0 + 1.8, tG = T0 + 2.7;
-    const cnt = (els, t0) => { const u = eo(P(t, t0, 0.9)); els.forEach((e) => { const v = Math.round(+e.dataset.v * u) + "%"; if (e.textContent !== v) e.textContent = v; }); };
+    const cnt = (els, t0) => { const u = eo(P(t, t0, 0.9)); els.forEach((e) => { const v = Math.round(+e.dataset.n * u) + "%"; if (e.textContent !== v) e.textContent = v; }); };
     let t = 0;
     FN.push((tt) => {
       t = tt;
@@ -275,29 +281,24 @@ function build(V) {
     [[kbA, T0 + 3.3], [kbB, T0 + 3.5]].forEach(([el, t0]) => { if (!el) return; const v = eo(P(t, t0, 0.8)); el.style.clipPath = v >= 1 ? "none" : `inset(0 ${((1 - v) * 100).toFixed(2)}% 0 0 round 4px)`; });
   });
 
-  /* 장면 1 (0~9초): 자료 넷이 하나씩 날아가 실제 「실시간 예보 현황」 화면에 닿고, 그 화면은 AI가 한 줄씩 채워 가는 모습(찍은 그림 n0~n8)으로 바뀜 */
-  ["s1", "s2", "s3", "s4"].forEach((id, i) => inn($(id), 0.15 + i * 0.3, { dx: -30, dy: 0 }));
-  inn($("core"), 0.6, { dy: 0, s: 0.94, b: 8 });
-  const K = [["k1", "s1", 2.0], ["k2", "s2", 3.2], ["k3", "s3", 4.4], ["k4", "s4", 5.6]], FD = 1.0;
-  const core = $("core"), nwv = $("nwv"), nI = [...nwv.children], NT = [0, 1.4, 2.2, 3.0, 3.6, 4.2, 5.4, 6.6, 7.8];
+  /* 장면 1 (0~6초): 서울시 자료 넷이 차례로 밝아지고, 오른쪽 실제 「실시간 예보 현황」 화면은 AI가 한 줄씩 채워 가는 모습(찍은 그림 n0~n8)
+     12/17 밤: 날아가는 말 조각 넷은 뺌(설명이 길고 기능이 아님) */
+  ["s1", "s2", "s3", "s4"].forEach((id, i) => inn($(id), 0.15 + i * 0.25, { dx: -30, dy: 0 }));
+  inn($("core"), 0.5, { dy: 0, s: 0.94, b: 8 });
+  const RD = [1.0, 1.9, 2.8, 3.7];
+  const nwv = $("nwv"), nI = [...nwv.children], NT = [0, 1.0, 1.6, 2.2, 2.7, 3.2, 3.9, 4.6, 5.2];
   FN.push((t) => {
-    nI.forEach((im, j) => { im.style.opacity = j ? P(t, NT[j] ?? 7.8 + (j - 8) * 0.6, 0.25) : 1; });
-    const cp = pos(core, t);
+    nI.forEach((im, j) => { im.style.opacity = j ? P(t, NT[j] ?? 5.2 + (j - 8) * 0.5, 0.25) : 1; });
     let glow = 0;
-    for (const [k, src, t0] of K) {
-      const li = $(src), a = pos(li, t); a[0] += li.offsetWidth / 2 - 70;
-      fly($(k), a, cp, t, t0, FD);
-      glow = Math.max(glow, Math.sin(Math.PI * P(t, t0 + FD - 0.05, 0.8)));
-      li.classList.toggle("rd", t >= t0 - 0.4 && t < t0 + FD);
-    }
+    RD.forEach((t0, i) => { $("s" + (i + 1)).classList.toggle("rd", t >= t0 && t < t0 + 0.9); glow = Math.max(glow, Math.sin(Math.PI * P(t, t0 + 0.3, 0.8))); });
     nwv.style.boxShadow = glow > 0.01 ? `0 0 ${60 * glow}px ${10 * glow}px rgba(157,178,255,${0.35 * glow})` : "";
   });
 
-  /* 장면 2 (9~19초): 막대가 시각마다 차오르고, 가장 붐빌 때를 짚은 뒤 성적 */
-  inn($("chart"), 9.3, { dy: 20 });
+  /* 장면 2 (6~15초): 막대가 시각마다 차오르고, 가장 붐빌 때를 짚은 뒤 성적 */
+  inn($("chart"), B(2) + 0.3, { dy: 20 });
   const bars = [...$("bars").children];
   bars.forEach((bd, k) => {
-    const i = bd.querySelector("i"), u = bd.querySelector("u"), h = +bd.dataset.h, t0 = 9.9 + k * 0.28;
+    const i = bd.querySelector("i"), u = bd.querySelector("u"), h = +bd.dataset.h, t0 = B(2) + 0.9 + k * 0.28;
     FN.push((t) => {
       const v = h * eo(P(t, t0, 0.6));
       i.style.height = `${v}%`; u.style.bottom = `calc(${v}% + 8px)`; u.style.opacity = P(t, t0 + 0.35, 0.3);
@@ -308,11 +309,11 @@ function build(V) {
     const bx = $("bars");
     call.style.left = `${bx.offsetLeft + pkb.offsetLeft + pkb.offsetWidth / 2 - call.offsetWidth / 2}px`;
     call.style.top = `${bx.offsetTop + bx.offsetHeight * (1 - +pkb.dataset.h / 100) - call.offsetHeight - 44}px`;
-    inn(call, 12.9, { dy: 10, s: 0.9, b: 0 });
+    inn(call, B(2) + 3.9, { dy: 10, s: 0.9, b: 0 });
     const pi = pkb.querySelector("i");
-    FN.push((t) => { const r = win(t, 12.9, 19, 0.3); pi.style.boxShadow = r > 0.01 ? `0 0 0 ${3 * r}px #fff, 0 0 ${26 * r}px ${4 * r}px rgba(244,114,182,.6)` : ""; });
+    FN.push((t) => { const r = win(t, B(2) + 3.9, B(3), 0.3); pi.style.boxShadow = r > 0.01 ? `0 0 0 ${3 * r}px #fff, 0 0 ${26 * r}px ${4 * r}px rgba(244,114,182,.6)` : ""; });
   } else base(call, { o: 0 });
-  ["m1", "m2", "m3"].forEach((id, i) => inn($(id), 14.0 + i * 0.9, { dx: 30, dy: 0 }));
+  ["m1", "m2", "m3"].forEach((id, i) => inn($(id), B(2) + 5.0 + i * 0.9, { dx: 30, dy: 0 }));
 
   // 폰 그림 배율(폰 화면 폭 ÷ 찍은 폰 폭)과 누르는 곳 자리(v.json, 찍은 폰 기준 CSS px)
   const KP = ($("o3p").offsetWidth || 320) / (V.phone?.w || 390);
@@ -322,26 +323,26 @@ function build(V) {
     return el;
   };
 
-  /* 장면 3 (19~27초): 실제 사장님 앱 「오늘 밤 제안」으로 내려가 마우스가 「할인 등록」을 누르면, 등록된 화면과 손님 앱 미리 보기가 나옴 */
-  inn($("o3"), 19.3, { dy: 24 });
+  /* 장면 3 (15~23초): 실제 사장님 앱 「오늘 밤 제안」으로 내려가 마우스가 「할인 등록」을 누르면, 등록된 화면과 손님 앱 미리 보기가 나옴 */
+  inn($("o3"), B(3) + 0.3, { dy: 24 });
   const o3p = $("o3p"), o3b = $("o3b"), o3h = hot("o3h", V.o?.btn);
   base(o3p, {});
-  if (V.o) T(o3p, 19.9, 1.3, { y: -V.o.scroll * KP }, eio);   // 등록한 뒤 그림(o2)도 같은 자리에서 「오늘 할인 등록함」과 「손님 앱 미리 보기」가 함께 보임
-  base(o3b, { o: 0 }); T(o3b, 22.95, 0.25, { o: 1 });
-  inn($("s3a"), 20.4, { dx: 30, dy: 0 });
-  inn($("s3b"), 23.5, { dx: 30, dy: 0 });
-  inn($("prev"), 24.3, { dy: 12, s: 0.96 });
+  if (V.o) T(o3p, B(3) + 0.9, 1.3, { y: -V.o.scroll * KP }, eio);   // 등록한 뒤 그림(o2)도 같은 자리에서 「오늘 할인 등록함」과 「손님 앱 미리 보기」가 함께 보임
+  base(o3b, { o: 0 }); T(o3b, B(3) + 3.95, 0.25, { o: 1 });
+  inn($("s3a"), B(3) + 1.4, { dx: 30, dy: 0 });
+  inn($("s3b"), B(3) + 4.5, { dx: 30, dy: 0 });
+  inn($("prev"), B(3) + 5.3, { dy: 12, s: 0.96 });
 
-  /* 장면 4 (27~39초) 반전, 실제 을지로3가 지도 위: ① 한 가게만 알려 주면 큰길 손님이 한 집으로 몰려 가게 앞 대기 줄 ② 빈자리만큼 나눠 알려 주면 세 집에 나뉘어 모두 앉음
+  /* 장면 4 (23~33.5초) 반전, 실제 을지로3가 지도 위: ① 한 가게만 알려 주면 큰길 손님이 한 집으로 몰려 가게 앞 대기 줄 ② 빈자리만큼 나눠 알려 주면 세 집에 나뉘어 모두 앉음
      손님은 큰길(붐빔 띠) 위 사람 모양, 떠나면 큰길에서 빠지고 역 앞을 지나 실제 골목길(오픈스트리트맵 길 위 걷는 길)을 따라 걸어감
      오른쪽은 실제 손님 앱(밤 10시 예보 → 오늘 밤 코스)을 내려 봄 */
-  inn($("map"), 27.3, { dy: 24 });
-  inn($("ph1"), 27.9, { dx: -20, dy: 0, b: 0 });
-  base($("ph2"), { o: 0, x: -20 }); T($("ph2"), 33.0, 0.45, { o: 1, x: 0 });
-  T($("ph1"), 32.6, 0.35, { o: 0 });
-  inn($("gp"), 27.6, { dy: 24 });
+  inn($("map"), B(4) + 0.3, { dy: 24 });
+  inn($("ph1"), B(4) + 0.9, { dx: -20, dy: 0, b: 0 });
+  base($("ph2"), { o: 0, x: -20 }); T($("ph2"), B(4) + 6.0, 0.45, { o: 1, x: 0 });
+  T($("ph1"), B(4) + 5.6, 0.35, { o: 0 });
+  inn($("gp"), B(4) + 0.6, { dy: 24 });
   const gpp = $("gpp"), gMax = Math.max(0, (V.g?.h || 1150) - (gpp.parentNode.offsetHeight || 500) / KP);
-  base(gpp, {}); T(gpp, 30.0, 1.4, { y: -Math.min(360, gMax) * KP }, eio); T(gpp, 35.0, 1.4, { y: -Math.min(530, gMax) * KP }, eio);
+  base(gpp, {}); T(gpp, B(4) + 3.0, 1.4, { y: -Math.min(360, gMax) * KP }, eio); T(gpp, B(4) + 8.0, 1.4, { y: -Math.min(530, gMax) * KP }, eio);
   const MAP = MAPV;
   if (MAP) {
     const shopsEl = [...$("mapS").children];
@@ -359,7 +360,7 @@ function build(V) {
     const mk = (c, k, t0, cut) => { const pts = route(c, k), L = lenOf(pts), tot = L[L.length - 1]; return { c, k, t0, pts, L, end: tot - cut, dur: 0.6 + (tot - cut) / 125 }; };
     // ① 모두 첫 가게로: 앞 자리 수만큼 들어가고 나머지는 가게 앞 길 위에 줄(6씩 떨어져)
     const jamK = 0, jamN = seatsOf(jamK).length;
-    const one = Array.from({ length: N }, (_, j) => { const q = j - jamN; return Object.assign(mk(pick(j), jamK, 28.2 + j * 0.16, q >= 0 ? 9 + q * 6.5 : 0), { q: q >= 0, cell: q >= 0 ? null : seatsOf(jamK)[j] }); });
+    const one = Array.from({ length: N }, (_, j) => { const q = j - jamN; return Object.assign(mk(pick(j), jamK, B(4) + 1.2 + j * 0.16, q >= 0 ? 9 + q * 6.5 : 0), { q: q >= 0, cell: q >= 0 ? null : seatsOf(jamK)[j] }); });
     const T1 = Math.max(...one.map((g) => g.t0 + g.dur));
     // ② 줄 선 손님이 알림을 받고 옆 골목 두 집으로 걸어가 바로 앉음, 큰길 손님도 더 빠짐(한 번에 이어지는 이야기, 사람 수가 맞음)
     const others = shopsEl.map((_, k) => k).filter((k) => k !== jamK), cnt = shopsEl.map(() => 0);
@@ -368,10 +369,10 @@ function build(V) {
     one.filter((g) => g.q).forEach((g, i) => {
       let idx = 1; while (idx < g.L.length - 1 && g.L[idx] < g.end) idx++;
       const back = g.pts.slice(1, idx).reverse(), k = others[i % others.length];
-      g.mv = two.length; two.push(mk2(g.c, [at(g.pts, g.L, g.end), ...back, ...MAP.paths[k]], k, 33.5 + i * 0.25));
+      g.mv = two.length; two.push(mk2(g.c, [at(g.pts, g.L, g.end), ...back, ...MAP.paths[k]], k, B(4) + 6.5 + i * 0.25));
     });
-    const T2 = 33.5;
-    [0, 0, 0, 1].forEach((o, n) => { const k = others[o % others.length], c = pick(N + n); two.push(mk2(c, route(c, k), k, 34.0 + n * 0.3)); });
+    const T2 = B(4) + 6.5;
+    [0, 0, 0, 1].forEach((o, n) => { const k = others[o % others.length], c = pick(N + n); two.push(mk2(c, route(c, k), k, B(4) + 7.0 + n * 0.3)); });
     const ppl = MAP.ppl, heat = MAP.heat, pins = MAP.pins;
     const P1 = `<path d="M-2.9 3.2 C-2.9 -0.6 -1.6 -1.6 0 -1.6 C1.6 -1.6 2.9 -0.6 2.9 3.2Z"/><circle cy="-3.9" r="2"/>`;
     // 지나간 길 자국(멈춘 그림에서도 손님이 어디서 어디로 갔는지 보이게)
@@ -393,7 +394,7 @@ function build(V) {
     };
     const trace = (e, g, t, o) => { const L = g.L[g.L.length - 1], u = t < g.t0 ? 0 : eio(P(t, g.t0, g.dur)) * (g.end / L); e.style.strokeDashoffset = `${(L * (1 - u)).toFixed(1)}`; e.style.opacity = u > 0 ? o : 0; };
     FN.push((t) => {
-      if (t < 26 || t > 40) return;
+      if (t < B(4) - 1 || t > B(5) + 0.5) return;
       const p2 = t >= T2;
       const gone = new Set([...one, ...two].filter((g) => t >= g.t0 && !(g.mv === undefined && two.includes(g) && false)).map((g) => g.c));
       crowd.forEach((c, j) => place(pe[j], c.x + 1.6 * Math.sin(t * 1.3 + c.p), c.y + 1.2 * Math.cos(t * 1.1 + c.p), gone.has(c) ? 0 : 0.95, 1.25));
@@ -420,35 +421,58 @@ function build(V) {
     });
   }
 
-  /* 장면 5 (39~51초): 실제 손님 앱(영어)과 사장님 앱 DM, 손님이 묻고 → 사장님 앱에 한국어로 → AI 추천 답변 누름 → 손님 앱에 영어로 → 4명 방문 예약 → 확정 */
-  inn($("q1"), 39.3, { dy: 24 }); inn($("q2"), 39.5, { dy: 24 });
+  /* 장면 5 (33.5~40.5초) 웨이팅: 실제 손님 앱, 가게 목록 맨 아래 큰길 맛집 「원격 줄서기」를 누르고 → 인원 고르고 줄서기 → 첫 화면 맨 위 내 웨이팅 카드(기다리는 동안 골목 가게에서 1차) */
+  inn($("wp"), B(5) + 0.3, { dy: 24 });
+  const wa = V.wa || {}, hwj = hot("hwj", wa.j), hwg = hot("hwg", wa.g);
+  const waI = [...$("wpp").querySelectorAll("img")], WAT = [0, B(5) + 2.3, B(5) + 4.0];
+  if (wa.line) { $("s5aB").textContent = wa.line; if (wa.name) $("s5aK").textContent = `큰길 맛집 · ${wa.name}`; }
+  inn($("s5a"), B(5) + 1.0, { dx: 30, dy: 0 });
+  inn($("s5b"), B(5) + 4.4, { dx: 30, dy: 0 });
+  FN.push((t) => { waI.forEach((im, j) => { im.style.opacity = j ? P(t, WAT[j], 0.2) : 1; }); });
+
+  /* 장면 6 (40.5~52초) 질문하기: 실제 손님 앱(영어, 쿠폰 없이 문의)과 사장님 앱 DM, 손님이 묻고 → 사장님 앱에 한국어로 → AI 추천 답변 누름 → 손님 앱에 영어로 → 4명 방문 예약 → 확정 */
+  inn($("q1"), B(6) + 0.3, { dy: 24 }); inn($("q2"), B(6) + 0.5, { dy: 24 });
   const dm = V.dm || {};
   const hq = hot("hq", dm.q), hqb = hot("hqb", dm.qb), hab = hot("hab", dm.ab), hhb = hot("hhb", dm.hb), hok = hot("hok", dm.okb);
   const hoq = hot("hoq", dm.oq), hr1 = hot("hr1", dm.r1), hrq = hot("hrq", dm.rq), hr2 = hot("hr2", dm.r2);
   const eI = [...$("q1p").querySelectorAll("img")], wI = [...$("q2p").querySelectorAll("img")];
-  const ET = [0, 40.7, 44.4, 46.2, 49.3], WT = [0, 41.7, 43.5, 47.1, 48.4];
-  inn($("ar"), 41.9, { dy: 10, b: 0 });
-  inn($("sec"), 44.8, { s: 0.8, dy: 0, b: 0 });
-  const FLY = [["kq", hqb, hoq, 40.9], ["ka", hr1, hab, 43.6], ["kh", hhb, hrq, 46.3], ["ko", hr2, hok, 48.5]].filter((f) => f[1] && f[2]);
+  const ET = [0, B(6) + 1.7, B(6) + 5.4, B(6) + 7.2, B(6) + 10.3], WT = [0, B(6) + 2.7, B(6) + 4.5, B(6) + 8.1, B(6) + 9.4];
+  inn($("ar"), B(6) + 2.9, { dy: 10, b: 0 });
+  inn($("sec"), B(6) + 5.8, { s: 0.8, dy: 0, b: 0 });
+  const FLY = [["kq", hqb, hoq, B(6) + 1.9], ["ka", hr1, hab, B(6) + 4.6], ["kh", hhb, hrq, B(6) + 7.3], ["ko", hr2, hok, B(6) + 9.5]].filter((f) => f[1] && f[2]);
   FN.push((t) => {
     eI.forEach((im, j) => { im.style.opacity = j ? P(t, ET[j] ?? 99, 0.2) : 1; });
     wI.forEach((im, j) => { im.style.opacity = j ? P(t, WT[j] ?? 99, 0.2) : 1; });
     for (const [k, a, b, t0] of FLY) fly($(k), pos(a, t), pos(b, t), t, t0, 0.9, 80);
   });
 
-  /* 장면 6 (51~60초): 실제 서울시 화면, 머리줄은 그대로 두고 어젯밤 예보와 실제 → 일·월·년 통계로 내려 봄, 둘러보기 단추 */
-  inn($("city"), 51.3, { dy: 20 });
+  /* 장면 7 (52~60초) 택시 합승: 밤 12시 손님 첫 화면 「막차까지 40분 · 놓쳐도 택시 합승 1인 얼마~얼마」 띠를 누르고 → 집 방향·성별(값 비교) → 합승 잡기 → 매칭 완료 */
+  inn($("tp"), B(7) + 0.3, { dy: 24 });
+  const rd = V.ride || {}, hbd = hot("hbd", rd.band), hgo = hot("hgo", rd.go);
+  const rI = [...$("tpp").querySelectorAll("img")], RT = [0, B(7) + 1.9, B(7) + 4.0];
+  const fare = String(rd.bandT || "").match(/1인\s*([\d,]+)\s*~\s*([\d,]+원)/);
+  if (fare) { $("t7aB").textContent = `1인 ${fare[1]}~${fare[2]}`; all("fare").forEach((el) => { el.textContent = `1인 ${fare[1]}~${fare[2]}`; }); }
+  if (GA) { $("t7bB").textContent = `AI가 연 출발편 ${Math.round(GA.맞음)}%에 3명 이상 모여요`; all("gather").forEach((el) => { el.textContent = `AI가 연 출발편 ${Math.round(GA.맞음)}%에 실제로 3명 이상 모였어요`; }); }
+  inn($("t7a"), B(7) + 0.8, { dx: -30, dy: 0 });
+  inn($("t7b"), B(7) + 4.4, { dx: -30, dy: 0 });
+  FN.push((t) => { rI.forEach((im, j) => { im.style.opacity = j ? P(t, RT[j], 0.2) : 1; }); });
+
+  /* 장면 8 (60~66.5초): 실제 서울시 화면, 머리줄은 그대로 두고 어젯밤 예보와 실제 칸 한 장(12/17 밤: 일·월·년 통계로 내려 보기는 뺌), 둘러보기 단추 */
+  inn($("city"), B(8) + 0.3, { dy: 20 });
   const city = $("city"), cityp = $("cityp"), KC = (city.offsetWidth || 1152) / (V.c?.w || 1280);
   const vis = 720 - city.offsetTop - (city.querySelector(".vw")?.offsetTop ?? 54), yEnd = Math.max(0, (V.c?.h || 2400) - vis / KC);
-  const y1 = Math.min(V.c?.y1 ?? 1130, yEnd), y3 = Math.min(V.c?.y2 ?? yEnd, yEnd), y2 = y1 + (y3 - y1) * 0.5;
-  base(cityp, { y: -y1 * KC }); T(cityp, 53.4, 1.6, { y: -y2 * KC }, eio); T(cityp, 56.0, 1.6, { y: -y3 * KC }, eio);
-  base($("endg"), { o: 0 }); T($("endg"), 57.4, 0.6, { o: 1 });   // 끝 단추 밑은 어둡게 가려 통계 글과 겹쳐 보이지 않게
-  inn($("goS"), 57.8, { s: 0.9, dy: 0, b: 0 });
+  base(cityp, { y: -Math.min(V.c?.y1 ?? 1130, yEnd) * KC });
+  base($("endg"), { o: 0 }); T($("endg"), B(8) + 2.6, 0.6, { o: 1 });   // 끝 단추 밑은 어둡게 가려 서울시 화면 글과 겹쳐 보이지 않게
+  inn($("goS"), B(8) + 3.0, { s: 0.9, dy: 0, b: 0 });
 
-  /* 마우스(장면 3·5): 갈 곳을 시각마다 적고, 누를 때 고리와 누른 곳이 살짝 어두워짐 */
-  const MV = [[21.3, 0, [1010, 700]], [21.5, 1.0, o3h], [39.6, 0, [640, 700]], [39.7, 0.8, hq], [42.2, 1.0, hr1], [45.0, 0.9, hhb], [47.3, 0.8, hr2]].filter((m) => m[2]);
-  const CK = [22.9, 40.6, 43.4, 46.1, 48.3], SHOW = [[21.3, 24.0], [39.6, 49.6]];
-  const PRESS = [[o3h, 22.9], [hq, 40.6], [hr1, 43.4], [hhb, 46.1], [hr2, 48.3]].filter((x) => x[0]);
+  /* 마우스(장면 3·5·6·7): 갈 곳을 시각마다 적고, 누를 때 고리와 누른 곳이 살짝 어두워짐 */
+  const b3 = B(3), b5 = B(5), b6 = B(6), b7 = B(7);
+  const MV = [[b3 + 2.3, 0, [1010, 700]], [b3 + 2.5, 1.0, o3h],
+    [b5 + 0.8, 0, [1010, 700]], [b5 + 1.0, 0.9, hwj], [b5 + 2.6, 0.8, hwg],
+    [b6 + 0.6, 0, [640, 700]], [b6 + 0.7, 0.8, hq], [b6 + 3.2, 1.0, hr1], [b6 + 6.0, 0.9, hhb], [b6 + 8.3, 0.8, hr2],
+    [b7 + 0.6, 0, [640, 700]], [b7 + 0.7, 0.8, hbd], [b7 + 2.4, 0.9, hgo]].filter((m) => m[2]);
+  const PRESS = [[o3h, b3 + 3.9], [hwj, b5 + 2.1], [hwg, b5 + 3.7], [hq, b6 + 1.6], [hr1, b6 + 4.4], [hhb, b6 + 7.1], [hr2, b6 + 9.3], [hbd, b7 + 1.7], [hgo, b7 + 3.6]].filter((x) => x[0]);
+  const CK = PRESS.map((x) => x[1]), SHOW = [[b3 + 2.3, b3 + 5.0], [b5 + 0.8, b5 + 4.2], [b6 + 0.6, b6 + 10.6], [b7 + 0.6, b7 + 4.0]];
   const cur = $("cur"), ck = $("ck");
   FN.push((t) => {
     let p = [1010, 700];
@@ -565,11 +589,12 @@ const [d, v, V0] = await Promise.all([getJson("/api/live"), getJson("/verify.jso
 const V = V0 || {};
 try { loadV(V); } catch (x) { console.error(x); }
 // 장면 1 시계는 실시간 예보 현황을 찍은 시각(그림 속 「AI가 방금 한 일」 시각과 같음)
-// 장면 5 시계와 두 폰 상태 줄은 DM 말풍선 아래 시각(찍을 때 시연 시계 22시 + 실제 분)
-if (V.dm?.at && clockT(V.dm.at)) { CH[5][3] = clockT(V.dm.at); document.querySelectorAll("#g5 .sb").forEach((el) => { el.dataset.t = V.dm.at; }); }
+// 장면 6 시계와 두 폰 상태 줄은 DM 말풍선 아래 시각(찍을 때 시연 시계 22시 + 실제 분)
+if (V.dm?.at && clockT(V.dm.at)) { CH[6][3] = clockT(V.dm.at); document.querySelectorAll("#g6 .sb").forEach((el) => { el.dataset.t = V.dm.at; }); }
 if (V.now?.kst && clockT(V.now.kst)) { const h = +String(V.now.kst).split(":")[0]; CH[1][3] = clockT(V.now.kst); CH[1][4] = h >= 18 || h < 5 ? 1 : 0; }
 try { picture(d, V); } catch (x) { console.error(x); }
 try { proof(v); } catch (x) { console.error(x); }
+try { GA = v?.귀가?.줄?.find((r) => r.종류 === "ai") || null; } catch { GA = null; }
 // 첫 화면 숫자 카드: 경보 정확도와 잘못된 경보 비율 배수(verify.json 「한눈」 1시간 앞, /app/score.js top, 손으로 쓴 숫자 없음)
 // 12/16 20:36 기획자: 기존 방식이 무엇인지는 첫 화면에 쓰지 않고 AI 검증 결과(/ai)에만
 try {
@@ -587,7 +612,7 @@ try {
 try { build(V); } catch (x) { console.error(x); }
 st.classList.add("ready");
 window.__render = (x) => { t = x; render(x); paintPlay(); };   // 시험용: 원하는 시각의 모습
-// ?s=0~6: 그 장면이 다 그려진 때에서 멈춤(0은 해결하려는 문제), ?t=초: 그 시각에서 멈춤(장면 1 시작이 0초, 장면 0은 음수), 그림 찍기·발표용
+// ?s=0~8: 그 장면이 다 그려진 때에서 멈춤(0은 해결하려는 문제), ?t=초: 그 시각에서 멈춤(장면 1 시작이 0초, 장면 0은 음수), 그림 찍기·발표용
 const q = new URLSearchParams(location.search), qs0 = q.get("s"), qs = +qs0, qt = q.get("t");
 if (qs0 != null && qs0 !== "" && qs >= 0 && qs < CH.length) seek((CH[qs + 1] ? CH[qs + 1][0] : END) - 0.6, false);
 else if (qt != null && qt !== "" && Number.isFinite(+qt)) seek(+qt, false);
