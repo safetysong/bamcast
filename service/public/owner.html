@@ -71,7 +71,7 @@ body { background: var(--bg); color: var(--t1); }
 <script type="module">
 import { store, api, won, stName, STATUS_LV, esc } from "/app/ui.js";
 const $ = (id) => document.getElementById(id);
-const KINDS = ["한식", "고기·구이", "이자카야", "분식", "카페"];
+const KINDS = ["한식", "고기·구이", "치킨·호프", "이자카야", "중식", "카페"];
 const S = { room: null, keys: null, shops: [], kind: "", sel: new URLSearchParams(location.search).get("s") || "" };
 
 // 가게 열쇠: 24시간 안에 이 브라우저가 연 방이 있으면 다시 씀, 없으면 새 방(첫 화면 「사장님 앱」 단추와 같은 저장 자리)

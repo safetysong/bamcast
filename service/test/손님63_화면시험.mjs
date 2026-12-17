@@ -45,8 +45,9 @@ await v.goto(`${BASE}/?r=${ROOM}`);
 await v.waitForSelector('[data-act="take"]');
 await sleep(300);
 // #70(기획자 12/12 가게 사진·맛·장점으로 어필): 카드 맨 위 음식 사진으로 카드가 길어져, 첫 화면 기준을 「카드 전체」에서 「사진·이름·사장님 한마디」로 바꿈
-const c1 = await box(v, ".course .stop .one"), d1 = await box(v, ".dock");
-ok(c1 && d1 && c1.bottom <= d1.top, "390×844: 1차 사진·이름·사장님 한마디가 첫 화면에 보임", { c1, d1 });
+// #118(기획자 12/16 22:16 지시로 네이버 지도 250px): 한마디 전체는 밀어야 보여, 기준을 「사진·이름 + 한마디 첫 줄」로
+const c1 = await box(v, ".course .stop .one"), n1 = await box(v, ".course .stop .nm"), d1 = await box(v, ".dock");
+ok(c1 && n1 && d1 && n1.bottom <= d1.top && c1.top + 24 <= d1.top, "390×844: 1차 사진·이름·사장님 한마디 첫 줄이 첫 화면에 보임", { n1, c1, d1 });
 await clean(v, "첫 화면");
 await shot(v, "1_첫화면_390");
 for (const [w, h] of [[360, 640], [375, 667]]) {
