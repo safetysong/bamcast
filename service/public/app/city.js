@@ -452,7 +452,7 @@ function dongLine(area, hi) {
 function rtAcc(d, hi) {
   const f = d.fc, js = f.h.map((_, i) => i).filter((i) => i <= hi && f.a[i] != null);
   const g = (k) => { const xs = js.filter((i) => f[k][i] != null).map((i) => Math.abs(f.a[i] - f[k][i])); return xs.length ? (xs.reduce((t, x) => t + x, 0) / xs.length).toFixed(1) : "–"; };
-  return js.length ? `<p class="acc">이 밤 예보 오차(19시~${f.h[js.at(-1)]}시 ${js.length}시각 평균, 평소 대비 % 차이): 1시간 전 예보 <b>${g("r")}%p</b> · 낮 12시 예보 ${g("n")}%p · 작을수록 잘 맞음, 하룻밤 값이라 흔들려 여러 밤 성적은 「예보 정확도」</p>`
+  return js.length ? `<p class="acc">이 밤 예보 오차(19시~${f.h[js.at(-1)]}시 ${js.length}시각 평균, 평소 대비 % 차이): 1시간 전 예보 <b>${g("r")}%p</b> · 낮 12시 예보 ${g("n")}%p · 작을수록 잘 맞음, 하룻밤 값이라 흔들려 여러 밤 성적은 「AI 검증 결과」</p>`
     : `<p class="acc">이 밤 실제 인구는 19시부터 들어옴, 지금은 낮 12시 예보만 있음</p>`;
 }
 // 제안 확인 창: 어느 가게에·얼마를·누가 내는지·까닭을 보고 보내기 또는 취소
