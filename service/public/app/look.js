@@ -34,7 +34,7 @@ export const LOOK = {
   },
   ra: {
     pic: "ra", cr: "alpha",
-    one: ["뚝배기에 끓여 내는 김치찌개(오모가리찌개) 집, 섹터커피와 같은 건물 2층이에요", "Kimchi stew served bubbling in earthenware pots, 2nd floor of the Sector Coffee building", "ร้านซุปกิมจิในหม้อดิน ชั้น 2 ตึกเดียวกับ Sector Coffee", "土鍋で煮込むキムチチゲの店、セクターコーヒーと同じビルの2階", "用砂锅煮的泡菜汤店，和Sector Coffee同一栋楼的2楼"],
+    one: ["뚝배기에 끓여 내는 김치찌개(오모가리찌개) 집, 마른내로 건물 2층이에요", "Kimchi stew served bubbling in earthenware pots, on the 2nd floor on Mareunnae-ro", "ร้านซุปกิมจิในหม้อดิน อยู่ชั้น 2 ถนนมารึนแนโร", "土鍋で煮込むキムチチゲの店、マルンネロのビル2階", "用砂锅煮的泡菜汤店，位于马伦内路一栋楼的2楼"],
     tags: [TILL("밤 10시까지", "22:00"), ["2층", "2nd floor", "ชั้น 2", "2階", "2楼"]],
     menus: [
       { pic: "ra", n: ["김치찌개", "Kimchi stew", "ซุปกิมจิ", "キムチチゲ", "泡菜汤"], p: 11000 },
