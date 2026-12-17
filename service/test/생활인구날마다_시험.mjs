@@ -37,6 +37,7 @@ const fake = (last) => async (u) => {
 const one = { Spop250mLocalResdDong: { row: CODES.map((c, i) => ({ H_DNG_CD: c, SPOP: String(100 + i) })) } };
 let p = parseSpop(one, CODES);
 ok("19개 동을 모두 읽음", p && Object.keys(p).length === 19 && p[CODES[0]] === 100, p);
+ok("10자리 동 코드·숫자·쉼표도 읽음", (() => { const x = parseSpop({ Spop250mLocalResdDong: { row: CODES.map((c, i) => ({ H_DNG_CD: i % 2 ? Number(c + "00") : c, SPOP: i % 3 ? 1234.5 : "1,234.5" })) } }, CODES); return x && Object.keys(x).length === new Set(CODES).size && x[CODES[0]] === 1234.5; })());
 ok("동 하나라도 빠지면 null", parseSpop({ Spop250mLocalResdDong: { row: one.Spop250mLocalResdDong.row.slice(1) } }, CODES) === null);
 ok("오류 답·빈 값은 null", parseSpop({ RESULT: { CODE: "INFO-200" } }, CODES) === null && parseSpop(null, CODES) === null && parseSpop({}, CODES) === null);
 ok("이상한 숫자는 버림(그 동 빠짐 → null)", parseSpop({ Spop250mLocalResdDong: { row: CODES.map((c, i) => ({ H_DNG_CD: c, SPOP: i ? "10" : "많음" })) } }, CODES) === null);
@@ -54,7 +55,7 @@ ok("공개 전 까닭에 날·시각이 남음", /INFO-200 20261214\/00/.test(r.
 r = await fetchNight("키", "2026-12-11", CODES, async () => ({ ok: true, json: async () => ({ RESULT: { CODE: "INFO-100", MESSAGE: "인증키가 유효하지 않습니다." } }) }));
 ok("맨 위 오류 번호는 따로(공개 전과 섞지 않음)", !r.c && r.why === "서울시 답 INFO-100 20261211/19", r);
 r = await fetchNight("키", "2026-12-11", CODES, async () => ({ ok: true, json: async () => ({ Spop250mLocalResdDong: { RESULT: { CODE: "INFO-000" }, row: [{ H_DNG_CD: "1", SPOP: "1" }] } }) }));
-ok("모양이 다르면 줄 수가 남음", !r.c && r.why === "모양이 다름(줄 1 20261211/19)", r);
+ok("모양이 다르면 줄 수·맞은 동 수가 남음", !r.c && /^모양이 다름\(줄 1 동 0\/\d+ 예 1·string/.test(r.why) && / 20261211\/19$/.test(r.why) && r.why.length <= 60, r);
 r = await fetchNight("키", "2026-12-11", CODES, async () => ({ ok: false, status: 500 }));
 ok("서버 오류는 까닭만", !r.c && r.why === "응답 500", r);
 r = await fetchNight("키", "2026-12-11", CODES, async () => { throw new Error("x"); });

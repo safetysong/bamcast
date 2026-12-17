@@ -22,10 +22,22 @@ export function parseSpop(j, codes) {
   if (!rows || !rows.length) return null;
   const want = new Set(codes), out = {};
   for (const r of rows) {
-    const c = String(r.H_DNG_CD || ""), v = Number(r.SPOP);
+    const c = dongOf(r.H_DNG_CD), v = numOf(r.SPOP);
     if (want.has(c) && Number.isFinite(v) && v >= 0 && v < 1e7) out[c] = v;
   }
   return Object.keys(out).length === want.size ? out : null;
+}
+// 동 코드: 미리보기는 8자리, 10자리(끝 00)로 오면 앞 8자리, 숫자로 와도 같게
+const dongOf = (x) => { const c = String(x == null ? "" : x).trim(); return /^\d{8}00$/.test(c) ? c.slice(0, 8) : c; };
+// 사람 수: 숫자·글자 모두, 쉼표는 뺌
+const numOf = (x) => (typeof x === "number" ? x : Number(String(x == null ? "" : x).replace(/,/g, "").trim() || NaN));
+// 받은 줄이 왜 안 맞는지 짧게(까닭 칸 60자 안): 맞은 동 수, 첫 줄 코드와 사람 수 모양
+export function spopDiag(j, codes) {
+  const b = j && j.Spop250mLocalResdDong, rows = b && Array.isArray(b.row) ? b.row : [];
+  const want = new Set(codes), hit = new Set();
+  for (const r of rows) { const c = dongOf(r.H_DNG_CD); if (want.has(c) && Number.isFinite(numOf(r.SPOP))) hit.add(c); }
+  const r0 = rows[0] || {};
+  return `줄 ${rows.length} 동 ${hit.size}/${want.size} 예 ${String(r0.H_DNG_CD).slice(0, 10)}·${typeof r0.SPOP}`.slice(0, 40);
 }
 
 // 밤 하나(19시~다음 날 새벽 3시) 받기 → {c: {코드: [9시각 사람 수]}} 또는 {why}
@@ -48,7 +60,7 @@ export async function fetchNight(key, night, codes, f = fetch) {
         const tag = `${ymd(day)}/${two(h)}`;
         if (code === "INFO-200") return { why: `공개 전(${code} ${tag})` };
         if (code && code !== "INFO-000") return { why: `서울시 답 ${code} ${tag}` };
-        return { why: `모양이 다름(줄 ${b && Array.isArray(b.row) ? b.row.length : 0} ${tag})` };
+        return { why: `모양이 다름(${spopDiag(j, codes)}) ${tag}` };
       }
     } catch (e) {
       return { why: e && e.name === "TimeoutError" ? "10초 넘음" : "연결 실패" };
