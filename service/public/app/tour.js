@@ -15,7 +15,7 @@ const mine = ROOM ? store.get("demo." + ROOM) : null;
 const Q = new URLSearchParams(location.search).get("q") === "1";
 const QS = Q ? "&q=1" : "";
 const SK = "tour." + ROOM + (Q ? ".q" : "");
-if (Q) { const b = document.querySelector(".brand span"); if (b) b.textContent = "1분 둘러보기"; }
+if (Q) { const b = document.querySelector(".brand span"); if (b) b.textContent = "핵심만 둘러보기"; }
 const T = { i: 0, max: 0, k: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); T.k = 0; } catch { /* 저장 안 되는 창 */ }
 const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm })); } catch { /* 없음 */ } };
@@ -229,7 +229,7 @@ async function digits(n, act, ds) { for (const c of ds) { await tap(n, `[data-ac
 const VR = () => T.V?.저녁6시?.줄 || [];
 const pct = (x) => Math.round(x);
 const B = {
-  ai1: ["ai1", "붐빔 예보 AI"], ai2: ["ai2", "귀가 예보 AI"], cl: ["cl", "Claude"], rule: ["rule", "규칙 · AI 아님"],
+  ai1: ["ai1", "붐빔 예보 AI"], ai2: ["ai2", "귀가 예보 AI"], cl: ["cl", "밤 비서 AI"], rule: ["rule", "규칙 기반"],
 };
 const offAI = () => (T.ai ? "" : " · 본선 전까지 꺼 둬서 지금은 정해진 틀로 보여요");
 const ownerUrl = (id) => `/shop?r=${ROOM}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(mine.keys[id])}`;
@@ -535,9 +535,9 @@ function endGuide() {
     <div class="ai"><p class="gk">이 서비스의 AI 셋</p>
       <p><span class="badge ai1">붐빔 예보 AI</span>서울 생활인구로 배움, 낮 12시·저녁 6시·밤 1시간마다</p>
       <p><span class="badge ai2">귀가 예보 AI</span>서울 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
-      <p><span class="badge cl">Claude</span>할인 문구·번역, 코스 이유${esc(offAI())}</p></div>
+      <p><span class="badge cl">밤 비서 AI</span>할인 문구·번역, 코스 이유${esc(offAI())}</p></div>
     <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기</a>
-      <div class="nav2"><button data-act="prev">← 앞 단계</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">${ALL.length}단계 모두 보기</a>` : ""}</div></div>`;
+      <div class="nav2"><button data-act="prev">← 앞 단계</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">전체 둘러보기 · ${ALL.length}단계</a>` : ""}</div></div>`;
   chips();
 }
 

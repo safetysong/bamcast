@@ -6,7 +6,7 @@ import { esc } from "./ui.js";
 // 시각 이름: 0시는 「밤 12시」, 새벽은 「새벽 1시」(사장님 앱 hrT와 같은 말)
 export const hr = (h) => (h === 0 ? "밤 12시" : h < 6 ? `새벽 ${h}시` : `${h}시`);
 
-export const AI_NAME = { busy: "붐빔 예보 AI", home: "귀가 예보 AI", claude: "Claude" };
+export const AI_NAME = { busy: "붐빔 예보 AI", home: "귀가 예보 AI", claude: "밤 비서 AI" };
 
 // items: [{ k: "busy"|"home"|"claude", did: "한 일 한 줄" }], 빈 값은 건너뜀
 export function aiStrip(items) {

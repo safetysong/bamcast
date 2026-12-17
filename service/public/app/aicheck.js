@@ -116,7 +116,7 @@ function scanSec(S) {
   const A = Object.entries(by).sort((a, b) => b[1] - a[1]);
   const big = [...U.values()].filter((e) => e.size === "큰").length, today = new Set(S.events.filter((e) => e.date === S.day).map((e) => `${e.area}|${e.name}`)).size;
   const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) && S.effect.큰.chg > 0 ? S.effect.큰 : null;
-  const src = S.src === "server" ? "서버가 Claude 웹 검색으로 찾은 판" : "Claude 웹 검색으로 미리 찾아 둔 판";
+  const src = S.src === "server" ? "서버의 밤 비서 AI(Claude)가 웹 검색으로 찾은 판" : "밤 비서 AI(Claude)가 웹 검색으로 미리 찾아 둔 판";
   const c2 = big ? [num(big), "개", "큰 행사(축제·큰 공연·경기)", "출처 주소는 검색 결과에 실제로 있던 것만 남김"]
     : today ? [num(today), "개", "오늘 밤 열리는 행사", "실시간 예보 현황의 발달상권 줄에 「오늘 밤 행사」로 붙음"]
     : [num(new Set(S.events.map((e) => e.url)).size), "곳", "행사마다 붙인 출처 주소", "검색 결과에 실제로 있던 주소만 남김"];
@@ -183,16 +183,16 @@ function period(V) {
 
 function three(V) {
   const G = V.귀가, a = G.줄.find((r) => r.종류 === "ai"), b = G.줄.find((r) => r.이름.startsWith("지난주"));
-  return `<section class="sec"><div class="sh"><h2>이 서비스의 AI 셋</h2><p>AI라고 부르는 것은 데이터로 배운 것만</p></div>
+  return `<section class="sec"><div class="sh"><h2>이 서비스의 AI 셋</h2><p>서울 데이터로 배운 예보 AI 둘, 행사를 찾고 안내 글을 쓰는 AI 하나</p></div>
     <div class="ai3">
       <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 서울시 실시간 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울 실시간 도시데이터로 배움)</p>
         <p class="n">${V.저녁6시.줄[0].맞음}%<small>적중률</small></p><p class="c">위 표 · 저녁 6시 붐빔 예보 적중률, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p></div>
       <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}로 배움, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
         <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 연 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · ${esc(G.시험)} · ${esc(G.가정)}</p></div>
-      <div class="card"><span class="badge cl">Claude</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유를 씀</p>
+      <div class="card"><span class="badge cl">밤 비서 AI</span><span class="bym">Claude</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유를 씀</p>
         <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 모델·값은 아래 표</p></div>
     </div>
-    <div class="rulebox"><span class="badge rule">규칙 · AI 아님</span><span>손님을 빈자리만큼 골목 가게로 나눠 보내기, 할인 계산(인원 × 2,000원과 결제의 20% 중 작은 값), 쿠폰 중개 수수료</span></div>
+    <p class="rulebox">AI가 맡지 않은 기능(손님을 빈자리만큼 골목 가게로 나눠 보내기, 할인 계산, 쿠폰 중개 수수료)은 정해진 규칙대로 셈하는 규칙 기반 프로그램이에요</p>
   </section>`;
 }
 
@@ -208,14 +208,14 @@ function aiCost(M, U) {
     ["붐빔 예보", "낮 12시·저녁 6시·1시간 전, 동네마다", "붐빔 예보 AI", "서울 생활인구로 학습", "학습하지 않은 기간으로 검증(위 표)", free],
     ["실시간 혼잡 단계", "1~3시간 뒤, 발달상권 10곳", "붐빔 예보 AI", "서울 실시간 도시데이터로 학습", "서울시 실시간 예측을 받아 다시 판단", free],
     ["귀가 예보", "새벽 1시쯤, 구마다", "귀가 예보 AI", "서울 생활이동으로 학습", "택시 합승 출발편을 열 곳을 고름", free],
-    ["손님 말로 찾기·코스 이유", "다국어 5개", "Claude", cl, "아래 6조합 중 모든 검사를 통과한 가장 싼 조합", one("말로 찾기", "약 0.02달러")],
-    ["사장님 혜택 문구", "가게마다", "Claude", cl, "같은 비교", one("혜택 문구", "약 0.01달러")],
-    ["오늘 밤 행사 조사", "하루 두 번(12시·17시), 웹 검색", "Claude", `Claude ${esc(G.모델)} · 노력도 medium`, "검색 결과에 실제로 있던 주소만 남기도록 깊게 찾음", one("오늘 밤 조사", "약 0.9달러")],
+    ["손님 말로 찾기·코스 이유", "다국어 5개", "밤 비서 AI", cl, "아래 6조합 중 모든 검사를 통과한 가장 싼 조합", one("말로 찾기", "약 0.02달러")],
+    ["사장님 혜택 문구", "가게마다", "밤 비서 AI", cl, "같은 비교", one("혜택 문구", "약 0.01달러")],
+    ["오늘 밤 행사 조사", "하루 두 번(12시·17시), 웹 검색", "밤 비서 AI", `Claude ${esc(G.모델)} · 노력도 medium`, "검색 결과에 실제로 있던 주소만 남기도록 깊게 찾음", one("오늘 밤 조사", "약 0.9달러")],
   ];
   const scan = R["오늘 밤 조사"];
   const week = U && Array.isArray(U.days) ? U.days.flatMap((d) => d.kinds || []) : [];
   const wn = week.reduce((a, k) => a + (k.n || 0), 0), wu = week.reduce((a, k) => a + (k.usd || 0), 0);
-  const badge = (t) => (t === "Claude" ? "cl" : t === "귀가 예보 AI" ? "ai2" : "ai1");
+  const badge = (t) => (t === "밤 비서 AI" ? "cl" : t === "귀가 예보 AI" ? "ai2" : "ai1");
   const chk = (x) => (x.a === x.b ? `<b>${x.a}/${x.b}</b>` : `<b class="no">${x.a}/${x.b}</b>`);
   const pc = (v) => (v === 100 ? `<b>100%</b>` : `<b class="no">${r1(v)}%</b>`);
   return `<section class="sec" id="cost"><div class="sh"><h2>어디에 어떤 AI를 쓰고, 한 번에 얼마 드나</h2><p>값은 공개 단가(100만 토큰당)로 셈</p></div>
@@ -224,7 +224,7 @@ function aiCost(M, U) {
     </tbody></table></div>
     <p class="note">늘 드는 값은 하루 두 번 도는 오늘 밤 조사뿐, ${scan ? `하루 약 <b>${usd(scan.한번 * 2)}</b>(한 달 약 ${Math.round(scan.한번 * 2 * 30)}달러, 추정)` : "하루 약 1.8달러(추정)"} · 손님·사장님 화면은 누를 때만 한 번에 2센트 아래 · 같은 판은 저장해 둔 답을 다시 씀${wn ? ` · 서버 기록 지난 7일 <b>${num(wn)}번, ${usd(wu)}</b>` : ""}</p>
   </section>${yearCost(R)}
-  <section class="sec" id="models"><div class="sh"><h2>Claude 모델·노력도 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · 같은 시험 문제를 모델마다 개발 도구 안에서 풀게 해 채점(서비스 API 값은 안 씀)</p></div>
+  <section class="sec" id="models"><div class="sh"><h2>밤 비서 AI: Claude 모델·노력도 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · 같은 시험 문제를 모델마다 개발 도구 안에서 풀게 해 채점(서비스 API 값은 안 씀)</p></div>
     <p class="note">${esc(M.방법)}</p>
     <div class="stw"><table class="st mt"><thead><tr><th>조합</th><th>말로 찾기<br>조건 모두 맞음</th><th>어려운 말<br>(지시 무시·달러 등)</th><th>까닭 문장<br>서버 검사 통과</th><th>혜택 문구<br>길이 지킴</th><th>값(입력/출력)<br>100만 토큰당</th></tr></thead><tbody>
     ${M.조합.map((r) => `<tr class="${r.고름 ? "on" : ""}"><th>${esc(r.모델)} · ${esc(r.노력도)}${r.고름 ? `<span class="pk">지금 씀</span>` : ""}</th><td>${chk(r.조건)}</td><td>${chk(r.어려운말)}</td><td>${chk(r.까닭)}</td><td>${pc(r.혜택길이)}</td><td><b>${r.값[0]} / ${r.값[1]}달러</b></td></tr>`).join("")}
