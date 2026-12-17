@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F5F6F8">
+<meta name="robots" content="noindex">
+<title>밤예보 AI · 웨이팅 관리</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+/* 큰길 참여 가게 웨이팅 관리판(12/17 기획자 지시)
+   캐치테이블 사장님 대시보드 모양(호출·착석·취소, 호출 뒤 지난 시간): 맨 위 「다음 팀 호출」 큰 단추, 아래 줄 목록, 사장님 앱과 같은 밝은 판·누르는 곳 56px 이상 */
+body { background: var(--lbg); color: var(--l1); font-size: 17px; }
+.wrap { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--lbg); padding-bottom: calc(24px + var(--safe-b)); }
+.whd { padding: 18px 20px 12px; background: #fff; border-bottom: 1px solid var(--lln); }
+.whd .k { font-size: 15px; font-weight: 700; color: var(--k3); }
+.whd h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 0; }
+.sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 20px; }
+.sum div { background: #fff; border: 1px solid var(--lln); border-radius: 14px; padding: 10px 12px; }
+.sum b { display: block; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sum span { font-size: 15px; color: var(--l2); font-weight: 600; }
+.sum .w b { color: var(--k3); }
+.next { margin: 0 20px; width: calc(100% - 40px); min-height: 72px; border-radius: 16px; background: var(--k3); color: #fff; font-size: 21px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; }
+.next small { font-size: 17px; font-weight: 700; opacity: .9; }
+.next:disabled { background: var(--lln); color: var(--l3); }
+.lab { margin: 20px 20px 8px; font-size: 17px; font-weight: 800; display: flex; justify-content: space-between; }
+.lab span { color: var(--l2); font-weight: 600; }
+.list { list-style: none; margin: 0 20px; padding: 0; display: grid; gap: 8px; }
+.list li { background: #fff; border: 1.5px solid var(--lln); border-radius: 16px; padding: 12px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: center; }
+.list li.c { border-color: var(--k3); background: #FFF5FA; }
+.no { grid-row: span 2; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 64px; }
+.who { font-size: 18px; font-weight: 800; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.who .fk { font-size: 15px; font-weight: 700; color: var(--l2); background: var(--lbg); border-radius: 8px; padding: 1px 8px; }
+.who .cl { font-size: 15px; font-weight: 800; color: var(--k3); }
+.meta { font-size: 15px; color: var(--l2); font-weight: 600; }
+.acts { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 6px; }
+.acts button { flex: 1; height: 56px; border-radius: 12px; font-size: 18px; font-weight: 800; background: #fff; border: 1.5px solid var(--lln); color: var(--l1); }
+.acts .sit { background: var(--k1); border-color: var(--k1); color: #fff; }
+.acts .call { background: var(--inkbg); border-color: var(--ink); color: var(--ink); }
+.acts .ns { color: #8E1630; }
+.err { margin: 10px 20px 0; color: #8E1630; font-weight: 700; }
+.bad { padding: 40px 20px; font-size: 18px; }
+.empty { margin: 0 20px; padding: 20px; background: #fff; border-radius: 16px; border: 1px dashed var(--lln); color: var(--l2); }
+</style>
+</head>
+<body>
+<div class="wrap" id="app"><p class="bad">웨이팅 판 여는 중</p></div>
+<script type="module">
+import { connect, api, esc, Q } from "/app/ui.js";
+const SHOP = (Q.get("s") || "").replace(/[^a-z]/g, ""), KEY = (Q.get("k") || "").replace(/[^A-Z0-9]/g, "");
+const S = { b: null, err: "", busy: false, now: Date.now(), at: Date.now() };
+const $app = document.getElementById("app");
+const mins = (ms) => Math.max(0, Math.floor((S.now - ms) / 60e3));
+const LANG = { en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
+function render() {
+  const b = S.b;
+  if (!b) return;
+  if (b.bad) { $app.innerHTML = `<p class="bad">가게 주소가 맞지 않아요</p>`; return; }
+  const line = b.line, w = line.filter((x) => x.st === "w"), first = w[0];
+  const row = (x, i) => `<li class="${x.st}"><span class="no">${x.no}</span>
+    <span class="who">${x.people}명${x.fake ? '<span class="fk">가상</span>' : ""}${LANG[x.lang] ? `<span class="fk">${LANG[x.lang]}</span>` : ""}${x.st === "c" ? `<span class="cl">호출 ${mins(x.ct)}분 지남</span>` : ""}</span>
+    <span class="meta">${i + 1}번째 · ${mins(x.ms)}분 기다림${x.push ? ` · 순서 미룸 ${x.push}번` : ""}</span>
+    <span class="acts">${x.st === "c" ? `<button class="sit" data-a="waitSeat" data-id="${x.id}">착석</button><button class="call" data-a="waitCall" data-id="${x.id}">다시 호출</button><button class="ns" data-a="waitNo" data-id="${x.id}">노쇼</button>`
+      : `<button class="call" data-a="waitCall" data-id="${x.id}">호출</button><button class="sit" data-a="waitSeat" data-id="${x.id}">착석</button>`}</span></li>`;
+  $app.innerHTML = `<header class="whd"><p class="k">웨이팅 관리 · 밤예보 참여</p><h1>${esc(b.name)}</h1></header>
+    <div class="sum"><div class="w"><b>${line.length}팀</b><span>웨이팅</span></div><div><b>약 ${line.length * b.teamMin}분</b><span>예상 대기</span></div><div><b>${b.seated}팀</b><span>오늘 착석</span></div></div>
+    <button class="next" data-a="waitCall" ${first ? "" : "disabled"}>${first ? `다음 팀 호출 <small>${first.no}번 · ${first.people}명</small>` : "기다리는 팀 없음"}</button>
+    ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+    <p class="lab">줄<span>노쇼 ${b.noShow} · 손님 취소 ${b.out}</span></p>
+    ${line.length ? `<ul class="list">${line.map(row).join("")}</ul>` : `<p class="empty">지금 기다리는 팀이 없어요</p>`}`;
+}
+connect({ params: () => ({ s: SHOP, k: KEY }), onSnap: (d) => { if (d.myShop) { S.b = d.myShop; S.now = Date.now(); render(); } } });
+setInterval(() => { S.now = Date.now(); render(); }, 30e3); // 호출 뒤 지난 분
+document.addEventListener("click", async (e) => {
+  const t = e.target.closest("[data-a]");
+  if (!t || S.busy) return;
+  S.busy = true; t.disabled = true;
+  const r = await api(t.dataset.a, { shop: SHOP, key: KEY, id: t.dataset.id || undefined });
+  S.busy = false;
+  S.err = r.ok ? "" : r.data.error || "다시 눌러 주세요";
+  if (r.ok && r.data.board) S.b = r.data.board;
+  render();
+});
+</script>
+</body>
+</html>
