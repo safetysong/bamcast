@@ -6,7 +6,7 @@ export const BASE = "서울시 생활인구만 볼 때";
 export const BASE_SHORT = "생활인구만";
 export const BASE_HOW = "지금 붐비면 밤에도 붐빈다고 보는 방법, AI 없음";
 // 12/15 16:49 기획자 #94 15·16 지시(맞음, 둘 다 서울시 생활인구로 셈) · 17 기획자 지시: verify.json 안 방법 이름은 그대로 두고 화면에만 이 이름
-export const MNAME = { "흐름 따라가기": "서울시 생활인구 흐름만 볼 때(지난 4주 같은 요일)", "지금 그대로": BASE, "지난주 그대로": "단순 예측(지난주 같은 요일)", "지난주 같은 요일 그대로": "단순 예측(지난주 같은 요일)" };
+export const MNAME = { "흐름 따라가기": "서울시 생활인구 흐름만 볼 때(지난 4주 같은 요일)", "지금 그대로": BASE, "지난주 그대로": "지난주 그대로 예측(같은 요일·시각)", "지난주 같은 요일 그대로": "지난주 같은 요일 그대로 예측" };
 export const mname = (n) => MNAME[n] || n;
 export const TESTED = "AI가 학습하지 않은 48주로 검증";
 export const pick = (V, re = /저녁 6시/) => (V && V.한눈 && V.한눈.때 ? V.한눈.때.find((x) => re.test(x.이름)) : null);
