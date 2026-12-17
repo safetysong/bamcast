@@ -9,13 +9,13 @@ import { esc, level, num } from "./ui.js";
 import { freeSeats, nextHour, closedNow } from "./course.js";
 import * as SC from "./score.js";
 import AM from "./alleymap_data.js";
-import { LOOK, EXPIC } from "./look.js";
+import { shopPic } from "./look.js";
 import { pinTag, pinFlip } from "./pintag.js";
 import { nvUnder, xyOf } from "./nvbase.js";
 // 가게 자리: 실제 좌표(ll)가 있으면 그것(12/17 기획자 지시), 없으면 그림 지도 자리
 const XY = (x) => (Array.isArray(x.ll) && x.ll.length === 2 ? xyOf(x.ll) : AM.shops[x.id] ? [AM.shops[x.id].x, AM.shops[x.id].y] : null);
-// #114 실제 가게: 사진은 look.js의 같은 메뉴 예시 사진(없는 가게는 빈 동그라미)
-const picOf = (id) => LOOK[id]?.pic || EXPIC[id]?.pic || "";
+// #114 실제 가게: 사진은 look.js shopPic(그 가게 사진 → 같은 메뉴 예시 사진, 없는 가게는 빈 동그라미)
+const picOf = (id) => shopPic(id)?.pic || "";
 
 const $ = (id) => document.getElementById(id);
 const all = (k) => document.querySelectorAll(`[data-k="${k}"]`);
