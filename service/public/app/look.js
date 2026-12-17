@@ -89,10 +89,10 @@ export const LOOK = {
 for (const [k, x] of Object.entries(MORE)) LOOK[k] ??= x;
 // #129 사진이 없던 가게의 같은 음식 예시 사진과 그 가게를 찍은 사진(tools/예시사진_넣기.py가 만든 expic.js, 자유 이용 사진, real이면 그 가게 사진)
 export const EXPIC = EX;
-// 가게 사진 고르기: 그 가게를 찍은 사진 → 위에서 고른 같은 음식 사진 → 같은 음식 예시 사진, 출처는 사진 아래가 아니라 /photos(사진 출처 쪽)에 모음
+// 가게 사진 고르기: 가게마다 따로 넣은 사진(expic.js, 그 가게를 찍은 사진이나 그 가게 메뉴 사진) → 위에서 고른 같은 음식 사진(여러 가게가 함께 씀)
+// 출처는 사진 아래가 아니라 /photos(사진 출처 쪽)에 모음
 export const shopPic = (id) => {
   const e = EX[id], l = LOOK[id];
-  if (e?.real) return { pic: e.pic, cr: e };
-  if (l?.pic) return { pic: l.pic, cr: CREDIT[l.cr] };
-  return e ? { pic: e.pic, cr: e } : null;
+  if (e) return { pic: e.pic, cr: e };
+  return l?.pic ? { pic: l.pic, cr: CREDIT[l.cr] } : null;
 };
