@@ -1,4 +1,4 @@
-// 함께 둘러보기(tour.html): 여덟 단계마다 왼쪽에 실제 서비스 화면(손님 앱·사장님 앱·서울시 화면), 오른쪽에 「여기서 볼 것 · AI가 한 일 · 좋은 점(숫자)」
+// 함께 둘러보기(tour.html): 아홉 단계(12/17 대회장 성수 더함)마다 왼쪽에 실제 서비스 화면(손님 앱·사장님 앱·서울시 화면), 오른쪽에 「여기서 볼 것 · AI가 한 일 · 좋은 점(숫자)」
 // 이 둘러보기만의 시연 방을 새로 열어 씀(시연 관리자 화면과 같은 방 열기, 열쇠는 이 기기에만), 큰 단추는 화면 속 실제 단추를 대신 누름
 // 화면은 같은 주소(origin)의 iframe이라 안의 단추를 찾아 누르고 주황 점선을 얹음(서비스 화면은 점선을 쓰지 않아 안내로 구별됨)
 // AI라고 부르는 것은 셋뿐: 붐빔 예보 AI(서울 생활인구), 귀가 예보 AI(서울 생활이동), Claude(문구·판단 첫 줄), 나눠 보냄·할인 셈은 「규칙」
@@ -18,7 +18,7 @@ const SK = "tour." + ROOM + (Q ? ".q" : "");
 if (Q) { const b = document.querySelector(".brand span"); if (b) b.textContent = "1분 둘러보기"; }
 const T = { i: 0, max: 0, k: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); T.k = 0; } catch { /* 저장 안 되는 창 */ }
-const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, max: T.max, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm })); } catch { /* 없음 */ } };
+const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm })); } catch { /* 없음 */ } };
 
 // ---------- 방 ----------
 async function openRoom() {
@@ -47,7 +47,7 @@ async function firstStop() {
   const tk = ticket();
   const d = tk ? await snap({ t: tk }) : null;
   const c1 = d?.myTicket?.stops?.find((s) => s.coupon);
-  if (!c1) throw new Error("4단계에서 쿠폰을 먼저 받아 주세요");
+  if (!c1) throw new Error("「골목 추천」 단계에서 쿠폰을 먼저 받아 주세요");
   T.cshop = { id: c1.id, name: c1.name, per: c1.coupon.per, rate: c1.coupon.rate, people: d.myTicket.people }; save();
   return T.cshop;
 }
@@ -243,9 +243,33 @@ async function pickShop() {
   }
   throw new Error("할인 제안이 있는 가게가 없어요");
 }
+// 대회장 성수(12/17 기획자 지시 가안: 첫 장면만 대회장 성수, 그다음 시범 상권 종로·을지로 9/11 밤): 기본 판 실시간 인구(GET /api/live)와 AI 오늘 밤 조사(GET /api/live/scan), 읽기만
+const VENUE = "성수";
+const sgn = (x) => (x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x)}` : "0");
+async function venue() {
+  const [l, sc] = await Promise.all([fetch("/api/live", { cache: "no-store" }).then((r) => r.json()).catch(() => null), fetch("/api/live/scan", { cache: "no-store" }).then((r) => r.json()).catch(() => null)]);
+  const z = l?.live?.areas?.find((a) => a.area === VENUE && !a.none);
+  if (!z) return null;
+  const ev = Array.isArray(sc?.events) ? new Set(sc.events.filter((e) => e.area === VENUE && e.date === sc.day).map((e) => e.name)).size : 0;
+  return { now: z.now, pct: z.pct, t: String(z.t || "").slice(11), ai: z.aiLv?.lvl || "", ev };
+}
 const hrs = (hs) => `${hs[0]}시~${(hs[hs.length - 1] + 1) % 24 === 0 ? "밤 12" : (hs[hs.length - 1] + 1) % 24}시`;
 
 const ALL = [
+  { c: "대회장 성수", who: "실시간 현황",
+    t: "지금 대회장 성수, 오늘 밤 붐빔부터 봐요",
+    see: "서울시 실시간 인구로 본 성수의 지금 사람 수와 평소 대비, 2시간쯤 뒤 붐빔 단계, AI가 웹에서 찾은 오늘 밤 성수 행사",
+    ai: () => [[B.ai1, "서울시 실시간 인구 예측을 받아 2시간쯤 뒤 붐빔 단계를 다시 판단해요"], [B.cl, "하루 두 번(12·17시) 웹 검색으로 오늘 밤 행사를 찾아 발달상권마다 묶어요"], [null, "다음 단계부터는 시범 상권 종로·을지로의 9월 11일(금) 밤으로 봐요"]],
+    good: () => { const v = T.venue; return v ? { n: num(v.now), u: "명 지금 성수", cap: `서울시 실시간 인구 ${v.t} 받음${v.pct == null ? "" : ` · 평소보다 ${sgn(v.pct)}%`}${v.ai ? ` · 2시간쯤 뒤 「${v.ai}」` : ""}`, short: `지금 성수 ${num(v.now)}명`, sub: v.ev ? `AI가 찾은 오늘 밤 성수 행사 ${v.ev}건` : "" } : null; },
+    enter: async () => {
+      label("city", "실시간 현황 · 대회장 성수");
+      show(["city"]);
+      await setSrc("city", `/now?pin=${encodeURIComponent(VENUE)}`);
+      T.venue = await venue(); save();
+      await mark("city", ".rw.pin", "지금 대회장 성수: 지금 사람 수 · 평소 대비 · 2시간쯤 뒤 단계");
+    },
+    acts: [{ l: "AI가 찾은 오늘 밤 성수 행사 보기", run: async () => { await mark("city", "#scan", "AI가 웹에서 찾은 오늘 밤 행사, 성수 먼저"); } }] },
+
   { c: "낮 12시 예보", who: "사장님 앱",
     t: "낮 12시, 사장님이 오늘 밤을 미리 봐요",
     see: "사장님 앱 「낮 12시 AI 예보」 띠, 오늘 밤 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
@@ -474,8 +498,8 @@ const ALL = [
         } },
     ] },
 ];
-// 1분 둘러보기: 낮 12시 예보 → 사장님 할인 → 밤 예보 → 골목으로 나눠 보냄 → 일일 보고서(쿠폰 받기처럼 손이 많이 가는 차례는 뺌)
-const STEPS = Q ? [0, 1, 2, 3, 6].map((i) => ({ ...ALL[i], acts: ALL[i].acts.filter((a) => !a.full) })) : ALL;
+// 1분 둘러보기: 대회장 성수 → 낮 12시 예보 → 사장님 할인 → 밤 예보 → 골목으로 나눠 보냄 → 일일 보고서(쿠폰 받기처럼 손이 많이 가는 차례는 뺌)
+const STEPS = Q ? [0, 1, 2, 3, 4, 7].map((i) => ({ ...ALL[i], acts: ALL[i].acts.filter((a) => !a.full) })) : ALL;
 
 // ---------- 안내 칸 ----------
 function guide() {
@@ -513,7 +537,7 @@ function endGuide() {
       <p><span class="badge ai2">귀가 예보 AI</span>서울 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
       <p><span class="badge cl">Claude</span>할인 문구·번역, 코스 이유, 보고서 첫 줄${esc(offAI())}</p></div>
     <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기</a>
-      <div class="nav2"><button data-act="prev">← 앞 단계</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">8단계 모두 보기</a>` : ""}</div></div>`;
+      <div class="nav2"><button data-act="prev">← 앞 단계</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">${ALL.length}단계 모두 보기</a>` : ""}</div></div>`;
   chips();
 }
 

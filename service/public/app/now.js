@@ -14,7 +14,9 @@ const r1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
 const kstNow = () => new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
 const ago = (t) => { if (!t) return null; const a = Date.parse(kstNow().replace(" ", "T") + ":00Z"), b = Date.parse(String(t).replace(" ", "T") + ":00Z"); return Number.isFinite(a - b) ? Math.round((a - b) / 60000) : null; };
 
-function row(z, home) {
+// ?pin=성수: 둘러보기 첫 단계(12/17 기획자 지시, 대회장 성수 가안), 그 발달상권을 맨 위 「지금 대회장」 줄로, 행사 목록도 그 동네 먼저
+const PIN = (() => { const p = new URLSearchParams(location.search).get("pin") || ""; return p.length <= 12 ? p : ""; })();
+function row(z, home, pin) {
   if (z.none) return `<div class="rw"><p class="an">${esc(z.area)}</p><p class="fc none">아직 못 받음</p></div>`;
   const p = z.pct, w = p == null ? 0 : Math.min(50, Math.abs(p));
   const dv = p == null ? `<div class="dv"><div class="dvb"></div><p class="dvv">–</p></div>`
@@ -26,7 +28,7 @@ function row(z, home) {
     : `<div class="ai none"><span class="lab">2시간쯤 뒤 단계 · 붐빔 예보 AI</span><p class="as">서울시 예측이 안 와 판단 안 함</p></div>`;
   const ne = SC && Array.isArray(SC.events) ? SC.events.filter((e) => e.area === z.area && e.date === SC.day).length : 0;
   const evt = ne ? `<span class="evc">오늘 밤 행사 ${ne} · AI 조사</span>` : "";
-  return `<div class="rw${home ? " home" : ""}"><p class="an">${esc(z.area)}<small>${home ? "시연 상권 · " : ""}${esc(String(z.t).slice(11))} 받음</small>${evt}</p>
+  return `<div class="rw${home || pin ? " home" : ""}${pin ? " pin" : ""}"><p class="an">${esc(z.area)}<small>${pin ? "지금 대회장 · " : home ? "시연 상권 · " : ""}${esc(String(z.t).slice(11))} 받음</small>${evt}</p>
     <p class="nw"><span class="lab">지금 실제</span>${num(z.now)}명<small>${lv(z.lvl)}</small></p>${dv}${se}${ai}</div>`;
 }
 
@@ -59,7 +61,7 @@ function scanBlock(S) {
     else { if (e.date < g.d1) g.d1 = e.date; if (e.date > g.d2) g.d2 = e.date; if (!g.start && e.start) g.start = e.start; }
   }
   const SZ = { "큰": 0, "중간": 1, "작은": 2 };
-  const GL = [...G.values()].sort((a, b) => (SZ[a.size] ?? 3) - (SZ[b.size] ?? 3) || a.d1.localeCompare(b.d1) || (a.start || "").localeCompare(b.start || ""));
+  const GL = [...G.values()].sort((a, b) => (b.area === PIN) - (a.area === PIN) || (SZ[a.size] ?? 3) - (SZ[b.size] ?? 3) || a.d1.localeCompare(b.d1) || (a.start || "").localeCompare(b.start || ""));
   const more = GL.length > 12 ? `<p class="sw">그 밖 ${num(GL.length - 12)}건</p>` : "";
   const li = GL.slice(0, 12).map((e) => `<li><span class="sd">${esc(md(e.d1))}${e.d2 !== e.d1 ? `~${esc(md(e.d2))}` : e.start ? ` ${esc(e.start)}` : ""}</span><span class="sa">${esc(e.area)}</span><span class="sn">${esc(e.name)}<small>${esc([e.venue, e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</small></span>${/^https:\/\//.test(e.url || "") ? `<a class="su" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">출처</a>` : ""}</li>`).join("");
   return `<section class="scan" id="scan" aria-label="AI 오늘 밤 조사"><h2><span class="badge ai1">AI 조사</span>오늘부터 사흘 밤 행사, AI가 웹에서 찾음</h2>
@@ -69,7 +71,8 @@ function scanBlock(S) {
 
 let VJ = null, SC = null, SCt = 0;
 function render(L) {
-  const A = (L.areas || []).slice().sort((a, b) => (b.area === L.home) - (a.area === L.home) || (b.pct ?? -999) - (a.pct ?? -999));
+  const pin = (L.areas || []).some((z) => z.area === PIN) ? PIN : "";
+  const A = (L.areas || []).slice().sort((a, b) => (b.area === pin) - (a.area === pin) || (b.area === L.home) - (a.area === L.home) || (b.pct ?? -999) - (a.pct ?? -999));
   const got = A.filter((z) => !z.none && z.t).map((z) => String(z.t)).sort().at(-1) || null, m = ago(got); // 받은 자료의 가장 늦은 시각(한국 시각 YYYY-MM-DD HH:MM)
   const stale = m != null && m > 60;
   const days = Math.min(...A.filter((z) => !z.none && z.days).map((z) => z.days)), same = A.filter((z) => !z.none).every((z) => z.same);
@@ -80,7 +83,7 @@ function render(L) {
     <p class="how">서버가 서울시 실시간 인구를 10분마다(시연 상권) 또는 30분마다 받아 쌓음 · 마지막 자료 ${got ? esc(got.slice(5, 10).replace("-", "/") + " " + got.slice(11)) : "없음"}${m != null ? `(${m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`})` : ""}${stale ? " · 지금은 받기가 멈춰 있어 마지막 값을 보여요" : ""} · 평소 = 같은 시각 지난 ${Number.isFinite(days) ? `${days}밤` : "밤들"} 평균${same ? "(금·토 밤은 금·토끼리)" : ""}</p>
     <div class="lst" role="table" aria-label="발달상권 10곳 지금과 2시간쯤 뒤">
       <div class="hd" role="row"><span>발달상권</span><span>지금 실제</span><span>평소 대비(왼쪽 여유 · 오른쪽 붐빔)</span><span>서울시 실시간 인구 예측 · 1시간쯤 뒤</span><span><b class="hb">붐빔 예보 AI</b> 2시간쯤 뒤 단계</span></div>
-      ${A.map((z) => row(z, z.area === L.home)).join("")}
+      ${A.map((z) => row(z, !pin && z.area === L.home, z.area === pin)).join("")}
     </div>
     ${scanBlock(SC)}
     ${cards(VJ)}
