@@ -15,9 +15,9 @@ const Q = new URLSearchParams(location.search).get("q") === "1";
 const QS = Q ? "&q=1" : "";
 const SK = "tour2." + ROOM + (Q ? ".q" : "");
 if (Q) { const b = document.querySelector(".brand span"); if (b) b.textContent = "핵심만 둘러보기"; document.title = "밤예보 AI · 핵심만 둘러보기"; }
-const T = { i: 0, p: 0, max: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, wt: null, rec: {}, ai: false, V: null };
+const T = { i: 0, p: 0, max: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, wt: null, wq: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); } catch { /* 저장 안 되는 창 */ }
-const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, dir: T.dir })); } catch { /* 없음 */ } };
+const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, wq: T.wq, dir: T.dir })); } catch { /* 없음 */ } };
 
 // ---------- 방 ----------
 async function openRoom() {
@@ -315,7 +315,9 @@ P.coupon = { via: { l: "4명으로 바꾸고 쿠폰 받기", done: () => !!ticke
   t: "가입·전화번호 없이 쿠폰을 받아요",
   see: "코스 가게마다 할인 쿠폰, 사장님 앱에는 「방문 예정 4명」이 바로 떠요",
   ai: () => [[null, "할인은 인원 × 1인 할인, 결제 금액의 20%를 넘지 않게 정해진 계산식으로"]],
-  good: () => ({ tx: "이름·전화번호를 묻지 않아요, 쿠폰은 이 폰에만 남아요" }),
+  // short: 끝 장 기록 줄, 쿠폰 표에 실제로 뜬 인원과 쿠폰 받은 가게 수
+  good: () => { const d = doc("guest"), n = d?.querySelectorAll(".tk .st").length || 0, ppl = (d?.querySelector(".tk .tkd")?.textContent || "").match(/(\d+)명/)?.[1];
+    return { tx: "이름·전화번호를 묻지 않아요, 쿠폰은 이 폰에만 남아요", short: n ? `${ppl ? ppl + "명, " : ""}골목 가게 ${n}곳 쿠폰` : "" }; },
   holes: () => ({ guest: [(d) => d.querySelector(".tk") || d.querySelector('[data-act="scan"]')] }) };
 // 문의(손님 앱 + 사장님 앱)
 P.dm = { t: "가기 전에 가게에 물어봐요",
@@ -362,14 +364,15 @@ P.wing = { via: { l: "원격 줄서기 신청", done: () => !!doc("guest")?.quer
   t: "내 차례는 폰으로 봐요",
   see: "손님 앱 맨 위에 「웨이팅 중 · 몇 번 · 내 앞 몇 팀」, 가게 웨이팅 관리판 목록에도 바로 들어가요",
   ai: () => [[null, "한 사람이 한 곳에만 줄을 서고, 순서 미루기·취소도 폰에서 해요"]],
-  good: () => ({ tx: "줄 앞에 서 있지 않고, 기다리는 동안 골목 가게에서 1차를 해요" }),
+  good: () => { const w = doc("guest")?.querySelector(".wcard:not(.call):not(.end) .wd")?.textContent?.trim(); if (w && w !== T.wq) { T.wq = w; save(); }
+    return { tx: "줄 앞에 서 있지 않고, 기다리는 동안 골목 가게에서 1차를 해요", short: T.wq || "" }; },
   holes: () => ({ guest: [".wcard"], owner: [(d) => { const w = myWait(); return (w && d.querySelector(`[data-a="waitCall"][data-id="${w}"]`)?.closest("li")) || d.querySelector(".list li:last-child"); }] }) };
 P.wcall = { via: { l: "사장님: 이 팀 호출 누르기", done: () => !!doc("guest")?.querySelector(".wcard.call"),
     run: async () => { const w = myWait(); await tap("owner", w ? `[data-a="waitCall"][data-id="${w}"]` : ".list li:last-child [data-a=\"waitCall\"]"); await waitFor("guest", ".wcard.call", 15000); } },
   t: "차례가 되면 폰으로 호출해요",
   see: "호출을 받으면 손님 앱에 「입장 차례예요」, 10분 안에 가게로, 관리판에는 호출 뒤 지난 시간",
   ai: () => [[null, "노쇼는 호출한 팀만 처리해 다음 팀이 오래 기다리지 않아요"]],
-  good: () => ({ tx: "사장님은 목록에서 호출·착석만 눌러요" }),
+  good: () => ({ tx: "사장님은 목록에서 호출·착석만 눌러요", short: doc("guest")?.querySelector(".wcard.call") ? `${T.wq ? T.wq + ", " : ""}폰으로 호출` : "" }),
   holes: () => ({ guest: [".wcard.call"], owner: [(d) => d.querySelector(".list li.c")] }), note: "시연은 앞 팀을 건너뛰고 바로 호출해 봐요" };
 // 계산대 할인
 P.qr = { t: "계산할 때 계산대 QR을 찍어요",
