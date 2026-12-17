@@ -79,7 +79,7 @@ const pv = R.ownerView("na", K.na).prep;
 ok("예보 줄: 9/11 금요일 종로·을지로 낮 12시 예보 9칸(12/15 새 방법)", pv.night === "2026-09-11" && pv.w === "금" && pv.area === "종로·을지로" && pv.h.length === 9 && pv.n.join() === "7,8,8,7,8,7,7,6,7", pv);
 ok("예보 줄: 가장 많은 시각 20시 +8%(같은 값이면 이른 시각, 12/15 낮 12시 110달+행사 판 예보)", pv.max.h === 20 && pv.max.p === 8, pv.max);
 ok("을지정육(1인 18,000원): 21·22시·1인 2,000원·20%·10장", JSON.stringify(R.offerFor("na")) === JSON.stringify({ hours: [21, 22], per: 2000, rate: 20, n: 10, fc: [8, 7] }), R.offerFor("na"));
-ok("우기식당: 21·22·23시(이어진 첫 묶음)", R.offerFor("ba").hours.join() === "21,22,23", R.offerFor("ba"));
+ok("우기식당: 21·22시(이어진 첫 묶음, 23시는 구청 제안을 받아야 열림 #118)", R.offerFor("ba").hours.join() === "21,22", R.offerFor("ba"));
 ok("명품 을지순대국: 21시 한 칸", R.offerFor("da").hours.join() === "21", R.offerFor("da"));
 ok("만선호프(9,500원): 1인 1,000원", R.offerFor("cha").per === 1000, R.offerFor("cha"));
 ok("섹터커피(6,000원): 1인 1,000원", R.offerFor("ta").per === 1000, R.offerFor("ta"));

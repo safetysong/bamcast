@@ -1084,7 +1084,7 @@ export class LiveCore {
     const h = H[H.indexOf(this.clock) + 1];
     if (h === undefined) return { error: "03시 다음 시각이 없어요", status: 409 };
     const shops = this.shops().filter((s) => s.status !== "만석" && s.offer > 0 && !s.hours.includes(h) && openFor(s, h)).map((s) => s.id); // #118 그 시각에 문 연 가게만(닫는 시각 30분 넘게 남음)
-    if (!shops.length) return { error: `${hh(h)} 할인은 골목 가게가 이미 모두 열었어요`, status: 409 };
+    if (!shops.length) return { error: this.shops().some((s) => openFor(s, h)) ? `${hh(h)} 할인은 골목 가게가 이미 모두 열었어요` : `${hh(h)}에는 영업 중인 골목 가게가 없어요`, status: 409 }; // #118 닫아서 없는 것과 이미 연 것을 나눔
     const fc = this.fc(), pct = fc.r[H.indexOf(h)] ?? fc.n[H.indexOf(h)];
     this.set("prop", JSON.stringify({ at: this.now(), h, pct, shops }));
     this.sql.exec("DELETE FROM meta WHERE k LIKE 'propr:%'");

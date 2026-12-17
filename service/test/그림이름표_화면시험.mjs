@@ -1,12 +1,15 @@
 // 서울시 판 「밤 사람 수」 그림: 동네 10곳 × 진행판 시각(22·0·1시) × 화면 폭 2개(PC 1440·폰 390)에서
 // 「22시 실제·23시 예보·평소」 이름표와 그림 위 한 줄(22시 예보 · 실제)에 선이 지나가거나 이름표끼리 닿거나 그림 밖으로 나가는지 셈
-// 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/그림이름표_화면시험.mjs [그림 폴더](겹친 그림 다섯 장까지 저장)
+// 쓰는 법: 내 컴퓨터 서버(wrangler dev)를 띄운 뒤 node test/그림이름표_화면시험.mjs [주소] [그림 폴더](겹친 그림 다섯 장까지 저장, 또는 BASE=주소로)
 // 배포된 주소에는 돌리지 않음(방을 여는 쓰기 요청을 보냄)
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const BASE = process.env.BASE || "http://127.0.0.1:8787", OUT = process.argv[2] || ""; // BASE=주소로 다른 내 서버(예: worktree 8788)
+// 주소는 다른 화면 시험처럼 첫 인자로도 받음(node test/이 파일 http://127.0.0.1:8788 [그림 폴더]), 예전처럼 BASE=주소 + 첫 인자 그림 폴더도 됨
+//   (주소를 첫 인자로 주면 그 주소를 그림 폴더로 여겨 「http:」 빈 폴더를 만들고 8787에 붙다 멈추던 것)
+const URLARG = /^https?:\/\//.test(process.argv[2] || "");
+const BASE = process.env.BASE || (URLARG ? process.argv[2] : "http://127.0.0.1:8787"), OUT = (URLARG ? process.argv[3] : process.argv[2]) || ""; // BASE=주소로 다른 내 서버(예: worktree 8788)
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const args = ["--no-sandbox"];
 const CA = (process.env.EXTRA_CA_FILE || "");

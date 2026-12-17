@@ -866,12 +866,12 @@ cs = await condsOf(tha);
 ok(cs.ppl === "4 คน" && cs.menu === "" && /10,000/.test(cs.bud) && cs.stops >= 1, `「4 คน คนละ 10000 วอน」 → 4명·아무거나·1인 1만 원 칩 ${JSON.stringify(cs)}`);
 ok(await ask(tha, "อาหารเกาหลี คนละ 10000 วอน"), "한식 1만 원 찾기 끝남");
 cs = await condsOf(tha);
-ok(cs.ppl === "4 คน" && cs.menu === "한식" && cs.stops === 0 && /20,000/.test(cs.empty) && /\b2\b/.test(cs.empty), `한식 1인 1만 원 → 빈 코스, 「2만 원이면 2곳」(명품 을지순대국·충무로뚝배기 11,000원, 사랑방칼국수는 만석) ${JSON.stringify(cs)}`);
+ok(cs.ppl === "4 คน" && cs.menu === "한식" && cs.stops === 0 && /30,000/.test(cs.empty) && /\b1\b/.test(cs.empty), `한식 1인 1만 원 → 빈 코스, 「3만 원이면 1곳」(22시 문 연 한식집은 우기식당 23,000원뿐, 명품 을지순대국·충무로뚝배기 22:00 닫음 #118, 사랑방칼국수는 만석) ${JSON.stringify(cs)}`);
 await shot(tha, "46_손님_말로찾기_예산힌트");
 await look(tha, "말로 찾기 빈 코스");
 await tap(tha, '[data-act="braise"]');
 cs = await condsOf(tha);
-ok(cs.stops >= 1 && /20,000/.test(cs.bud), `예산 올리기 단추 → 1인 2만 원 칩·코스 ${JSON.stringify(cs)}`);
+ok(cs.stops >= 1 && /30,000/.test(cs.bud), `예산 올리기 단추 → 1인 3만 원 칩·코스 ${JSON.stringify(cs)}`);
 await tap(tha, '[data-act="buds"]'); // #63: 「상관없음」은 예산 아래 판 안
 await tap(tha, '[data-act="nobudget"]');
 cs = await condsOf(tha);
@@ -899,20 +899,24 @@ await kask.goto(`${BASE}/?r=${ROOM}`);
 await openAsk(kask);
 ok(await ask(kask, "넷이서 한식, 1인 2만 원"), "한국어 찾기 끝남");
 cs = await condsOf(kask);
-ok(cs.ppl === "4명" && cs.menu === "한식" && /1인 20,000원까지/.test(cs.bud) && cs.stops >= 1, `「넷이서 한식, 1인 2만 원」 → 4명·한식·1인 2만 원 ${JSON.stringify(cs)}`);
+// #118 22시엔 1인 2만 원 안 골목 한식집이 없음(우기식당 23,000원, 명품 을지순대국·충무로뚝배기 22:00 닫음) → 빈 코스·「3만 원이면 1곳」
+ok(cs.ppl === "4명" && cs.menu === "한식" && /1인 20,000원까지/.test(cs.bud) && cs.stops === 0 && /1인 30,000원까지 올리면 골목 가게 1곳/.test(cs.empty), `「넷이서 한식, 1인 2만 원」 → 4명·한식·1인 2만 원, 22시엔 빈 코스·3만 원 힌트 ${JSON.stringify(cs)}`);
 const hd = await kask.innerText(".askst.heard").catch(() => "");
 ok(/^알아들은 것: 4명 · 한식 · /.test(hd) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원", `「알아들은 것」 한 줄·쓴 글 남음 ${hd}`);
 // 앱을 닫았다 다시 열어도 고른 조건·쓴 글·알아들은 것 그대로
-const stops0 = await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join());
+const stops0 = await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join()), empty0 = cs.empty;
 await kask.reload();
 await openAsk(kask);
 const csR = await condsOf(kask);
 ok(csR.ppl === "4명" && csR.menu === "한식" && /1인 20,000원까지/.test(csR.bud) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원" && /^알아들은 것: 4명 · 한식 · /.test(await kask.innerText(".askst.heard").catch(() => "")), `다시 열어도 조건·쓴 글 그대로 ${JSON.stringify(csR)}`);
-ok(await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join()) === stops0 && stops0.length > 0, `다시 열어도 같은 코스 ${stops0}`);
+ok(await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join()) === stops0 && csR.empty === empty0 && (stops0.length > 0 || empty0.length > 0), `다시 열어도 같은 코스(22시엔 빈 코스·같은 예산 힌트) ${stops0} / ${empty0}`);
 // 못 알아들으면 조건·코스 그대로, 「조건은 그대로예요」만
 ok(await ask(kask, "ㅎㅎ"), "못 알아듣는 글 찾기 끝남");
 const cs0 = await condsOf(kask);
 ok(cs0.ppl === "4명" && cs0.menu === "한식" && /20,000/.test(cs0.bud) && /조건은 그대로예요/.test(await kask.innerText(".askst.heard.none").catch(() => "")), `못 알아들으면 조건 그대로 ${JSON.stringify(cs0)}`);
+// 22시엔 2만 원 한식 코스가 비어(#118) 이유 문장이 없으니 예산 올리기 단추(3만 원)로 코스를 띄운 뒤 이유 문장을 봄
+await tap(kask, '[data-act="braise"]');
+await kask.waitForSelector(".why", { timeout: 5000 }).catch(() => {});
 ok(/<b>고른 이유<\/b>/.test(await kask.innerHTML(".why")) && !(await kask.$(".aim")), "AI 꺼짐: 정해진 이유 문장, AI 표시 없음");
 await shot(kask, "47_손님_말로찾기_한국어");
 // AI가 켜졌을 때 모양: 서버 답을 브라우저 안에서 가짜로 바꿔 끼움(실제 AI·배포한 곳 안 부름) → 「고른 까닭」 옆 AI 표시 + 광고 아님 한 줄, 조건을 바꾸면 정해진 문장으로
@@ -1043,7 +1047,7 @@ await pt2.context().close();
 {
   let fid = null;
   for (const id of Object.keys(keys)) {
-    if (["na", "cha", "ka", "da"].includes(id)) continue;
+    if (["na", "cha", "ka", "da", "ba"].includes(id)) continue; // ba는 아래 「안 고른 가게」 시험에 남겨 둠
     const m = await pc.evaluate(async ([r, id, k]) => (await (await fetch(`/api/live?r=${r}&s=${id}&k=${k}`)).json()).myShop, [ROOM, id, keys[id]]);
     if (m.prep && m.prep.offer && !m.prep.plan) { fid = id; break; }
   }
@@ -1098,8 +1102,9 @@ await vp.locator(".sheet-bg").click({ position: { x: 20, y: 20 } }); await vp.wa
 const sCha = await sheetOf("cha");
 ok(!/결제의/.test(sCha), `손님 만선호프(오늘 안 함): 할인 없음 ${sCha}`);
 await vp.locator(".sheet-bg").click({ position: { x: 20, y: 20 } }); await vp.waitForSelector(".sheet", { state: "detached" });
-const sDa = await sheetOf("da");
-ok(/1인 최대 2,000원/.test(sDa) && /결제 금액의 20%/.test(sDa), `손님 명품 을지순대국(안 고름): 기본값 2,000원·20% ${sDa}`);
+// 안 고른 가게: 22시에 문 연 우기식당(명품 을지순대국은 22:00에 닫아 가게 판에 「영업 종료」, 할인 표시 없음 #118)
+const sBa = await sheetOf("ba");
+ok(/1인 최대 2,000원/.test(sBa) && /결제 금액의 20%/.test(sBa), `손님 우기식당(안 고름): 기본값 2,000원·20% ${sBa}`);
 await vp.locator(".sheet-bg").click({ position: { x: 20, y: 20 } }); await vp.waitForSelector(".sheet", { state: "detached" });
 const fullId = await vp.evaluate(async (r) => (await (await fetch(`/api/live?r=${r}`)).json()).shops.find((x) => x.status === "만석")?.id, ROOM);
 ok(!!fullId, "만석 가게 있음");

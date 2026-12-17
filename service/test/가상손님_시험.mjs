@@ -43,55 +43,58 @@ const d0 = snap();
 ok("처음 2명 코스 을지정육 먼저", pickCourse(d0, { people: 2 })[0].name === "을지정육", pickCourse(d0, { people: 2 }).map((s) => s.name));
 ok("처음엔 자리 찬 곳 없음", filledBy(d0, { people: 2 }).length === 0);
 
-// 3 가상 손님 3팀(한식): 4명 우기식당(6석 → 2석), 3명 명품 을지순대국(우기식당 2석이라 못 앉음), 2명 우기식당(2석 → 0석)
+// 3 가상 손님 3팀(한식): 4명 우기식당(6석 → 2석), 3명 을지정육(우기식당 2석이라 못 앉고, 다른 한식집은 22:00에 닫아 다른 메뉴로, #118), 2명 우기식당(2석 → 0석)
+//   2차는 22시에 90분 넘게 여는 곳만(#118): 을지정육(22:30 닫음)은 빠지고 만선호프(24:00)
 const c1 = R.call("crowd", "a", { rm: true, admin: A });
 const T = c1.teams || [];
 ok("3팀 보냄", T.length === 3 && T.every((x) => x.stops.length), c1);
 ok("1팀 4명 → 우기식당 을지로점", T[0]?.people === 4 && T[0].stops[0] === "우기식당 을지로점" && !T[0].full.length, T[0]);
-ok("2팀 3명 → 명품 을지순대국, 우기식당 자리 참", T[1]?.people === 3 && T[1].stops[0] === "명품 을지순대국" && T[1].full.join() === "우기식당 을지로점" && T[1].menu === "한식", T[1]);
+ok("2팀 3명 → 을지정육(한식 빈자리 없어 다른 메뉴로), 우기식당 자리 참", T[1]?.people === 3 && T[1].stops[0] === "을지정육" && T[1].full.join() === "우기식당 을지로점" && T[1].menu === "", T[1]);
 ok("3팀 2명 → 우기식당 을지로점(남은 2석)", T[2]?.people === 2 && T[2].stops[0] === "우기식당 을지로점", T[2]);
 const d1 = snap();
 ok("티켓 3팀 9명 · 가상 3팀", d1.cp.tickets === 3 && d1.cp.people === 9 && d1.cp.fake === 3, d1.cp);
 ok("우기식당 오는 중 2팀 6명(가상 2)", d1.cp.per.ba.coming.teams === 2 && d1.cp.per.ba.coming.people === 6 && d1.cp.per.ba.coming.fake === 2, d1.cp.per.ba.coming);
-ok("명품 을지순대국 오는 중 1팀 3명", d1.cp.per.da.coming.people === 3 && d1.cp.per.da.coming.fake === 1, d1.cp.per.da.coming);
-ok("둘째 가게(을지정육)는 아직 오는 중 아님", d1.cp.per.na.coming.teams === 0, d1.cp.per.na.coming);
+ok("을지정육 오는 중 1팀 3명", d1.cp.per.na.coming.people === 3 && d1.cp.per.na.coming.fake === 1, d1.cp.per.na.coming);
+ok("둘째 가게(만선호프)는 아직 오는 중 아님", d1.cp.per.cha.coming.teams === 0, d1.cp.per.cha.coming);
 const ba = d1.shops.find((s) => s.id === "ba");
 ok("우기식당 남은 빈자리 0(사장님이 올린 6석 − 오는 6명)", freeSeats(d1, ba) === 0 && ba.seats === 6 && ba.status === "여유", { f: freeSeats(d1, ba), ba });
 ok("손님 폰 2명 코스에서 우기식당 빠짐", !pickCourse(d1, { people: 2 }).some((s) => s.id === "ba"), pickCourse(d1, { people: 2 }).map((s) => s.name));
-ok("손님 폰 한식 2명은 명품 을지순대국", pickCourse(d1, { people: 2, menu: "한식" })[0]?.name === "명품 을지순대국", pickCourse(d1, { people: 2, menu: "한식" }).map((s) => s.name));
+ok("손님 폰 한식 2명은 코스 없음(우기식당 자리 참, 다른 한식집은 22:00에 닫음)", pickCourse(d1, { people: 2, menu: "한식" }).length === 0, pickCourse(d1, { people: 2, menu: "한식" }).map((s) => s.name));
 ok("자리 찬 곳 = 우기식당 을지로점", filledBy(d1, { people: 2 }).map((s) => s.name).join() === "우기식당 을지로점", filledBy(d1, { people: 2 }).map((s) => s.name));
 ok("1명이면 우기식당도 아직 못 앉음(0석)", filledBy(d1, { people: 1 }).map((s) => s.id).includes("ba"));
 const ev = d1.events[0];
-ok("일어난 일 한 줄: 가상 손님 3팀, 1·2차 빈자리 모자람", ev.k === "ticket" && ev.text === "가상 손님 3팀: 4명 우기식당 을지로점 → 을지정육 · 3명 명품 을지순대국 → 만선호프(우기식당 을지로점 빈자리 모자람, 2차 을지정육 빈자리 모자람) · 2명 우기식당 을지로점 → 을지정육", ev);
-// 2차도 자리만큼 나눔(#41): 을지정육 6석에 2차로 4명 예정 → 3명 팀은 2차 만선호프로, 2명 팀은 을지정육(남은 2석)
-ok("2차 나눔: 4명 을지정육 · 3명 만선호프 · 2명 을지정육", T.map((x) => x.stops[1]).join() === "을지정육,만선호프,을지정육" && T[1].full2.join() === "을지정육" && !T[0].full2.length && !T[2].full2.length, T);
-ok("2차로 올 예정: 을지정육 2팀 6명, 만선호프 1팀 3명", d1.cp.per.na.later.people === 6 && d1.cp.per.na.later.teams === 2 && d1.cp.per.cha.later.people === 3, { na: d1.cp.per.na.later, cha: d1.cp.per.cha.later });
+ok("일어난 일 한 줄: 가상 손님 3팀, 1·2차 빈자리 모자람", ev.k === "ticket" && ev.text === "가상 손님 3팀: 4명 우기식당 을지로점 → 만선호프 · 3명 을지정육 → 만선호프(우기식당 을지로점 빈자리 모자람) · 2명 우기식당 을지로점 → 만선호프", ev);
+// 2차도 자리만큼 나눔(#41): 만선호프 10석에 2차로 9명 예정 → 3팀 모두 만선호프(아직 자리 있음), 남은 2차 1석이라 다음 2명 코스 2차는 토리카미
+ok("2차: 3팀 모두 만선호프(10석에 9명)", T.map((x) => x.stops[1]).join() === "만선호프,만선호프,만선호프" && T.every((x) => !x.full2.length), T);
+ok("2차로 올 예정: 만선호프 3팀 9명, 을지정육(22:30 닫음)은 2차 없음", d1.cp.per.cha.later.people === 9 && d1.cp.per.cha.later.teams === 3 && d1.cp.per.na.later.people === 0, { na: d1.cp.per.na.later, cha: d1.cp.per.cha.later });
+ok("2차 나눔: 만선호프 2차 1석 남아 손님 폰 2명 코스 2차는 토리카미", pickCourse(d1, { people: 2 }).map((s) => s.name).join() === "을지정육,토리카미", pickCourse(d1, { people: 2 }).map((s) => s.name));
 ok("가상 티켓마다 따로 적지 않음(한 줄만)", d1.events.filter((e) => /^티켓/.test(e.text)).length === 0, d1.events.map((e) => e.text));
 const key = R.keys().ba;
 const ow = R.ownerView("ba", key);
 ok("사장님 화면: 빈자리 6, 오는 중 6명 가상 2팀", ow.seats === 6 && ow.coming.people === 6 && ow.coming.fake === 2, { seats: ow.seats, c: ow.coming });
 
-// 4 진짜 손님 티켓은 가상이 아님(몸에 fake를 넣어도 무시)
-const rt = R.call("ticket", "b", { rm: true, people: 2, stops: ["da"], lang: "ko", fake: true });
-ok("손님 티켓 받음", rt.ticket && rt.ticket.stops[0].id === "da", rt);
+// 4 진짜 손님 티켓은 가상이 아님(몸에 fake를 넣어도 무시), 가상 3명 팀이 간 을지정육(22시 할인 있음)으로
+const rt = R.call("ticket", "b", { rm: true, people: 2, stops: ["na"], lang: "ko", fake: true });
+ok("손님 티켓 받음", rt.ticket && rt.ticket.stops[0].id === "na", rt);
 const d2 = snap();
 ok("티켓 4팀 · 가상은 그대로 3팀", d2.cp.tickets === 4 && d2.cp.fake === 3, d2.cp);
-ok("손님 티켓은 일어난 일에 적힘", /^쿠폰 받음 2명: 명품 을지순대국/.test(d2.events[0].text), d2.events[0]);
-ok("명품 을지순대국 남은 빈자리 8 − 3 − 2 = 3", freeSeats(d2, d2.shops.find((s) => s.id === "da")) === 3);
+ok("손님 티켓은 일어난 일에 적힘", /^쿠폰 받음 2명: 을지정육/.test(d2.events[0].text), d2.events[0]);
+ok("을지정육 남은 빈자리 6 − 3 − 2 = 1", freeSeats(d2, d2.shops.find((s) => s.id === "na")) === 1, freeSeats(d2, d2.shops.find((s) => s.id === "na")));
 
-// 5 계산하면 오는 중에서 빠짐(자리가 다시 남음): 손님 티켓으로 명품 을지순대국 계산
-const tk = rt.ticket.id, code = R.codeOf("da").code;
-const ck = R.call("check", "b", { rm: true, ticket: tk, code: "da." + code });
+// 5 계산하면 오는 중에서 빠짐(자리가 다시 남음): 손님 티켓으로 을지정육 계산
+const tk = rt.ticket.id, code = R.codeOf("na").code;
+const ck = R.call("check", "b", { rm: true, ticket: tk, code: "na." + code });
 R.call("pay", "b", { rm: true, ticket: tk, hold: ck.hold, amount: 40000 });
-ok("계산한 팀은 오는 중에서 빠짐", snap().cp.per.da.coming.people === 3, snap().cp.per.da.coming);
+ok("계산한 팀은 오는 중에서 빠짐", snap().cp.per.na.coming.people === 3, snap().cp.per.na.coming);
 
-// 6 두 번 더 보내면 한식이 다 차고 다른 메뉴로
-R.call("crowd", "a", { rm: true, admin: A });
+// 6 두 번 더 보내면 한식이 다 차고 다른 메뉴로, 2차도 자리가 차면 나눔(#41)
+const c2 = R.call("crowd", "a", { rm: true, admin: A });
+ok("다음 3팀: 3명 팀은 2차 만선호프 빈자리 모자람", c2.teams[1]?.full2.join() === "만선호프" && !c2.teams[1].stops.includes("만선호프"), c2.teams);
 const c3 = R.call("crowd", "a", { rm: true, admin: A });
 ok("한식 다 차면 다른 메뉴로 보냄", c3.teams.some((x) => x.menu === "" && x.stops.length && x.full.length), c3.teams);
 ok("다른 메뉴로 간 팀 설명에 한식 자리 참", c3.teams.filter((x) => x.menu === "").every((x) => x.full.length > 0), c3.teams);
 const d3 = snap();
-ok("가상 9팀", d3.cp.fake === 9 && d3.cp.tickets === 10, d3.cp);
+ok("가상 8팀(마지막 2명 팀은 22시에 연 골목 가게 빈자리가 다 차 자리 없음)", d3.cp.fake === 8 && d3.cp.tickets === 9 && c3.teams[2]?.stops.length === 0, d3.cp);
 ok("빈자리가 음수로 안 감", d3.shops.every((s) => freeSeats(d3, s) >= 0));
 
 // 7 2시간 지나면 오는 중에서 빠짐

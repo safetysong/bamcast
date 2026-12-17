@@ -73,7 +73,8 @@ const NAMES = JSON.parse(fs.readFileSync(path.join(dir, "../public/shops.json"),
 ok("사실 칸: 가게 이름 없음", !NAMES.some((n) => JSON.stringify(res1).includes(n)), res1.코스);
 ok("사실 칸: 대표 메뉴·국물·매운 정도", res1.코스[0].대표_메뉴 === "숙성회 모둠" && res1.코스[0].국물 === "없음" && res1.코스[0].매운_정도 === "안 매움", res1.코스[0]);
 ok("알아들은 것: AI가 뽑은 인원·메뉴·예산", JSON.stringify(r.heard) === JSON.stringify(["people", "menu", "budget"]), r.heard);
-ok("사실 칸: 다음 시각 23:00 동네 예보·맞는 가게 수", /^23:00 평소보다 [+-]?\d+%/.test(res1.다음_시각_동네_예보) && res1.조건에_맞는_가게 === "3곳", res1);
+// 맞는 가게 수: 22시에 문 연 골목 한식집은 우기식당뿐(명품 을지순대국·충무로뚝배기 22:00 닫음, #118)
+ok("사실 칸: 다음 시각 23:00 동네 예보·맞는 가게 수 1곳", /^23:00 평소보다 [+-]?\d+%/.test(res1.다음_시각_동네_예보) && res1.조건에_맞는_가게 === "1곳", res1);
 ok("사실 칸: 1차 할인 「결제 금액의 20% 할인(1인 최대 2000원)」", res1.코스[0].지금_할인 === "결제 금액의 20% 할인(1인 최대 2000원)", res1.코스[0]);
 
 // 2) 같은 말·같은 상태는 저장해 둔 답(모델을 다시 안 부름)
@@ -100,16 +101,16 @@ ok("지킴이: 첫 줄만 씀", r.why === "첫째 줄", r.why);
 // 4) 모델이 이상한 값을 줘도 다듬음: 인원 0 → 폰 인원 칸, 예산 500 → 없음, 인원 30 → 10
 fakeIn = { people: 0, menu: "카페", budget: 500 }; fakeWhy = () => "카페 시험";
 r = await ask({ q: "커피 한잔 다듬기", lang: "ko", people: 3 });
-ok("다듬기: 인원 0이면 폰 인원 칸(3), 예산 500은 없음", r.people === 3 && r.menu === "카페" && r.budget === 0 && r.pick[0] === "ta", r);
+ok("다듬기: 인원 0이면 폰 인원 칸(3), 예산 500은 없음(카페 섹터커피는 22:00에 닫아 코스 없음)", r.people === 3 && r.menu === "카페" && r.budget === 0 && r.pick.length === 0, r);
 fakeIn = { people: 30, menu: "중식", budget: 20000 };
 r = await ask({ q: "짜장면 30명 다듬기", lang: "ko", people: 2 });
 ok("다듬기: 인원 30은 10, 목록 밖 메뉴는 아무거나", r.people === 10 && r.menu === "" && r.budget === 20000, r);
-ok("다듬기: 10명 앉을 곳은 만선호프·섹터커피(빈자리 10)뿐", r.pick.join() === "cha,ta", r.pick);
+ok("다듬기: 10명 앉을 곳은 만선호프(빈자리 10)뿐(섹터커피는 22:00에 닫음)", r.pick.join() === "cha", r.pick);
 
 // 5) 예산 때문에 빈 코스: 사실 칸에 「예산을 올리면」
 fakeIn = { people: 2, menu: "한식", budget: 10000 }; fakeWhy = (f) => f.예산을_올리면 || "없음";
 r = await ask({ q: "한식 1인 1만 원 힌트", lang: "ko", people: 2 });
-ok("빈 코스: 코스 없음·예산 올리면 1인 20000원이면 2곳", r.pick.length === 0 && r.why === "1인 20000원이면 2곳", r);
+ok("빈 코스: 코스 없음·예산 올리면 1인 30000원이면 1곳(22시 문 연 한식집은 우기식당 23,000원뿐)", r.pick.length === 0 && r.why === "1인 30000원이면 1곳", r);
 
 // 6) 거절·오류·도구 안 부름 → 규칙으로 뽑기, 까닭 null, 저장 안 함
 fakeIn = { people: 4, menu: "한식", budget: 30000 };
@@ -144,7 +145,7 @@ const G = [
 // 손님 화면 말로 찾기 칸의 예시 글(i18n.js askPh) 다섯 언어도 AI 없이 4명·한식으로 알아들음
 const ph = JSON.parse(fs.readFileSync(path.join(dir, "../public/app/i18n.js"), "utf8").match(/askPh: (\[.*\]),/)[1]);
 ok("예시 글 다섯 언어 읽음", ph.length === 5, ph);
-for (const q of ph) G.push([q, 4, "한식", /2만|20,000|2万/.test(q) ? 20000 : 0]); // th 예시도 「คนละ 20,000 วอน」(#64)
+for (const q of ph) G.push([q, 4, "한식", /3만|30,000|3万/.test(q) ? 30000 : 0]); // th 예시도 「คนละ 30,000 วอน」(#64, #118 22시엔 2만 원 한식이 닫아 3만 원으로)
 for (const [q, p, m, b] of G) {
   r = await ask({ q, lang: "ko", people: 3 }, off);
   ok(`꺼짐 「${q}」 → ${p}명·${m || "아무거나"}·${b}`, r.fallback && r.reason === "AI 연결 전" && r.people === p && r.menu === m && r.budget === b && r.why === null, r);
@@ -180,19 +181,20 @@ for (const [q, want, hw] of H) {
   const bad = Object.entries(want).filter(([k, x]) => r[k] !== x);
   ok(`조건 「${q}」 → ${JSON.stringify(want)}`, r.status === 200 && !bad.length, { bad, r });
   ok(`알아들은 것 「${q}」 → [${hw}]`, (r.heard || []).join() === hw, r.heard);
-  if (r.quiet) ok(`안 붐비는 「${q}」: 고른 곳 모두 「여유」`, r.pick.length && r.pick.every((id) => sh(id).status === "여유"), r.pick);
-  if (r.soup) ok(`국물 「${q}」: 1차가 국물 요리`, r.pick.length && sh(r.pick[0]).soup === true, r.pick);
+  // 22시엔 국물 가게(명품 을지순대국·충무로뚝배기 22:00, 사랑방칼국수 21:40)가 모두 닫아 국물을 고르면 코스 없음(#118)
+  if (r.quiet) ok(`안 붐비는 「${q}」: 고른 곳 모두 「여유」${r.soup ? "(국물이라 22시엔 코스 없음)" : ""}`, r.soup ? r.pick.length === 0 : r.pick.length && r.pick.every((id) => sh(id).status === "여유"), r.pick);
+  if (r.soup) ok(`국물 「${q}」: 22시엔 국물 가게가 모두 닫아 코스 없음(국물 아닌 1차를 대신 넣지 않음)`, r.pick.length === 0, r.pick);
   if (r.mild) ok(`안 매운 「${q}」: 고른 곳 모두 안 매움`, r.pick.every((id) => !sh(id).spicy), r.pick);
 }
 r = await ask({ q: "2 people hot soup not spicy", lang: "en", people: 2 }, off);
-ok("태국 손님 목표: 국물·안 매운 2명 → 1차 명품 을지순대국(da), 조금 매운 충무로뚝배기 없음", r.pick[0] === "da" && !r.pick.includes("ra"), r.pick);
+ok("태국 손님 목표: 국물·안 매운 2명 → 22시엔 명품 을지순대국(22:00 닫음)이 빠져 코스 없음, 조금 매운 충무로뚝배기도 없음", r.pick.length === 0 && !r.pick.includes("ra"), r.pick);
 r = await ask({ q: "둘이 안 붐비는 한식집", lang: "ko", people: 2 }, off);
 ok("민지 목표: 안 붐비는 한식 2명 → 1차 여유 한식(보통인 충무로뚝배기 아님)", ["ba", "da"].includes(r.pick[0]) && r.pick[0] !== "ra", r.pick);
 
 // 9) AI가 quiet·soup·mild를 뽑으면 그대로, 옛 모양(세 칸만)이면 false
 fakeIn = { people: 2, menu: "", budget: 0, quiet: true, soup: true, mild: true }; fakeWhy = (f) => JSON.stringify(f.조건);
 r = await ask({ q: "two of us, calm place with warm soup, nothing spicy", lang: "en", people: 3 });
-ok("AI 세 조건: heard·코스", r.ai === true && r.quiet && r.soup && r.mild && (r.heard || []).join() === "people,quiet,soup,mild" && r.pick[0] === "da", r);
+ok("AI 세 조건: heard·코스(22시엔 국물 가게가 모두 닫아 코스 없음)", r.ai === true && r.quiet && r.soup && r.mild && (r.heard || []).join() === "people,quiet,soup,mild" && r.pick.length === 0, r);
 const lastFacts = JSON.parse(log[log.length - 1].messages[2].content[0].content);
 ok("AI 세 조건: 사실 칸 조건에 붐빔·국물·매운맛", lastFacts.조건.붐빔 === "「여유」인 곳만" && lastFacts.조건.국물 === "1차는 국물 요리" && lastFacts.조건.매운맛 === "안 매운 곳만", lastFacts.조건);
 fakeIn = { people: 2, menu: "한식", budget: 0 };
@@ -208,7 +210,7 @@ const keyBa = room.keys.ba;
 const st5 = await LIVE.getByName("r5555").call("shop", "a", { rm: true, id: "ba", key: keyBa, status: "만석", seats: 0, offer: 2000, hours: [21, 22, 23] });
 ok("방: 우기식당 만석으로 바꿈", !st5.error, st5);
 r = await ask({ q: "한식 둘이", lang: "ko", people: 2 }, off, "5555");
-ok("방: 그 방에서 우기식당이 만석이면 1차는 명품 을지순대국(da)", r.status === 200 && r.pick[0] === "da", r);
+ok("방: 그 방에서 우기식당이 만석이면 한식 코스 없음(다른 골목 한식집은 22:00에 닫음)", r.status === 200 && r.pick.length === 0, r);
 r = await ask({ q: "한식 둘이", lang: "ko", people: 2 }, off);
 ok("기본 판은 그대로 우기식당(ba)", r.pick[0] === "ba", r);
 
@@ -222,7 +224,8 @@ ok("언어: lang fr이면 말(일본어)에서 짐작", /손님 언어: 日本�
   const { pickCourse } = await import("../public/app/course.js");
   const SHJ = JSON.parse(fs.readFileSync(path.join(dir, "../public/shops.json"), "utf8")).shops.filter((s) => s.street === "골목");
   const per = Object.fromEntries(SHJ.map((s) => [s.id, { left: 10 }]));
-  const dd = { clock: 22, fc: { h: [19, 20, 21, 22, 23, 0, 1, 2, 3] }, shops: SHJ, cp: { per } };
+  // 22시엔 문 연 골목 한식집이 우기식당뿐이라(#118) 한식집이 여럿 연 21시로 봄(명품 을지순대국·충무로뚝배기 22:00 닫음)
+  const dd = { clock: 21, fc: { h: [19, 20, 21, 22, 23, 0, 1, 2, 3] }, shops: SHJ, cp: { per } };
   const a = pickCourse(dd, { people: 4, menu: "한식" });
   per[a[0].id].left = 0;
   const b = pickCourse(dd, { people: 4, menu: "한식" });
