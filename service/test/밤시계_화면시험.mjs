@@ -133,7 +133,7 @@ await vis.waitForSelector(".hero h2");
 const eb = await vis.$eval(".eyebrow", (e) => e.innerText);
 // #118: 「실제 가게, 빈자리·할인은 시범 운영 가정」은 맨 위 줄에서 코스 칸 아래 작은 글로 옮김(손님 첫 카드 가림 줄임)
 ok("손님: 어젯밤 다시 보기 한 줄", eb === `어젯밤 ${ym}월 ${yd}일(${yw}) 실제 자료로 다시 보기`, eb);
-ok("손님: 시범 운영 가정 한 줄은 코스 칸 아래에", (await vis.$$eval(".sect .note", (xs) => xs.map((x) => x.innerText))).includes("실제 가게, 빈자리·할인은 시범 운영 가정"), await vis.$$eval(".sect .note", (xs) => xs.map((x) => x.innerText)));
+ok("손님: 시연용 예시 한 줄은 코스 칸 아래에", (await vis.$$eval(".sect .note", (xs) => xs.map((x) => x.innerText))).includes("가게 이름은 실제, 빈자리·할인·웨이팅은 시연용 예시"), await vis.$$eval(".sect .note", (xs) => xs.map((x) => x.innerText)));
 const fr = await vis.$eval(".hero .fcrow", (e) => e.innerText); // 시안 A(12/14): % 숫자는 제목이 아니라 예보 줄 「평소보다 +n%」
 ok("손님: 23시 예보 % = 서울시 판과 같음", fr.includes(`${Math.abs(f1.r[4])}%`), fr);
 ok("손님: 실시간 밤 예보 이름에 AI 없음", /예보/.test(fr) && !/AI/.test(fr), fr);

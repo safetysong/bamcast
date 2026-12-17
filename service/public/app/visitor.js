@@ -271,7 +271,7 @@ const dealTag = (s) => (couponNow(s)
   ? `<span class="deal">${t("deal", rateOf(s))}</span><span class="capl">${t("cap", won(s.offer))}</span>${pitchTag(s)}`
   : `<p class="nodeal">${s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`);
 // ±10% 안은 「평소와 비슷해요 · +6%」(단계 「평소 수준」과 같은 말), 그 밖은 많아요·적어요
-const sgn = (x) => `${x > 0 ? "+" : ""}${x}%`;
+const sgn = (x) => `${x > 0 ? "+" : x < 0 ? "−" : ""}${Math.abs(x)}%`; // 빼기는 빼기표(−) 하나로(12/17 문구 점검)
 const hhmm = (s) => s.replace(/^0(\d):/, "$1:");
 const hoursText = (hs) => (hs && hs.length ? t("hours", hs[0], (hs[hs.length - 1] + 1) % 24) : "");
 
@@ -408,6 +408,7 @@ function homeView() {
   const stations = trains().map((x) => `${esc(v(x.st))} ${x.t}`).join(", ");
   const urgent = rideUrgent(), band = rideBand();
   const nCp = cs.filter((s) => couponNow(s)).length;
+  // 예보 설명 속 성적: verify.json 「한눈」 1시간 전 AI 경보 정확도 88.8%를 첫 화면 큰 숫자(score.js top)처럼 반올림한 89%
   return top(esc(v(AREA)), `${linkPill()}${hasCp() ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`, backSeoul()) + `
   ${S.note ? `<div class="alert" role="alert"><b>${t(S.note + "H")}</b><p>${t(S.note)}</p></div>` : ""}
   ${waitCard()}
@@ -429,7 +430,7 @@ function homeView() {
   <section class="sect fcinfo">
     <div class="stripw"><p class="sh"><span>${t("stripH")}</span></p><div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div></div>
     ${urgent ? "" : band || `<p class="note">${t("noteLast", stations)}</p>`}
-    <details class="how" ${S.howOpen ? "open" : ""}><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", 48, 88.8)}</p>`}</details>
+    <details class="how" ${S.howOpen ? "open" : ""}><summary>${t("howFc")}</summary>${fc.src === "rt" ? `<p class="note">${t("noteRt", fc.days)}</p>` : `<p class="note">${t("noteBase", hr(fc.h[upto]))}</p><p class="note">${t("noteAcc", 48, 89)}</p>`}</details>
     <p class="src">${t(fc.src === "rt" ? "srcRt" : "srcFc")} · <a class="psrc" href="/photos" target="_blank" rel="noopener">${t("photoSrc")}</a></p>
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
@@ -939,6 +940,7 @@ function shopSheet(id, fromTicket = false) {
     <div class="two sbtn"><button class="ghost" data-act="route" data-id="${s.id}">${I.pin}${t("route")}</button><button class="ghost dmb" data-act="dm" data-id="${s.id}">${I.chat}${t("askRes")}</button></div>
     <p class="note">${t("notResL")}</p>
     ${nearHtml(s, 3)}
+    <p class="note">${t("demoShops")}</p>
     ${fromTicket ? "" : s.status === "만석" ? `<p class="nodeal">${t("fullNo")}</p>` : closedNow(S.snap, s) ? `<p class="nodeal">${t("closedNo")}</p>` : `<div class="two stk">${btn(0)}${btn(1)}</div>`}`;
   openSheet(sheetHtml(v(s.name), esc(v(s.name)), body));
 }
@@ -969,7 +971,8 @@ function waitSheet(id) {
     <div class="wppl"><span>${t("wPpl")}</span><span class="step"><button data-act="wppl" data-d="-1" aria-label="${esc(t("minus"))}" ${S.wPpl <= 1 ? "disabled" : ""}>−</button><span>${t("ppl", S.wPpl)}</span><button data-act="wppl" data-d="1" aria-label="${esc(t("plus"))}" ${S.wPpl >= 10 ? "disabled" : ""}>+</button></span></div>
     <p class="note">${t("wHow", 10)}</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-    <button class="cta wgo" data-act="wgo" ${S.busy ? "disabled" : ""}>${t("wGo", S.wPpl)}</button>`;
+    <button class="cta wgo" data-act="wgo" ${S.busy ? "disabled" : ""}>${t("wGo", S.wPpl)}</button>
+    <p class="note">${t("demoShops")}</p>`;
   openSheet(sheetHtml(v(s.name), esc(v(s.name)), body));
 }
 function waitCard() {

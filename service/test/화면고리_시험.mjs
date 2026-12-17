@@ -298,7 +298,7 @@ await tap(r1, '[data-act="rgen"][data-v="여"]');
 await shot(r1, "18_손님_같이타기_고르기");
 ok(/자료: 서울 열린데이터광장 생활이동/.test(await r1.innerText(".pane .src").catch(() => "")), "귀가 화면 출처 한 줄");
 await r1.evaluate(() => document.querySelectorAll(".pane details.how").forEach((x) => { x.open = true; })); // #63: 정확도 근거는 「예보 근거」 접힘 안
-ok(/갈 사람 AI 예보 [\d,]+명\s*휴대폰 신호로 센 모든 귀가자 수\(택시 합승 신청자 수가 아님\)\s*(예보 근거\s*)?AI가 연 출발편의 81%는 실제로 3명 이상 모임\(서울 생활이동 1,398밤으로 배우고 처음 보는 56밤으로 확인, 귀가자 10명 중 1명이 신청한다고 보고 계산\)/.test(await r1.innerText(".pane").catch(() => "")), "택시 합승: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
+ok(/갈 사람 AI 예보 [\d,]+명\s*통신 데이터로 추정한 전체 귀가 인원\(택시 합승 신청자 수가 아님\)\s*(예보 근거\s*)?AI가 연 출발편의 81%는 실제로 3명 이상 모임\(서울 생활이동 1,398밤으로 학습하고 학습에 안 쓴 56밤으로 확인, 귀가자 10명 중 1명이 신청한다고 보고 계산\)/.test(await r1.innerText(".pane").catch(() => "")), "택시 합승: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
 await look(r1, "같이 타기 고르기");
 await tap(r1, '[data-act="rgo"]');
 ok(await waitText(r1, /합승할 사람 찾는 중/), "첫 신청: 찾는 중");
@@ -421,12 +421,12 @@ ok(!!target, "제안 받은 가게 있음");
 const ow = await page(PHONE, "제안 사장님");
 await ow.goto(`${BASE}/shop?r=${ROOM}&s=${target.id}&k=${target.k}`);
 await ow.waitForSelector(".prop");
-ok(/23시도 골목 할인 열까요\?/.test(await ow.innerText(".prop")), "사장님 폰: 23시도 골목 할인 열까요?");
+ok(/23시에도 골목 할인을 할까요\?/.test(await ow.innerText(".prop")), "사장님 폰: 23시에도 골목 할인을 할까요?");
 ok(await ow.locator("#dock .prop").count() === 1, "구청 제안은 아래에서 올라오는 판(세 단추 자리를 안 밀음, #63 점검 3)");
 ok(/평소보다 \+17%/.test(await ow.innerText(".prop")), "사장님 폰: 이 동네 23시 평소보다 +17%");
 ok(/1시간 뒤 23시 이 동네 생활인구 평소보다 \+17%/.test(await ow.innerText(".fcnow").catch(() => "")) && /낮 12시 AI 예보\(\+\d+%\)보다 늘었어요/.test(await ow.innerText(".fcnow").catch(() => "")), "사장님 앱: 1시간 뒤 예보 줄·낮 12시 예보보다 늘어남");
 ok(await ow.evaluate(() => { const f = document.querySelector(".fcnow"), t = document.querySelector(".today"); return !!(f && t && (f.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "오늘 밤 예보 줄이 오늘 실적보다 먼저(12/17 사장님 화면 새 배치)");
-ok(/구청 제안 · 낮에 정한 규칙대로\s+방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 제안 · 낮에 정한 규칙대로 방금(실제 시각 안 씀)");
+ok(/구청 할인 제안 · 낮에 정한 규칙대로\s+방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 할인 제안 · 낮에 정한 규칙대로 방금(실제 시각 안 씀)");
 await shot(ow, "24_사장님_구청제안");
 await look(ow, "사장님 구청 제안");
 // 받기 → 3초 「되돌리기」(그사이 누르면 아무것도 안 보냄) → 다시 받기
@@ -437,7 +437,7 @@ await ow.waitForTimeout(3500);
 const pj0 = await ow.evaluate(async ([r, id, k]) => (await (await fetch(`/api/live?r=${r}&s=${id}&k=${k}`)).json()).myShop.prop, [ROOM, target.id, target.k]);
 ok(pj0 && !pj0.ans && await ow.locator('[data-act="ans"][data-y="1"]').count() === 1, `되돌리기 → 3초 지나도 안 보냄·받기 단추 다시 ${JSON.stringify(pj0)}`);
 await tap(ow, '[data-act="ans"][data-y="1"]');
-ok(await waitText(ow, /구청 제안 받음 · 23시 할인 시작/), "사장님 받음 → 23시 할인 열림");
+ok(await waitText(ow, /구청 할인 제안 받음 · 23시 할인 시작/), "사장님 받음 → 23시 할인 열림");
 ok(await waitText(city, new RegExp(`${want}곳 중 1곳 받음`)), "서울시 판 새로 고침 없이 1곳 받음");
 ok(new RegExp(`${target.name} 구청 제안 받음`).test(await city.innerText(".evs")), "방금 일어난 일에 사장님 받음");
 const vShop = await city.evaluate(async ([r, id]) => (await (await fetch(`/api/live?r=${r}`)).json()).shops.find((x) => x.id === id), [ROOM, target.id]);
@@ -889,7 +889,7 @@ ok(/낮 12시 AI 예보/.test(fcT) && /오늘 밤은 평소 금요일 수준이�
 ok(/자료: 서울 열린데이터광장 서울 생활인구/.test(fcT), "사장님 예보 칸 출처 한 줄");
 // 오늘 밤 시간표(12/15 그래프 대신): 같은 붐빔·이어진 시각은 한 줄, 줄마다 시각·쉬운 말·할 일, 빈 시각은 진한 한 줄
 const tt = await pw.$$eval(".fct li", (xs) => xs.map((x) => ({ on: x.classList.contains("on"), t: x.querySelector(".tt").innerText, w: x.querySelector(".tw").innerText, s: x.querySelector(".tp")?.innerText || "", d: x.querySelector(".td").innerText.replace(/\s+/g, " ") })));
-ok(tt.length >= 2 && tt.length <= 6 && tt.filter((r) => r.on).length === 1 && tt.find((r) => r.on).t === "21시~23시" && /^우리 가게는 보통 한가한 때 · 할인으로 손님 모으기$/.test(tt.find((r) => r.on).d), `시간표 줄·우리 가게 빈 시각 한 줄 ${JSON.stringify(tt)}`);
+ok(tt.length >= 2 && tt.length <= 6 && tt.filter((r) => r.on).length === 1 && tt.find((r) => r.on).t === "21시~23시" && /^우리 가게 한산한 시간대 · 할인으로 손님 모으기$/.test(tt.find((r) => r.on).d), `시간표 줄·우리 가게 빈 시각 한 줄 ${JSON.stringify(tt)}`);
 ok(tt.every((r) => /^[^~]+시~[^~]+시$/.test(r.t) && /^(여유 있어요|보통이에요|약간 붐벼요|붐벼요)$/.test(r.w) && r.d.length > 0) && /^평소 금요일과 비슷\(\+7/.test(tt[0].s), "줄마다 시각·쉬운 말·할 일, % 숫자는 작게 「평소 금요일보다」");
 ok(await pw.locator(".band").count() === 0 && await pw.locator(".lgd").count() === 0, "막대 그래프·범례 없음");
 // 띠 색이 모두 「평소」라 왜 비는지 안 보임(사장님 대역 12/10): 빈 시각 까닭은 18시 카드 첫 줄로, 범위 대신 숫자 하나(#63 점검 8)
@@ -905,7 +905,7 @@ await shot(pw, "52_사장님_18시_문구기다림");
 ok(await pw.waitForSelector(".pt .aim", { timeout: 6000 }).then(() => true).catch(() => false), "문구 옴 → AI 표시");
 const ph = (await pw.innerText(".prop.offer")).replace(/\s+/g, " ");
 // #63 점검 8·9: 카드는 까닭 · 질문(단추와 같은 말 「올리기」) · 돈 · 단추 네 줄, 규칙은 「고치기」 안으로, 「가게가 받는 돈」 뺌
-ok(/4명 72,000원이면 8,000원 할인 쓰인 쿠폰 1장에 중개 수수료 1,000원\(가게 부담\)/.test(ph) && /21시~23시, 결제 금액의 20% 할인할까요\? 1인 최대 2,000원/.test(ph) && /쿠폰 10장 23시에 저절로 끝나요/.test(ph) && !/가게가 받는 돈/.test(ph), `18시 제안 ${ph}`);
+ok(/4명 72,000원이면 8,000원 할인 쓰인 쿠폰 1장에 중개 수수료 1,000원\(가게 부담\)/.test(ph) && /21시~23시, 결제 금액의 20% 할인할까요\? 1인 최대 2,000원/.test(ph) && /쿠폰 10장 23시에 자동으로 끝나요/.test(ph) && !/가게가 받는 돈/.test(ph), `18시 제안 ${ph}`);
 ok((await pw.innerText(".vc")).includes(PITCH.ko) && /결제 금액의 20% 할인/.test(await pw.innerText(".vc")) && /1인 최대 2,000원/.test(await pw.innerText(".vc")), "미리 보기: 손님 카드 할인 줄 + AI 문구");
 ok(await pw.locator(".prop.offer").count() === 1 && await pw.locator(".prop").count() === 1, "색 칸은 18시 제안 하나");
 const tapH = await pw.evaluate(() => [...document.querySelectorAll(".prop.offer button, .pv button")].map((b) => Math.round(b.getBoundingClientRect().height)));

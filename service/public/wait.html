@@ -56,7 +56,14 @@ body { background: #F2F4F6; color: var(--l1); font-size: 17px; }
 .next small { font-size: 17px; font-weight: 700; opacity: .9; }
 .next:disabled { background: #E8EBEF; color: var(--l2); }
 .err { margin: 10px 20px 0; color: #8E1630; font-weight: 700; }
-.bad { padding: 40px 20px; font-size: 18px; }
+.bad { padding: 80px 24px 12px; font-size: 17px; color: var(--l2); line-height: 1.6; text-align: center; }
+.bad b { font-size: 24px; font-weight: 800; color: var(--l1); }
+/* 주소 없이·틀린 주소로 열면 막다른 화면이었음(12/17 남의 눈 심사): 가운데 한 줄 + 사장님 앱(가게 고르기)으로 가는 단추 */
+.golink { display: flex; align-items: center; justify-content: center; width: max-content; min-height: 56px; margin: 8px auto 0; padding: 0 24px; border-radius: 16px; background: #fff; border: 1.5px solid #D6DAE1; color: var(--l1); font-size: 17px; font-weight: 800; text-decoration: none; }
+/* 가게 이름 옆 ⌄: 폰에서 바로 연 웨이팅판에서 가게 고르기(/owner)로 돌아가는 길(폰 틀 안에서는 왼쪽 목록이 있어 안 붙임) */
+.whd h1 a { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0; color: inherit; text-decoration: none; }
+.whd h1 a svg { width: 20px; height: 20px; color: var(--l2); flex: none; }
+.demo { margin: 12px 20px 0; font-size: 15px; color: var(--l2); line-height: 1.5; word-break: keep-all; }
 .empty { padding: 20px 16px 22px; color: var(--l2); font-size: 17px; border-top: 1px solid #EEF0F3; }
 @media (max-width: 370px) { .list li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 8px; padding: 12px; } .acts button { min-width: 56px; padding: 0 10px; } .sum b { font-size: 23px; } }
 </style>
@@ -70,13 +77,18 @@ const S = { b: null, err: "", busy: false, now: Date.now(), at: Date.now() };
 const $app = document.getElementById("app");
 const mins = (ms) => Math.max(0, Math.floor((S.now - ms) / 60e3));
 const LANG = { en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
+// 폰 틀(iframe) 밖에서 연 웨이팅판만 가게 이름에 「다른 가게 고르기」 길을 붙임
+const TOP = (() => { try { return window.top === window; } catch { return false; } })();
+const DOWN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+const dead = (h) => `<p class="bad"><b>${esc(h)}</b><br>사장님 앱에서 가게를 고르면 열려요</p><a class="golink" href="/owner" target="_top">사장님 앱으로</a>`;
 function render() {
   const b = S.b;
   if (!b) return;
-  if (b.bad) { $app.innerHTML = `<p class="bad">가게 주소가 맞지 않아요</p>`; return; }
+  if (b.bad) { $app.innerHTML = dead("가게 주소가 맞지 않아요"); return; }
   const line = b.line, w = line.filter((x) => x.st === "w"), first = w[0];
   const ppl = line.reduce((a, x) => a + x.people, 0);
-  const tags = (x) => [x.fake ? "가상" : "", LANG[x.lang] || "", x.push ? `순서 미룸 ${x.push}번` : ""].filter(Boolean).map((t) => `<span>${t}</span>`).join("");
+  // 시연 흐름 가상 팀은 줄마다 「가상」을 붙이지 않고 화면 맨 아래 한 줄에 한 번 「시연용 예시」(줄마다·칸마다 붙으면 다 가짜로 읽힘, 12/17 남의 눈 심사)
+  const tags = (x) => [LANG[x.lang] || "", x.push ? `순서 미룸 ${x.push}번` : ""].filter(Boolean).map((t) => `<span>${t}</span>`).join("");
   const row = (x) => x.st === "c"
     ? `<li class="c"><span class="no">${x.no}<small>${x.people}명</small></span>
       <span class="who"><p class="ago">${mins(x.ct) ? `호출 ${mins(x.ct)}분 지남` : "방금 호출"}</p><p>${mins(x.ms)}분 기다림</p>${tags(x) ? `<span class="tags">${tags(x)}</span>` : ""}</span>
@@ -84,7 +96,7 @@ function render() {
     : `<li><span class="no">${x.no}<small>${x.people}명</small></span>
       <span class="who"><p>${mins(x.ms)}분 기다림</p>${tags(x) ? `<span class="tags">${tags(x)}</span>` : ""}</span>
       <span class="acts"><button class="call" data-a="waitCall" data-id="${x.id}">호출</button><button data-a="waitSeat" data-id="${x.id}">착석</button></span></li>`;
-  $app.innerHTML = `<header class="whd"><div><p class="k">웨이팅 관리</p><h1>${esc(b.name)}</h1></div><span class="on"><i></i>밤예보 참여</span></header>
+  $app.innerHTML = `<header class="whd"><div><p class="k">웨이팅 관리</p><h1>${TOP ? `<a href="/owner" aria-label="${esc(b.name)}, 다른 가게 고르기">${esc(b.name)}${DOWN}</a>` : esc(b.name)}</h1></div><span class="on"><i></i>밤예보 참여</span></header>
     <section class="card sum" aria-label="지금 웨이팅">
       <div><span>대기</span><b>${line.length}<small>팀</small></b></div><div><span>인원</span><b>${ppl}<small>명</small></b></div><div><span>예상 대기</span><b>${line.length * b.teamMin}<small>분</small></b></div>
       <p class="sumf">오늘 착석 <b>${b.seated}팀</b> · 노쇼 ${b.noShow} · 손님 취소 ${b.out}</p>
@@ -92,9 +104,10 @@ function render() {
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     <section class="card" aria-label="대기 목록"><p class="lab"><b>대기 목록</b><span>${line.length}팀</span></p>
     ${line.length ? `<ul class="list">${line.map(row).join("")}</ul>` : `<p class="empty">지금 기다리는 팀이 없어요</p>`}</section>
+    <p class="demo">가게 이름은 실제, 웨이팅 손님은 시연용 예시</p>
     <div class="bar"><button class="next" data-a="waitCall" ${first ? "" : "disabled"}>${first ? `다음 팀 호출 <small>${first.no}번 · ${first.people}명</small>` : "기다리는 팀 없음"}</button></div>`;
 }
-if (!SHOP || KEY.length < 8) $app.innerHTML = `<p class="bad">가게 주소가 필요해요</p>`;   // 12/17: 주소만으로 열면 「여는 중」에서 멈췄음
+if (!SHOP || KEY.length < 8) $app.innerHTML = dead("가게 주소가 필요해요");   // 12/17: 주소만으로 열면 「여는 중」에서 멈췄음
 else connect({ params: () => ({ s: SHOP, k: KEY }), onSnap: (d) => { if (d.myShop) { S.b = d.myShop; S.now = Date.now(); render(); } } });
 setInterval(() => { S.now = Date.now(); render(); }, 30e3); // 호출 뒤 지난 분
 document.addEventListener("click", async (e) => {

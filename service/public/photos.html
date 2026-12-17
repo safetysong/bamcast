@@ -83,10 +83,12 @@ import { LOOK, CREDIT, shopPic } from "/app/look.js";
       for (const m of lo?.menus || []) if (m.pic) add(m.pic, CREDIT[lo.cr], s.name);
     }
     const list = [...byPic.values()].sort((a, b) => a.names[0].localeCompare(b.names[0], "ko"));
-    cnt.textContent = `가게 사진 ${list.length}장 · 가게 ${shops.filter((s) => shopPic(s.id)).length}곳`;
+    // 사진은 대부분 그 가게에서 찍은 것이 아니라 같은 음식의 예시 사진(look.js 머리 설명), 그 가게를 찍은 사진(expic.js real)만 따로 셈
+    const real = list.filter((r) => r.cr.real).length;
+    cnt.textContent = `사진 ${list.length}장 · 가게 ${shops.filter((s) => shopPic(s.id)).length}곳에 씀 · 자유 이용 사진, 그 가게를 찍은 사진 ${real}장 말고는 같은 음식의 예시 사진`;
     rows.innerHTML = list.map((r) => `<tr>
-      <td class="ph"><i role="img" aria-label="${esc(r.names[0])} 사진" style="background-image:url(/img/${encodeURIComponent(r.pic)}.jpg)"></i></td>
-      <td class="sh">${esc(r.names.join(", "))}</td>
+      <td class="ph"><i role="img" aria-label="${esc(r.names[0])} ${r.cr.real ? "가게" : "예시"} 사진" style="background-image:url(/img/${encodeURIComponent(r.pic)}.jpg)"></i></td>
+      <td class="sh">${esc(r.names.join(", "))}${r.cr.real ? " · 그 가게 사진" : ""}</td>
       <td>${esc(r.cr.by)}</td>
       <td>${link(r.cr.page, r.cr.site)}</td>
       <td class="lic">${link(r.cr.url, r.cr.lic)}</td>

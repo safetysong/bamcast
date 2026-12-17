@@ -277,6 +277,10 @@
 .gone { padding: 80px 24px; text-align: center; }
 .gone h2 { font-size: 26px; font-weight: 800; }
 .gone p { margin-top: 10px; color: var(--l2); }
+.gone .golink { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 20px; padding: 0 24px; border-radius: 16px; background: #fff; border: 1.5px solid #D6DAE1; color: var(--l1); font-size: 17px; font-weight: 800; text-decoration: none; }
+/* 가게 이름 옆 ⌄(폰에서 바로 연 사장님 앱만, owner.js TOP): 누르면 가게 고르기(/owner), 누르는 곳 44px이되 머리줄 높이는 그대로 */
+.tt0 h1 .swap { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0; color: inherit; text-decoration: none; }
+.tt0 h1 .swap svg { width: 20px; height: 20px; flex: none; color: var(--l2); }
 /* #69 18시 제안 나: 흰 카드 + 아이콘 줄, 단추만 파랑(기획자 12/12 지시) */
 .prop.offer.wh { background: #fff; color: var(--l1); border: 2px solid var(--ink); }
 .offer.wh .olab { font-size: 16px; font-weight: 800; color: var(--ink); }
@@ -411,6 +415,9 @@ body.light { background: #F2F4F6; }
 .inbox .iz { font-size: 17px; color: var(--l2); }
 .coming b { word-break: keep-all; }
 .seatl, .terms { word-break: keep-all; }
+/* 화면 맨 아래 한 줄 「가게 이름은 실제, …시연용 예시」(칸마다 붙이던 표지를 한 번으로 모음, 12/17 남의 눈 심사) */
+.demo { margin: -12px 24px 28px; font-size: 15px; color: var(--l2); line-height: 1.5; word-break: keep-all; }
+.today .iz { font-size: 17px; color: var(--l2); word-break: keep-all; }
 /* 함께 둘러보기(/tour)는 단계마다 그 칸만 보이게 body에 data-tf를 붙임(12/15 기획자 지시), 사장님 앱을 따로 열면 다 보임 */
 body[data-tf]:not([data-tf="dm"]) #dock { display: none !important; }
 body[data-tf="dm"] #dock { position: static; padding-bottom: 12px; } /* 12/17 둘러보기 5단계: 문의 칸이 폰 맨 아래에 붙어 가운데가 비었음 → 「오는 중」 칸 바로 밑에 이어 붙임 */

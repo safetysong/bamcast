@@ -151,7 +151,7 @@ ok(dirs[dirs.length - 1] === "@other" && dirs.length === 5, "한국어: 집 방�
 await v.locator('[data-act="rdir"][data-v="@other"]').click();
 await sleep(300);
 const ot = await v.innerText(".pane");
-ok(/올빼미버스\s*N15 N26 N30 N31 N37 N62 N73 · 을지로3가역 앞 정류장 73m/.test(ot) && /택시 앱으로 불러요/.test(ot) && !(await v.$('[data-act="rgo"]')), "다른 동네: 실제 올빼미버스 노선·택시 앱, 택시 합승 단추 없음", ot.slice(0, 300));
+ok(/올빼미버스\s*N15 N26 N30 N31 N37 N62 N73 · 을지로3가역 앞 정류소 73m/.test(ot) && /택시 앱으로 불러요/.test(ot) && !(await v.$('[data-act="rgo"]')), "다른 동네: 실제 올빼미버스 노선·택시 앱, 택시 합승 단추 없음", ot.slice(0, 300));
 await shot(v, "5_다른동네");
 await clean(v, "다른 동네");
 await v.goBack();

@@ -55,7 +55,7 @@ body { background: var(--bg); color: var(--t1); }
     <p class="sub">1시간 뒤 붐빔 예보, 빈자리 골목 가게, 할인 쿠폰, 사장님께 묻기</p>
     <ol class="flow">
       <li><div><b>서울 동네별 붐빔 예보</b><span>번화가 10곳 중 오늘 밤 붐빌 곳과 덜 붐빌 곳</span></div></li>
-      <li><div><b>웨이팅 없는 골목 가게 코스</b><span>빈자리가 있는 가게만, 가게가 한산한 시간에 할인</span></div></li>
+      <li><div><b>웨이팅 없는 골목 가게 코스</b><span>빈자리가 있는 가게만, 가게가 한산한 시간대에 할인</span></div></li>
       <li><div><b>사장님께 묻고 자리 잡기</b><span>AI 추천 질문으로 묻고, 방문 예약까지</span></div></li>
     </ol>
     <div class="qrw"><div class="qr" id="qr" aria-hidden="true"></div><div><b>내 폰으로 열기</b><span>폰 카메라로 찍으면 같은 앱이 열려요</span></div></div>
@@ -81,13 +81,14 @@ f.addEventListener("load", () => { ph.querySelector(".wait")?.remove(); noBar();
 ph.append(f);
 // 폰 그림: 앱 안 화면은 갤럭시 S25 크기(360×780 CSS px) 그대로 두고, 폰 틀 전체를 PC 화면 높이에 맞춰 키움(사장님 화면과 같은 규칙)
 // 12/17 22:42 기획자 지시
-//   배율 = 남는 높이 / 780(1~1.25, 줄이지 않음), 1366×768은 1(360×780, 페이지를 내리면 폰 아래 끝까지 보임), 1920×1080은 1.25(450×975)
-//   폰이 화면보다 길면 따라오는 자리(sticky)를 올려 폰 아래 끝까지 보이게
+//   배율 = 머리줄 아래 남는 높이 / 780(0.85~1.25), 1366×768은 약 0.87(폰 아래 쿠폰 단추까지 한 화면에), 1440×900은 약 1.02, 1920×1080은 1.25(450×975)
+//   0.85 아래로는 줄이지 않음(앱 안 15px 글이 13px 아래로 작아짐), 그보다 낮은 창은 폰이 따라오는 자리(sticky)를 올려 내리면 폰 아래 끝까지 보이게
+//   배율은 iframe에 transform으로만 줌: 앱 문서 안 크기·좌표는 그대로 360×780이라 누름·지도·QR 좌표가 안 어긋남
 const PW = 360, PH = 780;
 function phoneBox() {
   const top = document.querySelector(".snav").offsetHeight, pv = document.querySelector(".pv"), pvr = document.querySelector(".pvr");
   const pad = innerHeight < 900 ? 14 : 24;
-  const k = Math.min(1.25, Math.max(1, (innerHeight - top - pad - 16) / PH));
+  const k = Math.min(1.25, Math.max(0.85, (innerHeight - top - pad - 16) / PH));
   const w = Math.round(PW * k), h = Math.round(PH * k);
   pv.style.paddingTop = pad + "px";
   pvr.style.top = Math.min(top + pad, innerHeight - h - 16) + "px";

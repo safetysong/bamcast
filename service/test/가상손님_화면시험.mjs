@@ -128,7 +128,7 @@ ok("영어: 자리 찬 줄", /^Skipped places already filled by incoming guests:
 const own = async (id) => { const p = await page(PHONE, "사장님 " + id); await p.goto(`${BASE}/shop?r=${ROOM}&s=${id}&k=${keys[id]}`); await p.waitForSelector(".coming"); return p; };
 const na = await own("ba"); // 오는 손님으로 자리 찬 가게(우기식당 을지로점, 6석에 4+2명)
 await na.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
-ok("우기식당 사장님: 방문 예정 2팀 · 6명 가상 2팀", /^방문 예정 2팀 · 6명\s*가상 2팀/.test(await text(na, ".coming b")), await text(na, ".coming b"));
+ok("우기식당 사장님: 방문 예정 2팀 · 6명(칸마다 표지 없이, 시연용 예시는 화면 맨 아래 한 줄)", /^방문 예정 2팀 · 6명$/.test(await text(na, ".coming b")), await text(na, ".coming b"));
 // #63 점검 13: 빈자리 줄은 「오는 중」 칸 둘째 줄로(세 단추 위에 아무것도 생기거나 없어지지 않게, 점검 3), 「가게 안 지금 · 사장님이 누름」 이름표는 뺌
 ok("우기식당 사장님: 오는 손님으로 자리 참(#43)", (await text(na, ".coming .seatl.full")) === "오는 손님으로 곧 만석, 새 손님은 다른 가게로 안내해요", await text(na, ".seatl"));
 ok("우기식당 사장님: 이름표 「가게 안 지금」 없음, 세 단추는 오는 중 칸보다 위", (await na.$$(".segl")).length === 0 && await na.evaluate(() => !!(document.querySelector(".seg").compareDocumentPosition(document.querySelector(".coming")) & Node.DOCUMENT_POSITION_FOLLOWING)));
@@ -141,8 +141,11 @@ await jy.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
 ok("대동옥 사장님: 새 손님 받을 빈자리 5석(8석 중, 오는 3명 몫 뺌)", (await text(jy, ".seatl")) === "새 손님 받을 빈자리 5석(8석 중)" && !(await jy.$(".seatl.full")), await text(jy, ".seatl"));
 if (OUT) { await jy.evaluate(() => document.querySelector(".seatl")?.scrollIntoView({ block: "center" })); await jy.screenshot({ path: `${OUT}/3b_사장님_자리남음.png` }); }
 const ra = await own("ra");
-// 오는 중 칸은 늘 두 줄(높이 고정, 점검 3), 아무도 안 오면 위 줄 「오는 중 없음」·아래 줄 빈자리 전부
-ok("아무도 안 오는 가게: 방문 예정 없음 · 빈자리 전부", (await text(ra, ".coming b")) === "방문 예정 없음" && /^새 손님 받을 빈자리 (\d+)석\(\1석 중\)$/.test(await text(ra, ".seatl")) && (await ra.$$(".segl")).length === 0, `${await text(ra, ".coming b")} / ${await text(ra, ".seatl")}`);
+// 오는 중 칸은 늘 두 줄(높이 고정, 점검 3), 쿠폰 기록이 아직 없는 가게는 빈 0 대신 예시 1팀 · 3명과 그만큼 뺀 빈자리, 「시연용 예시」는 화면 맨 아래 한 줄에 한 번
+const raSeat = await text(ra, ".seatl"), raM = raSeat.match(/^새 손님 받을 빈자리 (\d+)석\((\d+)석 중\)$/);
+ok("쿠폰 기록 없는 가게: 방문 예정 칸은 예시 1팀 · 3명, 빈자리는 3명 몫 뺌", /^방문 예정 1팀 · 3명$/.test(await text(ra, ".coming b")) && !!raM && +raM[1] === Math.max(0, +raM[2] - 3) && (await ra.$$(".segl")).length === 0, `${await text(ra, ".coming b")} / ${raSeat}`);
+ok("쿠폰 기록 없는 가게: 오늘 실적도 예시 값(0원·0팀 아님)", !/(^|\s)0원/.test(await text(ra, ".today")) && !/(^|\s)0팀/.test(await text(ra, ".today")), await text(ra, ".today"));
+ok("사장님 앱: 「시연용 예시」는 화면에 한 번, 맨 아래 한 줄", (await ra.evaluate(() => document.body.innerText.split("시연용 예시").length - 1)) === 1 && (await text(ra, "#app > .demo")) === "가게 이름은 실제, 빈자리·할인·손님·실적은 시연용 예시", await text(ra, "#app > .demo"));
 
 // 서울시 판 숫자·빈자리 칸
 const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판");
