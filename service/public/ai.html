@@ -134,6 +134,20 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .card .n { font-size: 34px; font-weight: 800; letter-spacing: -0.02em; margin-top: 10px; }
 .card .n small { font-size: 17px; font-weight: 700; color: var(--t2); margin-left: 4px; }
 .card .c { font-size: 15px; color: var(--t3); margin-top: 2px; line-height: 1.5; }
+.hm { margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.hmc { background: var(--r1); border: 1px solid var(--ln); border-radius: 16px; padding: 18px 20px; }
+.hmc .hk { font-size: 15px; font-weight: 800; color: var(--moon2); }
+.hmc ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 16px; line-height: 1.55; color: var(--t2); }
+.hmc b { color: var(--t1); }
+.hmn { margin-top: 14px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--ln); }
+.hmn > div { padding: 14px 18px 4px 0; }
+.hmn > div + div { border-left: 1px solid var(--ln); padding-left: 18px; }
+.hmn .l { font-size: 15px; font-weight: 700; color: var(--t2); }
+.hmn .v { font-size: 38px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.hmn .v small { font-size: 18px; margin-left: 2px; color: var(--t2); }
+.hmn .c { font-size: 15px; color: var(--t3); }
+.inl { color: var(--moon2); font-weight: 700; }
+@media (max-width: 760px) { .hm, .hmn { grid-template-columns: minmax(0, 1fr); } .hmn > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--ln); } }
 .rulebox { margin-top: 14px; font-size: 16px; color: var(--t2); line-height: 1.55; }
 .bym { margin-left: 8px; font-size: 15px; font-weight: 700; color: var(--t3); }
 

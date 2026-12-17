@@ -36,13 +36,15 @@ body { background: var(--bg); color: var(--t1); }
 
 /* 12/17 15:48 기획자 지시: 윗줄(제목 | 설명·단추), 아랫줄(소개 영상 | 숫자 카드)
    영상 폭 = 남은 높이 × 16/9(1366×650·1280×600 노트북에서도 영상 전체가 첫 화면에 보임), 카드 칸은 나머지 폭 */
-.hero { --vh: calc(100svh - 252px); max-width: 1240px; margin: 0 auto; padding: 20px max(4vw, 16px) 26px; display: grid; grid-template-columns: min(calc(100% - 314px), calc(var(--vh) * 16 / 9)) minmax(0, 1fr); gap: 18px 24px; }
-.hero .hrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 40px; }
-.hero .sd { display: grid; justify-items: start; }
+/* 첫 화면(노트북 기준): 윗줄 왼쪽 제목·설명·단추, 오른쪽 붐빔 예보 숫자 카드 · 아랫줄 소개 영상을 칸 폭 가득(16:9, 한 화면 높이를 넘지 않게) */
+.hero { max-width: 1240px; margin: 0 auto; padding: 20px max(4vw, 16px) 26px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; }
+.hero .hrow { display: grid; grid-template-columns: minmax(0, 1fr) minmax(340px, 410px); grid-template-rows: auto 1fr; gap: 14px 32px; align-items: start; }
+.hero .hd { grid-column: 1; }
+.hero .sd { grid-column: 1; display: grid; justify-items: start; }
 .hero .sd .sub { margin-top: 0; }
+.hero .proof1 { grid-column: 2; grid-row: 1 / 3; align-self: stretch; container-type: inline-size; display: grid; align-content: space-between; gap: 6px; padding: 16px 22px 12px; }
 .hero .stageWrap { max-width: none; margin: 0; padding: 0; min-width: 0; }
-.hero .box { width: 100%; min-width: 0; }
-.hero .proof1 { container-type: inline-size; display: grid; align-content: space-between; gap: 8px; padding: 18px 24px 14px; }
+.hero .box { width: min(100%, calc((100svh - 130px) * 16 / 9)); min-width: 0; margin: 0 auto; }
 .eb { font-size: 19px; font-weight: 700; color: var(--moon); text-wrap: balance; word-break: keep-all; } /* 12/16 20:47 기획자 지시 16→19 */
 h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; text-wrap: balance; }
 .sub { font-size: clamp(18px, 3.2svh, 21px); line-height: 1.5; color: var(--t2); margin-top: 12px; }
@@ -67,18 +69,18 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .proof1 .p1g > div + div { border-left: 1px solid var(--ln); padding-left: 22px; }
 .proof1 .p1lb { display: block; font-size: 15px; font-weight: 700; color: var(--t2); }
 .proof1 .p1g b { display: block; font-weight: 800; letter-spacing: -0.04em; line-height: 1.05; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.proof1 .p1big b { font-size: clamp(58px, 5.6vw, 80px); background: linear-gradient(180deg, #fff, var(--moon2) 55%, var(--moon)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.proof1 .p1big b { font-size: clamp(54px, 4.6vw, 66px); background: linear-gradient(180deg, #fff, var(--moon2) 55%, var(--moon)); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .proof1 .p1big small { font-size: .42em; margin-left: 2px; }
 .proof1 .p1vs { display: block; font-size: 15px; font-weight: 600; color: var(--t2); margin-top: 2px; }
 .proof1 .p1fr b { font-size: clamp(30px, 2.8vw, 40px); color: var(--moon2); margin-top: 2px; }
 .proof1 .p1fr b small { font-size: .62em; font-weight: 800; color: var(--moon2); letter-spacing: -0.02em; }
 .proof1 .p1bar { margin-top: 10px; display: grid; gap: 7px; }
-.proof1 .p1bar p { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) 2.6em; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--t2); }
+.proof1 .p1bar p { display: grid; grid-template-columns: max-content minmax(0, 1fr) 2.6em; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--t2); }
 .proof1 .p1bar i { display: block; height: 10px; border-radius: 5px; background: rgba(255,255,255,.06); overflow: hidden; }
 .proof1 .p1bar em { display: block; height: 100%; border-radius: 5px; background: var(--moon); }
 .proof1 .p1bar .p1old em { background: #7A8399; }
 .proof1 .p1bar s { text-decoration: none; text-align: right; font-variant-numeric: tabular-nums; color: var(--t1, #fff); }
-.proof1 .p1c { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ln); }
+.proof1 .p1c { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--ln); }
 .proof1 .p1c span:last-child { color: var(--moon2); font-weight: 700; white-space: nowrap; }
 @media (max-width: 400px) { .proof1 { padding: 18px 16px 14px; } .proof1 .p1g { gap: 0 14px; } .proof1 .p1g > div + div { padding-left: 14px; } .proof1 .p1bar p { grid-template-columns: 4.6em minmax(0, 1fr) 2.4em; font-size: 15px; } }
 /* 카드 칸이 좁으면(노트북 1440 폭 등) 두 숫자를 세로로 쌓음 */
@@ -300,6 +302,21 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .dfg .dfe { margin-top: 6px; font-size: 17px; font-weight: 800; color: var(--t3); }
 .dfb .dfe { color: #2DD4BF; }
 .dfg .dfs { font-size: 15px; color: var(--t3); }
+.dft { display: grid; gap: 10px; margin-top: 18px; }
+.dtr { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr) minmax(0, .8fr); gap: 10px; }
+.dth p { font-size: 15px; font-weight: 700; color: var(--t3); padding: 0 4px; }
+.dth p:nth-child(2) { color: var(--moon2); }
+.dtc { padding: 16px 20px; border-radius: 18px; border: 1px solid var(--ln); display: grid; gap: 4px; align-content: center; }
+.dtc b { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.35; }
+.dtc span { font-size: 15px; color: var(--t3); line-height: 1.45; }
+.dtc .dfn { font-size: 15px; font-weight: 700; color: var(--t3); }
+.dsa { background: var(--r1); }
+.dsb { background: linear-gradient(135deg, rgba(157,178,255,.18), rgba(45,212,191,.10)); border-color: rgba(157,178,255,.45); }
+.dsb .dfn { color: var(--moon2); }
+.dsn { background: var(--r1); }
+.dsn em { font-style: normal; font-size: clamp(28px, 2.6vw, 36px); font-weight: 800; letter-spacing: -0.02em; color: #2DD4BF; line-height: 1.1; white-space: nowrap; }
+.diff > .dfe { margin-top: 14px; font-size: 17px; font-weight: 800; color: #2DD4BF; }
+@media (max-width: 860px) { .dth { display: none; } .dtr { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-bottom: 8px; } }
 @media (max-width: 860px) { .dfg { grid-template-columns: minmax(0, 1fr); } }
 .biz { max-width: 1240px; margin: 0 auto; padding: 40px max(4vw, 16px) 8px; }
 .biz .bzh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
@@ -352,7 +369,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .err { margin-top: 12px; font-size: 16px; color: #FFB4A8; }
 .foot { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px) 28px; font-size: 15px; color: var(--t3); line-height: 1.6; }
 
-@media (max-width: 999px) { .hero { grid-template-columns: minmax(0, 1fr); } .hero .hrow { display: grid; justify-content: stretch; } .hero .box { width: min(100%, calc((100svh - 120px) * 16 / 9)); margin: 0 auto; } }
+@media (max-width: 999px) { .hero .hrow { grid-template-columns: minmax(0, 1fr); grid-template-rows: none; } .hero .proof1 { grid-column: 1; grid-row: auto; } .hero .box { width: min(100%, calc((100svh - 120px) * 16 / 9)); } }
 @media (max-width: 960px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .nav ul { display: none; } .go { width: 100%; justify-content: center; }
@@ -440,8 +457,17 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
     </div>
     <div class="sd">
       <p class="sub">오늘 밤 붐빌 동네를 AI가 미리 읽고,<br>웨이팅 없는 골목 가게로 손님을 나눠요</p>
-      <div class="goRow"><a class="go" href="/tour?q=1">핵심만 둘러보기 · 약 2분</a><a class="go ghost" href="/guest">내 폰으로 체험하기</a><a class="gonote" href="/tour">전체 둘러보기 · 9단계 약 5분</a></div>
+      <div class="goRow"><a class="go" href="/tour?q=1">핵심만 둘러보기 · 약 2분</a><a class="go ghost" href="/guest">내 폰으로 체험하기</a></div>
     </div>
+    <a class="proof1" id="proof1" href="/ai#topdef" aria-label="밤예보 AI 붐빔 예보 검증 결과, 자세히 보기" hidden>
+      <p class="p1k">밤예보 AI 붐빔 예보</p>
+      <div class="p1g">
+        <div class="p1big"><span class="p1lb">경보 정확도</span><b><span id="p1a"></span><small>%</small></b><span class="p1vs" id="p1av"></span></div>
+        <div class="p1fr"><span class="p1lb">잘못된 경보 비율</span><b><span id="p1b"></span><small> 낮음</small></b>
+          <div class="p1bar"><p><span>밤예보 AI</span><i><em id="p1b1"></em></i><s id="p1b1t"></s></p><p class="p1old"><span>지난주 그대로 예측</span><i><em id="p1b2"></em></i><s id="p1b2t"></s></p></div></div>
+      </div>
+      <p class="p1c"><span id="p1c"></span><span>자세히 보기 ›</span></p>
+    </a>
     </div>
 
   <div class="stageWrap">
@@ -549,15 +575,6 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       </div>
     </div>
   </div>
-    <a class="proof1" id="proof1" href="/ai#topdef" aria-label="밤예보 AI 붐빔 예보 검증 결과, 자세히 보기" hidden>
-      <p class="p1k">밤예보 AI 붐빔 예보</p>
-      <div class="p1g">
-        <div class="p1big"><span class="p1lb">경보 정확도</span><b><span id="p1a"></span><small>%</small></b><span class="p1vs" id="p1av"></span></div>
-        <div class="p1fr"><span class="p1lb">잘못된 경보 비율</span><b><span id="p1b"></span><small> 낮음</small></b>
-          <div class="p1bar"><p><span>밤예보 AI</span><i><em id="p1b1"></em></i><s id="p1b1t"></s></p><p class="p1old"><span>기존 방식</span><i><em id="p1b2"></em></i><s id="p1b2t"></s></p></div></div>
-      </div>
-      <p class="p1c"><span id="p1c"></span><span>자세히 보기 ›</span></p>
-    </a>
   </section>
 
   <div class="pflow"><div class="flow">
@@ -582,16 +599,27 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
   </div></div>
 
   <section class="diff" aria-labelledby="diffH">
-    <div class="dfh"><p>서울시 데이터와 다른 점</p><h2 id="diffH">서울시 데이터를 받아, 빈자리만큼 손님을 골목 가게로 보내요</h2></div>
-    <div class="dfg">
-      <div class="dfa"><p class="dfn">서울 실시간 도시데이터</p><b>지금 혼잡도와 12시간 예측 인구</b>
-        <ol><li><i>1</i>장소마다 여유·보통·약간 붐빔·붐빔</li><li><i>2</i>AI가 앞으로 12시간 인구를 예측</li></ol>
-        <p class="dfe">밤예보 AI가 받아 쓰는 공공 데이터</p><span class="dfs">자료: 서울시(서울 실시간 도시데이터)</span></div>
-      <div class="dfb"><p class="dfn">밤예보 AI</p><b>골목 빈자리 안내와 결제 기록</b>
-        <ol><li><i>1</i>골목 가게 빈자리만큼 손님을 나눠 보냄</li><li><i>2</i>계산대 QR로 할인과 결제를 셈</li><li><i>3</i>보낸 손님·결제와 밤 인구를 서울시 통계로</li><li><i>4</i>AI가 오늘 밤 행사를 찾아 예보에 더함</li></ol>
-        <p class="dfe">붐비는 밤이 골목 가게 매출로 이어져요</p></div>
+    <div class="dfh"><p>서울시 데이터와 다른 점</p><h2 id="diffH">서울시 데이터는 지금을 보여 주고, 밤예보 AI는 앞을 예보해요</h2></div>
+    <div class="dft" role="table" aria-label="서울시 데이터와 밤예보 AI 비교">
+      <div class="dtr dth" role="row"><p role="columnheader">서울시 공공 데이터가 주는 것</p><p role="columnheader">밤예보 AI가 더한 것</p><p role="columnheader">검증 결과</p></div>
+      <div class="dtr" role="row">
+        <div class="dtc dsa" role="cell"><p class="dfn">서울 생활인구</p><b>동네별·시간별 인구 기록</b><span>2017년부터 쌓인 지난 기록</span></div>
+        <div class="dtc dsb" role="cell"><p class="dfn">붐빔 예보 AI</p><b>기록을 배워 밤 붐빔을 미리 경보</b><span>낮 12시·저녁 6시·1시간 전에 동네마다</span></div>
+        <div class="dtc dsn" role="cell"><em>89%</em><span>1시간 앞 경보 정확도<br>지난주 그대로 예측 36%</span></div>
+      </div>
+      <div class="dtr" role="row">
+        <div class="dtc dsa" role="cell"><p class="dfn">서울 실시간 도시데이터</p><b>지금 혼잡도와 12시간 예측 인구</b><span>장소마다 여유·보통·약간 붐빔·붐빔</span></div>
+        <div class="dtc dsb" role="cell"><p class="dfn">붐빔 예보 AI</p><b>서울시 예측을 받아 혼잡 단계를 다시 판단</b><span>1~3시간 뒤 단계, 12월 실시간 밤으로 시험</span></div>
+        <div class="dtc dsn" role="cell"><em>428→70번</em><span>잘못된 경보 수<br>서울시 혼잡도 예측과 견줌</span></div>
+      </div>
+      <div class="dtr" role="row">
+        <div class="dtc dsa" role="cell"><p class="dfn">서울 생활이동</p><b>어디서 어디로 옮겨 갔는지</b><span>지난 이동 기록</span></div>
+        <div class="dtc dsb" role="cell"><p class="dfn">귀가 예보 AI</p><b>새벽 귀가 방향을 미리 알아 합승 출발편</b><span>새벽 1시쯤 자치구마다 귀가 인원</span></div>
+        <div class="dtc dsn" role="cell"><em>81%</em><span>연 출발편 중 실제로 모인 비율<br>지난주 같은 요일 그대로 66%</span></div>
+      </div>
     </div>
-    <a class="more" href="/data">서울시 데이터 넷을 어디에 어떻게 썼는지 보기 →</a>
+    <p class="dfe">이 예보로 붐빌 큰길 손님을 골목 가게 빈자리만큼 나눠 보내요</p>
+    <a class="more" href="/data">서울시 데이터를 어디에 어떻게 썼는지 보기 →</a>
   </section>
 
   <section class="biz" aria-labelledby="bizH">

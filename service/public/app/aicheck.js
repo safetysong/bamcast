@@ -116,7 +116,7 @@ function scanSec(S) {
   const A = Object.entries(by).sort((a, b) => b[1] - a[1]);
   const big = [...U.values()].filter((e) => e.size === "큰").length, today = new Set(S.events.filter((e) => e.date === S.day).map((e) => `${e.area}|${e.name}`)).size;
   const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) && S.effect.큰.chg > 0 ? S.effect.큰 : null;
-  const src = S.src === "server" ? "서버의 밤 비서 AI(Claude)가 웹 검색으로 찾은 판" : "밤 비서 AI(Claude)가 웹 검색으로 미리 찾아 둔 판";
+  const src = S.src === "server" ? "서버의 밤 비서 AI가 웹 검색으로 찾은 판" : "밤 비서 AI가 웹 검색으로 미리 찾아 둔 판";
   const c2 = big ? [num(big), "개", "큰 행사(축제·큰 공연·경기)", "출처 주소는 검색 결과에 실제로 있던 것만 남김"]
     : today ? [num(today), "개", "오늘 밤 열리는 행사", "실시간 예보 현황의 발달상권 줄에 「오늘 밤 행사」로 붙음"]
     : [num(new Set(S.events.map((e) => e.url)).size), "곳", "행사마다 붙인 출처 주소", "검색 결과에 실제로 있던 주소만 남김"];
@@ -181,6 +181,35 @@ function period(V) {
   </section>`;
 }
 
+// 귀가 예보 AI: 하는 일·만든 법·잰 법·성적, 숫자는 verify.json 귀가(analysis/학습예측.py 결과)
+function homeSec(V) {
+  const G = V.귀가; if (!G || !Array.isArray(G.줄)) return "";
+  const a = G.줄.find((r) => r.종류 === "ai"), b = G.줄.find((r) => r.이름.startsWith("지난주"));
+  if (!a || !b) return "";
+  const R = (x) => Math.round(x);
+  return `<section class="sec" id="home"><div class="sh"><h2>귀가 예보 AI: 새벽에 어느 동네로 몇 명이 귀가할지 미리 알아 택시 합승 출발편을 열어요</h2><p>${esc(G.배운밤)} 서울 생활이동으로 학습</p></div>
+    <div class="hm">
+      <div class="hmc"><p class="hk">하는 일</p><ul>
+        <li>새벽 1시쯤 발달상권에서 <b>자치구마다 몇 명이 귀가할지</b> 예보</li>
+        <li>같은 방향 3명 이상이 모일 곳에만 <b>택시 합승 출발편</b>을 미리 엶(손님 화면)</li>
+        <li>사람은 많은데 심야버스가 없는 방향은 <b>심야버스 제안</b>으로(서울시 화면)</li></ul></div>
+      <div class="hmc"><p class="hk">어떻게 만들었나</p><ul>
+        <li>자료: ${esc(G.자료)}</li>
+        <li>배운 것: 같은 요일 지난 네 밤, 최근 1년 평균, 1년 전 같은 무렵, 다음 날 쉬는 날인지, 비·기온</li>
+        <li>모델: 결정 나무를 여러 개 이어 붙여 배우는 기울기 부스팅(Gradient Boosting)</li></ul></div>
+      <div class="hmc"><p class="hk">어떻게 쟀나</p><ul>
+        <li>${esc(G.시험)}</li>
+        <li>${esc(G.가정)}</li>
+        <li>견줄 상대: ${esc(SC.mname(b.이름))}</li></ul></div>
+    </div>
+    <div class="hmn">
+      <div><p class="l">출발편에 3명 이상 모인 비율</p><p class="v">${R(a.맞음)}<small>%</small></p><p class="c">${esc(SC.mname(b.이름))} ${R(b.맞음)}%</p></div>
+      <div><p class="l">3명이 안 모인 출발편</p><p class="v">${R(a.헛연)}<small>%</small></p><p class="c">${esc(SC.mname(b.이름))} ${R(b.헛연)}%</p></div>
+      <div><p class="l">놓친 출발편</p><p class="v">${R(a.놓침)}<small>%</small></p><p class="c">${esc(SC.mname(b.이름))} ${R(b.놓침)}%</p></div>
+    </div>
+  </section>`;
+}
+
 function three(V) {
   const G = V.귀가, a = G.줄.find((r) => r.종류 === "ai"), b = G.줄.find((r) => r.이름.startsWith("지난주"));
   return `<section class="sec"><div class="sh"><h2>이 서비스의 AI 셋</h2><p>서울 데이터로 배운 예보 AI 둘, 행사를 찾고 안내 글을 쓰는 AI 하나</p></div>
@@ -188,8 +217,8 @@ function three(V) {
       <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 서울시 실시간 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울 실시간 도시데이터로 배움)</p>
         <p class="n">${V.저녁6시.줄[0].맞음}%<small>적중률</small></p><p class="c">위 표 · 저녁 6시 붐빔 예보 적중률, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p></div>
       <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}로 배움, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
-        <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 연 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · ${esc(G.시험)} · ${esc(G.가정)}</p></div>
-      <div class="card"><span class="badge cl">밤 비서 AI</span><span class="bym">Claude</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유를 씀</p>
+        <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 연 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · <a class="inl" href="#home">어떻게 만들었나 ↓</a></p></div>
+      <div class="card"><span class="badge cl">밤 비서 AI</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유를 씀</p>
         <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 모델·값은 아래 표</p></div>
     </div>
     <p class="rulebox">AI가 맡지 않은 기능(손님을 빈자리만큼 골목 가게로 나눠 보내기, 할인 계산, 쿠폰 중개 수수료)은 정해진 규칙대로 셈하는 규칙 기반 프로그램이에요</p>
@@ -274,7 +303,7 @@ async function main() {
   try {
     S = await sp;
     const HN = SC.pick(V) && SC.pick(V).지속성;
-    $("app").innerHTML = head(V) + (HN ? compareHN(V) : compare(V)) + fresh(V) + seoul(V) + scanSec(S) + (HN ? seasonsHN(V) : seasons(V)) + period(V) + three(V) + aiCost(await mp, await up)
+    $("app").innerHTML = head(V) + (HN ? compareHN(V) : compare(V)) + fresh(V) + seoul(V) + scanSec(S) + (HN ? seasonsHN(V) : seasons(V)) + period(V) + three(V) + homeSec(V) + aiCost(await mp, await up)
       + `<p class="src">판: ${esc(V.판)} · 만든 날 ${esc(V.만든날)} · 방법: ${esc(V.방법)} · 근거: ${V.근거.map(esc).join(", ")}</p>`;
   } catch (e) { $("app").insertAdjacentHTML("beforeend", `<p class="err">일부 숫자가 비어 있어요 (${esc(String(e.message || e))})</p>`); }
   // #118: 내용을 불러온 뒤 그려서 브라우저가 처음에 #seoul 같은 자리로 못 내려감(서울시 화면 「예보 정확도는 AI 검증 결과에서」 단추), 그린 뒤 그 자리로 내림

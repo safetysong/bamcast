@@ -458,7 +458,7 @@ await acc.goto(`${BASE}/ai#seoul`);
 await acc.waitForSelector("#seoul");
 // 12/17 승인 표 B20: 맨 위는 첫 화면과 같은 1시간 뒤 예보 숫자, 서울시 생활인구와 견준 줄은 그 아래 제목(h1)
 const accTk = (await acc.innerText(".topk")).replace(/\s+/g, " ");
-ok(/^1시간 뒤 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 기존 방식 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && (await acc.innerText("h1")) === `밤 붐빔 예보, 서울시 생활인구만 볼 때보다 틀린 예보 ${cut6}% 적음`, `정확도 결론: 1시간 뒤 경보 정확도·잘못된 경보 배수, 서울시 생활인구와 견준 제목 ${accTk} | ${await acc.innerText("h1")}`);
+ok(/^1시간 뒤 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && (await acc.innerText("h1")) === `밤 붐빔 예보, 서울시 생활인구만 볼 때보다 틀린 예보 ${cut6}% 적음`, `정확도 결론: 1시간 뒤 경보 정확도·잘못된 경보 배수, 서울시 생활인구와 견준 제목 ${accTk} | ${await acc.innerText("h1")}`);
 const b3 = (await acc.locator(".big3").nth(1).innerText()).replace(/\s+/g, " ");
 ok(/\d+% 붐빔 예보 적중률\(「붐빔」 경보가 실제로 맞은 비율\)/.test(b3) && /\d+분의 1 잘못된 경보\(붐빈다 했는데 붐비지 않음\)/.test(b3) && b3.includes(`${Math.round(HN.ai.인원정확도)}% 밤 인원 예보 정확도`) && b3.includes(`서울시 생활인구만 볼 때 ${HN.지속성.오보.toLocaleString("en-US")}번`), `정확도 큰 숫자 셋(붐빔 예보 적중률·잘못된 경보·인원 정확도) ${b3}`);
 const accSt = acc.locator("table.st");
@@ -640,7 +640,7 @@ const sc1 = await pc.innerText('[data-act="scene"][data-n="1"]');
 ok(/\d+월 \d+일 밤, (큰길은 붐비고 골목엔 빈자리|붐빔 예보와 골목 빈자리)/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
-ok(/경보 정확도 \d+%/.test(say1) && /잘못된 경보 비율 약 \d+배 낮음 · 기존 방식 대비/.test(say1) && /밤예보 AI \d+%/.test(say1) && /기존 방식 \d+%/.test(say1) && !/지난주|오보|임계성공지수/.test(say1), `장면 1 좋은 점: 경보 정확도·잘못된 경보 비율 배수, 기존 방식 뜻은 안 씀(12/16 기획자 20:31·20:36) ${say1.slice(-160)}`);
+ok(/경보 정확도 \d+%/.test(say1) && /잘못된 경보 비율 약 \d+배 낮음 · 지난주 그대로 예측 대비/.test(say1) && /밤예보 AI \d+%/.test(say1) && /지난주 그대로 예측 \d+%/.test(say1) && !/오보|임계성공지수/.test(say1), `장면 1 좋은 점: 경보 정확도·잘못된 경보 비율 배수, 기존 방식 뜻은 안 씀(12/16 기획자 20:31·20:36) ${say1.slice(-160)}`);
 ok(await pc.locator('[data-act="rec"]').count() === 0, "녹화본 파일 없으면 단추 안 보임");
 // 영상이 빠졌는지 발표 전에 알게 회색 「녹화본 없음」(#63 점검 22)
 ok((await pc.innerText(".norec").catch(() => "")) === "녹화본 없음", "녹화본 파일 없으면 회색 「녹화본 없음」");

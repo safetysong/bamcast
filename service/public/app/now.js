@@ -69,8 +69,8 @@ function cards(V) {
 const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}(${WD[new Date(d + "T00:00:00Z").getUTCDay()]})`;
 function scanBlock(S) {
   if (!S || !Array.isArray(S.events)) return "";
-  const who = S.src === "server" ? `서버가 오늘 ${esc(String(S.t || "").slice(11))}에 밤 비서 AI(Claude)로 웹을 ${num(S.searches || 0)}번 검색해 찾음`
-    : S.src === "pre" ? `미리 찾아 둔 판 · ${esc(String(S.t || "").slice(5, 10).replace("-", "/"))} ${esc(String(S.t || "").slice(11))} 밤 비서 AI(Claude) 웹 검색`
+  const who = S.src === "server" ? `서버가 오늘 ${esc(String(S.t || "").slice(11))}에 밤 비서 AI로 웹을 ${num(S.searches || 0)}번 검색해 찾음`
+    : S.src === "pre" ? `미리 찾아 둔 판 · ${esc(String(S.t || "").slice(5, 10).replace("-", "/"))} ${esc(String(S.t || "").slice(11))} 밤 비서 AI 웹 검색`
     : "아직 조사 전";
   const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) ? `<p class="sef">지난 약 4년치 서울 생활인구로 잰 행사 효과: 큰 행사 밤 그 동네 인구가 평소보다 ${sg(Math.round(S.effect.큰.chg * 10) / 10)}%${S.effect.큰.n ? `(${num(S.effect.큰.n)}밤)` : ""}</p>` : "";
   // 같은 발달상권·같은 이름은 한 줄(여러 날 이어지는 전시·공연), 큰 행사 먼저, 12줄까지
@@ -85,7 +85,7 @@ function scanBlock(S) {
   const more = GL.length > 12 ? `<p class="sw">그 밖 ${num(GL.length - 12)}건</p>` : "";
   const li = GL.slice(0, 12).map((e, j) => `<li style="--d:${j * 70}ms"><span class="sd">${esc(md(e.d1))}${e.d2 !== e.d1 ? `~${esc(md(e.d2))}` : e.start ? ` ${esc(e.start)}` : ""}</span><span class="sa">${esc(e.area)}</span><span class="sn">${e.here ? `<em class="hr">지금 이 대회</em>` : ""}${esc(e.name)}<small>${esc([e.venue, e.here ? "" : e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</small></span>${/^https:\/\//.test(e.url || "") ? `<a class="su" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">출처</a>` : ""}</li>`).join("");
   return `<section class="scan" id="scan" aria-label="AI 오늘 밤 조사"><h2><span class="badge cl">밤 비서 AI</span>오늘부터 사흘 밤 행사, AI가 웹에서 찾음</h2>
-    <p class="sw">공연·축제·경기처럼 서울 열린데이터광장에 아직 없는 오늘 밤 일을 밤 비서 AI(Claude)가 하루 두 번(12시·17시) 웹 검색으로 찾아 발달상권마다 묶음 · 출처 주소가 실제 검색 결과에 있던 것만 넣음 · ${who}</p>
+    <p class="sw">공연·축제·경기처럼 서울 열린데이터광장에 아직 없는 오늘 밤 일을 밤 비서 AI가 하루 두 번(12시·17시) 웹 검색으로 찾아 발달상권마다 묶음 · 출처 주소가 실제 검색 결과에 있던 것만 넣음 · ${who}</p>
     ${li ? `<ul class="sl">${li}</ul>${more}` : `<p class="sw">${esc(md(S.day))}~${esc(md(S.to || S.day))} 발달상권 10곳 근처에서 찾은 큰 행사가 없어요</p>`}${E}</section>`;
 }
 

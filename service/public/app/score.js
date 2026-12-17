@@ -23,7 +23,8 @@ export const pct = (x) => `${Math.round(x)}%`;
 // 12/16 기획자 지시, 기존 방식(지난주 같은 시각 인원 그대로)의 뜻은 AI 검증 화면(/ai)에 적음
 //   첫 화면·진행판 큰 숫자: 1시간 앞 붐빔 예보의 경보 정확도(경보맞음)와 잘못된 경보 비율(오보율) 배수, 견줄 상대는 verify.json 「한눈.때[].지난주」(기존 방식)
 //   값이 모자라거나 배수가 1.5배 아래면 null(옛 판 숫자로 돌아감)
-export const OLD = "기존 방식";
+// 견줄 상대 이름: 무엇과 견줬는지 이름만 보고 알게(지난주 같은 요일·같은 시각 인원을 그대로 쓰는 예측, verify.json 한눈.뜻.지난주)
+export const OLD = "지난주 그대로 예측";
 export const top = (V) => { const e = pick(V, /1시간/), a = e && e.ai, b = e && e.지난주;
   if (!a || !b || !(a.오보율 > 0) || !(b.오보율 >= a.오보율 * 1.5) || !(hit(a) > hit(b))) return null;
   return { acc: Math.round(hit(a)), accOld: Math.round(hit(b)), far: Math.round(a.오보율), farOld: Math.round(b.오보율), k: Math.round(b.오보율 / a.오보율), how: (V.한눈.뜻 && V.한눈.뜻.지난주) || "" }; };
