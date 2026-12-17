@@ -153,7 +153,7 @@ ok((await ls(v, "rideGender")) === null, "전에 남은 성별 값은 열자마�
 await v.locator('[data-act="ride"]').first().click();
 await v.waitForSelector('[data-act="rdir"]');
 await v.locator('[data-act="rdir"]').first().click();
-await v.locator('[data-act="rgen"][data-v="여"]').click();
+await v.locator('[data-act="rverify"]').click(); await v.waitForSelector(".idok");
 await v.locator('[data-act="rgo"]').click();
 await v.waitForFunction((r) => localStorage.getItem("bamcast.r." + r), ROOM, { timeout: 10000 });
 ok((await ls(v, "rideGender")) === null && (await ls(v, "q." + ROOM)) === null, "신청 뒤 성별·다시 누름 번호가 폰에 없음");

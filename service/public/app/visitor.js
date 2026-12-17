@@ -1,6 +1,6 @@
 // 손님 앱(어두운 판): ① 갈 곳(동네 예보 + 코스) → 오늘 밤 티켓 → 계산할 때 계산대 QR 찍기 → 결제 금액 → ✓ 할인 / ✕ 이미 씀 / ! 다른 가게
 //   ⑥ 집에 가는 길(첫 화면 아래 귀가 띠, 티켓 귀가 칸) → 출발편 잡기 → ⑦ 합승 매칭 완료(같은 방향·같은 성별 2~3명, 차 번호는 시연용 예시)
-// 로그인 없음, 티켓·귀가 신청 번호는 이 폰에만, 카메라는 「카메라 켜기」를 누를 때만 켬, 귀가는 방향·성별만 보내고 내리면 지움
+// 로그인 없음, 티켓·귀가 신청 번호는 이 폰에만, 카메라는 「카메라 켜기」를 누를 때만 켬, 귀가는 휴대폰 본인 인증한 폰만(성별은 인증 결과로만, 고르는 칸 없음), 방향만 보내고 내리면 지움
 // 다섯 언어(한·영·태·일·중): 문구는 i18n.js 표에서, 오른쪽 위 언어 단추, 외국어는 AI 번역이라고 밝히고 가게는 간판 한국어 이름을 함께 보임
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, stName, lvTag, api, connect, readPay, scanner } from "./ui.js";
 import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, vIn, thumb, md, wd, hr, hrS } from "./i18n.js";
@@ -55,6 +55,15 @@ const tagRow = (id) => (LOOK[id]?.tags?.length ? `<span class="tags">${LOOK[id].
 // 밤 심야버스(서울 열린데이터광장 정류장별 노선·승차, 역 500m 안 N노선과 가장 가까운 N정류장, analysis/1_자정이후_승차상위15역_막차_심야버스.csv)
 const NBUS = { 을지로3가: ["N15 N26 N30 N31 N37 N62 N73", 73], 종로3가: ["N15 N26 N31 N37 N62", 174], 을지로입구: ["N15 N26 N30 N31 N37 N62 N73 N75", 129] };
 
+// 다시 들어오면 처음부터(12/18): 시연 서비스라 손님 기록(티켓·코스 조건·쓰던 글·줄서기·합승 신청)을 다음 방문까지 남기지 않음
+//   예외 둘: 폰 기본 카메라로 계산대 QR을 찍어 들어온 주소(#pay=, 받은 티켓으로 바로 할인) / 둘러보기·진행판 안에 넣은 화면(iframe, 단계 사이 이어짐)
+//   고른 언어(lang)와 진행판 열쇠(demo.*)는 손님 기록이 아니라 그대로 둠
+if (!/(^#|&)pay=/.test(location.hash) && window.top === window) {
+  const r = ROOM || "live";
+  for (const k of ["t.", "r.", "w.", "m.", "q.", "k.", "c.", "h.", "n."]) store.set(k + r, null);
+  for (const k of ["people", "rideDir", "rideGender"]) store.set(k, null);
+  try { Object.keys(localStorage).filter((k) => k.startsWith("bamcast.dmseen.")).forEach((k) => localStorage.removeItem(k)); } catch { /* 저장 안 되는 창 */ }
+}
 const S = {
   snap: null, view: ROOM && new URLSearchParams(location.search).get("v") !== "seoul" ? "home" : "seoul", // v=seoul: 방이 있어도 서울 전체부터(둘러보기 밤 예보 단계) area: "", link: "", started: false, busy: false, err: "", note: "",
   people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", budget: 0, quiet: false, soup: false, mild: false, pick: null,
@@ -62,9 +71,10 @@ const S = {
   tk: store.get(TK), ticket: null, pending: null,
   cam: null, camOn: false, digits: "", hold: null, amount: "", result: null,
   waitId: store.get(WK), wait: null, wShop: "", wPpl: 0,
-  rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", rideGender: "", from: "home", howOpen: false,
+  rideId: store.get(RK), ride: null, rideDir: store.get("rideDir"), rideSlot: "1:30", vid: null, vg: "", from: "home", howOpen: false,
 };
-// 성별은 신청할 때만 보내고 이 폰에도 남기지 않음(여럿이 돌려 쓰는 시연 폰에 남지 않게, 12/10 #62), 전에 남긴 값도 지움
+// 합승 성별은 손님이 고르지 않음: 휴대폰 본인 인증 번호(vid)만 서버에 보내고 성별은 서버가 인증 기록에서 꺼냄(12/18)
+//   인증 번호·성별 이름표는 이 화면 메모리에만(여럿이 돌려 쓰는 시연 폰에 남지 않게, 12/10 #62), 옛 판이 남긴 성별 값도 지움
 store.set("rideGender", null);
 // MK: 이 폰이 직접 받은 티켓 번호(같이 가는 사람 링크로 연 티켓은 새로 받을 때 옛 쿠폰을 지우지 않음), QK·KK: 귀가 신청·티켓 받기 다시 누름 번호
 const MK = "m." + (ROOM || "live"), QK = "q." + (ROOM || "live"), KK = "k." + (ROOM || "live");
@@ -561,7 +571,7 @@ function rideRow() {
   return `<button class="st rd" data-act="ride"><span class="k">${t("rideK")}</span><div class="b"><p class="n">${r ? t("rideRowN", esc(r.slot), esc(v(r.dir))) : t("shared")}</p>${line}</div>${chev}</button>`;
 }
 
-// ⑥ 집에 가는 길: 방향(맨 앞 「숙소·다른 동네」) → 세 가지 값 비교(한 숫자씩) → 출발편·성별 → 잡기
+// ⑥ 집에 가는 길: 방향(맨 앞 「숙소·다른 동네」) → 세 가지 값 비교(한 숫자씩) → 출발편·본인 인증 → 잡기
 function rideView() {
   if (S.ride) return myRideView();
   const d = S.snap, other = S.rideDir === "@other", dir = other ? null : curDir(), u = untilLast(), tr = trains(), open = openSlots();
@@ -589,11 +599,15 @@ function rideView() {
     <p class="src">${t("srcRide")}</p>
   </section>
   <div class="dock"><button class="ghost" data-act="back">${t("close")}</button></div>`;
-  // 시각·성별은 방향 바로 아래(12/11 최종 검토: 방향을 고르면 요금 표가 사이에 끼어 성별 칸이 화면 밖으로 밀림), 요금 표는 그 아래
+  // 시각·본인 인증은 방향 바로 아래(12/11 최종 검토: 방향을 고르면 요금 표가 사이에 끼어 성별 칸이 화면 밖으로 밀림), 요금 표는 그 아래
+  //   성별은 고르지 않음: 인증하면 서버가 준 성별을 「본인 인증 완료 · 여성」으로 보여 줌(시연판은 시연 계정 여성)
+  const idRow = S.vid ? `<p class="idok">${I.check}<b>${t("idDone", gen[S.vg] || "")}</b></p>`
+    : `<button class="chip idbtn" data-act="rverify" ${S.busy ? "disabled" : ""}>${I.phone}${S.busy ? t("idBusy") : t("idBtn")}</button>`;
   return close + `
   <section class="pane">${head}${dirs}
     <p class="lab">${t("slotLab")}</p>${chips("rslot", open, slot)}
-    <p class="lab">${t("genLab")}</p>${chips("rgen", ["여", "남"], S.rideGender, (x) => gen[x])}
+    <p class="lab">${t("idLab")}</p><div class="idrow">${idRow}</div>
+    <p class="note">${t("idNote")}<br>${t("idDemo")}</p>
     <p class="note">${due ? t("groupNote", due) : t("groupNote2")}</p>
     ${dir ? `<div class="rows cmp">${subway}
       <div class="hi"><span class="k">${t("sharedSlot", esc(slot))}</span><span class="v">${t("fare3", won(dir.three))}<small>${t("fare2", won(dir.two))}</small></span></div>
@@ -604,7 +618,7 @@ function rideView() {
     <p class="src">${t("srcRide")}</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   </section>
-  <div class="dock"><button class="cta" data-act="rgo" data-slot="${esc(slot)}" ${dir && S.rideGender && !S.busy ? "" : "disabled"}>${S.busy ? t("grabbing") : !dir ? t("pickDir") : S.rideGender ? t("grab", esc(slot)) : t("pickGen")}</button>
+  <div class="dock"><button class="cta" data-act="rgo" data-slot="${esc(slot)}" ${dir && !S.busy ? "" : "disabled"}>${S.busy ? (S.vid ? t("grabbing") : t("idBusy")) : !dir ? t("pickDir") : S.vid ? t("grab", esc(slot)) : t("idBtn")}</button>
     <p class="fine">${t("privacy")}</p></div>`;
 }
 
@@ -1176,13 +1190,15 @@ async function rideSend(name, body, after) {
   S.busy = true; S.err = ""; render();
   const r = await api(name, body);
   S.busy = false;
-  if (!r.ok) S.err = tErr(r.data.error) || t("retry");
+  if (!r.ok) { S.err = tErr(r.data.error) || t("retry"); if (name === "ride" && r.status === 403) { S.vid = null; S.vg = ""; } }
   else after(r.data);
   render(); conn.refresh(true);
 }
+// 휴대폰 본인 인증(시연판은 대역): 인증 번호와 성별 이름표만 메모리에, 성별은 서버가 정함
+const rideVerify = () => rideSend("verify", {}, (d) => { S.vid = d.verify.id; S.vg = d.verify.gender; });
 // 귀가 신청 번호(rq): 답이 끊겨 다시 눌러도 서버가 같은 신청으로 봄(나와 나를 묶지 않게), 신청이 된 것을 알 때만 지움
 //   (고른 것을 바꿔 다시 눌러도 같은 번호: 앞 신청이 사실 됐으면 그 신청이 보이고 취소할 수 있음, 주인 없는 신청이 남지 않게)
-const rideGo = (slot) => curDir() && rideSend("ride", { dir: curDir().gu, slot, gender: S.rideGender, consent: true, rq: reqId(QK, 10) }, (d) => { S.rideId = d.ride.id; S.ride = d.ride; store.set(RK, S.rideId); store.set(QK, null); scrollTo(0, 0); });
+const rideGo = (slot) => curDir() && rideSend("ride", { dir: curDir().gu, slot, vid: S.vid, consent: true, rq: reqId(QK, 10) }, (d) => { S.rideId = d.ride.id; S.ride = d.ride; store.set(RK, S.rideId); store.set(QK, null); scrollTo(0, 0); });
 const rideFake = () => rideSend("fake", { id: S.rideId }, (d) => { S.ride = d.ride; });
 const rideCancel = () => rideSend("cancel", { id: S.rideId }, () => { S.rideId = null; S.ride = null; store.set(RK, null); S.view = S.from === "ride" ? "home" : S.from; scrollTo(0, 0); });
 async function rideShare() {
@@ -1256,8 +1272,8 @@ function act(a, ds) {
   else if (a === "ride") { S.from = S.view; S.view = "ride"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "rdir") { S.rideDir = b.dataset.v; store.set("rideDir", S.rideDir); render(); }
   else if (a === "rslot") { S.rideSlot = b.dataset.v; render(); }
-  else if (a === "rgen") { S.rideGender = b.dataset.v; render(); }
-  else if (a === "rgo") rideGo(b.dataset.slot);
+  else if (a === "rverify") rideVerify();
+  else if (a === "rgo") S.vid ? rideGo(b.dataset.slot) : rideVerify(); // 인증 전이면 아래 큰 단추가 곧 인증 단추
   else if (a === "rfake") rideFake();
   else if (a === "rcancel") rideCancel();
   else if (a === "rshare") rideShare();

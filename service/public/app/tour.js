@@ -401,20 +401,20 @@ P.ride = { t: "막차 즈음엔 같은 방향끼리 택시 합승",
   holes: () => ({ guest: [(d) => d.querySelector('[data-act="ride"]')] }) };
 P.rdir = { q: false, via: { l: "「택시 합승」 열기", done: () => !!doc("guest")?.querySelector('[data-act="rdir"], [data-act="rgo"], .plate'), run: async () => { await tap("guest", '[data-act="ride"]'); await waitFor("guest", '[data-act="rdir"]'); } },
   t: "갈 사람이 많은 방향부터 보여 줘요",
-  see: "집 방향과 성별을 고르면 신청 끝",
+  see: "집 방향을 고르고 휴대폰 본인 인증을 하면 신청 끝, 성별은 인증한 대로 정해져요",
   ai: () => [[B.ai2, "귀가 예보로 갈 사람이 많은 방향을 맨 앞에 둬요"]],
   good: null, holes: () => ({ guest: [(d) => d.querySelector('[data-act="rdir"]')?.parentElement] }) };
-P.plate = { via: { l: "방향·성별 고르고 신청하기", done: () => !!doc("guest")?.querySelector(".plate"),
+P.plate = { via: { l: "방향 고르고 본인 인증 뒤 신청하기", done: () => !!doc("guest")?.querySelector(".plate"),
     run: async () => {
       if (!doc("guest")?.querySelector('[data-act="rdir"]')) { await tap("guest", '[data-act="ride"]'); await waitFor("guest", '[data-act="rdir"]'); }
       await tap("guest", '[data-act="rdir"]:not([data-v="@other"])'); await sleep(120);
-      await tap("guest", '[data-act="rgen"][data-v="여"]'); await sleep(120);
+      if (doc("guest")?.querySelector('[data-act="rverify"]')) { await tap("guest", '[data-act="rverify"]'); await waitFor("guest", ".idok", 8000); }
       await tap("guest", '[data-act="rgo"]'); await sleep(300);
       await tap("guest", '[data-act="rfake"]'); await waitFor("guest", ".plate", 15000);
     } },
-  t: "같은 방향·같은 성별 2~3명을 한 차로",
+  t: "같은 방향·본인 인증한 같은 성별 2~3명을 한 차로",
   see: "묶이면 차 번호와 1인 요금, 시연은 같은 방향 손님 한 명을 넣어 봤어요",
-  ai: () => [[null, "같은 방향·같은 성별·같은 시각만 묶고, 동의한 뒤에만, 타면 기록을 지워요"]],
+  ai: () => [[null, "휴대폰 본인 인증으로 정해진 성별끼리만, 같은 방향·같은 시각만 묶고, 동의한 뒤에만, 타면 기록을 지워요"]],
   good: () => { const x = T.dir; return x?.two ? { n: won(x.two), u: "1인 요금(2명)", cap: `혼자 타면 ${won(x.alone)}${x.three ? ` · 3명이면 ${won(x.three)}` : ""}`, sub: "택시 호출은 택시 앱과 연결 예정", short: `1인 ${won(x.two)}(혼자 ${won(x.alone)})` } : null; },
   holes: () => ({ guest: [".plate"] }) };
 // 서울시 화면
@@ -534,7 +534,7 @@ function chips() {
   if (!chipEdge.on) { chipEdge.on = 1; $("chips").addEventListener("scroll", chipEdge, { passive: true }); addEventListener("resize", chipEdge); }
 }
 function endGuide() {
-  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 예보 현황"], ["/data", "데이터 활용"], ["/biz", "사업화 계획"]].filter((x) => x[0]);
+  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 예보 현황"], ["/data", "서울시 데이터 활용 내역"], ["/biz", "사업화 계획"]].filter((x) => x[0]);
   show([]);
   for (const n of NAMES) delete HOLES[n];
   const rec = STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.c)}</p><p class="rs">${esc(txt(s.ps[0].t))}</p></div><p class="rn">${r ? esc(r) : ""}</p></li>`; }).join("");

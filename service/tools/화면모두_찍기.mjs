@@ -235,7 +235,8 @@ await step("같이타기", async () => {
   await tap(v.locator('[data-act="rdir"]:not([data-v="@other"])'));
   await sleep(300);
   await shot(v, "v16c_같이타기_방향고름");
-  await tap(v.locator('[data-act="rgen"]'));
+  await tap(v.locator('[data-act="rverify"]'));
+  await v.waitForSelector(".idok");
   await sleep(300);
   await tap(v.locator('[data-act="rgo"]'));
   await sleep(1500);

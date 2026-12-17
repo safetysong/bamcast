@@ -4,7 +4,7 @@
 //   장면 4: 손님 앱 22시 첫 화면(코스)
 //   장면 5 웨이팅: 손님 앱 가게 목록 → 큰길 맛집 원격 줄서기 → 첫 화면 맨 위 내 웨이팅 카드(12/17 밤 영상 계획)
 //   장면 6 질문하기: 쿠폰을 받지 않은 영어 손님이 가게에 묻고 사장님이 AI 추천 답변을 누름, 방문 예약
-//   장면 7 택시 합승: 밤 12시 손님 첫 화면 막차 띠 → 방향·성별 고르기 → 합승 매칭 완료
+//   장면 7 택시 합승: 밤 12시 손님 첫 화면 막차 띠 → 방향 고르기·본인 인증 → 합승 매칭 완료
 //   장면 8: 서울시 화면(오늘 밤 결과 칸) 한 장
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev --var LOCAL_SEED:1)를 띄우고
 //   배포판 자료를 GET으로 받아 둔 폴더(live.json = GET /api/live, scan.json = GET /api/live/scan)를 줌
@@ -192,7 +192,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await ec.close(); await oc.close();
 }
 
-// 장면 7 택시 합승: 밤 12시(막차까지 40분) 손님 첫 화면 띠 → 집 방향·성별 고르기(값 비교) → 합승 잡기 → 같은 방향 한 명 더(시연 단추) → 매칭 완료
+// 장면 7 택시 합승: 밤 12시(막차까지 40분) 손님 첫 화면 띠 → 집 방향 고르기·휴대폰 본인 인증 → 합승 잡기 → 같은 방향 한 명 더(시연 단추) → 매칭 완료
 {
   await post("clock", room, { h: 0, admin }); await sleep(500);
   const ctx = await phone("ko"), p = await pageOf(ctx, "guestRide");
@@ -204,7 +204,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
   const bandT = ((await p.locator("button.band").first().innerText()) || "").replace(/\s+/g, " ").trim();
   await p.locator("button.band").first().click(); await p.waitForSelector('[data-act="rdir"]'); await sleep(500);
   await p.locator('[data-act="rdir"]:not([data-v="@other"])').first().click(); await sleep(400);
-  await p.locator('[data-act="rgen"][data-v="여"]').first().click(); await sleep(500);
+  await p.locator('[data-act="rverify"]').first().click(); await p.waitForSelector(".idok", { timeout: 9000 }); await sleep(500);
   await jpg(p, "r2");
   const go = await box(p.locator('[data-act="rgo"]'));
   const dir = await box(p.locator('[data-act="rdir"][aria-pressed="true"]'));

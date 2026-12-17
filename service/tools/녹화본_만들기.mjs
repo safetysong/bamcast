@@ -162,10 +162,11 @@ if (!SHORT) {
   await wait(6);
   await ride.click();
   await JUDGE.p.waitForSelector('[data-act="rdir"]');
-  await say1("집 방향과 성별을 고르면 같은 방향·같은 성별끼리 2~3명 묶음(동의 뒤, 타면 지움)");
+  await say1("집 방향을 고르고 휴대폰 본인 인증, 인증한 성별로 같은 방향·같은 성별끼리 2~3명 묶음(동의 뒤, 타면 지움)");
   await tap(JUDGE.p, '[data-act="rdir"]');
   await wait(3);
-  await tap(JUDGE.p, '[data-act="rgen"][data-v="여"]');
+  await tap(JUDGE.p, '[data-act="rverify"]');
+  await JUDGE.p.waitForSelector(".idok");
   await wait(3);
   await tap(JUDGE.p, '[data-act="rgo"]');
   await wait(4);

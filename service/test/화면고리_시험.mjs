@@ -119,10 +119,6 @@ await tap(v, '[data-act="code"]');
 await typeDigits(v, "dig", await ownerCode(o));
 await v.waitForSelector("#amt");
 await typeDigits(v, "amt", "680");
-// 금액 넣다 앱을 닫았다 다시 열어도(5분 표가 살아 있으면) 그 금액 칸으로
-await v.reload();
-ok(await v.waitForSelector("#amt", { timeout: 10000 }).then(() => true).catch(() => false), "다시 열어도 금액 칸으로");
-ok((await v.innerText("#amt").catch(() => "")).trim() === "680원", "다시 열어도 넣던 금액 680원 그대로");
 await typeDigits(v, "amt", "00");
 ok(/할인 8,000원/.test(await v.innerText("#prev")), "미리 보기 8,000원");
 await shot(v, "5_손님_금액");
@@ -242,10 +238,9 @@ if (c2) {
   execSync(`ffmpeg -loglevel error -y -loop 1 -i ${dir}/qr.png -vf "scale=360:360,pad=640:480:140:60:white" -t 4 -r 10 -pix_fmt yuv420p ${dir}/qr.y4m`);
   const b2 = await chromium.launch({ args: [...args, "--use-fake-device-for-media-stream", `--use-file-for-fake-video-capture=${dir}/qr.y4m`] });
   const cx = await b2.newContext(PHONE);
-  await cx.addInitScript(([r, t]) => localStorage.setItem("bamcast.t." + r, JSON.stringify(t)), [ROOM, tk]);
   const vc = await cx.newPage();
   vc.on("pageerror", (e) => errors.push(`카메라 손님: ${e.message}`));
-  await vc.goto(`${BASE}/?r=${ROOM}`);
+  await vc.goto(`${BASE}/?r=${ROOM}#t=${tk}`); // 다시 들어오면 처음부터라 받은 티켓은 링크로 엶
   await vc.waitForSelector(".tk");
   // 쿠폰을 다 써서 찍기 단추가 없으면 바로 찍기 화면으로
   await vc.evaluate(() => { const b = document.querySelector('[data-act="scan"]'); if (b) b.click(); else { const x = document.createElement("button"); x.dataset.act = "scan"; document.body.append(x); x.click(); } });
@@ -292,9 +287,11 @@ ok(dirW.length >= 2 && dirW.some((x) => x.endsWith(`${band0}원`)) && dirW.every
 ok(+String(band1).replace(/\D/g, "") === Math.max(...(await r1.evaluate(async (r) => (await (await fetch(`/api/live?r=${r}`)).json()).dirs.map((x) => x.two), ROOM))), `첫 화면 「~${band1}원」 = 방향 중 가장 비싼 2명 값`);
 await tap(r1, '[data-act="rdir"]');
 ok(await r1.locator(".rows.cmp").count() === 1, "방향 고르면 요금 비교 나옴");
-ok(await r1.evaluate(() => { const g = document.querySelector('[data-act="rgen"]'), c = document.querySelector(".rows.cmp"); return !!(g.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) && g.getBoundingClientRect().bottom <= innerHeight - 120; }), "#64: 방향을 골라도 성별 칸은 요금 표 위, 아래 단추에 안 가림");
-ok(await r1.locator('[data-act="rgo"]').isDisabled(), "성별 고르기 전에는 잡기 단추 꺼짐");
-await tap(r1, '[data-act="rgen"][data-v="여"]');
+ok(await r1.evaluate(() => { const g = document.querySelector('[data-act="rverify"]'), c = document.querySelector(".rows.cmp"); return !!(g.compareDocumentPosition(c) & Node.DOCUMENT_POSITION_FOLLOWING) && g.getBoundingClientRect().bottom <= innerHeight - 120; }), "#64: 방향을 골라도 본인 인증 칸은 요금 표 위, 아래 단추에 안 가림");
+ok(/휴대폰 본인 인증/.test(await r1.innerText('[data-act="rgo"]')), "본인 인증 전에는 아래 큰 단추가 「휴대폰 본인 인증」(누르면 바로 인증)");
+ok(!(await r1.locator('[data-act="rgen"]').count()) && /휴대폰 본인 인증의 성별로 같은 성별끼리만/.test(await textOf(r1)), "성별 고르는 단추 없음, 인증한 성별로 묶는다는 설명");
+await tap(r1, '[data-act="rverify"]'); await r1.waitForSelector(".idok");
+ok(/본인 인증 완료 · 여성/.test(await textOf(r1)) && await r1.locator('[data-act="rgo"]').isEnabled(), "인증하면 「본인 인증 완료 · 여성」(시연 계정), 잡기 단추 켜짐");
 await shot(r1, "18_손님_같이타기_고르기");
 ok(/자료: 서울 열린데이터광장 생활이동/.test(await r1.innerText(".pane .src").catch(() => "")), "귀가 화면 출처 한 줄");
 await r1.evaluate(() => document.querySelectorAll(".pane details.how").forEach((x) => { x.open = true; })); // #63: 정확도 근거는 「예보 근거」 접힘 안
@@ -309,7 +306,7 @@ await r2.goto(`${BASE}/?r=${ROOM}`);
 await r2.waitForSelector("button.band");
 await tap(r2, "button.band");
 await tap(r2, '[data-act="rdir"]');
-await tap(r2, '[data-act="rgen"][data-v="여"]');
+await tap(r2, '[data-act="rverify"]'); await r2.waitForSelector(".idok");
 await tap(r2, '[data-act="rgo"]');
 ok(await waitText(r2, /합승 매칭 완료 · \S+ 2명/), "둘째 신청: 바로 묶였어요 2명");
 ok(await waitText(r1, /합승 매칭 완료 · \S+ 2명/), "첫 손님 화면도 묶였어요 2명(새로 고침 없이)");
@@ -331,18 +328,18 @@ ok(await waitText(r2, /합승 매칭 완료 · \S+ 3명/), "진행판 가상 손
 ok(!(await r2.locator('.note:has-text("한 명 더 묶이면")').count()), "3명이면 「한 명 더」 줄 없음");
 ok(await waitText(pc, /3명\(가상 손님 1명 포함\)/), "진행판 3명(가상 1)");
 ok(!(await pc.locator('.rides [data-act="fake"]').count()), "다 찬 묶음엔 가상 손님 단추 없음");
-// 다른 성별은 따로, 손님 화면 시험 단추, 취소
+// 다 찬 묶음 뒤 새 신청은 따로, 손님 화면 시험 단추, 취소(다른 성별은 따로 묶는 것은 서버 시험이 확인: 시연 인증은 늘 시연 계정 여성)
 const r3 = await page(PHONE, "귀가 손님3");
 await r3.goto(`${BASE}/?r=${ROOM}`);
 await r3.waitForSelector("button.band");
 await tap(r3, "button.band");
 await tap(r3, '[data-act="rdir"]');
-await tap(r3, '[data-act="rgen"][data-v="남"]');
+await tap(r3, '[data-act="rverify"]'); await r3.waitForSelector(".idok");
 await tap(r3, '[data-act="rgo"]');
-ok(await waitText(r3, /합승할 사람 찾는 중/), "다른 성별은 따로 찾는 중");
+ok(await waitText(r3, /합승할 사람 찾는 중/), "3명 찬 묶음 뒤 새 신청은 따로 찾는 중");
 await tap(r3, '[data-act="rfake"]');
 ok(await waitText(r3, /합승 매칭 완료 · \S+ 2명/), "시험 단추로 2명");
-ok(/합승 매칭 완료 · 남성 2명/.test(await textOf(r3)), "남성끼리 표시(#69 「남성 2명」)");
+ok(/합승 매칭 완료 · 여성 2명/.test(await textOf(r3)), "인증한 성별끼리 표시(#69 「여성 2명」)");
 await tap(r3, '[data-act="rcancel"]');
 await r3.waitForSelector("button.band");
 ok(/막차까지 40분/.test(await r3.innerText("button.band")), "기록 지우면 첫 화면 띠로");
@@ -598,7 +595,7 @@ await hangul(th, "태국어 막차 띠");
 await tap(th, "button.band");
 await th.waitForSelector('[data-act="rgo"]');
 await tap(th, '[data-act="rdir"]:not([data-v="@other"])'); // #63: 외국어는 「숙소·다른 동네」가 맨 앞
-await tap(th, '[data-act="rgen"][data-v="남"]');
+await tap(th, '[data-act="rverify"]'); await th.waitForSelector(".idok");
 await hangul(th, "태국어 같이 타기 고르기");
 await look(th, "태국어 같이 타기 고르기");
 await shot(th, "39_태국어_같이타기");
@@ -622,9 +619,8 @@ for (const l of ["ko", "en", "th", "ja", "zh"]) {
   await narrow.waitForSelector('[data-act="take"]');
   await look(narrow, `360 ${l} 첫 화면`);
 }
-await narrow.evaluate(([r, id]) => localStorage.setItem("bamcast.t." + r, JSON.stringify(id)), [ROOM, tkEn]);
 for (const l of ["ko", "en", "th", "ja", "zh"]) {
-  await narrow.goto(`${BASE}/?r=${ROOM}&lang=${l}`);
+  await narrow.goto(`${BASE}/?r=${ROOM}&lang=${l}#t=${tkEn}`);
   await narrow.waitForSelector(".tk");
   await look(narrow, `360 ${l} 티켓`);
   if (l !== "ko") await hangul(narrow, `360 ${l} 티켓`);
@@ -829,13 +825,14 @@ cs = await condsOf(kask);
 ok(cs.ppl === "4명" && cs.menu === "한식" && /1인 20,000원까지/.test(cs.bud) && cs.stops >= 1 && !cs.empty, `「넷이서 한식, 1인 2만 원」 → 4명·한식·1인 2만 원 코스 ${JSON.stringify(cs)}`);
 const hd = await kask.innerText(".askst.heard").catch(() => "");
 ok(/^알아들은 것: 4명 · 한식 · /.test(hd) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원", `「알아들은 것」 한 줄·쓴 글 남음 ${hd}`);
-// 앱을 닫았다 다시 열어도 고른 조건·쓴 글·알아들은 것 그대로
-const stops0 = await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join()), empty0 = cs.empty;
-await kask.reload();
-await openAsk(kask);
-const csR = await condsOf(kask);
-ok(csR.ppl === "4명" && csR.menu === "한식" && /1인 20,000원까지/.test(csR.bud) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원" && /^알아들은 것: 4명 · 한식 · /.test(await kask.innerText(".askst.heard").catch(() => "")), `다시 열어도 조건·쓴 글 그대로 ${JSON.stringify(csR)}`);
-ok(await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map((x) => x.dataset.id).join()) === stops0 && csR.empty === empty0 && (stops0.length > 0 || empty0.length > 0), `다시 열어도 같은 코스(22시엔 빈 코스·같은 예산 힌트) ${stops0} / ${empty0}`);
+// 다시 들어오면 처음부터(12/18): 같은 폰(같은 저장소)에서 손님 앱을 새로 열면 고른 조건·쓴 글·티켓이 남지 않음(쓰던 화면은 그대로)
+{
+  const kf = await kask.context().newPage();
+  await kf.goto(`${BASE}/?r=${ROOM}`);
+  await kf.waitForSelector('[data-act="take"]');
+  ok(await kf.evaluate((r) => localStorage.getItem("bamcast.c." + r) === null && localStorage.getItem("bamcast.t." + r) === null, ROOM) && !(await kf.locator(".askst.heard").count()), "다시 들어오면 처음부터: 조건·쓴 글·티켓 기록 없음");
+  await kf.close();
+}
 // 못 알아들으면 조건·코스 그대로, 「조건은 그대로예요」만
 ok(await ask(kask, "ㅎㅎ"), "못 알아듣는 글 찾기 끝남");
 const cs0 = await condsOf(kask);
