@@ -185,7 +185,7 @@ await shot(city, "c_서울시판_통계");
 const adv = await city.$$eval("#stats .adv li", (xs) => xs.map((x) => ({ tg: x.querySelector(".tg")?.textContent, src: x.querySelector("small")?.textContent || "", t: x.querySelector("p")?.firstChild?.textContent || "" })));
 ok(adv.length === 3 && adv.map((x) => x.tg).join() === "올빼미버스(심야버스),행사 분산,소음", `건의 세 줄 ${JSON.stringify(adv.map((x) => x.tg))}`);
 ok(/^새벽 1시대 종로·을지로에서 은평구 약 130명, 동대문구 약 120명 귀가 예보 → /.test(adv[0]?.t) && /^택시 합승 신청 \d+명\(시연용\) · 서울 생활이동\(OA-22300\)/.test(adv[0]?.src), `건의 ① 심야버스 ${JSON.stringify(adv[0])}`);
-ok(/^다음 금요일 .+ 대비: 지난밤 이 시각 평소보다 최대 \+\d+%, 가장 붐빈 .+ \d+시 \+\d+%일 때 같은 시각 .+은 [+-]\d+% → 그 시각 참여 골목 가게 \d+곳에 미리 할인 제안$/.test(adv[1]?.t) && /OA-23016/.test(adv[1]?.src), `건의 ② 행사 분산 ${JSON.stringify(adv[1])}`);
+ok(/^다음 금요일 .+ 대비: 지난밤 이 시각 평소보다 최대 \+\d+%, 가장 붐빈 .+ \d+시 \+\d+%일 때 같은 시각 .+은 [+-]\d+% → 그 시각 골목 가게 \d+곳에 미리 할인 제안$/.test(adv[1]?.t) && /OA-23016/.test(adv[1]?.src), `건의 ② 행사 분산 ${JSON.stringify(adv[1])}`);
 ok(/^0~2시 평소보다 10% 넘게 붐빈 (「동 하나 × 1시간」 \d+칸\(.+\) → 그 동 골목상권에는 늦은 밤 보내는 인원 줄임|동 없음 → 늦은 밤 보내는 인원 그대로)$/.test(adv[2]?.t) && /OA-23016/.test(adv[2]?.src), `건의 ③ 소음 ${JSON.stringify(adv[2])}`);
 const api = await (await fetch(`${BASE}/api/advice?night=2026-09-11`)).json();
 ok(adv[0]?.t.includes(`${api.bus.list[0].도착} 약 ${Math.round(api.bus.list[0].예보 / 10) * 10}명`), "건의 ① 숫자 = 서버 /api/advice 귀가 예보");

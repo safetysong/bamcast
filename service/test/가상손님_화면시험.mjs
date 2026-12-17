@@ -158,7 +158,7 @@ ok("서울시 판: 자리 단추 「서울 야간경제 데이터」", (await te
 ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "시연 밤 9월 11일(금) 22시 · 손님·사장님 화면과 같은 밤 · 시범 운영 동네", await text(city, ".band .k"));
 // 띠 셋째 칸 「무엇을」(#63 점검 6): 다른 PC는 「지금 사람이 할 일 없음」과 규칙대로 자동인 일, 시연 말은 한 마디로
 // 23시 제안 대상은 23시에 문 연 골목 가게만(#118), 가게 수는 #121 가게 넓히기로 늘어 숫자만 봄
-ok("열쇠 없는 서울시 판: 지금 직접 할 일은 없어요 · 규칙대로 자동, 단추는 없음", /^지금 직접 할 일은 없어요 23시 할인 없는 골목 가게 \d+곳에 구청 할인 제안, 낮에 정한 규칙대로 자동$/.test(await text(city, ".band .sent")) && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
+ok("열쇠 없는 서울시 판: 지금 직접 할 일은 없어요 · 규칙대로 자동, 단추는 없음", /^자동으로 진행 중, 직원이 할 일 없음 23시 할인 없는 골목 가게 \d+곳에 구청 할인 제안, 낮에 정한 규칙대로 자동$/.test(await text(city, ".band .sent")) && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
 ok("동마다 22시 실제(중구·종로구 따로)", (await text(city, ".dong")) === "동마다 22시 실제 종로1·2·3·4가동(종로구) +20% 을지로동(중구) +14% 광희동(중구) +14%", await text(city, ".dong"));
 // 자리만큼 나눠 보냄(외부 전문가 12/10 「공고 예시와 같은 앱으로 읽힘」): 가게마다 빈자리 칸에 오는 손님이 차고, 다 차면 다음 가게로
 // 접힌 「더보기」 안 줄은 innerText가 비므로 이름·글은 textContent로(#121 골목 가게 47곳: 위 8곳만 펴 둠)
@@ -176,7 +176,7 @@ ok("빈자리 칸: 큰길 8곳은 코스에 안 넣음", /^역 앞 큰길 웨이
 const lay = await city.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r(".band"), nw = r(".now"), se = r(".grid > .seats"), mp = r(".grid > .mapc .map svg"); return { b: b && Math.round(b.bottom), nt: nw && Math.round(nw.top), nb: nw && Math.round(nw.bottom), st: se && Math.round(se.top), sl: se && Math.round(se.left), mt: mp && Math.round(mp.top), ml: mp && Math.round(mp.left), h: innerHeight }; });
 ok("띠 바로 아래 숫자 칸, 그 아래 지도(왼쪽)·빈자리 칸(오른쪽), 모두 첫 화면 안에서 시작", lay.nt >= lay.b && lay.nt - lay.b < 40 && lay.nb <= lay.h && lay.st > lay.nb && lay.st - lay.nb < 60 && lay.sl > lay.ml && lay.st < lay.h - 200 && lay.mt < lay.h - 200, lay);
 const whyAll = await city.$$eval(".why", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ")).join(" | "));
-ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /참여 골목 가게 \d+곳 중 빈자리 많음 \d+곳 · 만석 1곳/.test(whyAll), whyAll);
+ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /골목 가게 \d+곳 중 빈자리 많음 \d+곳 · 만석 1곳/.test(whyAll), whyAll);
 // 통계 자리(일·월·년)는 방 기록과 따로, 시연 방 숫자는 위 오늘 밤 칸에만
 await city.click('[data-act="jump"][data-t="stats"]');
 ok("통계 자리: 일·월·년 통계와 서울시 건의", await city.waitForSelector("#stats .stiles", { timeout: 8000 }).then(() => true).catch(() => false) && /일·월·년 통계/.test(await text(city, "#stats .sth")), await text(city, "#stats .sth"));

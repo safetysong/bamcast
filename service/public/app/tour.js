@@ -412,13 +412,13 @@ P.plate = { via: { l: "방향·성별 고르고 신청하기", done: () => !!doc
   t: "같은 방향·같은 성별 2~3명을 한 차로",
   see: "묶이면 차 번호와 1인 요금, 시연은 같은 방향 손님 한 명을 넣어 봤어요",
   ai: () => [[null, "같은 방향·같은 성별·같은 시각만 묶고, 동의한 뒤에만, 타면 기록을 지워요"]],
-  good: () => { const x = T.dir; return x?.three ? { n: won(x.three), u: "1인 요금", cap: `혼자 타면 ${won(x.alone)}`, sub: "택시 호출은 택시 앱과 연결 예정", short: `1인 ${won(x.three)}(혼자 ${won(x.alone)})` } : null; },
+  good: () => { const x = T.dir; return x?.two ? { n: won(x.two), u: "1인 요금(2명)", cap: `혼자 타면 ${won(x.alone)}${x.three ? ` · 3명이면 ${won(x.three)}` : ""}`, sub: "택시 호출은 택시 앱과 연결 예정", short: `1인 ${won(x.two)}(혼자 ${won(x.alone)})` } : null; },
   holes: () => ({ guest: [".plate"] }) };
 // 서울시 화면
 P.city = { t: "그 밤 기록이 서울시 화면에 모여요",
   see: "예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 한 화면에",
   ai: () => [[B.ai1, "지난 밤마다 예보와 실제를 견줘요"], [B.ai2, "심야버스 건의 줄은 귀가 예보로"]],
-  good: () => { const cp = T.cp; if (!cp) return null; return cp.went ? { n: `${cp.went}팀`, u: cp.went >= cp.tickets ? "모두 골목 가게에서 계산" : "골목 가게에서 계산", cap: `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀, 골목 가게 매출 ${won(cp.amount)}`, sub: `시연용 예시 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}`, short: `골목 가게 매출 ${won(cp.amount)}` } : { n: `${cp.used}건`, u: "쿠폰 계산", cap: `골목 가게 매출 ${won(cp.amount)}` }; },
+  good: () => { const cp = T.cp; if (!cp) return null; return cp.went ? { n: `${cp.went}/${cp.tickets}팀`, u: "코스 받은 팀이 골목 가게에서 계산", cap: `골목 가게 매출 ${won(cp.amount)} · 서울시는 조사 없이 매일 아침 이 기록을 받아요`, sub: `시연용 예시 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}`, short: `골목 가게 매출 ${won(cp.amount)}` } : { n: `${cp.used}건`, u: "쿠폰 계산", cap: `골목 가게 매출 ${won(cp.amount)}` }; },
   holes: () => ({ city: ["main section:not(.aiband), #app > section:not(.aiband)"] }) };
 P.stats = { q: false, lead: "일·월·년 통계 보기", t: "발달상권 10곳 밤 인구를 일·월·년으로",
   see: "서울 생활인구로 쌓은 10곳 밤 인구, 날을 골라 그 밤도 다시 봐요",
@@ -504,7 +504,7 @@ function guide() {
   const S = STEPS[T.i], ph = S.ps[T.p], good = ph.good ? ph.good() : null, ai = ph.ai ? ph.ai() : null;
   const nx = S.ps[T.p + 1], willTap = !!(nx?.via && !nx.via.done?.());
   const dots = S.ps.length > 1 ? `<span class="pd" aria-label="차례 ${T.p + 1} / ${S.ps.length}">${S.ps.map((_, j) => `<i class="${j < T.p ? "d" : j === T.p ? "on" : ""}"></i>`).join("")}</span>` : "";
-  const aiRow = ai?.length ? `<div><dt>AI가 한 일</dt><dd class="ail">${ai.map(([b, t]) => `<p>${b ? `<span class="badge ${b[0]}">${b[1]}</span>` : ""}${esc(t)}</p>`).join("")}</dd></div>` : "";
+  const aiRow = ai?.length ? `<div><dt>${ai.some(([b]) => b) ? "AI가 한 일" : "서비스가 한 일"}</dt><dd class="ail">${ai.map(([b, t]) => `<p>${b ? `<span class="badge ${b[0]}">${b[1]}</span>` : ""}${esc(t)}</p>`).join("")}</dd></div>` : "";
   const goodRow = good ? `<div class="good"><dt>좋은 점</dt><dd>${good.tx ? `<p class="gtx">${esc(good.tx)}</p>` : `<p class="big">${esc(String(good.n))}${good.u ? `<small>${esc(good.u)}</small>` : ""}</p><p class="gc">${esc(good.cap)}</p>${good.sub ? `<p class="gs">${esc(good.sub)}${/경보 정확도/.test(good.u || "") ? ` · <a href="/ai" target="_blank" rel="noopener">AI 검증 결과</a>` : ""}</p>` : ""}`}</dd></div>` : "";
   $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>${T.i + 1} / ${STEPS.length}</b> · ${esc(S.who)}</p>${dots}</div>
     <h1 class="gt">${esc(txt(ph.t))}</h1>
@@ -517,10 +517,18 @@ function guide() {
     </div>`;
   chips();
 }
+// 단계 막대 양끝 흐림: 왼쪽·오른쪽에 더 있는 단계가 있을 때만
+function chipEdge() {
+  const c = $("chips"); if (!c) return;
+  c.classList.toggle("fl", c.scrollLeft > 2);
+  c.classList.toggle("fr", c.scrollLeft + c.clientWidth < c.scrollWidth - 2);
+}
 function chips() {
   $("chips").innerHTML = STEPS.map((s, j) => `<button data-act="go" data-i="${j}" ${j === T.i ? 'aria-current="step"' : ""} class="${j < T.max || j < T.i ? "done" : ""}" ${j > T.max || T.busy ? "disabled" : ""}><b>${j + 1}</b>${esc(s.c)}</button>`).join("")
     + `<button data-act="go" data-i="${STEPS.length}" ${T.i >= STEPS.length ? 'aria-current="step"' : ""} ${T.max < STEPS.length || T.busy ? "disabled" : ""}><b>✓</b>정리</button>`;
   $("chips").querySelector('[aria-current="step"]')?.scrollIntoView({ inline: "center", block: "nearest" });
+  chipEdge();
+  if (!chipEdge.on) { chipEdge.on = 1; $("chips").addEventListener("scroll", chipEdge, { passive: true }); addEventListener("resize", chipEdge); }
 }
 function endGuide() {
   const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 예보 현황"], ["/data", "데이터 활용"], ["/biz", "사업화 계획"]].filter((x) => x[0]);

@@ -298,7 +298,7 @@ await tap(r1, '[data-act="rgen"][data-v="여"]');
 await shot(r1, "18_손님_같이타기_고르기");
 ok(/자료: 서울 열린데이터광장 생활이동/.test(await r1.innerText(".pane .src").catch(() => "")), "귀가 화면 출처 한 줄");
 await r1.evaluate(() => document.querySelectorAll(".pane details.how").forEach((x) => { x.open = true; })); // #63: 정확도 근거는 「예보 근거」 접힘 안
-ok(/갈 사람 AI 예보 [\d,]+명\s*통신 데이터로 추정한 전체 귀가 인원\(택시 합승 신청자 수가 아님\)\s*(예보 근거\s*)?AI가 연 출발편의 81%는 실제로 3명 이상 모임\(서울 생활이동 1,398밤으로 학습하고 학습에 안 쓴 56밤으로 확인, 귀가자 10명 중 1명이 신청한다고 보고 계산\)/.test(await r1.innerText(".pane").catch(() => "")), "택시 합승: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
+ok(/갈 사람 AI 예보 [\d,]+명\s*통신 데이터로 추정한 전체 귀가 인원\(택시 합승 신청자 수가 아님\)\s*(예보 근거\s*)?AI가 고른 출발편의 81%는 실제로 3명 이상 모임\(서울 생활이동 1,398밤으로 학습하고 학습에 안 쓴 56밤으로 확인, 귀가자 10명 중 1명이 신청한다고 보고 계산\)/.test(await r1.innerText(".pane").catch(() => "")), "택시 합승: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
 await look(r1, "같이 타기 고르기");
 await tap(r1, '[data-act="rgo"]');
 ok(await waitText(r1, /합승할 사람 찾는 중/), "첫 신청: 찾는 중");
@@ -457,7 +457,7 @@ await acc.goto(`${BASE}/ai#seoul`);
 await acc.waitForSelector("#seoul");
 // 12/17 승인 표 B20: 맨 위는 첫 화면과 같은 1시간 뒤 예보 숫자, 서울시 생활인구와 견준 줄은 그 아래 제목(h1)
 const accTk = (await acc.innerText(".topk")).replace(/\s+/g, " ");
-ok(/^1시간 전 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && /밤 인원 예보 정확도 \d+%/.test(accTk) && (await acc.innerText("h1")) === "언제 내도, 어느 상대와 견줘도 밤예보 AI가 붐빔을 더 잘 맞혀요", `정확도 결론: 맨 위 숫자 셋(경보 정확도·잘못된 경보 배수·인원 정확도)과 한 줄 제목 ${accTk} | ${await acc.innerText("h1")}`);
+ok(/^1시간 전 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && /밤 인원 예보 정확도 \d+%/.test(accTk) && (await acc.innerText("h1")) === "언제 내도, 견준 두 방법보다 밤예보 AI가 붐빔을 더 잘 맞혀요", `정확도 결론: 맨 위 숫자 셋(경보 정확도·잘못된 경보 배수·인원 정확도)과 한 줄 제목 ${accTk} | ${await acc.innerText("h1")}`);
 // 12/18 남의 눈 심사: 화면마다 다른 숫자로 읽히지 않게 비교 상대 둘을 한 표에(예보를 낸 때 × 밤예보 AI·지난주 그대로·서울시 생활인구만)
 const vs = await acc.$$eval("table.st.vs3 tbody tr", (rs) => rs.map((r) => [...r.querySelectorAll("td")].map((td) => ({ v: parseFloat(td.innerText), w: td.classList.contains("win") }))));
 ok(vs.length === VJ.한눈.때.length && vs.every((r) => r.length === 3 && r[0].w && r[0].v > r[1].v && r[0].v > r[2].v), `비교 한 표: 예보한 때마다 밤예보 AI가 두 상대보다 높음 ${JSON.stringify(vs)}`);

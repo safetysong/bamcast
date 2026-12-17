@@ -325,7 +325,7 @@ function navR() {
   const d = S.snap;
   if (!d) return "불러오는 중";
   const st = S.down ? `<i class="dot"></i>연결 끊김` : S.link === "live" ? `<i class="dot live"></i>실시간 연결` : `<i class="dot poll"></i>10초마다 읽는 중`;
-  return `<span>${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b></span><span class="lk">${d.modes && d.modes.lock ? "받은 시각" : "받은 실제 시각"} ${hms(S.got)} · ${st}</span>`;
+  return `<span>${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b></span><span class="lk">${d.modes && d.modes.lock ? "받은 시각" : "자료 받은 실제 시각"} ${hms(S.got)} · ${st}</span>`;
 }
 // 12/16 22:23 기획자 지시: 머리줄은 모든 화면과 같은 것(tokens.css .snav), 서울시 칸은 둘째 줄
 //   실시간 보기(/now)는 12/17 기획자 지시로 머리줄 메뉴 「실시간 예보 현황」(서울시 둘째 줄에서 뺌)
@@ -388,7 +388,7 @@ function today() {
   // 띠 셋째 칸 「무엇을」(#63 점검 6): 발표 PC는 지금 단추, 다른 PC는 「지금 사람이 할 일 없음」과 규칙대로 자동인 일, +30% 넘으면 안전 관리 연락
   //   시연 말(「이 방」「진행 PC」「발표 PC」)은 쓰지 않음(보는 사람에겐 무대 뒤 말)
   const safe = p != null && p > 30 ? `${h}시 평소보다 ${sign(p)}, 구청 안전 담당에 인파 예보 알림` : "";
-  const none = (t, dm = "") => `<div class="sent"><b>${safe ? "안전 관리 연락" : "지금 직접 할 일은 없어요"}</b><span>${safe || t}</span>${dm && !safe ? `<span>${dm}</span>` : ""}</div>`;
+  const none = (t, dm = "") => `<div class="sent"><b>${safe ? "안전 관리 연락" : "자동으로 진행 중, 직원이 할 일 없음"}</b><span>${safe || t}</span>${dm && !safe ? `<span>${dm}</span>` : ""}</div>`;
   let act = "";
   if (pr) act = `<div class="sent" tabindex="-1"><b>${pr.n}곳 중 ${pr.yes}곳 받음</b><span>${h}시 구청 할인 제안 보냄(낮에 정한 규칙대로)${pr.no ? ` · 안 받음 ${pr.no}곳` : ""} · 응답 기다림 ${pr.n - pr.yes - pr.no}곳</span></div>`;
   else if (want && few) act = none(p == null ? `${h}시 예보 자료 없음, 구청 할인 제안 안 함` : `${h}시 이 동네 생활인구가 평소보다 적어 구청 할인 제안 안 함`);
@@ -416,7 +416,7 @@ function today() {
   const why = [
     chg ? `<span class="chg">${rtOn() ? "" : `<i class="ai">AI</i>`}밤에 다시 예보 · 낮 12시 ${sign(chg.n)} → ${sign(chg.r)}</span>` : "",
     pa != null && ni !== hi ? `<span>${d.clock}시 실제 ${sign(pa)}</span>` : "",
-    `<span>참여 골목 가게 ${shops.length}곳 중 빈자리 많음 ${roomy}곳${filled ? ` · 만석 ${filled}곳` : ""}</span>`,
+    `<span>골목 가게 ${shops.length}곳 중 빈자리 많음 ${roomy}곳${filled ? ` · 만석 ${filled}곳` : ""}</span>`,
     `<span>${h}시 할인하는 가게 ${open}곳</span>`,
     `<span>막차 ${esc(l0[0])} ${esc(l0[1])}</span>`,
   ].join("");
@@ -427,7 +427,7 @@ function today() {
   const card = (k, name, v, c, bar = "") => `<div class="${hot(k)}"><p class="l">${name}</p><p class="v">${empty ? "–" : v}${empty ? "" : up(k, BUP[k])}</p><p class="c">${c}</p>${bar}</div>`;
   const cards = [
     card("went", "골목 가게로 간 비율", `${wr == null ? "–" : `${wr}<small>%</small>`}`, empty ? "코스 받은 팀 중 골목 가게에서 계산한 팀" : cp.tickets ? `코스 받은 ${cp.tickets}팀(${cp.people}명) 중 ${cp.went}팀 계산` : "코스 받은 팀 없음", empty ? "" : barP(wr)),
-    card("used", "골목 쿠폰 사용", `${cp.used}<small>/${num(shopsN * quota)}장</small>`, empty ? `참여 골목 가게 ${shopsN}곳 쿠폰 ${num(shopsN * quota)}장 중 쓴 것` : `결제 ${won(cp.amount)}`, empty ? "" : barP(shopsN * quota ? (cp.used / (shopsN * quota)) * 100 : 0)),
+    card("used", "골목 쿠폰 사용", `${cp.used}<small>/${num(shopsN * quota)}장</small>`, empty ? `골목 가게 ${shopsN}곳 쿠폰 ${num(shopsN * quota)}장 중 쓴 것` : `결제 ${won(cp.amount)}`, empty ? "" : barP(shopsN * quota ? (cp.used / (shopsN * quota)) * 100 : 0)),
     card("off", "할인 금액", `<span class="nb">${num(cp.off)}<small>원</small></span>`, empty ? "손님 결제에서 할인해 준 금액" : `중개 수수료 ${won(cp.fee)} · 가게가 냄`),
     card("ride", "택시 합승", `${rd.matched}<small>건</small>`, empty ? "같은 방향 손님끼리 택시 합승" : `신청 ${rd.people}명 중 ${rd.people - rd.waiting}명 매칭`),
   ].join("");
@@ -652,10 +652,10 @@ function seatBoard(d, h, L) {
   const mains = (d.main || []).length;
   return `<section class="seats" aria-label="골목 가게 빈자리">
     <div class="sh"><h3>골목 가게 빈자리 · 자리만큼 나눠 보냄</h3><p class="leg"><span class="lk"><i class="on"></i>코스로 방문 예정</span><span class="lk"><i></i>빈자리</span></p></div>
-    <p class="tot">참여 골목 가게 <b>${xs.length}곳</b> · 빈자리 <b>${left}석</b> · 방문 예정 가게 <b>${going}곳</b> · 만석·영업 종료 ${xs.length - open.length}곳</p>
+    <p class="tot">골목 가게 <b>${xs.length}곳</b> · 빈자리 <b>${left}석</b> · 방문 예정 가게 <b>${going}곳</b> · 만석·영업 종료 ${xs.length - open.length}곳</p>
     <ul>${rows}</ul>
     ${more.length ? `<details class="more"><summary>골목 가게 ${more.length}곳 더보기</summary><ul>${more.map(row).join("")}</ul></details>` : ""}
-    ${mains ? `<p class="unit">역 앞 큰길 웨이팅 가게 ${mains}곳은 코스에 안 넣음 · ${h}시 ${esc(L.name)} 예상</p><p class="unit">시범 상권(${esc(AREA)}) 참여 가게 ${xs.length + mains}곳 = 골목 가게 ${xs.length}곳 + 큰길 웨이팅 가게 ${mains}곳</p>` : ""}
+    ${mains ? `<p class="unit">역 앞 큰길 웨이팅 가게 ${mains}곳은 코스에 안 넣음 · ${h}시 ${esc(L.name)} 예상</p><p class="unit">시범 상권(${esc(AREA)}) 가게 ${xs.length + mains}곳 = 골목 가게 ${xs.length}곳 + 큰길 웨이팅 가게 ${mains}곳</p>` : ""}
   </section>`;
 }
 // 동마다 시연 시각 실제(생활인구 밤만, 동네가 여러 동일 때): 중구청 주무관 대역 「을지로와 명동을 따로 봐야 중구 일이 됩니다」(12/10)
@@ -741,7 +741,7 @@ function advice(d) {
   if (busy.length) {
     const mx = Math.max(...fc.h.map((_, i) => fc.a[i] ?? -1e9));
     const alt = me?.나눌곳 ? `, 가장 붐빈 ${esc(me.가장.동)} ${me.가장.시각}시 ${sign(me.가장.p)}일 때 같은 시각 ${esc(me.나눌곳.동)}은 ${sign(me.나눌곳.p)}` : "";
-    rows.push(["행사 분산", `다음 ${esc(fc.w)}요일 ${hoursTxt(busy)} 대비: 지난밤 이 시각 평소보다 최대 ${sign(mx)}${alt} → 그 시각 참여 골목 가게 ${d.shops.length}곳에 미리 할인 제안`,
+    rows.push(["행사 분산", `다음 ${esc(fc.w)}요일 ${hoursTxt(busy)} 대비: 지난밤 이 시각 평소보다 최대 ${sign(mx)}${alt} → 그 시각 골목 가게 ${d.shops.length}곳에 미리 할인 제안`,
       `${fc.src === "rt" ? "서울 실시간 도시데이터 인구" : "서울 생활인구(OA-23016)"} ${esc(day)} 밤 실제`]);
   } else rows.push(["행사 분산", `지난밤은 평소보다 10% 넘게 붐빈 시각 없음 → 다음 ${esc(fc.w)}요일은 미리 제안 안 함`, `${fc.src === "rt" ? "서울 실시간 도시데이터 인구" : "서울 생활인구(OA-23016)"} ${esc(day)} 밤 실제`]);
   if (X.late) {

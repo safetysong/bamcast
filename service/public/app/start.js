@@ -90,6 +90,9 @@ function picture(d, V) {
   const three = [];
   for (const o of OPEN) if (three.length < 3 && inV(o) && three.every((t) => Math.hypot(q(t).x - q(o).x, q(t).y - q(o).y) >= 56)) three.push(o);
   for (const o of OPEN) if (three.length < 3 && !three.includes(o)) three.push(o);
+  // 몰리는 집(맨 앞 = jamK)은 장면 3 사장님 가게(보통 비는 집)도, 손님 폰 코스 1차(그림 속 우기식당, ba)도 아닌 집으로: 장면끼리 말이 어긋나지 않게
+  const keep = new Set([shopO?.id, V?.g?.shop || "ba"]), jx = three.findIndex((o) => !keep.has(o.x.id));
+  if (jx > 0) three.unshift(three.splice(jx, 1)[0]);
   $("mapS").innerHTML = three.map((o) => `<div class="shp" data-id="${esc(o.x.id)}">${picOf(o.x.id) ? `<img src="/img/${esc(picOf(o.x.id))}.jpg" alt="">` : `<span class="nopic"></span>`}<b>${esc(o.x.name)}</b><div class="seat">${'<i></i>'.repeat(Math.min(o.f, 8))}</div><span><em>0명</em> / 빈자리 <u class="fr">${o.f}</u>석<b class="wt"></b></span><div class="que"></div></div>`).join("");
   mapDraw(three);
 }
@@ -418,7 +421,7 @@ function build(V) {
       ques.forEach((q, k) => { const n = k === jamK ? waiting : 0; if (q.childElementCount !== n) q.innerHTML = '<i class="w"></i>'.repeat(n); });
       const jam = waiting > 0 && t >= T1 - 0.6;
       if (shopsEl[jamK]) shopsEl[jamK].classList.toggle("jam", jam);
-      pins.forEach((pn, k) => { pn.classList.toggle("jam", k === jamK && jam); const bt = pn.querySelector(".bt"); const left = seatsOf(k).length - got[k], s = left > 0 ? `빈자리 ${left}석` : "만석"; if (bt.textContent !== s) bt.textContent = s; });
+      pins.forEach((pn, k) => { pn.classList.toggle("jam", k === jamK && jam); const bt = pn.querySelector(".bt"); const left = seatsOf(k).length - got[k], s = left > 0 ? `빈자리 ${left}석` : k === jamK ? "만석" : "다 채움"; if (bt.textContent !== s) bt.textContent = s; });
     });
   }
 
@@ -453,7 +456,7 @@ function build(V) {
   const rI = [...$("tpp").querySelectorAll("img")], RT = [0, B(7) + 1.9, B(7) + 4.0];
   const fare = String(rd.bandT || "").match(/1인\s*([\d,]+)\s*~\s*([\d,]+원)/);
   if (fare) { $("t7aB").textContent = `1인 ${fare[1]}~${fare[2]}`; all("fare").forEach((el) => { el.textContent = `1인 ${fare[1]}~${fare[2]}`; }); }
-  if (GA) { $("t7bB").textContent = `AI가 연 출발편 ${Math.round(GA.맞음)}%에 3명 이상 모여요`; all("gather").forEach((el) => { el.textContent = `AI가 연 출발편 ${Math.round(GA.맞음)}%에 실제로 3명 이상 모였어요`; }); }
+  if (GA) { $("t7bB").textContent = `AI가 고른 출발편 ${Math.round(GA.맞음)}%에 3명 이상 모여요`; all("gather").forEach((el) => { el.textContent = `AI가 고른 출발편 ${Math.round(GA.맞음)}%에 실제로 3명 이상 모였어요`; }); }
   inn($("t7a"), B(7) + 0.8, { dx: -30, dy: 0 });
   inn($("t7b"), B(7) + 4.4, { dx: -30, dy: 0 });
   FN.push((t) => { rI.forEach((im, j) => { im.style.opacity = j ? P(t, RT[j], 0.2) : 1; }); });
@@ -592,7 +595,8 @@ try { loadV(V); } catch (x) { console.error(x); }
 // 장면 1 시계는 실시간 예보 현황을 찍은 시각(그림 속 「AI가 방금 한 일」 시각과 같음)
 // 장면 6 시계와 두 폰 상태 줄은 DM 말풍선 아래 시각(찍을 때 시연 시계 22시 + 실제 분)
 if (V.dm?.at && clockT(V.dm.at)) { CH[6][3] = clockT(V.dm.at); document.querySelectorAll("#g6 .sb").forEach((el) => { el.dataset.t = V.dm.at; }); }
-if (V.now?.kst && clockT(V.now.kst)) { const h = +String(V.now.kst).split(":")[0]; CH[1][3] = clockT(V.now.kst); CH[1][4] = h >= 18 || h < 5 ? 1 : 0; }
+// 장면 1은 시계를 두지 않음: 그림 속 실시간 시각(찍은 밤)이 다음 장면 「저녁 6:00」보다 늦어 시간이 거꾸로 가 보였음(그림 안 시각으로 충분)
+CH[1][3] = "";
 try { picture(d, V); } catch (x) { console.error(x); }
 try { proof(v); } catch (x) { console.error(x); }
 try { GA = v?.귀가?.줄?.find((r) => r.종류 === "ai") || null; } catch { GA = null; }

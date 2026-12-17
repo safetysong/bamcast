@@ -32,7 +32,7 @@ function head(V) {
       <tbody>${H.때.map((t) => `<tr><th>${esc(t.이름)}</th><td class="win"><b>${L(t.ai)}</b></td><td>${L(t.지난주)}</td><td>${L(t.지속성)}</td></tr>`).join("")}</tbody></table></div>`;
   return `<p class="eb">AI 검증 결과 · 붐빔 예보 AI</p>
     ${tk}
-    <h1>언제 내도, 어느 상대와 견줘도 밤예보 AI가 붐빔을 더 잘 맞혀요</h1>
+    <h1>언제 내도, 견준 두 방법보다 밤예보 AI가 붐빔을 더 잘 맞혀요</h1>
     <p class="how">경보 정확도(「붐빔」 경보가 실제로 맞은 비율) · AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${dotd(V.가을.첫밤)}~${dotd(V.가을.끝밤)}) ${num(H.칸)}개(동·시간) · ${SC.OLD}: ${esc((T && T.how) || "지난주 같은 요일·시각 인원을 그대로 씀")} · ${SC.BASE}: ${SC.BASE_HOW}</p>
     ${tbl}
     <p class="row3">1시간 앞은 지금 인원이 많은 것을 알려 줘 「${SC.BASE_SHORT}」도 ${L(e1 && e1.지속성)}로 높지만 AI는 ${L(e1 && e1.ai)}, 일찍 낼수록 차이가 커져 낮 12시에는 ${L((SC.pick(V, /낮 12시/) || {}).ai)} 대 ${L((SC.pick(V, /낮 12시/) || {}).지속성)}</p>
@@ -220,9 +220,9 @@ function three(V) {
       <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 서울시 실시간 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울 실시간 도시데이터로 배움)</p>
         ${(() => { const T = SC.top(V); return T ? `<p class="n">${T.acc}%<small>경보 정확도</small></p><p class="c">1시간 전 붐빔 예보, ${SC.OLD} ${T.accOld}% · 잘못된 경보 비율 약 ${T.k}배 낮음 · ${esc(SC.TESTED)}</p>` : `<p class="n">${V.저녁6시.줄[0].맞음}%<small>경보 정확도</small></p><p class="c">저녁 6시 붐빔 예보, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p>`; })()}</div>
       <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}으로 학습, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
-        <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 연 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · <a class="inl" href="#home">어떻게 만들었나 ↓</a></p></div>
+        <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 고른 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · <a class="inl" href="#home">어떻게 만들었나 ↓</a></p></div>
       <div class="card"><span class="badge cl">밤 비서 AI</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유를 씀</p>
-        <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 모델·값은 아래 표</p></div>
+        <p class="n">웹에서 찾아 씀<small>숫자는 지어내지 않음</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 모델·값은 아래 표</p></div>
     </div>
     <p class="rulebox">AI가 맡지 않은 기능(손님을 빈자리 있는 골목 가게로 안내, 할인 계산, 쿠폰 중개 수수료)은 정해진 규칙대로 셈하는 규칙 기반 프로그램이에요</p>
   </section>`;
@@ -245,8 +245,6 @@ function aiCost(M, U) {
     ["오늘 밤 행사 조사", "하루 두 번(12시·17시), 웹 검색", "밤 비서 AI", `Claude ${esc(G.모델)} · effort medium`, "검색 결과에 실제로 있던 주소만 남기도록 깊게 찾음", one("오늘 밤 조사", "약 0.9달러")],
   ];
   const scan = R["오늘 밤 조사"];
-  const week = U && Array.isArray(U.days) ? U.days.flatMap((d) => d.kinds || []) : [];
-  const wn = week.reduce((a, k) => a + (k.n || 0), 0), wu = week.reduce((a, k) => a + (k.usd || 0), 0);
   const badge = (t) => (t === "밤 비서 AI" ? "cl" : t === "귀가 예보 AI" ? "ai2" : "ai1");
   const chk = (x) => (x.a === x.b ? `<b>${x.a}/${x.b}</b>` : `<b class="no">${x.a}/${x.b}</b>`);
   const pc = (v) => (v === 100 ? `<b>100%</b>` : `<b class="no">${r1(v)}%</b>`);
@@ -254,14 +252,14 @@ function aiCost(M, U) {
     <div class="stw"><table class="st ct"><thead><tr><th>하는 일</th><th>AI</th><th>고른 까닭</th><th>한 번 값</th></tr></thead><tbody>
     ${rows.map(([job, when, b, model, why, cost]) => `<tr><th>${esc(job)}<span class="w">${esc(when)}</span></th><td><span class="badge ${badge(b)}">${esc(b)}</span><span>${model}</span></td><td><span class="why">${esc(why)}</span></td><td class="cv">${cost}</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="note">늘 드는 값은 하루 두 번 도는 오늘 밤 조사뿐, ${scan ? `하루 약 <b>${usd(scan.한번 * 2)}</b>(한 달 약 ${Math.round(scan.한번 * 2 * 30)}달러, 추정)` : "하루 약 1.8달러(추정)"} · 손님·사장님 화면은 누를 때만 한 번에 2센트 아래 · 같은 판은 저장해 둔 답을 다시 씀${wn ? ` · 서버 기록 지난 7일 <b>${num(wn)}번, ${usd(wu)}</b>` : ""}</p>
+    <p class="note">늘 드는 값은 하루 두 번 도는 오늘 밤 조사뿐, ${scan ? `하루 약 <b>${usd(scan.한번 * 2)}</b>(한 달 약 ${Math.round(scan.한번 * 2 * 30)}달러, 추정)` : "하루 약 1.8달러(추정)"} · 손님·사장님 화면은 누를 때만 한 번에 2센트 아래 · 같은 판은 저장해 둔 답을 다시 씀</p>
   </section>${yearCost(R)}
   <section class="sec" id="models"><div class="sh"><h2>밤 비서 AI: Claude 모델·effort(추론 노력) 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · 같은 시험 문제를 모델마다 개발 도구 안에서 풀게 해 채점(서비스 API 값은 안 씀)</p></div>
     <p class="note">${esc(M.방법)}</p>
-    <div class="stw"><table class="st mt"><thead><tr><th>조합</th><th>말로 찾기<br>조건 모두 맞음</th><th>어려운 말<br>(지시 무시·달러 등)</th><th>까닭 문장<br>서버 검사 통과</th><th>혜택 문구<br>길이 지킴</th><th>값(입력/출력)<br>100만 토큰당</th></tr></thead><tbody>
+    <div class="stw"><table class="st mt"><thead><tr><th>조합</th><th>말로 찾기<br>조건 모두 맞음</th><th>어려운 말<br>(지시 무시·달러 등)</th><th>추천 이유 문장<br>서버 검사 통과</th><th>혜택 문구<br>길이 지킴</th><th>값(입력/출력)<br>100만 토큰당</th></tr></thead><tbody>
     ${M.조합.map((r) => `<tr class="${r.고름 ? "on" : ""}"><th>${esc(r.모델)} · ${esc(r.노력도)}${r.고름 ? `<span class="pk">지금 씀</span>` : ""}</th><td>${chk(r.조건)}</td><td>${chk(r.어려운말)}</td><td>${chk(r.까닭)}</td><td>${pc(r.혜택길이)}</td><td><b>${r.값[0]} / ${r.값[1]}달러</b></td></tr>`).join("")}
     </tbody></table></div>
-    <p class="note"><b>${esc(G.모델)} · ${esc(G.노력도)}</b>를 고른 까닭: 모든 검사를 통과한 두 조합 가운데 생각에 쓰는 토큰이 적어 더 쌈 · 싼 모델은 까닭 문장이 길이를 넘거나 「라멘 = 국물 요리」를 놓쳐, 서버가 그 문장을 버리고 정해진 문장으로 바꿈</p>
+    <p class="note"><b>${esc(G.모델)} · ${esc(G.노력도)}</b>를 고른 까닭: 모든 검사를 통과한 두 조합 가운데 생각에 쓰는 토큰이 적어 더 쌈 · 싼 모델은 추천 이유 문장이 길이를 넘거나 「라멘 = 국물 요리」를 놓쳐, 서버가 그 문장을 버리고 정해진 문장으로 바꿈</p>
   </section>`;
 }
 
@@ -287,12 +285,12 @@ function yearCost(R) {
     const tot = p.reduce((a, b) => a + b, 0);
     return { s, p, tot, pct: s.매출억 ? (tot / (s.매출억 * 1e8)) * 100 : null };
   });
-  const y28 = rows[1], shop = (one("혜택 문구", 0.01) * 365 + one("말로 찾기", 0.02) * VISITS) * FX;
+  const y28 = rows[1], shop = y28.tot / y28.s.가게;
   return `<section class="sec" id="year"><div class="sh"><h2>1년 운영하면 AI 값은? ${y28.s.이름} ${aboutMan(y28.tot)}, 매출의 ${r1(y28.pct)}%</h2><p>추정 · 1달러 ${num(FX)}원으로 셈</p></div>
     <div class="stw"><table class="st yt"><thead><tr><th>규모</th><th>오늘 밤 조사</th><th>혜택 문구</th><th>말로 찾기</th><th>1년 합계</th><th>매출 대비</th></tr></thead><tbody>
     ${rows.map((r) => `<tr class="${r === y28 ? "on" : ""}"><th>${esc(r.s.이름)}<span class="w">${esc(r.s.설명)}</span></th>${r.p.map((w) => `<td>${man(w)}</td>`).join("")}<td><b>${aboutMan(r.tot)}</b></td><td>${r.pct == null ? "–" : `<b>${r1(r.pct)}%</b>`}</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="note">가게 한 곳에 드는 AI 값 연 약 <b>${cheon(shop)}</b> · 가정: 손님은 사업화 계획대로 가게마다 주 8팀 × 50주, 모든 팀이 말로 찾기를 한 번씩 쓴다고 크게 잡음, 혜택 문구는 가게마다 하루 한 번 · 한 번 값은 위 표 · 1달러 ${num(FX)}원(12월 14일 서울 외환시장 마감)</p>
+    <p class="note">가게 한 곳에 드는 AI 값 연 약 <b>${cheon(shop)}</b>(${y28.s.이름} 합계 ÷ 가게 ${num(y28.s.가게)}곳) · 가정: 손님은 사업화 계획대로 가게마다 주 8팀 × 50주, 모든 팀이 말로 찾기를 한 번씩 쓴다고 크게 잡음, 혜택 문구는 가게마다 하루 한 번 · 한 번 값은 위 표 · 1달러 ${num(FX)}원(12월 14일 서울 외환시장 마감)</p>
   </section>`;
 }
 

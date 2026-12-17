@@ -21,6 +21,10 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 .brand span { color: var(--t3); font-weight: 600; }
 .chips { display: flex; gap: 6px; margin-left: auto; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .chips::-webkit-scrollbar { display: none; }
+/* 단계가 화면 밖으로 이어지면 그쪽 끝을 흐리게(잘린 글자가 「장님 예보」처럼 읽히지 않게) */
+.chips.fl { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 36px); mask-image: linear-gradient(90deg, transparent 0, #000 36px); }
+.chips.fr { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent 100%); }
+.chips.fl.fr { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); }
 .chips button { flex: none; height: 40px; padding: 0 12px 0 8px; border-radius: 20px; border: 1px solid var(--ln); background: transparent; color: var(--t3); font: 600 15px/1 inherit; font-family: inherit; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; }
 .chips button b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--r2); color: var(--t2); }
 .chips button.done b { background: var(--moon); color: #0B1020; }
