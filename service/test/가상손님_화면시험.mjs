@@ -161,8 +161,8 @@ ok("빈자리 칸: 골목 가게 8곳", seatRows.length === 8, seatRows.length);
 const seatOf = (n) => seatRows.find((r) => r.t.startsWith(n + " ")) || null;
 ok("빈자리 칸: 우기식당 6석이 4+2명으로 다 참 · 다음 팀은 다른 가게로", seatOf("우기식당 을지로점")?.c === "f" && seatOf("우기식당 을지로점").t === "우기식당 을지로점 6석 다 참 · 다음 팀은 다른 가게로" && seatOf("우기식당 을지로점").on === 6 && seatOf("우기식당 을지로점").all === 6, seatOf("우기식당 을지로점"));
 ok("빈자리 칸: 을지정육 6석 중 3석 · 1팀 오는 중", seatOf("을지정육")?.t === "을지정육 6석 중 3석 · 1팀 오는 중" && seatOf("을지정육").on === 3 && seatOf("을지정육").all === 6, seatOf("을지정육"));
-// #118 닫는 시각이 지난 가게(칼국수 21:40 닫음·만석, 명품 을지순대국 22:00)는 칸 없이 「영업 종료 · 안 보냄」
-ok("빈자리 칸: 닫은 칼국수·명품 을지순대국은 칸 없이 영업 종료 · 안 보냄", ["사랑방칼국수", "명품 을지순대국"].every((n) => seatRows.some((r) => r.c === "x" && r.t === n + " 영업 종료 · 안 보냄" && r.all === 0)), seatRows.filter((r) => r.c === "x"));
+// #118 닫는 시각이 지난 가게(칼국수 21:40 닫음·만석, 명품 을지순대국 22:00)는 칸 없이 「영업 종료」(#119 문구 검증: 「안 보냄」은 쓰는 곳 못 찾음)
+ok("빈자리 칸: 닫은 칼국수·명품 을지순대국은 칸 없이 영업 종료", ["사랑방칼국수", "명품 을지순대국"].every((n) => seatRows.some((r) => r.c === "x" && r.t === n + " 영업 종료" && r.all === 0)), seatRows.filter((r) => r.c === "x"));
 ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 웨이팅이 예상돼 코스에 안 넣음 · 23시 .+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
 // #45·#63 점검 2: 넓은 화면(1440×900)은 띠 → 오늘 밤 지금까지 숫자 넷·방금 일어난 일 → 지도(왼쪽) | 빈자리 칸(오른쪽), 지도·빈자리 칸 위쪽이 첫 화면 안
 const lay = await city.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r(".band"), nw = r(".now"), se = r(".grid > .seats"), mp = r(".grid > .mapc .map svg"); return { b: b && Math.round(b.bottom), nt: nw && Math.round(nw.top), nb: nw && Math.round(nw.bottom), st: se && Math.round(se.top), sl: se && Math.round(se.left), mt: mp && Math.round(mp.top), ml: mp && Math.round(mp.left), h: innerHeight }; });

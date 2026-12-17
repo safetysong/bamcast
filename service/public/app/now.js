@@ -42,9 +42,9 @@ function row(z, i, home, pin) {
   const se = sn ? `<p class="fc c2"><span class="lab">서울시 실시간 인구 예측 · 1시간쯤 뒤</span><b class="cu" data-v="${Math.round(sn.v)}">${num(sn.v)}</b>명<small>${esc(sn.t)}${chg == null ? "" : ` · 지금보다 ${sg(chg)}%`}</small></p>` : `<p class="fc c2 none"><span class="lab">서울시 실시간 인구 예측 · 1시간쯤 뒤</span>이번엔 안 옴</p>`;
   const a = z.aiLv, fix = a && a.seoul && a.seoul !== a.lvl;
   const ai = a ? `<div class="ai c3"><span class="lab">2시간쯤 뒤 단계 · 붐빔 예보 AI</span>
-      <p class="th"><i class="spin" aria-hidden="true"></i>AI 판단 중<small>서울시 혼잡도 예측 ${esc(a.seoul || "–")} 받음</small></p>
+      <p class="th"><i class="spin" aria-hidden="true"></i>AI 예측 중<small>서울시 혼잡도 예측 ${esc(a.seoul || "–")} 받음</small></p>
       <div class="rs"><p class="al">${lv(a.lvl)}<b>${esc(a.t)}</b></p><p class="as">약간 붐빔 이상일 확률 ${a.hot < 1 ? "1% 미만" : `${Math.round(a.hot)}%`}</p>
-      ${fix ? `<p class="as fix">서울시 혼잡도 예측 <s>${esc(a.seoul)}</s> → AI가 고침</p>` : `<p class="as">서울시 혼잡도 예측: ${esc(a.seoul)}</p>`}</div></div>`
+      ${fix ? `<p class="as fix">서울시 혼잡도 예측 <s>${esc(a.seoul)}</s> → AI가 조정</p>` : `<p class="as">서울시 혼잡도 예측: ${esc(a.seoul)}</p>`}</div></div>`
     : `<div class="ai c3 none"><span class="lab">2시간쯤 뒤 단계 · 붐빔 예보 AI</span><p class="as">서울시 예측이 안 와 판단 안 함</p></div>`;
   const ne = SC && Array.isArray(SC.events) ? SC.events.filter((e) => e.area === z.area && e.date === SC.day).length : 0;
   const evt = ne ? `<span class="evc">오늘 밤 행사 ${ne} · AI 조사</span>` : "";
@@ -95,8 +95,8 @@ function tick() {
   if ($("clk")) $("clk").textContent = `${k.getUTCMonth() + 1}월 ${k.getUTCDate()}일(${WD[k.getUTCDay()]}) ${two(k.getUTCHours())}:${two(m)}:${two(s)}`;
   const since = (m % 10) * 60 + s, left = 600 - since, nm = (m - (m % 10) + 10) % 60, nh = (k.getUTCHours() + (m - (m % 10) + 10 >= 60 ? 1 : 0)) % 24;
   if ($("nxt")) {
-    $("nxt").textContent = since < 50 ? "받는 중" : `${Math.floor(left / 60)}:${two(left % 60)}`;
-    $("nxw").textContent = since < 50 ? "서울시 자료를 서버가 받고 있어요" : `${two(nh)}:${two(nm)} ${nm % 30 === 0 ? "10곳 모두" : (L && L.home) || "시연 상권"}`;
+    $("nxt").textContent = since < 50 ? "불러오는 중" : `${Math.floor(left / 60)}:${two(left % 60)}`;
+    $("nxw").textContent = since < 50 ? "서울시 데이터를 받고 있어요" : `${two(nh)}:${two(nm)} ${nm % 30 === 0 ? "10곳 모두" : (L && L.home) || "시연 상권"}`;
     $("nxt").closest(".lvi").classList.toggle("busy", since < 50);
   }
   if (L && $("gotA")) $("gotA").textContent = agoTxt(gotAgo(L.got));
@@ -150,7 +150,7 @@ async function fill(z, i, run) {
   logLine(`<b>${esc(z.area)}</b> 서울시 실시간 인구 <strong>${num(z.now)}명</strong> 받음 · 서울시 혼잡도 ${esc(z.lvl || "–")}`);
   await sleep(120); if (!live()) return;
   const c2 = open(r, ".dv"); if (c2) c2.querySelectorAll("i[data-w]").forEach((x) => { x.style.width = x.dataset.w; });
-  if (z.pct != null) logLine(`평소(같은 시각 지난 ${num(z.days || 0)}밤 ${num(z.usual || 0)}명)와 견줌 → <strong>${sg(z.pct)}%</strong>`);
+  if (z.pct != null) logLine(`평소(지난 ${num(z.days || 0)}밤 같은 시각 ${num(z.usual || 0)}명)와 비교 → <strong>${sg(z.pct)}%</strong>`);
   await sleep(120); if (!live()) return;
   const c3 = open(r, ".fc"); if (c3) c3.querySelectorAll(".cu").forEach(countUp);
   if (z.seoulNext) logLine(`서울시 실시간 인구 예측 ${esc(z.seoulNext.t)} <strong>${num(z.seoulNext.v)}명</strong> 받음`);
@@ -164,7 +164,7 @@ async function fill(z, i, run) {
     c4.classList.remove("thinking");
     const fix = a.seoul && a.seoul !== a.lvl;
     if (fix) c4.classList.add("fixed");
-    if (th) { th.classList.remove("think"); th.querySelector("p").innerHTML = `<span class="tag">붐빔 예보 AI</span> ${esc(a.t)} ${lv(a.lvl)} 판단 · 약간 붐빔 이상일 확률 ${a.hot < 1 ? "1% 미만" : `${Math.round(a.hot)}%`}`; }
+    if (th) { th.classList.remove("think"); th.querySelector("p").innerHTML = `<span class="tag">붐빔 예보 AI</span> ${esc(a.t)} ${lv(a.lvl)} 예측 · 약간 붐빔 이상일 확률 ${a.hot < 1 ? "1% 미만" : `${Math.round(a.hot)}%`}`; }
     if (fix) logLine(`서울시 혼잡도 예측 <s>${esc(a.seoul)}</s> → AI가 ${lv(a.lvl)}${ro(a.lvl)} 고침`, "fixl");
     mapLv[z.area] = 1; drawMap();
   } else {
@@ -180,7 +180,7 @@ async function play(changed) {
   const run = ++RUN;
   $("lst")?.classList.add("playing");
   const n = changed.length;
-  if (n) logLine(`서버가 ${esc(L.got || "")}에 서울 실시간 도시데이터를 받음 · 발달상권 ${n}곳 차례로 판단`, "head");
+  if (n) logLine(`서버가 ${esc(L.got || "")}에 서울 실시간 도시데이터를 받음 · 발달상권 ${n}곳 차례로 예측`, "head");
   for (const i of changed) { if (run !== RUN) return; await fill(A[i], i, run); }
   if (run !== RUN) return;
   SEL = A.some((z) => z.area === PIN) ? PIN : "";
@@ -188,7 +188,7 @@ async function play(changed) {
   $("lst")?.classList.remove("playing");
   if (n) {
     const fx = changed.filter((i) => A[i].aiLv && A[i].aiLv.seoul && A[i].aiLv.seoul !== A[i].aiLv.lvl).length;
-    logLine(`끝 · ${n}곳 판단${fx ? `, 그중 ${fx}곳은 서울시 혼잡도 예측과 달라 AI가 고침` : ""} · 다음 받기 때 바뀐 곳만 다시 판단`, "done");
+    logLine(`끝 · ${n}곳 예측${fx ? `, 그중 ${fx}곳은 서울시 혼잡도 예측과 달라 AI가 조정` : ""} · 다음 업데이트 때 바뀐 곳만 다시 예측`, "done");
   }
 }
 
@@ -200,18 +200,18 @@ function render() {
   $("app").innerHTML = `<p class="eb"><i class="dot${stale ? " off" : ""}" aria-hidden="true"></i>실시간 예보 현황</p>
     <h1>지금 서울 발달상권 10곳, 평소보다 얼마나 붐비고 2시간쯤 뒤엔 어떨까</h1>
     <div class="live${stale ? " stale" : ""}" role="status" aria-live="off">
-      <p class="lvk"><i class="pulse" aria-hidden="true"></i>${stale ? "받기 멈춤" : "실시간"}</p>
+      <p class="lvk"><i class="pulse" aria-hidden="true"></i>${stale ? "업데이트 멈춤" : "실시간"}</p>
       <p class="clk" id="clk"></p>
-      <p class="lvi"><small>서울시 자료 받음</small><b>${esc(L.got || "–")}</b><em id="gotA">${esc(agoTxt(gotAgo(L.got)))}</em></p>
-      <p class="lvi"><small>다음 받기</small><b id="nxt">–</b><em id="nxw"></em></p>
-      <p class="lvi rd"><small>이 화면 새로 읽기</small><b>1분마다</b></p>
+      <p class="lvi"><small>서울시 데이터</small><b>${esc(L.got || "–")} 기준</b><em id="gotA">${esc(agoTxt(gotAgo(L.got)))}</em></p>
+      <p class="lvi"><small>다음 업데이트</small><b id="nxt">–</b><em id="nxw"></em></p>
+      <p class="lvi rd"><small>화면 새로고침</small><b>1분마다</b></p>
     </div>
-    ${stale ? `<p class="err">서울시 자료가 1시간 넘게 안 와 마지막 값(${esc(got.slice(5, 10).replace("-", "/"))} ${esc(got.slice(11))})을 보여요</p>` : ""}
+    ${stale ? `<p class="err">서울시 데이터가 1시간 넘게 업데이트되지 않아 마지막 값(${esc(got.slice(5, 10).replace("-", "/"))} ${esc(got.slice(11))})을 보여요</p>` : ""}
     <div class="duo">
       <section class="pane mapc" aria-label="서울 지도"><div class="ph"><h2>서울 발달상권 10곳</h2>
         <div class="seg" role="group" aria-label="지도 단계"><button data-m="ai" aria-pressed="${MAPMODE === "ai"}">2시간쯤 뒤</button><button data-m="now" aria-pressed="${MAPMODE === "now"}">지금</button></div></div>
         <div class="smap" id="smap"></div>
-        <div class="mft"><p id="mcap"></p><ul class="lgd" aria-label="색 범례"><li><i class="c1"></i>여유</li><li><i class="c2"></i>보통</li><li><i class="c3"></i>약간 붐빔</li><li><i class="c4"></i>붐빔</li></ul></div></section>
+        <div class="mft"><p id="mcap"></p><ul class="lgd" aria-label="혼잡도 범례"><li><i class="c1"></i>여유</li><li><i class="c2"></i>보통</li><li><i class="c3"></i>약간 붐빔</li><li><i class="c4"></i>붐빔</li></ul></div></section>
       <section class="pane logc" aria-label="AI가 방금 한 일"><div class="ph"><h2><span class="badge ai1">붐빔 예보 AI</span>AI가 방금 한 일</h2><button class="rp" id="replay">다시 보기</button></div>
         <ol class="log" id="log" aria-live="polite"></ol></section>
     </div>
