@@ -424,17 +424,26 @@ function today() {
 const stCell = (d, s) => (fullBy(d, s) ? `오는 손님으로 곧 만석<small>사장님이 누른 것 ${esc(s.status)}</small>` : esc(s.status));
 function seatBoard(d, h, L) {
   const per = d.cp.per || {};
-  const rows = d.shops.map((s) => {
+  // #121 골목 가게가 60곳 넘게 늘어(12/17 기획자 지시) 한 줄씩 다 늘어놓지 않음:
+  //   손님이 오는 가게(많이 오는 곳부터) → 오는 손님으로 다 찬 가게 → 빈자리 있는 가게(역에서 가까운 곳부터) → 만석·영업 종료 순서로 8곳까지, 나머지는 접어 둠
+  const xs = d.shops.map((s) => {
     const c = per[s.id]?.coming || { teams: 0, people: 0 }, seats = s.seats || 0, n = Math.min(c.people, seats);
     const cl = closedNow(d, s), shut = cl || s.status === "만석" || !seats, full = !shut && n >= seats; // #118 닫는 시각이 지난 가게는 「영업 종료」
+    return { s, c, seats, n, cl, shut, full, k: shut ? 3 : full ? 1 : n ? 0 : 2 };
+  }).sort((a, b) => a.k - b.k || b.n - a.n || a.s.walk - b.s.walk);
+  const row = ({ s, c, seats, n, cl, shut, full }) => {
     const sq = shut ? "" : Array.from({ length: seats }, (_, i) => `<i class="${i < n ? "on" : ""}"></i>`).join("");
     const txt = cl ? "영업 종료" : shut ? "만석 · 안 보냄" : full ? `${seats}석 다 참 · 다음 팀은 다른 가게로` : n ? `${seats}석 중 ${n}석 · ${c.teams}팀 오는 중` : `빈자리 ${seats}석`;
     return `<li class="${shut ? "x" : full ? "f" : ""}"><b>${esc(s.name)}</b><span class="sq" role="img" aria-label="빈자리 ${seats}석 중 오는 손님 ${n}명">${sq}</span><span class="t">${txt}</span></li>`;
-  }).join("");
+  };
+  const TOP = 8, open = xs.filter((x) => !x.shut), left = open.reduce((t, x) => t + Math.max(0, x.seats - x.n), 0), going = xs.filter((x) => x.n).length;
+  const rows = xs.slice(0, TOP).map(row).join(""), more = xs.slice(TOP);
   const mains = (d.main || []).length;
   return `<section class="seats" aria-label="골목 가게 빈자리">
     <div class="sh"><h3>골목 가게 빈자리 · 자리만큼 나눠 보냄</h3><p class="leg"><span class="lk"><i class="on"></i>코스로 오는 손님</span><span class="lk"><i></i>빈자리</span></p></div>
+    <p class="tot">골목 가게 <b>${xs.length}곳</b> · 빈자리 <b>${left}석</b> · 손님 오는 가게 <b>${going}곳</b> · 만석·영업 종료 ${xs.length - open.length}곳</p>
     <ul>${rows}</ul>
+    ${more.length ? `<details class="more"><summary>골목 가게 ${more.length}곳 더보기</summary><ul>${more.map(row).join("")}</ul></details>` : ""}
     ${mains ? `<p class="unit">역 앞 큰길 ${mains}곳은 웨이팅이 예상돼 코스에 안 넣음 · ${h}시 ${esc(L.name)} 예상</p>` : ""}
   </section>`;
 }
@@ -604,6 +613,10 @@ function report() {
   const good = list.filter(({ p }) => p.used > 0).sort((a, b) => b.p.used - a.p.used || b.p.amount - a.p.amount).slice(0, 2).map(({ s }) => s.id);
   const bad = list.filter(({ s, p }) => !good.includes(s.id) && (p.left === 0 || staleOf(p) > 0 || s.status === "만석")).sort((a, b) => staleOf(b.p) - staleOf(a.p) || a.p.left - b.p.left).slice(0, 2).map(({ s }) => s.id);
   const keep = new Set([...good, ...bad]);
+  // #121 골목 가게 60곳 넘게: 표 위에는 쿠폰이 오간 가게와 인쇄 가게(쿠폰 쓴 수·받은 수 많은 곳부터), 나머지는 접어 둠
+  const tr = ({ s, p }) => `<tr${keep.has(s.id) ? "" : ' class="pz"'}><td>${esc(s.name)}</td><td>${stCell(d, s)}</td><td>${p.used}/${p.issued}</td><td>${won(p.amount)}</td><td>${won(p.off)}</td><td>${won(p.fee)}</td></tr>`;
+  const live = ({ s, p }) => keep.has(s.id) || p.issued > 0 || p.used > 0;
+  const act = list.filter(live).sort((a, b) => b.p.used - a.p.used || b.p.issued - a.p.issued || a.s.walk - b.s.walk), rest = list.filter((x) => !live(x));
   const now = Date.now() + S.off;
   return `<section class="rep" id="rep" aria-label="일일 보고서">
     <div class="shh"><div><p class="k">일일 보고서 · 지난밤 정리</p><h2>${esc(AREA)} 골목상권 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 19시~${d.clock}시</h2></div>
@@ -618,7 +631,8 @@ function report() {
     ${tenAreas()}
     <h3>가게마다</h3>
     <div class="tw"><table class="shops"><thead><tr><th>가게</th><th>끝날 때 자리</th><th>쿠폰 씀/받음</th><th>결제</th><th>할인 금액</th><th>중개 수수료</th></tr></thead>
-      <tbody>${list.map(({ s, p }) => `<tr${keep.has(s.id) ? "" : ' class="pz"'}><td>${esc(s.name)}</td><td>${stCell(d, s)}</td><td>${p.used}/${p.issued}</td><td>${won(p.amount)}</td><td>${won(p.off)}</td><td>${won(p.fee)}</td></tr>`).join("")}</tbody></table></div>
+      <tbody>${act.map(tr).join("")}</tbody></table>
+    ${rest.length ? `<details class="more pz"><summary>골목 가게 ${rest.length}곳 더보기</summary><table class="shops"><tbody>${rest.map(tr).join("")}</tbody></table></details>` : ""}</div>
     <p class="po">인쇄본은 잘된 가게·걱정 가게만, 가게 ${list.length}곳 표는 화면에</p>
     <p class="sum">쿠폰 받은 팀 <b>${cp.tickets}팀 ${cp.people}명</b>${cp.fake ? `(시연 관리자 화면 가상 손님 ${cp.fake}팀 포함)` : ""} · 택시 합승 신청 <b>${rd.people}명</b>, 매칭 <b>${rd.matched}건</b>, 매칭 안 됨 <b>${rd.waiting}건</b>${pr ? ` · 구청 제안(${pr.h}시 할인) <b>${pr.n}곳 중 ${pr.yes}곳 받음</b>` : " · 구청 제안 없음"}</p>
     <p class="src">오늘 밤 숫자는 시연용 예시 기록(쿠폰 받기·계산·택시 합승·구청 제안)으로만 계산, 예보·실제는 ${esc(dayOf(d.fc.night, d.fc.w))} 밤 ${rtOn() ? "서울 실시간 도시데이터 인구" : "서울 생활인구"}</p>

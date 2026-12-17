@@ -4,6 +4,7 @@
 // 사진은 자유 이용 실제 사진(기획자 12/12 지시)이지만 그 가게 사진이 아니라 같은 음식의 예시 사진, 출처는 가게 판 사진 아래에 적음
 // 사진을 못 구한 가게(우기식당 회, 만선호프 치킨)는 pic을 비워 화면이 메뉴 그림으로 대신 그림
 // 메뉴 설명(d)은 없으면 그리지 않음, 글은 [한국어, 영어, 태국어, 일본어, 중국어] 순서(i18n.js LANGS와 같음)
+import MORE from "./look_more.js";
 const CC_BY = "https://creativecommons.org/licenses/by/2.0/";
 export const CREDIT = {
   chomjong: { by: "chomjong", site: "Wikimedia Commons", lic: "CC BY 2.0", url: CC_BY },
@@ -11,6 +12,7 @@ export const CREDIT = {
   egg: { by: "egg (Hong, Yun Seon)", site: "Wikimedia Commons", lic: "CC BY 2.0", url: CC_BY },
   ocdp: { by: "Ocdp", site: "Wikimedia Commons", lic: "CC0", url: "https://creativecommons.org/publicdomain/zero/1.0/" },
   hatami: { by: "Arash Hatami", site: "Unsplash", lic: "Unsplash License", url: "https://unsplash.com/license" },
+  suohros: { by: "Suohros", site: "Wikimedia Commons", lic: "CC BY-SA 4.0", url: "https://creativecommons.org/licenses/by-sa/4.0/" },
 };
 const TILL = (ko, h) => [ko, `Open till ${h}`, `เปิดถึง ${h}`, `${h}まで営業`, `营业到${h}`];
 export const LOOK = {
@@ -82,3 +84,5 @@ export const LOOK = {
     ],
   },
 };
+// #121 가게 넓히기(12/17): 웹 조사로 더한 골목 가게 소개(tools/가게_넓히기.py가 만든 look_more.js), 위 8곳은 손으로 쓴 그대로
+for (const [k, x] of Object.entries(MORE)) LOOK[k] ??= x;

@@ -34,7 +34,7 @@ const R = new LiveCore(mk(), () => t);
 ok("안 연 방: 읽기는 noroom", R.call("snapshot", "a", { rm: true }).noroom === true);
 ok("안 연 방: 쓰기는 404", R.call("ticket", "a", { rm: true, people: 2, stops: ["na"] }).status === 404);
 const c1 = R.call("claim", "a", { rm: true });
-ok("방 열기: 가게 8곳 열쇠, 진행판 열쇠", Object.keys(c1.keys).length === 8 && /^[A-Z2-9]{10}$/.test(c1.keys.na) && /^[A-Z2-9]{10}$/.test(c1.admin), c1);
+ok("방 열기: 골목 가게 47곳 열쇠, 진행판 열쇠", Object.keys(c1.keys).length === 47 && /^[A-Z2-9]{10}$/.test(c1.keys.na) && /^[A-Z2-9]{10}$/.test(c1.admin), c1);
 ok("같은 방 두 번 못 엶", R.call("claim", "a", { rm: true }).status === 409);
 const K = c1.keys;
 let s = R.call("snapshot", "a", { rm: true });

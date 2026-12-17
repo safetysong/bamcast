@@ -85,6 +85,10 @@ body.light { min-height: 100vh; }
 .seats i { width: 18px; height: 18px; border-radius: 4px; border: 1.5px solid var(--l3); background: var(--lc); flex: none; }
 .seats i.on { background: var(--ink); border-color: var(--ink); }
 .seats > .unit { margin-top: 10px; font-size: 15px; color: var(--l2); text-wrap: balance; }
+.seats > .tot { margin-top: 6px; font-size: 16px; color: var(--l2); }
+.seats > .tot b { color: var(--ink); font-weight: 800; }
+.seats .more summary { min-height: 44px; display: flex; align-items: center; font-size: 16px; font-weight: 700; cursor: pointer; }
+.seats .more ul { margin-top: 0; }
 .sh { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; }
 .sh h3 { font-size: 20px; font-weight: 800; }
 .sh .unit { font-size: 15px; color: var(--l2); }
@@ -238,6 +242,7 @@ th { font-size: 15px; color: var(--l3); font-weight: 700; }
 /* 제안 확인 창 */
 .scrim { position: fixed; inset: 0; background: rgba(17,19,24,.45); z-index: 20; }
 .dlg { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 21; width: min(640px, calc(100vw - 32px)); max-height: calc(100vh - 32px); overflow: auto; background: var(--lc); border-radius: 16px; padding: 28px 30px 24px; box-shadow: 0 20px 60px rgba(17,19,24,.25); }
+.dlg .tw { max-height: min(46vh, 420px); overflow: auto; }
 .dlg h3 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
 .dwhy { display: flex; gap: 8px; margin-top: 10px; font-size: 17px; line-height: 1.55; color: var(--l1); }
 .dwhy b { flex: none; padding-top: 2px; }
@@ -333,7 +338,7 @@ th { font-size: 15px; color: var(--l3); font-weight: 700; }
   .ten li { grid-template-columns: 70px minmax(0, 1fr) auto; padding: 1px 0; font-size: 11px; }
   .ten .h { font-size: 10.5px; }
   .src, .sum { margin-top: 3px; font-size: 10px; line-height: 1.4; }
-  tr.pz { display: none; }
+  tr.pz, details.pz { display: none; }
   .po { display: block; margin-top: 2px; font-size: 10px; color: var(--l2); }
   /* 성과 지표 표는 「무엇을 셈」 칸을 빼고 한 줄씩 */
   .kpi th:nth-child(2), .kpi td:nth-child(2) { display: none; }

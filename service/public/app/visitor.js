@@ -38,6 +38,7 @@ const FOOD = {
   "치킨·호프": sv('<path d="M8 9h13v17a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z"/><path d="M21 13h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-3"/><path d="M8 9a3 3 0 0 1 4-3 3 3 0 0 1 5 0 3 3 0 0 1 4 3"/><path d="M12 14v9M17 14v9"/>'),
   이자카야: sv('<path d="M16 3v3"/><path d="M10 9h12"/><path d="M10 9c-3 3-3 11 0 14h12c3-3 3-11 0-14"/><path d="M9 16h14"/><path d="M10 23h12"/><path d="M16 23v5"/>'),
   분식: sv('<path d="M6 27L26 5"/><circle cx="12" cy="21" r="3"/><circle cx="17" cy="15.5" r="3"/><circle cx="22" cy="10" r="3"/>'),
+  양식: sv('<circle cx="16" cy="16" r="11"/><path d="M16 5v11l8 6"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="11" r="1.2"/><circle cx="13" cy="20" r="1.2"/>'),
   중식: sv('<path d="M5 15h22a11 11 0 0 1-22 0z"/><path d="M11 27h10"/><path d="M14 13L25 3M18 13L28 5"/>'),
   카페: sv('<path d="M6 12h16v8a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z"/><path d="M22 14h2a3 3 0 0 1 0 6h-2"/><path d="M11 4c0 2 2 2 2 4M16 4c0 2 2 2 2 4"/>'),
 };

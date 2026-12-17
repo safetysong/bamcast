@@ -68,8 +68,42 @@ function along(d, obs) {
 const text = ([x, y, r, a], txt, cls) => `<text x="${f1(x)}" y="${f1(y)}" class="hl ${cls}" text-anchor="${a}"${r ? ` transform="rotate(${r} ${f1(x)} ${f1(y)})"` : ""}>${esc(txt)}</text>`;
 // 두 가게 사이 걷는 분: 지도 길(실제 골목) 길이 × 지도 1칸 미터 ÷ 분당 67m(역에서 가게 걷는 분과 같은 셈), 길이 없으면 null
 const MPU = (M.mpu || 640) / M.w; // 지도 너비 640m를 360칸에 그림(tools/골목지도_넣기.py WM·W)
+// #121 가게 → 가게 걷는 길: 자료에 미리 넣지 않고 길 그물(M.g)에서 그 자리에서 찾음(tools/골목지도_넣기.py와 같은 셈, 큰길은 e의 셋째 값배)
+//   역 → 가게(「@>id」)는 미리 셈한 M.path 그대로, 한 번 찾은 길은 기억
+const RC = {};
+let ADJ = null;
+export function route(a, b) {
+  const k = `${a}>${b}`;
+  if (M.path[k]) return M.path[k];
+  if (k in RC) return RC[k];
+  const g = M.g, A = M.shops[a]?.n, B = M.shops[b]?.n;
+  if (!g || A == null || B == null || a === "@") return (RC[k] = null);
+  const n = g.n, X = (i) => n[2 * i], Y = (i) => n[2 * i + 1];
+  if (!ADJ) {
+    ADJ = Array.from({ length: n.length / 2 }, () => []);
+    for (let i = 0; i < g.e.length; i += 3) { const u = g.e[i], w = g.e[i + 1], c = Math.hypot(X(u) - X(w), Y(u) - Y(w)) * g.e[i + 2]; ADJ[u].push([w, c]); ADJ[w].push([u, c]); }
+  }
+  // 작은 힙(가장 가까운 점부터)
+  const D = new Float64Array(ADJ.length).fill(Infinity), P = new Int32Array(ADJ.length).fill(-1), q = [[0, A]];
+  D[A] = 0;
+  const up = (i) => { while (i) { const p = (i - 1) >> 1; if (q[p][0] <= q[i][0]) break; [q[p], q[i]] = [q[i], q[p]]; i = p; } };
+  const down = (i) => { for (;;) { const l = 2 * i + 1, r = l + 1; let m = i; if (l < q.length && q[l][0] < q[m][0]) m = l; if (r < q.length && q[r][0] < q[m][0]) m = r; if (m === i) break; [q[m], q[i]] = [q[i], q[m]]; i = m; } };
+  while (q.length) {
+    const [d, u] = q[0], last = q.pop();
+    if (q.length) { q[0] = last; down(0); }
+    if (d > D[u]) continue;
+    if (u === B) break;
+    for (const [w, c] of ADJ[u]) if (d + c < D[w]) { D[w] = d + c; P[w] = u; q.push([d + c, w]); up(q.length - 1); }
+  }
+  if (A !== B && P[B] < 0) return (RC[k] = null);
+  const ps = [B];
+  while (ps[ps.length - 1] !== A) ps.push(P[ps[ps.length - 1]]);
+  ps.reverse();
+  if (ps.length < 2) ps.push(A);
+  return (RC[k] = "M" + ps.map((i) => `${f1(X(i))} ${f1(Y(i))}`).join("L"));
+}
 export function walkMin(a, b) {
-  const d = M.path[`${a}>${b}`] || M.path[`${b}>${a}`];
+  const d = route(a, b) || route(b, a);
   if (!d) return null;
   const n = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
   let len = 0;
@@ -83,7 +117,7 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
   const on = new Set(course.map((s) => s.id));
   // 보기 높이: 코스 가게·걷는 길 가장 아래 + 22(번호 동그라미 12 + 여유), 기본보다 아래일 때만 늘림
   let low = 0;
-  course.forEach((s, i) => { const q = M.shops[s.id], d = M.path[(i ? course[i - 1].id : "@") + ">" + s.id]; if (q && !q.out) low = Math.max(low, q.y); if (d) low = Math.max(low, Math.min(H, lowY(d))); });
+  course.forEach((s, i) => { const q = M.shops[s.id], d = route(i ? course[i - 1].id : "@", s.id); if (q && !q.out) low = Math.max(low, q.y); if (d) low = Math.max(low, Math.min(H, lowY(d))); });
   VH = low > H0 - 22 ? Math.min(H, Math.ceil(low + 22)) : H0;
   // 막힌 곳: 출처 칸(왼쪽 아래 「© OpenStreetMap」, 폭 320px 폰까지 넉넉히), 역, 네모·점·번호(꼬리 포함)
   const marks = [], obs = [{ l: 0, r: 162, t: VH - 28, b: VH }];
@@ -105,8 +139,8 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
   }
   const routes = [], nums = [];
   course.forEach((s, i) => {
-    const q = M.shops[s.id], key = (i ? course[i - 1].id : "@") + ">" + s.id;
-    if (M.path[key]) { routes.push(`<path class="rt" d="${M.path[key]}"/>`); along(M.path[key], obs); }
+    const q = M.shops[s.id], key = (i ? course[i - 1].id : "@") + ">" + s.id, rd = route(i ? course[i - 1].id : "@", s.id);
+    if (rd) { routes.push(`<path class="rt" d="${rd}"/>`); along(rd, obs); }
     if (!q) return;
     const k = KIND[s.status] || "k2";
     let x = clamp(q.x, 14, W - 14), y = q.y; // 번호 동그라미(반지름 12)가 지도 끝에 잘리지 않게 안쪽으로
@@ -149,7 +183,7 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
   // 네이버 지도용 자료(그림 좌표 → 위경도): 코스 번호·걷는 길·다른 골목 가게·큰길 가게·붐빔 띠
   const nv = {
     c: course.map((s, i) => { const q = M.shops[s.id]; return q && !q.out ? [...ll([q.x, q.y]), i + 1, KIND[s.status] || "k2", v(s.name)] : null; }).filter(Boolean),
-    r: course.map((s, i) => M.path[(i ? course[i - 1].id : "@") + ">" + s.id]).filter(Boolean).map((d) => pts(d).map(ll)),
+    r: course.map((s, i) => route(i ? course[i - 1].id : "@", s.id)).filter(Boolean).map((d) => pts(d).map(ll)),
     o: shops.filter((s) => M.shops[s.id] && !on.has(s.id)).map((s) => { const q = M.shops[s.id]; return [...ll([q.x, q.y]), isFull(s) ? "ring" : s.status === "만석" ? "x" : KIND[s.status] || "k2"]; }),
     m: mains.map((s) => M.main[s.name]).filter(Boolean).map(ll),
     lv: lv || 0,

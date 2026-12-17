@@ -4,7 +4,7 @@
 //   quiet 붐비지 않는 곳 = 사장님이 「여유」를 누른 곳만(1·2차 모두), mild 안 매운 = 매운 정도 0만(1·2차 모두), soup 국물 = 1차만(메뉴처럼) }
 export const nextHour = (fc, h) => fc.h[(fc.h.indexOf(h) + 1) % fc.h.length];
 // 닫는 시각(shops.json close, 「22:30」, 새벽 0~5시는 24시를 넘긴 값으로 셈): 지금 시각(정시)부터 need분 넘게 남아야 연 가게로 봄
-//   1차는 30분, 2차는 1차를 먹고 가니 90분(#118, 22시에 닫는 가게가 22시 코스에 들던 것), close가 없거나 시각을 모르면 연 것으로 봄
+//   1차는 60분, 2차는 1차를 먹고 가니 90분(#118, 22시에 닫는 가게가 22시 코스에 들던 것, #120 12/17 기획자 지시: 1차도 닫기 1시간 넘게 남은 곳만, 22:30에 닫는 가게가 22시 1차로 들던 것), close가 없거나 시각을 모르면 연 것으로 봄
 const mins = (t) => { const [a, b] = String(t).split(":").map(Number); return (a < 6 ? a + 24 : a) * 60 + (b || 0); };
 export const openFor = (s, h, need = 30) => !s?.close || !Number.isFinite(h) ? true : mins(s.close) - (h < 6 ? h + 24 : h) * 60 >= need;
 // 지금 영업이 끝난 가게(닫는 시각이 지금 시각 이전이거나 같음), 손님 가게 목록에서 「영업 종료」로 맨 뒤
@@ -26,19 +26,22 @@ export const laterSeats = (d, s) => Math.max(0, freeSeats(d, s) - (d?.cp?.per?.[
 export const fullBy = (d, s) => s.status !== "만석" && (s.seats || 0) > 0 && freeSeats(d, s) === 0;
 // d(스냅샷)를 주면 남은 빈자리로(second면 2차 빈자리로), 안 주면 사장님이 올린 빈자리로 봄
 export const fits = (s, { people = 2, budget = 0, quiet = false, mild = false } = {}, d = null, second = false) =>
-  s.status !== "만석" && (!d || openFor(s, d.clock, second ? 90 : 30)) && (d ? (second ? laterSeats(d, s) : freeSeats(d, s)) : s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);
+  s.status !== "만석" && (!d || openFor(s, d.clock, second ? 90 : 60)) && (d ? (second ? laterSeats(d, s) : freeSeats(d, s)) : s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);
 // 오는 손님으로 자리가 찬 골목 가게(만석은 아니고 올린 빈자리는 넉넉했는데 오는 중 인원 때문에 빠진 곳), 손님 앱 「자리 찬 곳은 뺐어요」 한 줄과 가상 손님 설명에 씀
 export const filledBy = (d, cond = {}) => d.shops.filter((s) => s.status !== "만석" && openFor(s, d.clock) && (s.seats || 0) >= (cond.people || 2) && freeSeats(d, s) < (cond.people || 2) && mainOk(s, cond)
   && (!cond.budget || s.price <= cond.budget) && (!cond.quiet || s.status === "여유") && (!cond.mild || !s.spicy));
 // 1차(밥집) 조건: 메뉴·국물
 export const mainOk = (s, { menu = "", soup = false } = {}) => (!menu || s.menu === menu) && (!soup || !!s.soup);
 
+// 1차는 밥집, 2차는 술집·카페가 먼저(같은 「여유」·할인 안에서만 앞서고 여유·할인 순서는 그대로, #121 가게 넓히기 뒤 칵테일바가 1차로 오던 것)
+const DRINK = new Set(["이자카야", "치킨·호프", "카페"]);
 export function pickCourse(d, cond = {}) {
   const ok = d.shops.filter((s) => fits(s, cond, d));
-  const by = (a, b) => score(d, a) - score(d, b);
-  const first = ok.filter((s) => mainOk(s, cond)).sort(by)[0];
+  const by1 = (a, b) => score(d, a) + (DRINK.has(a.menu) ? 30 : 0) - score(d, b) - (DRINK.has(b.menu) ? 30 : 0);
+  const by2 = (a, b) => score(d, a) + (DRINK.has(a.menu) ? 0 : 30) - score(d, b) - (DRINK.has(b.menu) ? 0 : 30);
+  const first = ok.filter((s) => mainOk(s, cond)).sort(by1)[0];
   if (!first) return [];
-  const second = d.shops.filter((s) => s.id !== first.id && s.menu !== first.menu && fits(s, cond, d, true)).sort(by)[0];
+  const second = d.shops.filter((s) => s.id !== first.id && s.menu !== first.menu && fits(s, cond, d, true)).sort(by2)[0];
   return second ? [first, second] : [first];
 }
 

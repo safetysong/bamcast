@@ -100,7 +100,7 @@ ok("부름: json_schema 형식·세 칸 필수·추가 칸 없음", q.output_con
 ok("부름: 도구·강제 도구 고르기 없음(Opus 5.5는 강제 도구 400)", !q.tools && !q.tool_choice, Object.keys(q));
 ok("부름: 모델·노력 그대로·시스템 글에 안전 관리 규칙", q.model === "claude-opus-5-5" && q.output_config.effort === "low" && /30% 넘게 붐빈 시각/.test(q.system), q.system.slice(0, 80));
 ok("부름: 보낸 사실 칸 = 화면이 쓰는 사실 칸", JSON.stringify(JSON.parse(q.messages[0].content)) === JSON.stringify(F), q.messages[0].content.slice(0, 200));
-ok("사실 칸: 가게 8곳·지어낸 비교 없음", F.가게마다.length === 8 && !/지난주|지난달|지난 금요일/.test(JSON.stringify(F)), F.가게마다.length);
+ok("사실 칸: 가게마다는 쿠폰 기록 있는 곳만(#121 골목 가게 47곳)·전체 수 한 줄·지어낸 비교 없음", F.골목_가게.startsWith(`${snap.shops.length}곳 중 쿠폰 기록 있는 곳 ${F.가게마다.length}곳`) && snap.shops.length > 40 && F.가게마다.length >= 1 && F.가게마다.length < 10 && !/지난주|지난달|지난 금요일/.test(JSON.stringify(F)), { n: F.가게마다.length, g: F.골목_가게 });
 
 // 4) 같은 사실 → 캐시, 모델 다시 안 부름
 let n0 = log.length;

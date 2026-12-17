@@ -23,7 +23,7 @@ const ok = (name, c, got) => { if (c) { pass++; } else { fail++; console.log("�
 
 // 1 처음 상태
 let s = L.call("snapshot", "a", {});
-ok("처음: 골목 가게 8곳, 시각 22시", s.shops.length === 8 && s.clock === 22, s.clock);
+ok("처음: 골목 가게 47곳(#121 가게 넓히기), 시각 22시", s.shops.length === 47 && s.clock === 22, [s.shops.length, s.clock]);
 ok("처음: 을지정육 여유 6자리", s.shops.find((x) => x.id === "na").seats === 6, s.shops[0]);
 const G = DIRS[0].gu; // 첫 방향: 새벽 1시대 AI 예보가 가장 큰 구
 ok("귀가 방향 4곳(새벽 1시대 AI 예보 큰 순), 거리 있음", DIRS.length === 4 && DIRS.every((d, i) => i === 0 || DIRS[i - 1].fc >= d.fc) && DIRS[0].km > 5, DIRS);
@@ -97,7 +97,7 @@ ok("없는 요청", L.call("drop", "x", {}).status === 404);
 r = L.call("reset", "s", {});
 s = L.call("snapshot", "a", {});
 ok("처음으로: 쿠폰·귀가 0, 22시, 기본 빈자리", s.coupons.issued === 0 && s.rides.people === 0 && s.clock === 22 && s.shops.find((x) => x.id === "na").seats === 6, s);
-ok("shopMap: 시각과 골목 가게 8곳", Object.keys(L.call("shopMap", "x", {}).shops).length === 8);
+ok("shopMap: 시각과 골목 가게 47곳", Object.keys(L.call("shopMap", "x", {}).shops).length === 47);
 
 console.log(fail ? `실패 ${fail}건, 통과 ${pass}건` : `모두 통과 ${pass}건(실제 API·배포한 곳 부름 0번)`);
 process.exit(fail ? 1 : 0);

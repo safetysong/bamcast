@@ -722,7 +722,8 @@ const AREA = { 홍대: "홍대·합정", 합정: "홍대·합정", 연남: "홍�
 const DEST_X = { myeongdong: "명동", 明洞: "명동", เมียงดง: "명동", hongdae: "홍대", 弘大: "홍대", ฮงแด: "홍대", hapjeong: "합정동", gangnam: "강남", 江南: "강남", คังนัม: "강남",
   itaewon: "이태원", 梨泰院: "이태원", อิแทวอน: "이태원", jamsil: "잠실", seongsu: "성수", sinchon: "신촌", euljiro: "을지로", jongno: "종로", dongdaemun: "동대문", 東大門: "동대문", 东大门: "동대문", insadong: "인사동", 仁寺洞: "인사동" };
 const MENU_X = [["한식", /한식|korean|韩|韓|เกาหลี/i], ["고기·구이", /고기|구이|bbq|烤肉|焼肉|ปิ้งย่าง/i], ["치킨·호프", /치킨|호프|chicken|炸鸡|チキン/i],
-  ["이자카야", /이자카야|izakaya|居酒屋|술집|술\s*(?:한\s*잔|마실|마시)|\bbars?\b|\bpubs?\b|酒吧|飲み屋|บาร์/i], ["중식", /중식|중국집|짜장|짬뽕|chinese|中餐|中華|จีน/i], ["카페", /카페|cafe|coffee|咖啡|カフェ/i]];
+  ["이자카야", /이자카야|izakaya|居酒屋|술집|술\s*(?:한\s*잔|마실|마시)|\bbars?\b|\bpubs?\b|酒吧|飲み屋|บาร์/i], ["중식", /중식|중국집|짜장|짬뽕|chinese|中餐|中華|จีน/i], ["카페", /카페|cafe|coffee|咖啡|カフェ/i],
+  ["분식", /분식|떡볶이|라볶이|김밥|snack|小吃|軽食/i], ["양식", /양식|피자|파스타|타코|pizza|pasta|taco|western|西餐|洋食|ตะวันตก/i]];
 const PEOPLE_X = [[1, /혼자|혼밥/], [2, /둘이|두\s*명/], [3, /셋이|세\s*명/], [4, /넷이|네\s*명/], [5, /다섯/]];
 function guessPlanInput(q, now = 22) {
   const low = q.toLowerCase();
@@ -853,7 +854,8 @@ async function cached(keyText, make) {
 }
 // 같은 열쇠면 저장해 둔 답(정해진 답 fallback은 저장 안 함, 다음에 AI를 다시 부름)
 async function cachedObj(keyText, make) {
-  const key = new Request("https://cache.bamyebo/" + encodeURIComponent(keyText).slice(0, 1500));
+  // 열쇠 글을 해시로(#121 가게 55곳이면 가게 상태 글만 1,500자를 넘어 뒤의 질문이 잘려 다른 질문이 같은 답을 받던 것)
+  const key = new Request("https://cache.bamyebo/" + (await sha(keyText)));
   const hit = await caches.default.match(key);
   if (hit) return hit.json();
   const out = await make();

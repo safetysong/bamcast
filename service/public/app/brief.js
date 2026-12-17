@@ -18,6 +18,7 @@ export const wentOf = (cp) => (cp.tickets ? Math.round((cp.went / cp.tickets) * 
 // 가장 많았던 시각의 예보: 1시간 전 예보, 없으면(지금 실제 밤에 아직 안 옴) 낮 12시 예보
 const fcAt = (fc, j) => (fc.r[j] != null ? ["1시간 전 예보", fc.r[j]] : fc.n[j] != null ? ["낮 12시 예보", fc.n[j]] : null);
 const rows = (d) => d.shops.map((s) => ({ s, p: d.cp.per[s.id] })).filter((x) => x.p);
+// 사실 칸 가게마다는 쿠폰 기록(받음·씀)이 있는 가게만(#121 골목 가게 47곳을 다 넣으면 AI에 보내는 글이 길어짐), 전체 수는 골목_가게 한 줄
 // 쿠폰 받고 2시간 넘게 안 쓴 팀: 안 쓴 쿠폰에서 지금 오는 중·2차로 올 팀(2시간 안에 받은 것, src/live.js cpStats)을 뺌, 막 티켓 받은 팀은 걱정이 아님(5회차 대역 20)
 export const staleOf = (p) => Math.max(0, p.issued - p.used - (p.coming?.teams || 0) - (p.later?.teams || 0));
 
@@ -32,7 +33,8 @@ export function briefFacts(d) {
     예보가_빗나간_평균_폭_평소대비_퍼센트차이: { 낮12시_예보: gapOf(fc, "n") + "%p", 한시간앞_예보: gapOf(fc, "r") + "%p" },
     골목으로_간_비율: cp.tickets ? { 코스_받은_팀: cp.tickets + "팀", 골목_가게에서_계산한_팀: cp.went + "팀", 비율: wentOf(cp) + "%" } : "코스 받은 팀 없음",
     이_방_기록: { 티켓: `${cp.tickets}팀 ${cp.people}명${cp.fake ? `(시연 관리자 화면 가상 손님 ${cp.fake}팀 포함)` : ""}`, 골목_가게_쿠폰_계산: cp.used + "건", 결제: won(cp.amount), 할인: won(cp.off), 수수료: won(cp.fee), 쿠폰_한도: `가게마다 ${d.quota}장` },
-    가게마다: rows(d).map(({ s, p }) => ({ 가게: s.name, 지금_자리: s.status, 쿠폰_받음: p.issued + "장", 쿠폰_씀: p.used + "장", 안_쓴_쿠폰: `지금 오는 중 ${p.coming?.teams || 0}팀, 받고 2시간 넘게 안 씀 ${staleOf(p)}팀`, 남은_쿠폰: p.left + "장", 결제: won(p.amount), 할인: won(p.off) })),
+    골목_가게: `${rows(d).length}곳 중 쿠폰 기록 있는 곳 ${rows(d).filter(({ p }) => p.issued > 0 || p.used > 0).length}곳(아래 가게마다는 기록 있는 곳만)`,
+    가게마다: rows(d).filter(({ p }) => p.issued > 0 || p.used > 0).map(({ s, p }) => ({ 가게: s.name, 지금_자리: s.status, 쿠폰_받음: p.issued + "장", 쿠폰_씀: p.used + "장", 안_쓴_쿠폰: `지금 오는 중 ${p.coming?.teams || 0}팀, 받고 2시간 넘게 안 씀 ${staleOf(p)}팀`, 남은_쿠폰: p.left + "장", 결제: won(p.amount), 할인: won(p.off) })),
     택시_합승: { 신청: rd.people + "명", 매칭: rd.matched + "건", 매칭_기다림: rd.waiting + "건" },
     구청_제안: pr ? { 할인_시각: pr.h + "시", 보낸_가게: pr.n + "곳", 받음: pr.yes + "곳", 안_받음: pr.no + "곳" } : "없음",
   };
