@@ -5,6 +5,7 @@
 // 사진을 못 구한 가게(우기식당 회, 만선호프 치킨)는 pic을 비워 화면이 메뉴 그림으로 대신 그림
 // 메뉴 설명(d)은 없으면 그리지 않음, 글은 [한국어, 영어, 태국어, 일본어, 중국어] 순서(i18n.js LANGS와 같음)
 import MORE from "./look_more.js";
+import EX from "./expic.js";
 const CC_BY = "https://creativecommons.org/licenses/by/2.0/";
 export const CREDIT = {
   chomjong: { by: "chomjong", site: "Wikimedia Commons", lic: "CC BY 2.0", url: CC_BY },
@@ -86,3 +87,5 @@ export const LOOK = {
 };
 // #121 가게 넓히기(12/17): 웹 조사로 더한 골목 가게 소개(tools/가게_넓히기.py가 만든 look_more.js), 위 8곳은 손으로 쓴 그대로
 for (const [k, x] of Object.entries(MORE)) LOOK[k] ??= x;
+// #129 사진이 없던 가게의 같은 음식 예시 사진(tools/예시사진_넣기.py가 만든 expic.js, 위키미디어 공용 자유 이용 사진, 출처·이용 조건을 함께 보임)
+export const EXPIC = EX;

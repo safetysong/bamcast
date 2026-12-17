@@ -7,7 +7,7 @@ import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, vIn, thumb, md, wd, 
 import { dmText, sugQ, ui, HOLD_ANS, HOLD_MIN } from "./dm.js";
 import { pickCourse, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy, freeSeats, closedNow } from "./course.js";
 import { alleyMap, walkMin, nvMount } from "./alleymap.js";
-import { LOOK, CREDIT } from "./look.js";
+import { LOOK, CREDIT, EXPIC } from "./look.js";
 import { seoulMap, gap } from "./seoulmap.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
@@ -46,7 +46,7 @@ const foodPic = (menu) => `<span class="thumb" aria-hidden="true">${FOOD[menu] |
 // #70 가게 자랑(기획자 12/12 지시): 음식 사진·사장님 한마디·장점 표는 look.js(5개 언어 배열)
 const lk = (a) => (a ? a[Math.max(0, LANGS.findIndex((x) => x[0] === L))] || a[0] : "");
 const photo = (id, cls, alt) => {
-  const p = LOOK[id]?.pic;
+  const p = LOOK[id]?.pic || EXPIC[id]?.pic;
   return p ? `<span class="fp ${cls}" role="img" aria-label="${esc(alt)}" style="background-image:url(/img/${p}.jpg)"></span>` : "";
 };
 const oneLine = (id, cls = "one") => (LOOK[id] ? `<span class="${cls}"><b class="olab">${t("ownerSays")}</b>${esc(lk(LOOK[id].one))}</span>` : "");
@@ -906,10 +906,10 @@ function shopSheet(id, fromTicket = false) {
   const deal = !!s.offer && !closedNow(S.snap, s), n = S.ticket?.people || S.people;
   const taste = [s.sig && s.sig !== s.menu ? v(s.menu) : "", s.soup ? t("cSoup") : "", t("sp" + (s.spicy || 0))].filter(Boolean).map(esc).join(", ");
   // #70: 맨 위 큰 음식 사진·예시 사진 출처 → 사장님 한마디 → 장점 표 → 대표 메뉴(사진·한 줄·값) → 그 아래 자리·할인(카카오맵 장소 상세·캐치테이블처럼)
-  const lo = LOOK[s.id], cr = lo && CREDIT[lo.cr];
+  const lo = LOOK[s.id], ex = EXPIC[s.id], cr = lo?.pic ? CREDIT[lo.cr] : ex;
   const credit = cr ? `<p class="crd">${t("photoEx")}: ${esc(cr.by)} · ${esc(cr.site)} · <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.lic)}</a></p>` : "";
   const menus = lo?.menus?.length ? `<p class="sgh">${t("sigH")}</p><ul class="mns">${lo.menus.map((m) => `<li${m.d ? "" : ' class="nod"'}>${m.pic ? `<span class="fp mph" style="background-image:url(/img/${m.pic}.jpg)" aria-hidden="true"></span>` : foodPic(s.menu)}<b>${esc(lk(m.n))}${foreign() ? `<span class="ko" lang="ko">${esc(m.n[0])}</span>` : ""}</b>${m.d ? `<span class="md">${esc(lk(m.d))}</span>` : ""}<em>${won(m.p)}</em></li>`).join("")}</ul>` : "";
-  const look = lo ? `${photo(s.id, "hph", v(s.sig || s.menu))}${credit}<p class="sone">${oneLine(s.id)}</p><p class="stags">${tagRow(s.id)}</p>${menus}` : "";
+  const look = lo ? `${photo(s.id, "hph", v(s.sig || s.menu))}${credit}<p class="sone">${oneLine(s.id)}</p><p class="stags">${tagRow(s.id)}</p>${menus}` : ex ? `${photo(s.id, "hph", v(s.sig || s.menu))}${credit}` : "";
   const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}${look}
     <div class="sd"><p class="sdtop"><span class="meta">${statusTag(s)}</span>${deal && s.status !== "만석" ? `<span class="cpl">${t("cpLeft", left)}</span>` : ""}</p>
     ${deal ? `<p class="sdbig">${t("teamOff", n, won(n * s.offer))}</p><p class="sdsub">${t("dealSub", rateOf(s), won(s.offer))}</p>${s.pitch?.[L] ? `<p class="sdpl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></p>` : ""}`
@@ -979,7 +979,7 @@ function listSheet() {
   const wRight = (s) => (wOn && S.wait.shop === s.id ? `<span class="wmine">${t("wMine", S.wait.no)}</span>` : wOn ? `<span class="wone">${t("wOne")}</span>` : `<button class="mini wj" data-act="wjoin" data-id="${esc(s.id)}">${t("wJoin")}</button>`);
   const big = [...(S.snap.main || [])].sort((a, b) => (b.join ? 1 : 0) - (a.join ? 1 : 0)).map((s) => {
     const wl = s.join && S.snap.wait?.[s.id];
-    return `<li class="bigr${wl ? " wr" : ""}"><span class="b" style="flex:1">${shopNm(s.name)}<span class="meta"><span class="ds">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</span><span${s.join ? ' class="bj"' : ""}>${wl ? (wl.n ? t("wLine", wl.n, wl.min) : t("wNone")) : t(s.join ? "bigJoin" : "bigRow")}</span></span>${wl ? wRight(s) : ""}</span></li>`;
+    return `<li class="bigr${wl ? " wr" : ""}">${photo(s.id, "lph", v(s.menu))}<span class="b" style="flex:1">${shopNm(s.name)}<span class="meta"><span class="ds">${t("listRow", esc(v(s.menu)), won(s.price), s.walk)}</span><span${s.join ? ' class="bj"' : ""}>${wl ? (wl.n ? t("wLine", wl.n, wl.min) : t("wNone")) : t(s.join ? "bigJoin" : "bigRow")}</span></span>${wl ? wRight(s) : ""}</span></li>`;
   }).join("");
   openSheet(sheetHtml(t("listH"), t("listH"), `<ul class="list">${rows}</ul>${big ? `<p class="lab">${t("bigH")}</p><ul class="list">${big}</ul>` : ""}`));
 }
