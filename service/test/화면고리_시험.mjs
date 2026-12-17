@@ -381,7 +381,7 @@ ok(await city.locator(".rank li").count() === 10, "번화가 10곳 순위");
 ok(await city.locator(".map svg path").count() > 400, "지도 동 모양");
 ok(await city.locator("#chart svg path").count() === 4, "사람 수 그림 줄 넷(실제·1시간 전 예보·낮 12시 예보·평소)");
 const cNums = (await city.innerText(".nums")).replace(/\s+/g, " ");
-ok(/코스 받은 [1-9]\d*팀/.test(cNums) && /골목 쿠폰 사용 [1-9]\d*\s*\/[\d,]+장/.test(cNums) && /골목 가게로 간 비율 \d+\s*%/.test(cNums), `서울시 화면 숫자 = 방 기록(${cNums})`);
+ok(/코스 받은 [1-9]\d*팀/.test(cNums) && /골목 쿠폰 사용 [1-9]\d*\s*장/.test(cNums) && /골목 가게로 간 비율 \d+\s*%/.test(cNums), `서울시 화면 숫자 = 방 기록(${cNums})`);
 // 1440×900 첫 화면 안에 띠·숫자 넷·방금 일어난 일(#63 점검 2)
 ok(await city.evaluate(() => document.querySelector(".now").getBoundingClientRect().bottom <= innerHeight && document.querySelectorAll(".nums > div").length === 4 && !!document.querySelector(".evw")), "1440 첫 화면 안에 오늘 밤 지금까지 숫자 넷·방금 일어난 일");
 await look(city, "서울시 판 오늘 밤");

@@ -420,14 +420,15 @@ function today() {
     `<span>${h}시 할인하는 가게 ${open}곳</span>`,
     `<span>막차 ${esc(l0[0])} ${esc(l0[1])}</span>`,
   ].join("");
-  const wr = wentOf(cp), shopsN = shops.length, quota = d.quota || 0, ch = chartHead(A, hi), eb = !noonOnly(A) && !rtOn() ? errOf(A) : null;
+  const wr = wentOf(cp), shopsN = shops.length, ch = chartHead(A, hi), eb = !noonOnly(A) && !rtOn() ? errOf(A) : null;
   // 숫자 카드 넷: 이름 · 큰 숫자 · 한 줄 설명, 기록이 하나도 없으면 0 대신 「–」와 무엇을 세는지(공용 판은 fill()이 예시 기록을 채움)
   //   예시 기록이면 칸 머리에 「시연용 예시」 한 번만(카드마다 붙이면 「다 가짜」로 읽힘)
   const empty = !d.smp && !cp.tickets && !cp.used && !rd.people;
   const card = (k, name, v, c, bar = "") => `<div class="${hot(k)}"><p class="l">${name}</p><p class="v">${empty ? "–" : v}${empty ? "" : up(k, BUP[k])}</p><p class="c">${c}</p>${bar}</div>`;
   const cards = [
     card("went", "골목 가게로 간 비율", `${wr == null ? "–" : `${wr}<small>%</small>`}`, empty ? "코스 받은 팀 중 골목 가게에서 계산한 팀" : cp.tickets ? `코스 받은 ${cp.tickets}팀(${cp.people}명) 중 ${cp.went}팀 계산` : "코스 받은 팀 없음", empty ? "" : barP(wr)),
-    card("used", "골목 쿠폰 사용", `${cp.used}<small>/${num(shopsN * quota)}장</small>`, empty ? `골목 가게 ${shopsN}곳 쿠폰 ${num(shopsN * quota)}장 중 쓴 것` : `결제 ${won(cp.amount)}`, empty ? "" : barP(shopsN * quota ? (cp.used / (shopsN * quota)) * 100 : 0)),
+    // 큰 숫자는 쓴 장수만(가게 47곳 × 10장 = 준비한 장수로 나누면 밤 초반엔 1%처럼 보여 「안 쓰임」으로 읽힘), 설명은 그 쿠폰으로 낸 결제액
+    card("used", "골목 쿠폰 사용", `${cp.used}<small>장</small>`, empty ? `골목 가게 ${shopsN}곳 계산대 QR로 쓴 쿠폰` : `결제 ${won(cp.amount)} · 계산대 QR로 자동 기록`),
     card("off", "할인 금액", `<span class="nb">${num(cp.off)}<small>원</small></span>`, empty ? "손님 결제에서 할인해 준 금액" : `중개 수수료 ${won(cp.fee)} · 가게가 냄`),
     card("ride", "택시 합승", `${rd.matched}<small>건</small>`, empty ? "같은 방향 손님끼리 택시 합승" : `신청 ${rd.people}명 중 ${rd.people - rd.waiting}명 매칭`),
   ].join("");
