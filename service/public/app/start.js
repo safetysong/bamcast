@@ -10,6 +10,7 @@ import { freeSeats, nextHour, closedNow } from "./course.js";
 import * as SC from "./score.js";
 import AM from "./alleymap_data.js";
 import { LOOK } from "./look.js";
+import { pinTag } from "./pintag.js";
 import { nvUnder } from "./nvbase.js";
 // #114 실제 가게: 사진은 look.js의 같은 메뉴 예시 사진(없는 가게는 빈 동그라미)
 const picOf = (id) => LOOK[id]?.pic || "";
@@ -32,7 +33,7 @@ const ptsOf = (d) => (d.match(/[ML][^ML]+/g) || []).map((seg) => seg.slice(1).tr
 function mapDraw(three) {
   const sv = $("msv"); if (!sv) return;
   const lab = AM.labels.map((l) => { const c = l.c.find((q) => q[0] > 122 && q[0] < 330 && q[1] > 14 && q[1] < 244) || l.c[0]; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
-  const pins = three.map((o, k) => { const s = AM.shops[o.x.id]; if (!s) return ""; const left = s.x > 330; return `<g class="pin" transform="translate(${s.x},${s.y})"><circle r="9.5" fill="#0F1528"/>${picOf(o.x.id) ? `<image href="/img/${esc(picOf(o.x.id))}.jpg" x="-8" y="-8" width="16" height="16" clip-path="url(#pc)" preserveAspectRatio="xMidYMid slice"/>` : `<circle r="4.2" fill="#0E9F8E"/>`}<circle class="ring" r="8.6"/><rect class="bd" x="4" y="-13" width="15" height="8" rx="4"/><text class="bt" x="11.5" y="-7.2" text-anchor="middle">0/${Math.min(o.f, 8)}</text><text class="nm" x="${left ? -12 : 12}" y="3" text-anchor="${left ? "end" : "start"}">${esc(o.x.name)}</text></g>`; }).join("");
+  const pins = three.map((o, k) => { const s = AM.shops[o.x.id]; if (!s) return ""; return `<g class="pin" transform="translate(${s.x},${s.y})">${pinTag(o.x.name, `0/${Math.min(o.f, 8)}`, "8/8", 1.6)}</g>`; }).join("");
   sv.innerHTML = `<defs><clipPath id="pc"><circle r="8"/></clipPath><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
     <rect class="mbg" x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
     <path class="heat" id="heat" d="${AM.band}"/>${lab}

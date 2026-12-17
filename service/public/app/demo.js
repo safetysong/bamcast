@@ -10,6 +10,7 @@ import { ROOM, esc, won, num, store, connect, api, qrSvg, level, stName } from "
 import * as SC from "./score.js";
 import { fullBy, freeSeats, nextHour, closedNow } from "./course.js";
 import { wentOf } from "./brief.js";
+import { pinTag } from "./pintag.js";
 import { hr } from "./aistrip.js";
 import AM from "./alleymap_data.js";
 import { LOOK } from "./look.js"; // 가게 사진은 같은 메뉴 예시 사진(새 가게 id로 된 사진 파일은 없음)
@@ -177,7 +178,8 @@ function stage1(d) {
   const teams = [4, 3, 2].map((k) => { const x = open.find((o) => can(o, k) && far(o) && near(o)) || open.find((o) => can(o, k) && far(o)) || open.find((o) => can(o, k)); if (x) used.add(x.s.id); return { k, x }; });
   const shown = teams.filter((t) => t.x); // 제목 숫자는 지도에 그린 가게만(12/16 심사 「7곳·45석인데 지도엔 3곳」)
   const routes = teams.filter((t) => t.x && AM.path["@>" + t.x.s.id]).map((t) => `<path class="rt" d="${AM.path["@>" + t.x.s.id]}"/>`).join("");
-  const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id], left = q.x > 300; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.7)"><circle r="11" class="pb"/>${LOOK[t.x.s.id]?.pic ? `<image href="/img/${esc(LOOK[t.x.s.id].pic)}.jpg" x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#s1c)" preserveAspectRatio="xMidYMid slice"/>` : `<circle r="5" fill="#0E9F8E"/>`}<circle r="10" class="ring"/><rect class="bd" x="${left ? -43 : 7}" y="-23" width="36" height="15" rx="7.5"/><text class="bt" x="${left ? -25 : 25}" y="-12" text-anchor="middle">${t.k}명</text><text class="nm" x="${left ? -15 : 15}" y="4" text-anchor="${left ? "end" : "start"}">${esc(t.x.s.name)}</text></g>`; }).join("");
+  const vmax = `${Math.max(...teams.map((t) => t.k), 1)}명`;
+  const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id]; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.7)">${pinTag(t.x.s.name, `${t.k}명`, vmax, 2)}</g>`; }).join("");
   // 보기: 역과 고른 가게 셋(이름표 폭 포함)이 모두 들어오게, 남는 쪽은 바탕 지도가 채움(meet)
   const pts = [AM.sta, ...teams.filter((t) => t.x).map((t) => [AM.shops[t.x.s.id].x, AM.shops[t.x.s.id].y])];
   const vx0 = Math.min(...pts.map((q) => q[0])) - 140, vx1 = Math.max(...pts.map((q) => q[0])) + 140, vy0 = Math.min(...pts.map((q) => q[1])) - 46, vy1 = Math.max(...pts.map((q) => q[1])) + 30;

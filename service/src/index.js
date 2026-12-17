@@ -912,7 +912,7 @@ async function handle(req, env, kind) {
 const roomOf = (u) => (/^\d{4}$/.test(u.searchParams.get("r") || "") ? u.searchParams.get("r") : null);
 const liveStub = (env, room = null) => env.LIVE.getByName(room ? "r" + room : "live");
 // 옛 MVP 쓰기(shop·coupon·scan)는 뺌: 사장님 열쇠 없이 가게 상태를 바꾸고 쿠폰을 쓸 수 있었음, 지금 화면은 부르지 않음(#62)
-const LIVE_POST = ["ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "crowdPay", "check", "pay", "unpay", "status", "undo", "propose", "answer", "stage", "plan", "pause", "dm", "dmr"]; // unpay: 사장님 「금액이 달라요」 계산 취소(가게 열쇠, 10분 안, #63)
+const LIVE_POST = ["ride", "fake", "cancel", "clock", "mode", "reset", "ticket", "crowd", "crowdPay", "check", "pay", "unpay", "status", "undo", "propose", "answer", "stage", "plan", "pause", "dm", "dmr", "wait", "waitPush", "waitOut", "waitCall", "waitSeat", "waitNo"]; // unpay: 사장님 「금액이 달라요」 계산 취소(가게 열쇠, 10분 안, #63)
 async function live(req, env, u) {
   if (!env.LIVE) return json({ error: "공용 저장소 준비 전" }, 503);
   const ip = ipOf(req);
@@ -938,7 +938,7 @@ async function live(req, env, u) {
   }
   if (req.method === "GET") {
     const g = (k) => (u.searchParams.get(k) || "").replace(/[^A-Za-z0-9]/g, "").slice(0, 12) || undefined;
-    return json(await liveStub(env, room).call("snapshot", ip, { rm: !!room, v: g("v"), coupon: g("coupon"), ride: g("ride"), ticket: g("t"), shop: g("s"), key: g("k") }));
+    return json(await liveStub(env, room).call("snapshot", ip, { rm: !!room, v: g("v"), coupon: g("coupon"), ride: g("ride"), ticket: g("t"), shop: g("s"), key: g("k"), wait: g("w") }));
   }
   const name = u.pathname.slice("/api/live/".length);
   // 방 열기(시연 관리자 화면): 빈 4자리 번호를 골라 사장님 주소 열쇠와 시연 관리자 화면 열쇠를 줌, 같은 IP는 5분에 몇 번만
