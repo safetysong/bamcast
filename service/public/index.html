@@ -1,13 +1,20 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta charset="utf-8">
+<!-- 참여 코드 없이 들어오면 서비스 첫 화면(/)으로(12/14 기획자 지시), 참여 코드 붙은 QR·#pay 주소·?app=1·?lang=은 손님 앱 그대로 -->
+<script>(function () { var q = new URLSearchParams(location.search); if (!/^\d{4}$/.test(q.get("r") || "") && !q.has("app") && !q.has("lang") && !location.hash) location.replace("/"); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
-<title>밤예보 AI · 오늘 밤 티켓</title>
+<!-- PC 손님·사장님 화면의 폰 그림 안(iframe)에서는 스크롤 막대를 숨김(폰처럼, 스크롤은 그대로), 12/17 22:42 「오른쪽에 드래그 창?」 -->
+<script>try { if (self !== top) document.documentElement.classList.add("framed"); } catch (e) { document.documentElement.classList.add("framed"); }</script>
+<title>밤예보 AI · 오늘 밤 코스</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
+html.framed, html.framed * { scrollbar-width: none; } html.framed ::-webkit-scrollbar { display: none; }
 /* ---------- ① 갈 곳 ---------- */
 /* 첫 화면 위는 짧게(제목 한 줄 + 예보 줄 + 낮은 시간 띠), 코스 카드가 첫 화면에 보이게(#63 1, 설계 7-2) */
 .hero { padding: 0 20px 6px; }
@@ -17,8 +24,6 @@
 .fcrow { display: flex; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 16px; color: var(--t2); flex-wrap: wrap; }
 .stripw { margin-top: 10px; padding: 8px 8px 6px; border-radius: 14px; background: var(--r1); }
 .stripw .sh { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin: 0 4px 4px; font-size: 15px; font-weight: 600; color: var(--t3); }
-.stripw .sleg { display: inline-flex; align-items: center; gap: 6px; color: var(--t2); }
-.stripw .sleg i { width: 10px; height: 14px; border: 1.5px dashed var(--t2); border-radius: 3px; }
 .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .strip div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 15px; padding: 4px 0 2px; }
 .strip .col { width: 100%; height: 22px; display: flex; align-items: flex-end; justify-content: center; }
@@ -26,11 +31,9 @@
 .strip .lv1 i { background: var(--c1); } .strip .lv3 i { background: var(--c3); } .strip .lv4 i { background: var(--c4); }
 .strip .h { color: var(--t2); font-weight: 600; }
 .strip .v { font-weight: 700; }
+/* 지금 칸: 테두리 대신 바탕을 칠하고 시각 자리에 「지금」(날씨 앱 시간별 예보의 「지금」 칸과 같은 꼴) */
+.strip .now { background: rgba(157,178,255,.16); border-radius: 8px; }
 .strip .now .h { color: var(--moon); font-weight: 800; }
-/* 낮 12시 예보 막대: 흐리게 대신 속 빈 점선 막대(값 글씨는 같은 굵기, 날씨 앱 「예상」 막대와 같은 꼴) */
-.strip .old .col i { background: transparent; border: 2px dashed var(--c2); }
-.strip .old .lv1 i { background: transparent; border-color: var(--c1); } .strip .old .lv3 i { background: transparent; border-color: var(--c3); } .strip .old .lv4 i { background: transparent; border-color: var(--c4); }
-.strip .nx { box-shadow: inset 0 0 0 2px var(--moon); border-radius: 8px; }
 /* 붐빔 단계 이름은 글자 색(색은 막대에만, 앱 제작 지침 「상태 색은 막대·점에만」) */
 .cw .t { color: var(--t1); }
 .fcrow .chg { padding: 2px 10px; border-radius: 999px; background: var(--r2, rgba(140,160,255,.16)); color: var(--t1); font-weight: 700; }
@@ -84,6 +87,14 @@
 .askst.bad { color: var(--c3); }
 .askst.heard { color: var(--t1); font-size: 16px; font-weight: 600; }
 .askst.heard.none { color: var(--t2); font-weight: 400; }
+.steps { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.steps li { display: flex; align-items: center; gap: 8px; font-size: 15px; color: var(--t2); }
+.steps li.done { color: var(--t1); }
+.steps li:first-child.done { font-weight: 600; font-size: 16px; }
+.steps li.no { color: var(--t2); }
+.steps.rest { margin-top: 6px; }
+.askst.heard.sdone::before { content: "✓"; width: 14px; flex: none; text-align: center; font-weight: 700; color: var(--moon); }
+.stok { width: 14px; flex: none; text-align: center; font-style: normal; font-weight: 700; color: var(--moon); }
 .spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ln); border-top-color: var(--moon); animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-color: var(--moon); } }
@@ -107,20 +118,19 @@
 .fp { display: block; background: var(--r3) center / cover no-repeat; }
 .stop.pc { display: block; padding: 0; overflow: hidden; border: 1px solid var(--ln); }
 .stop.pc .cpw { position: relative; display: block; }
-.stop.pc .cph { height: 132px; }
+.stop.pc .cph { height: 132px; } .hero ~ .sect .course li:first-child .stop.pc .cph { height: 92px; } /* 시안 A: 지도가 위로 와 첫 코스 사진을 줄여 사진·이름·사장님 한마디가 390×844 첫 화면에 */
 .stop.pc .ord { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 20px); padding: 3px 10px; border-radius: 10px; background: rgba(11,16,32,.86); color: var(--t1); }
 .stop.pc .b { display: block; padding: 12px 14px 14px; }
-.one, .one1 { display: block; margin-top: 6px; font-size: 16px; line-height: 1.45; color: var(--t1); font-weight: 500; }
+/* 이름(크고 굵게, 밝게) 아래 소개(보통 굵기, 흐린 색, 두 줄까지): 네이버 지도·카카오맵·캐치테이블 목록 카드처럼 이름표 없이 굵기와 색으로 나눔 */
+.one, .one1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 16px; line-height: 1.45; color: var(--t2); font-weight: 400; }
 .one1 { margin-top: 3px; font-size: 15px; }
-.olab { display: inline-block; margin-right: 6px; padding: 0 5px; border: 1px solid var(--moon); border-radius: 6px; font-size: 15px; font-weight: 800; line-height: 1.45; color: var(--moon); }
-.one1 .olab { display: none; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tags > span { padding: 3px 9px; border-radius: 8px; background: var(--r2); font-size: 15px; line-height: 1.4; color: var(--t2); }
 .list .lph { width: 76px; height: 76px; border-radius: 14px; flex: none; align-self: flex-start; margin-top: 2px; }
 .hph { height: 210px; margin-top: 12px; border-radius: 16px; }
-.crd { margin-top: 6px; font-size: 15px; color: var(--t3); }
-.crd a { color: var(--t2); text-decoration: underline; }
-.sone .one { margin-top: 12px; font-size: 17px; }
+/* #129 자료 줄 끝 「사진 출처」: 글줄은 그대로 두고 누르는 높이만 44px */
+.src .psrc { display: inline-block; padding: 12px 0; margin: -12px 0; color: var(--t2); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
+.sone .one { margin-top: 12px; font-size: 17px; display: block; -webkit-line-clamp: unset; }
 .sgh { margin-top: 16px; font-size: 17px; font-weight: 800; }
 .mns { list-style: none; margin-top: 6px; }
 .mns li { display: grid; grid-template-columns: 56px 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--ln); }
@@ -129,6 +139,7 @@
 .mns b { grid-column: 2; grid-row: 1; font-size: 16px; }
 .mns em { grid-column: 3; grid-row: 1; font-style: normal; font-size: 16px; font-weight: 800; }
 .mns .md { grid-column: 2 / span 2; grid-row: 2; font-size: 15px; line-height: 1.4; color: var(--t2); }
+.mns li.nod .mph, .mns li.nod .thumb { grid-row: 1; }
 .sheet .two.stk { position: sticky; bottom: calc(-18px - var(--safe-b)); z-index: 1; margin: 16px -20px calc(-18px - var(--safe-b)); padding: 12px 20px calc(18px + var(--safe-b)); background: var(--r1); border-top: 1px solid var(--ln); } /* 판 맨 끝에 두고 판 아래 여백까지 덮어 밑글이 비치지 않게 */
 .ord { font-size: 15px; font-weight: 700; color: var(--t3); }
 .nm { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; }
@@ -153,7 +164,69 @@
 .amap .sw.b1, .amap .band.b1 { background: var(--c1); stroke: var(--c1); } .amap .sw.b2, .amap .band.b2 { background: var(--c2); stroke: var(--c2); }
 .amap .sw.b3, .amap .band.b3 { background: var(--c3); stroke: var(--c3); } .amap .sw.b4, .amap .band.b4 { background: var(--c4); stroke: var(--c4); }
 .amap .mw { position: relative; }
-.amap svg { display: block; width: 100%; height: auto; }
+.amap .nvb { display: none; position: relative; width: 100%; height: clamp(260px, 72vw, 330px); } .amap.nv .nvb { display: block; } .amap.nv .mw > svg, .amap.nv .osm { display: none; }
+/* 네이버 지도 위 이름표(12/16 기획자 지시): 길찾기 앱처럼 흰 이름표·꼬리 핀·흰 테두리 길 */
+.nvb .nvm { width: 100%; height: 100%; }
+.nvp, .nvs, .nvw, .nvc, .nvd, .nvme { position: absolute; font-family: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; white-space: nowrap; pointer-events: none; }
+/* 코스 핀·출발(12/17 15:01 기획자 지시): 흰 말풍선 대신 가게 자리에 번호 동그라미, 이름은 지도 앱 장소 이름처럼 옆에 흰 글씨·검은 테두리 */
+.nvp, .nvs { display: inline-flex; align-items: center; gap: 5px; color: #fff; font-size: 15px; font-weight: 800; line-height: 1.2; }
+.nvp { transform: translate(-13px, -50%); }
+.nvp span, .nvs span { text-shadow: -1.5px -1.5px 0 #0B1020, 1.5px -1.5px 0 #0B1020, -1.5px 1.5px 0 #0B1020, 1.5px 1.5px 0 #0B1020, 0 0 4px #0B1020, 0 0 6px #0B1020; }
+.nvp b { display: inline-grid; place-items: center; box-sizing: border-box; width: 26px; height: 26px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.55); font-size: 14px; background: #EAB308; color: #111827; }
+.nvp b.k1 { background: #0D9488; color: #fff; } .nvp b.k4 { background: #DB2777; color: #fff; }
+.nvs { transform: translate(-8px, -50%); }
+.nvp.l { flex-direction: row-reverse; transform: translate(calc(-100% + 13px), -50%); } .nvs.l { flex-direction: row-reverse; transform: translate(calc(-100% + 8px), -50%); } .nvp.nn span { display: none; } /* 이름이 겹치면 왼쪽으로, 그래도 겹치면 번호만(alleymap.js nvTidy) */
+.nvs::before { content: ""; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; background: #03C75A; border: 3px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.55); }
+.nvs b { padding: 2px 7px; border-radius: 999px; background: #03C75A; color: #fff; font-size: 13px; }
+.nvw { transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; background: #fff; color: #92400E; border: 1.5px solid #F59E0B; border-radius: 999px; box-shadow: 0 1px 4px rgba(0,0,0,.25); font-size: 13px; font-weight: 700; line-height: 1.3; }
+.nvw i { width: 7px; height: 7px; border-radius: 50%; background: #F59E0B; }
+.nvw.j { color: #9D174D; border-color: #DB2777; } .nvw.j i { background: #DB2777; } .nvw.j.sm { border-color: #DB2777; } /* 원격 줄서기 받는 큰길 가게: 「웨이팅 n팀」 */
+.nvw.sm { padding: 0; width: 14px; height: 14px; font-size: 0; gap: 0; border: 3px solid #F59E0B; border-radius: 3px; background: #fff; }
+.nvw.sm i { display: none; } .nvc.hide { display: none; }
+.nvc { transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; background: rgba(17,24,39,.88); color: #fff; border-radius: 999px; font-size: 13px; font-weight: 700; line-height: 1.3; }
+.nvc i { width: 9px; height: 9px; border-radius: 50%; }
+.nvd { transform: translate(-50%, -50%); box-sizing: border-box; width: 15px; height: 15px; border-radius: 50%; border: 2.5px solid #fff; box-shadow: 0 1px 4px rgba(0,0,0,.4); background: #EAB308; color: #fff; font-size: 9px; font-weight: 900; line-height: 10px; text-align: center; }
+.nvd.k1 { background: #0D9488; } .nvd.x { background: #9CA3AF; } .nvd.ring { background: #fff; border: 3px solid #DB2777; }
+/* 작은 지도(첫 화면)는 지도를 덜 가리게(12/17 14:57 기획자 지시): 글씨는 코스 핀·출발만, 다른 골목 가게는 작은 점, 큰길 가게는 작은 네모, 「붐빔 예상」 글씨·웨이팅 이름표·만석 ✕는 크게 보기에서만(네이버·카카오 지도처럼 확대하면 이름표가 늘어남) */
+.nvb:not(.big) .nvd { width: 9px; height: 9px; border-width: 1.5px; box-shadow: 0 0 2px rgba(0,0,0,.6); font-size: 0; }
+.nvb:not(.big) .nvd.x { display: none; } .nvb:not(.big) .nvd.ring { border-width: 2px; }
+.nvb:not(.big) .nvw, .nvb:not(.big) .nvw.j { padding: 0; width: 11px; height: 11px; font-size: 0; gap: 0; border: 2.5px solid #F59E0B; border-radius: 3px; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.6); }
+.nvb:not(.big) .nvw i, .nvb:not(.big) .nvc { display: none; }
+.mtop .amap.nv .mlg .lx { display: none; } /* 작은 지도에는 ✕를 안 그려서 범례도 뺌 */
+/* 가게 정보 카드(12/17 15:04): 점을 누르면(폰)·커서를 올리면(PC) 네이버 지도 장소 카드처럼 짧게, 점은 손가락 크기만큼 누를 자리를 넓힘 */
+.nvb .nvd, .nvb .nvw, .nvb .nvp b { pointer-events: auto; cursor: pointer; }
+.nvb .nvd::after, .nvb .nvw::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
+.nvb .nvi { text-align: left; white-space: normal; position: absolute; z-index: 20; max-width: min(280px, calc(100% - 16px)); padding: 11px 14px 10px; background: #fff; color: #111827; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.45); font: 500 15px/1.35 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+/* 커서만 올렸을 때: 이름 + 빈자리·웨이팅 한 줄 작은 카드(지도를 덜 가림, 누르지 않음) */
+.nvb .nvi.sm { max-width: min(210px, calc(100% - 16px)); padding: 6px 10px; border-radius: 10px; pointer-events: none; }
+.nvb .nvi.sm b { font-size: 15px; } .nvb .nvi.sm p.nst { margin-top: 1px; font-size: 15px; }
+.nvb .nvi b { display: block; font-size: 17px; font-weight: 800; } .nvb .nvi p { margin: 3px 0 0; color: #374151; line-height: 1.35; }
+.nvb .nvi p.nst { font-weight: 800; color: #B45309; } .nvb .nvi p.nst.k1 { color: #0F766E; } .nvb .nvi p.nst.k4, .nvb .nvi p.nst.x, .nvb .nvi p.nst.ring, .nvb .nvi p.nst.j { color: #BE185D; }
+.nvb .nvi a { display: inline-block; color: #03A94D; font-weight: 800; text-decoration: none; }
+/* #127 지도 가게 카드 단추: 1차·2차로 넣기(누르는 곳 44px), 아래 줄 자세히 보기 · 네이버 지도 */
+.nvb .nvi .nva { display: flex; gap: 6px; margin: 9px 0 0; }
+.nvb .nvi .nva button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 10px; border: 1.5px solid #CBD5E1; background: #fff; color: #111827; font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+.nvb .nvi .nva button.pri { background: #2F6BFF; border-color: #2F6BFF; color: #fff; }
+.nvb .nvi .nin { margin: 6px 0 0; color: #1D4ED8; font-weight: 800; }
+.nvb .nvi .nvl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; margin: 4px 0 0; }
+.nvb .nvi .nvl > * { min-height: 36px; display: inline-flex; align-items: center; }
+.nvb .nvi .nvm2 { padding: 0; border: 0; background: none; color: #1D4ED8; font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.35; cursor: pointer; }
+.nvme { transform: translate(-50%, -50%); box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: #2F6BFF; border: 3px solid #fff; box-shadow: 0 0 0 9px rgba(47,107,255,.22), 0 1px 4px rgba(0,0,0,.4); }
+.nvb .nvloc { position: absolute; right: 10px; top: 10px; z-index: 10; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); display: grid; place-items: center; cursor: pointer; }
+.nvb .nvloc span { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #2F6BFF; background: radial-gradient(circle, #2F6BFF 0 3px, transparent 3.5px); }
+.nvb .nvapp { position: absolute; left: 10px; top: 10px; z-index: 10; padding: 7px 12px; border-radius: 999px; background: #03C75A; color: #fff; font-size: 15px; font-weight: 800; text-decoration: none; box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.nvb .nvbig { position: absolute; right: 10px; bottom: 10px; z-index: 10; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px 0 11px; border: 0; border-radius: 999px; background: #fff; color: #111827; font: 800 15px/1 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; box-shadow: 0 2px 6px rgba(0,0,0,.35); cursor: pointer; }
+.nvb .nvbig span { box-sizing: border-box; width: 13px; height: 13px; border: 2.5px solid #111827; border-radius: 3px; }
+.nvb.big { display: block; position: fixed; inset: 0; z-index: 2000; width: auto; height: 100vh; height: 100dvh; background: #E5E7EB; }
+.nvb.big .nvloc { top: calc(10px + env(safe-area-inset-top, 0px)); }
+.nvb.big .nvbig { top: calc(10px + env(safe-area-inset-top, 0px)); bottom: auto; left: 10px; right: auto; }
+.nvb.big .nvbig span { border: 0; width: auto; height: auto; } .nvb.big .nvbig span::before { content: "✕"; font-size: 15px; }
+.nvb.big .nvapp { top: auto; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+.nvb.big .nvt { bottom: calc(60px + env(safe-area-inset-bottom, 0px)); }
+html.nvlock, html.nvlock body { overflow: hidden; }
+.nvb .nvt { position: absolute; left: 10px; right: 10px; bottom: 54px; z-index: 10; margin: 0; padding: 7px 10px; border-radius: 10px; background: rgba(17,24,39,.92); color: #fff; font-size: 15px; line-height: 1.4; }
+.amap.nv .mlg .kln { border-top: 4px solid #2F6BFF; } .amap.nv .mlg .ksq { box-sizing: border-box; border-radius: 3px; background: #fff; border: 2px solid #F59E0B; }
+.amap .mw > svg { display: block; width: 100%; height: auto; }
 .amap .bg { fill: #0F1528; } .amap .bld { fill: #1C2440; }
 .amap .al, .amap .big, .amap .band, .amap .rt { fill: none; stroke-linecap: round; stroke-linejoin: round; }
 .amap .al { stroke: #3D4870; stroke-width: 2.2; } .amap .big { stroke: #4A5578; stroke-width: 7; }
@@ -164,12 +237,15 @@
 .amap .dt.k1, .amap .nb.k1 { fill: var(--c1); } .amap .dt.k2, .amap .nb.k2 { fill: var(--c2); } .amap .nb.k4 { fill: var(--c3); }
 .amap .x { fill: none; stroke: var(--c3); stroke-width: 3; stroke-linecap: round; }
 .amap .ring { fill: #0F1528; stroke: var(--c3); stroke-width: 3; }
+.amap svg [data-act] { cursor: pointer; } /* 그림 지도(네이버 지도가 못 뜰 때) 가게 점 누르면 가게 판 */
 .amap .tip { stroke: #0F1528; stroke-width: 2; stroke-linejoin: round; }
 .amap .tip.k1 { fill: var(--c1); } .amap .tip.k2 { fill: var(--c2); } .amap .tip.k4 { fill: var(--c3); }
 .amap .stn { fill: #fff; stroke: #3A4BD6; stroke-width: 3; }
+.amap .ld { stroke: #fff; stroke-width: 2; } .amap .lp { stroke: #0F1528; stroke-width: 1.5; } .amap .lp.k1 { fill: var(--c1); } .amap .lp.k2 { fill: var(--c2); } .amap .lp.k4 { fill: var(--c3); } /* #121 붙은 두 가게: 비켜 둔 번호와 실제 자리를 잇는 선 */
 .amap .hl { font-size: 16px; font-weight: 700; fill: var(--t2); stroke: #0F1528; stroke-width: 4px; stroke-linejoin: round; paint-order: stroke; }
 .amap .hl.sta { fill: var(--t1); font-weight: 800; }
 .amap .num { font-size: 16px; font-weight: 800; fill: #0B1020; }
+@media (max-width: 380px) { .amap .hl, .amap .num { font-size: 17.5px; } } /* 360 폭에서 지도 배율 0.88이라 보이는 글 15px 넘게(12/16 #101) */
 .amap .osm { position: absolute; left: 0; bottom: 0; font-size: 15px; line-height: 1.2; color: var(--t2); background: rgba(11,16,32,.78); padding: 3px 8px; border-top-right-radius: 8px; text-decoration: none; }
 .amap .mlg { display: flex; flex-wrap: wrap; gap: 4px 12px; padding: 8px 14px 10px; font-size: 15px; color: var(--t2); }
 .amap .mlg span { display: inline-flex; align-items: center; gap: 5px; }
@@ -180,6 +256,27 @@
 .amap .mlg .kln { width: 18px; height: 0; border-radius: 0; border-top: 4px dotted var(--moon); }
 .why { margin-top: 14px; font-size: 16px; color: var(--t2); line-height: 1.5; }
 .why b { color: var(--t1); }
+/* 고른 순서: 한 줄 요약만 보이고 눌러야 펼침 */
+.whyd { margin-top: 12px; font-size: 16px; color: var(--t2); line-height: 1.5; }
+.whyd summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; list-style: none; }
+.whyd summary::-webkit-details-marker { display: none; }
+.whyd summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: 2px; border: solid var(--t2); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+.whyd[open] summary::after { transform: rotate(-135deg); }
+.whyd p { margin: 2px 0 4px; }
+/* 코스 카드 아래 작은 단추 둘(문의·예약, 근처 가게) */
+.course .cmin { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cmin .mini, .sbtn .dmb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--r3); color: var(--moon2); font-size: 16px; font-weight: 700; }
+.cmin .mini { margin: 0; }
+.cmin .mini.dmb { position: relative; background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(76,111,255,.28)); color: #E4DDFF; }
+.cmin .mini.dmb .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #FF5C8A; box-shadow: 0 0 0 2px var(--r1); }
+.cmin .mini svg, .sbtn svg { width: 18px; height: 18px; }
+/* 가게 판: 길 보기 + 문의·예약 나란히 */
+.sbtn { margin-top: 14px; }
+.sbtn button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; border-radius: 14px; font-size: 17px; font-weight: 800; }
+.sbtn .dmb { height: 52px; border-radius: 14px; background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(76,111,255,.28)); color: #E4DDFF; font-size: 17px; font-weight: 800; }
+/* 근처 가게(실제 위경도로 잰 거리순) */
+.near { margin-top: 8px; }
+.near .list { margin-top: 8px; }
 .more { margin-top: 6px; }
 .empty { margin-top: 14px; padding: 18px; border-radius: 18px; background: var(--r1); font-size: 17px; color: var(--t2); }
 .empty .chip { margin-top: 12px; background: var(--moon); color: #0B1020; font-weight: 800; }
@@ -206,6 +303,39 @@
 .list .lo { color: var(--moon); font-weight: 700; }
 .list .bigr { display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ln); color: var(--t3); }
 .list .bigr .nm { color: var(--t2); }
+.list .bigr .bj { color: var(--t2); font-weight: 700; }
+/* 원격 줄서기(12/17): 큰길 참여 가게 줄은 밝게 + 분홍 「웨이팅 n팀」과 줄서기 단추, 첫 화면·티켓 맨 위 내 웨이팅 카드(호출되면 분홍 큰 카드) */
+.list .bigr.wr { color: var(--t2); }
+.list .bigr.wr .nm { color: var(--t1); }
+.list .bigr.wr .bj, .wbig, .wmine, .wcard .wk, .wcard .wno { color: #F9A8D4; }
+.bigr .mini { width: auto; margin-top: 10px; border: 0; }
+.bigr .mini, .wcard .mini { display: inline-flex; align-items: center; justify-content: center; height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r3); color: var(--moon2); font-size: 16px; font-weight: 700; flex: none; }
+.bigr .wj { background: var(--c3); color: #2A0A1C; }
+.wmine, .wone { display: block; margin-top: 8px; font-size: 15px; font-weight: 700; }
+.wone { color: var(--t3); }
+/* 내 웨이팅 카드(캐치테이블·테이블링 손님 웨이팅 화면처럼): 위 줄 「웨이팅 중」과 번호 칩, 가게 이름, 가장 크게 「내 앞 n팀 · 약 n분」, 아래 단추 */
+.wcard { margin: 4px 16px 12px; padding: 16px; border-radius: 20px; background: var(--r2); border: 1px solid rgba(249,168,212,.32); }
+.wcard .wtop { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.wcard .wk { display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 800; }
+.wcard .wk:before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.wcard .wno { flex: none; font-size: 15px; font-weight: 800; padding: 2px 10px; border-radius: 999px; background: rgba(249,168,212,.14); }
+.wcard .wn { margin-top: 8px; font-size: 17px; font-weight: 700; color: var(--t2); }
+.wcard .wtop .wn { margin-top: 0; font-size: 18px; font-weight: 800; color: var(--t1); }
+.wcard .wd { margin-top: 2px; font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; color: var(--t1); }
+.wcard .wm { margin-top: 6px; font-size: 15px; color: var(--moon2); }
+.wcard .wbtn { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ln); }
+.wcard.call { background: var(--c3); border-color: var(--c3); }
+.wcard.call .wk { font-size: 22px; font-weight: 900; }
+.wcard.call .wk:before { display: none; }
+.wcard.call .wk, .wcard.call .wn, .wcard.call .wno, .wcard.call .wd { color: #2A0A1C; }
+.wcard.call .wno { background: rgba(42,10,28,.12); }
+.wcard.call .wbtn { border-top-color: rgba(42,10,28,.2); }
+.wcard.call .mini { background: rgba(42,10,28,.14); color: #2A0A1C; }
+.wcard.end { border-color: var(--ln); }
+.wsum { font-size: 16px; color: var(--t3); }
+.wbig { margin-top: 6px; font-size: 22px; font-weight: 800; }
+.wppl { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; font-weight: 700; }
+.cta.wgo { margin-top: 16px; }
 .rows { margin-top: 12px; border-top: 1px solid var(--ln); }
 .rows div { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--ln); font-size: 17px; }
 .rows dt, .rows .k { color: var(--t3); font-weight: 600; flex: none; }
@@ -245,6 +375,58 @@
 .st .tsn .nn:after { content: " ›"; color: var(--t3); font-weight: 700; }
 .st .minis { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .st .mini { display: inline-flex; align-items: center; gap: 6px; height: 44px; margin-top: 0; padding: 0 14px; border-radius: 22px; background: var(--r3); color: var(--moon2); font-size: 16px; font-weight: 700; }
+/* 묻기·방문 예약(A안 12/15): 인스타 DM 모양(내 말풍선 오른쪽 보라·파랑 그라데이션, 사장님 왼쪽 회색과 얼굴, 이어 말하면 묶음, 받는 중 점 셋) */
+.st .mini.dmb { position: relative; background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(76,111,255,.28)); color: #E4DDFF; }
+.st .mini.dmb .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #FF5C8A; box-shadow: 0 0 0 2px var(--r1); }
+.dmhp { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; font-size: 15px; font-weight: 800; }
+.dmhp.ok { background: rgba(52,199,89,.18); color: #7BE495; } .dmhp.later { background: rgba(255,184,0,.16); color: #FFD36B; } .dmhp.no { background: rgba(255,107,107,.14); color: #FFB4B4; } .dmhp.wait { background: var(--r3); color: var(--t2); }
+.sheet.dm { display: flex; flex-direction: column; padding-left: 0; padding-right: 0; height: 88vh; height: 88dvh; overflow: hidden; background: #0E1426; }
+.sheet.still, .sheet-bg.still { animation: none; }
+.dmhd { align-items: center; padding: 0 16px 12px; border-bottom: 1px solid var(--ln); }
+.dmwho { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.dmwho b { font-size: 18px; font-weight: 800; }
+.dmwho span { font-size: 15px; color: var(--t3); }
+/* 밤예보 대화 모양(12/15 기획자 지시): 얼굴은 남색 둥근 네모에 달빛 글자, 내 말풍선은 달빛 한 색, 꼬리는 말한 쪽 위 모서리, 사장님 앱(shop.html .dmo)과 같은 모양 */
+.dmav { flex: none; display: inline-grid; place-items: center; border-radius: 14px; color: var(--moon); font-weight: 800; background: #2A3358; box-shadow: inset 0 0 0 1px #3A4570; }
+.dmav.md { width: 44px; height: 44px; font-size: 19px; }
+.dmav.sm { width: 30px; height: 30px; font-size: 14px; border-radius: 10px; align-self: flex-start; }
+.dmav.sm.gap { visibility: hidden; }
+.dmav.lg { width: 76px; height: 76px; font-size: 32px; border-radius: 24px; }
+.dmth { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 14px 8px; display: flex; flex-direction: column; gap: 3px; overscroll-behavior: contain; }
+.dmempty { margin: auto 0; display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; padding: 18px 0; }
+.dmempty b { font-size: 19px; margin-top: 8px; } .dmempty span { color: var(--t3); font-size: 15px; } .dmempty p { margin-top: 10px; color: var(--t2); font-size: 16px; }
+.dmr { display: flex; align-items: flex-start; gap: 8px; }
+.dmr.me { justify-content: flex-end; }
+.dmr.last { margin-bottom: 8px; }
+.dmbw { display: flex; flex-direction: column; max-width: 78%; }
+.dmr.me .dmbw { align-items: flex-end; }
+.dmb { padding: 10px 14px; border-radius: 18px; font-size: 16px; line-height: 1.45; overflow-wrap: anywhere; }
+.dmr.me .dmb { background: var(--moon); color: #0B1020; font-weight: 600; border-top-right-radius: 6px; }
+.dmr.op .dmb { background: var(--r2); color: var(--t1); box-shadow: inset 0 0 0 1px var(--ln); border-top-left-radius: 6px; }
+.dmr.me + .dmr.me .dmb { border-top-right-radius: 18px; } .dmr.op + .dmr.op .dmb { border-top-left-radius: 18px; }
+.dmb.hold { font-weight: 700; }
+.dmr.op .dmb.ok { background: #1D3B2A; color: #C9F5D5; box-shadow: inset 0 0 0 1.5px #34C759; }
+.dmr.op .dmb.later { box-shadow: inset 0 0 0 1.5px #FFB800; }
+.dmt { font-size: 15px; color: var(--t3); margin-top: 4px; padding: 0 6px; }
+.dmb.typing { display: inline-flex; gap: 5px; padding: 14px 16px; }
+.dmb.typing i { width: 8px; height: 8px; border-radius: 50%; background: var(--t3); animation: dmdot 1.2s infinite ease-in-out; }
+.dmb.typing i:nth-child(2) { animation-delay: .15s; } .dmb.typing i:nth-child(3) { animation-delay: .3s; }
+@keyframes dmdot { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
+@media (prefers-reduced-motion: reduce) { .dmb.typing i { animation: none; } }
+.dmsent { align-self: center; margin: 4px 0 8px; padding: 6px 12px; border-radius: 12px; background: rgba(157,178,255,.12); color: var(--moon2); font-size: 15px; text-align: center; line-height: 1.4; }
+.dmin { border-top: 1px solid var(--ln); padding: 10px 14px 0; background: #121A30; }
+.dmsug { display: flex; align-items: center; gap: 6px; font-size: 15px; color: var(--t3); line-height: 1.35; }
+.dmsug .aim { font-size: 15px; line-height: 18px; flex: none; }
+.dmchips { display: flex; gap: 8px; overflow-x: auto; padding: 8px 0 10px; scrollbar-width: none; }
+.dmchip { flex: none; max-width: 78vw; min-height: 44px; padding: 8px 14px; border-radius: 20px; border: 1.5px solid var(--moon); color: var(--moon2); font-size: 15px; font-weight: 700; text-align: left; line-height: 1.35; white-space: normal; }
+.dmchip:disabled, .dmhb:disabled { opacity: .45; }
+.dmhold { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; margin-bottom: 4px; border-radius: 16px; background: var(--r2); }
+.dmhold b { display: inline-flex; align-items: center; gap: 6px; font-size: 16px; font-weight: 800; }
+.dmhold b svg { width: 20px; height: 20px; color: var(--moon); }
+.dmhold > span { display: flex; gap: 8px; margin-left: auto; }
+.dmhb { height: 44px; padding: 0 14px; border-radius: 22px; background: var(--moon); color: #0B1020; font-size: 15px; font-weight: 800; }
+.dmhold small { flex-basis: 100%; font-size: 15px; color: var(--t3); }
+.sheet.dm .err { margin: 6px 14px; }
 .st.now { background: var(--r2); }
 .st.now .k { color: var(--moon); }
 .stamp { position: absolute; right: 18px; top: 10px; width: 70px; height: 70px; border-radius: 50%; border: 2.5px solid var(--moon); color: var(--moon); display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.15; }
@@ -326,6 +508,7 @@
 .band .bt { flex: 1; min-width: 0; }
 .band b { display: block; font-size: 16px; font-weight: 800; }
 .band .bt span { display: block; font-size: 15px; color: var(--t2); margin-top: 1px; }
+.band .bt span.nw { display: inline; margin: 0; } /* 「놓쳐도 택시 합승 1인」 「8,410~11,110원」 두 덩어리: 자리가 되면 한 줄, 모자라면 덩어리 사이에서만 줄바꿈 */
 .band.warn b, .band.on b { color: var(--moon); }
 .hero .band { margin: 12px 0 0; background: var(--r1); border: 1px solid var(--ln); }
 .chev { flex: none; color: var(--t3); font-size: 24px; font-weight: 700; line-height: 1; }
@@ -352,7 +535,9 @@ html:not([lang="ko"]) .top h1 { font-size: 20px; }
 .top .tr { flex: none; }
 /* 제목은 낱말 가운데서 부서지지 않게(가장 긴 낱말 폭 아래로 안 줄임), 오른쪽 단추가 다 안 들어가면 단추 줄이 둘째 줄 오른쪽으로(360px 영어·태국어 + 내 티켓, 12/10 #62) */
 .top { flex-wrap: wrap; }
-.top h1 { flex: 1 1 0; min-width: min-content; }
+.top h1 { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+/* 제목 맞춤은 visitor.js fitTitle: 오른쪽 단추를 아랫줄로 보내도(twrap, 제목 칸 폭은 글에서 잡음) 15px로 안 들어가는 긴 이름만 줄바꿈(twrap2) */
+.top h1.twrap2 { white-space: normal; overflow-wrap: normal; }
 .top .tr { margin-left: auto; }
 .pill.lang { padding: 0 12px; gap: 5px; font-weight: 700; }
 .pill.lang .ait { font-size: 15px; font-weight: 800; line-height: 1; padding: 1px 3px; border-radius: 5px; border: 1.5px solid currentColor; }
@@ -430,6 +615,60 @@ html:not([lang="ko"]) .thumb b { font-size: 16px; line-height: 1.15; text-align:
 .sd .sdpl .aim { flex: none; margin-top: 2px; }
 .sd .irs { margin-top: 12px; padding-top: 6px; border-top: 1px solid var(--ln); }
 .sd .ir .ic .thumb { width: 40px; height: 40px; }
+/* 시안 A(12/14): 골목 지도를 맨 위 제목 아래로(머리줄은 코스 아래 한 줄로 옮겨 숨김), 코스 제목 옆 「말로 찾기」, 「N명 자리 남은 곳만」 줄 */
+.mtop .amap { margin-top: 10px; }
+.mtop .amap .mh { display: none; }
+.mtop .amap .mw { height: 146px; overflow: hidden; } .mtop .amap .mw > svg { margin-top: calc(-1 * var(--fy, 0%)); } /* 역·코스 가게가 보이게 그림을 올림(alleymap.js --fy, 여백 %는 폭 기준이라 그림 칸과 같은 비율) */ .mtop .amap .nvb { height: 100%; } .mtop .amap.nv .mw { height: 250px; } /* 네이버 지도는 길·가게 이름이 보이게 조금 높게(12/16) */
+.mtop .amap .mlg { padding: 6px 12px 8px; gap: 2px 10px; }
+.amap.nv:not(:has(.nvb)) .mw > svg { display: block; } /* 네이버 지도가 위 칸으로 옮겨 간 동안 뒤 화면은 그림 지도 */ .amap.nv + .note { display: none; } /* 네이버 지도가 뜨면 「실제 을지로 지도(오픈스트리트맵)」 줄 숨김(12/17) */ .amap .osl { display: none; } .mtop .amap .osl { display: inline; margin-left: auto; color: var(--t2); text-decoration: none; } .mtop .amap .mw .osm, .amap.nv .osl { display: none; } /* #121 가게가 늘어 1차 번호가 작은 지도 아래쪽에 오면 지도 위 출처 글씨가 가렸음: 작은 지도에서는 출처를 범례 줄 끝으로 */
+@media (max-height: 700px) { .mtop .amap .mw .osm { display: block; } .mtop .amap.nv .mw .osm { display: none; } } /* 범례를 숨기는 작은 폰은 출처를 지도 위 그대로 */
+@media (max-width: 430px) { .mtop .amap .mw { height: 122px; } } /* 폰 폭에서는 범례가 두 줄(빈자리 많음·빈자리 조금)이라 지도를 24px 낮춰 1차 사진·이름이 첫 화면에 */
+.sect .split { margin: 6px 0 2px; font-size: 15px; line-height: 1.4; color: var(--t2); } .sect .split b { color: #1d8a84; font-weight: 800; }
+.secth .askpill[aria-expanded="true"] { box-shadow: inset 0 0 0 2px var(--moon2); }
+.secth .askpill { display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; padding: 6px 12px; }
+.secth .askpill .aim { color: var(--moon2); } /* .secth span 회색 규칙이 AI 표시 색을 덮지 않게 */
+.fcrow b { color: var(--t1); font-weight: 800; }
+.fcinfo .stripw { margin: 0 0 12px; }
+@media (max-height: 700px) { .mtop .amap .mlg { display: none; } .mtop .amap .mw { height: 128px; } } /* 작은 폰(360×640): 지도 범례를 숨겨 1차 사진·순서 띠가 첫 화면에, 색 뜻은 코스 카드 상태 표시에 있음 */
+/* 서울 전체 동네 예보·고른 동네(12/16 22:23 기획자 지시) */
+.top .pill.back { flex: none; padding: 0 12px 0 10px; gap: 4px; font-weight: 700; color: var(--t1); }
+.top .pill.back span { font-size: 22px; line-height: 1; margin-top: -2px; } .top .pill.back .bl { font-size: inherit; margin-top: 0; }
+/* #118: 티켓 받은 뒤 오른쪽 단추가 셋(시각·내 코스·언어)이면 좁은 폰에서 머리줄이 두 줄이 되어, 뒤로 단추는 화살표만(읽어 주는 이름은 aria-label), 단추 안 여백·언어 지구 그림을 줄여 한 줄로 */
+@media (max-width: 420px) {
+  .top:has(.tr > :nth-child(3)) .pill.back { width: 44px; padding: 0; justify-content: center; }
+  .top:has(.tr > :nth-child(3)) .pill.back .bl { display: none; }
+  .top:has(.tr > :nth-child(3)) .tr .pill { padding: 0 10px; }
+  .top:has(.tr > :nth-child(3)) .pill.lang svg { display: none; }
+  .top:has(.tr > :nth-child(3)) h1 { font-size: 20px; white-space: nowrap; }
+  .top:has(.tr > :nth-child(3)) .tr { gap: 6px; }
+}
+.smap { margin: 12px -4px 0; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); overflow: hidden; }
+.smap svg { display: block; width: 100%; height: auto; }
+.smap .pin { cursor: pointer; }
+.slg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; font-size: 15px; color: var(--t2); }
+.slg span { display: inline-flex; align-items: center; gap: 6px; }
+.slg i { width: 12px; height: 12px; border-radius: 50%; }
+.slg i.lv1 { background: var(--c1); } .slg i.lv2 { background: var(--c2); } .slg i.lv3 { background: var(--c3); } .slg i.lv4 { background: var(--c4); }
+.alist { list-style: none; margin-top: 10px; display: grid; gap: 8px; }
+.arow { width: 100%; min-height: 60px; display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 16px; border-radius: 14px; background: var(--r1); border: 1px solid var(--ln); text-align: left; transition: background .15s, transform .15s; }
+.arow:hover { background: var(--r2); } .arow:active { transform: scale(.98); }
+.arow.pilot { border-color: rgba(157,178,255,.55); background: linear-gradient(90deg, rgba(157,178,255,.14), var(--r1) 70%); }
+.arow .an { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.arow .nm { font-size: 18px; font-weight: 800; }
+.arow .pb { align-self: flex-start; font-size: 15px; font-weight: 700; color: var(--moon2); }
+.arow .ar { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.arow .ap { font-size: 15px; color: var(--t2); font-variant-numeric: tabular-nums; }
+.arow .chev { flex: none; font-size: 24px; color: var(--t3); }
+.pilotc { padding-bottom: 28px; }
+/* #127 시범 서비스 설명 상자: 머리 한 줄 + 이름·값 두 줄(값은 길면 다음 줄로) */
+.pilot { margin: 12px 0 2px; padding: 12px 14px; border-radius: 14px; background: rgba(157,178,255,.08); border: 1px solid rgba(157,178,255,.28); }
+.pilot .ph { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: var(--moon2); }
+.pilot dl { margin: 0; display: grid; gap: 4px; }
+.pilot dl > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.pilot dt { font-size: 15px; color: var(--t2); white-space: nowrap; }
+.pilot dd { margin: 0; font-size: 16px; font-weight: 700; color: var(--t1); line-height: 1.4; }
+.sect .pilot + .alist { margin-top: 12px; }
+.pilotc .ghost { width: 100%; margin-top: 10px; border: 1.5px solid var(--moon); background: rgba(157,178,255,.1); }
 </style>
 </head>
 <body class="dark">

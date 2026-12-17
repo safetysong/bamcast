@@ -10,7 +10,8 @@ const liveSrc = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
-  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]));
+  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]))
+  .replace('import AHEAD from "./ahead.json";', J(["AHEAD", "../src/ahead.json"]));
 const tl = path.join(dir, ".점검62_live.mjs"); fs.writeFileSync(tl, liveSrc);
 const doSrc = fs.readFileSync(path.join(dir, "../src/do.js"), "utf8")
   .replace('import { DurableObject } from "cloudflare:workers";', "class DurableObject { constructor(ctx, env) { this.ctx = ctx; this.env = env; } }")
@@ -21,6 +22,8 @@ const idxSrc = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
+  .replace('from "./scan.js";', 'from "../src/scan.js";')
+  .replace('from "./spop.js";', 'from "../src/spop.js";')
   .replace('from "./live.js";', 'from "./.점검62_live.mjs";');
 const ti = path.join(dir, ".점검62_index.mjs"); fs.writeFileSync(ti, idxSrc);
 globalThis.WebSocketRequestResponsePair = class { constructor(a, b) { this.a = a; this.b = b; } };
@@ -42,7 +45,7 @@ const room = () => { const R = new LiveCore(mk(), () => t); const c = R.call("cl
   let prev = null; const ids = [];
   for (let i = 0; i < 10; i++) { prev = R.call("ticket", "v", { rm: true, people: 4, stops: ["na"], prev: prev || undefined }).ticket.id; ids.push(prev); }
   const per = R.cpStats().na;
-  ok("한 폰이 새 티켓 10번: 솥밥 골목집 쿠폰 1장만 잡힘(9장 남음)", per.issued === 1 && per.left === 9, per);
+  ok("한 폰이 새 티켓 10번: 을지정육 쿠폰 1장만 잡힘(9장 남음)", per.issued === 1 && per.left === 9, per);
   ok("오는 중 4명(8명·12명으로 불지 않음)", per.coming.people === 4, per.coming);
   const other = R.call("ticket", "w", { rm: true, people: 2, stops: ["na"] }).ticket;
   ok("다른 팀도 쿠폰 받음", !!other.stops[0].coupon, other.stops[0]);

@@ -2,13 +2,16 @@
 //   서울시 판·손님·사장님 화면이 그 밤 서울 실시간 인구로 바뀌는지, 숫자가 넣은 자료로 손으로 셈한 값과 같은지,
 //   자료가 모자라면 9월 11일로 보이고 진행판에 까닭이 뜨는지, 실시간 밤 그림 이름표가 선·다른 이름표·그림 밖에 닿지 않는지
 // 쓰는 법: 내 컴퓨터 서버를 가짜 자료 넣기를 켜고 띄운 뒤(wrangler dev --var LOCAL_SEED:1)
-//   node test/밤시계_화면시험.mjs [그림 폴더]
+//   node test/밤시계_화면시험.mjs [주소] [그림 폴더]  (또는 BASE=주소 node test/밤시계_화면시험.mjs [그림 폴더])
 // 실제 서울 API·배포한 곳은 부르지 않음(자료는 지어낸 숫자, 주소는 127.0.0.1만)
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 const { chromium } = createRequire(import.meta.url)("playwright");
-const BASE = process.env.BASE || "http://127.0.0.1:8787", OUT = process.argv[2] || ""; // BASE=주소로 다른 내 서버(예: worktree 8788)
+// 주소는 다른 화면 시험처럼 첫 인자로도 받음(node test/이 파일 http://127.0.0.1:8788 [그림 폴더]), 예전처럼 BASE=주소 + 첫 인자 그림 폴더도 됨
+//   (주소를 첫 인자로 주면 그 주소를 그림 폴더로 여겨 「http:」 빈 폴더를 만들고 8787에 붙다 멈추던 것)
+const URLARG = /^https?:\/\//.test(process.argv[2] || "");
+const BASE = process.env.BASE || (URLARG ? process.argv[2] : "http://127.0.0.1:8787"), OUT = (URLARG ? process.argv[3] : process.argv[2]) || ""; // BASE=주소로 다른 내 서버(예: worktree 8788)
 if (OUT) fs.mkdirSync(OUT, { recursive: true });
 const SHAPE = JSON.parse(fs.readFileSync(new URL("../src/shape.json", import.meta.url), "utf8"));
 let fail = 0, pass = 0;
@@ -101,11 +104,11 @@ const band = await city.$eval(".band h2", (e) => e.innerText), us = wkOf(yday) ?
 ok("서울시 판 띠: 23시 1시간 전 %와 평소 묶음", band.includes(`23시`) && band.includes(`${us}보다 ${f1.r[4] > 0 ? "+" : ""}${f1.r[4]}%`), band);
 ok("순위 10곳 모두 %", (await city.$$eval(".rank .p", (xs) => xs.map((x) => x.innerText))).filter((t) => /%$/.test(t)).length === 10);
 ok("출처: 실시간 도시데이터", (await city.$eval(".col .src", (e) => e.innerText)).includes("실시간 도시데이터"));
-ok("그림 아래: 이 밤 예보가 빗나간 폭", (await city.$eval(".acc", (e) => e.innerText)).startsWith("이 밤 예보가 빗나간 폭"), await city.$eval(".acc", (e) => e.innerText));
+ok("그림 아래: 이 밤 예보 오차", (await city.$eval(".acc", (e) => e.innerText)).startsWith("이 밤 예보 오차("), await city.$eval(".acc", (e) => e.innerText));
 // #38 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈: 범례·확인 창·진행판에 「AI」를 붙이지 않음
 const leg = await city.$eval(".chleg", (e) => e.innerText);
 ok("실시간 밤: 그림 범례에 AI 없음(AI 모델 예보 아님)", !/AI/.test(leg) && /1시간 전 예보/.test(leg) && /낮 12시 예보/.test(leg), leg);
-ok("실시간 밤: 진행판 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("AI 모델이 아니라 지난 4주 같은 요일 변화로 셈"), await pc.$eval(".say", (e) => e.innerText));
+ok("실시간 밤: 시연 관리자 화면 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("1시간 뒤 예보는 서울시 실시간 인구 예측을 받아 씀"), await pc.$eval(".say", (e) => e.innerText));
 // #63 이름표에 시각을 붙임(「22시 실제 7.4만」 「23시 예보 7.5만」), 그림 위 한 줄(.ann)은 따로
 const labs = (await city.$$eval("svg[aria-label*='사람 수'] text:not(.ann)", (ts) => ts.map((t) => t.textContent))).filter((t) => /^(\d+시 실제|\d+시 예보|평소)/.test(t));
 ok("그림: 실제·예보·평소 이름표", labs.length === 3 && labs.some((t) => /^\d+시 실제 /.test(t)) && labs.some((t) => /^\d+시 예보 /.test(t)) && labs.includes("평소"), labs);
@@ -117,23 +120,22 @@ const ticks = await city.$$eval("svg[aria-label*='사람 수'] text[text-anchor=
 ok("이태원: 눈금이 1만 아래로 잘게", ticks.some((t) => /^0\.\d$/.test(t)), ticks);
 if (OUT) await (await city.$("#chart")).screenshot({ path: `${OUT}/3_그림_이태원.png` }); // 그림 폴더 없이 돌리면 안 찍음("/dev/null"은 그림 종류를 몰라 멈췄음)
 await city.click('.rank [data-act="area"][data-a="종로·을지로"]');
-// 보고서
-await city.click('[data-act="tab"][data-t="report"]');
-await city.waitForSelector(".rep h2");
-ok("보고서 머리: 어젯밤 날짜", (await city.$eval(".rep h2", (e) => e.innerText)).includes(`${ym}월 ${yd}일(${yw}) 밤 19시~22시`));
-ok("보고서 첫 줄: 평소 묶음 말", (await city.$eval("#b3 .lead", (e) => e.innerText)).includes(`실제 인구 ${us}보다 `), await city.$eval("#b3 .lead", (e) => e.innerText)); // #63 두괄식 첫 줄
-ok("보고서 출처: 실시간 도시데이터", (await city.$$eval(".rep .src", (es) => es.map((e) => e.innerText).join(" "))).includes("서울 실시간 도시데이터 인구")); // 성과 지표 표 아래 출처 줄이 먼저 나오므로 모두 봄
-await city.click('[data-act="tab"][data-t="today"]');
+// 일·월·년 통계(한 장 아래 자리): 어떤 밤을 보든 같은 통계 자료(stats.json)
+await city.click('[data-act="jump"][data-t="stats"]');
+ok("통계 자리: 숫자 칸 넷·10곳 표", await city.waitForSelector("#stats .stiles", { timeout: 8000 }).then(() => true).catch(() => false) && (await city.$$("#stats .stiles > div")).length === 4 && (await city.$$("#stats .s10 tbody tr")).length === 10);
+ok("통계 출처: 서울 생활인구", (await city.$eval("#stats", (e) => e.innerText)).includes("생활인구"), (await city.$eval("#stats .src", (e) => e.innerText).catch(() => "없음")));
+await city.click('[data-act="jump"][data-t="today"]');
 
 // 손님 폰
 const vis = await (await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, locale: "ko-KR" })).newPage();
 await vis.goto(`${BASE}/?r=${ROOM}`);
 await vis.waitForSelector(".hero h2");
 const eb = await vis.$eval(".eyebrow", (e) => e.innerText);
+// #118: 「실제 가게, 빈자리·할인은 시범 운영 가정」은 맨 위 줄에서 코스 칸 아래 작은 글로 옮김(손님 첫 카드 가림 줄임)
 ok("손님: 어젯밤 다시 보기 한 줄", eb === `어젯밤 ${ym}월 ${yd}일(${yw}) 실제 자료로 다시 보기`, eb);
-const hero = await vis.$eval(".hero h2", (e) => e.innerText);
-ok("손님: 23시 예보 % = 서울시 판과 같음", hero.includes(`${Math.abs(f1.r[4])}%`) || hero.includes("평소"), hero);
-const fr = await vis.$eval(".hero .fcrow", (e) => e.innerText);
+ok("손님: 시연용 예시 한 줄은 코스 칸 아래에", (await vis.$$eval(".sect .note", (xs) => xs.map((x) => x.innerText))).includes("가게 이름은 실제, 빈자리·할인·웨이팅은 시연용 예시"), await vis.$$eval(".sect .note", (xs) => xs.map((x) => x.innerText)));
+const fr = await vis.$eval(".hero .fcrow", (e) => e.innerText); // 시안 A(12/14): % 숫자는 제목이 아니라 예보 줄 「평소보다 +n%」
+ok("손님: 23시 예보 % = 서울시 판과 같음", fr.includes(`${Math.abs(f1.r[4])}%`), fr);
 ok("손님: 실시간 밤 예보 이름에 AI 없음", /예보/.test(fr) && !/AI/.test(fr), fr);
 ok("손님: 출처 실시간", (await vis.$eval(".fcinfo .src", (e) => e.innerText)).includes("실시간 도시데이터"));
 await vis.click(".how summary");
@@ -173,7 +175,7 @@ for (const W of [1440, 390]) {
         const svg = [...document.querySelectorAll("svg")].find((s) => /사람 수/.test(s.getAttribute("aria-label") || ""));
         if (!svg) return { out: ["그림 없음"] };
         const texts = [...svg.querySelectorAll("text")].filter((t) => /^(\d+시 실제|\d+시 예보|낮 12시 예보|평소)/.test(t.textContent)); // #63 시각 붙은 이름표 + 그림 위 한 줄(.ann)도 겹침을 봄
-        const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && p.getAttribute("stroke") !== "#E3E5EA");
+        const paths = [...svg.querySelectorAll("path, line")].filter((p) => p.getAttribute("stroke") && !["#E3E5EA", "var(--lln)"].includes(p.getAttribute("stroke"))); // 눈금선은 뺌(12/16 #101)
         const out = [];
         for (const t of texts) {
           const b = t.getBBox();
@@ -222,7 +224,7 @@ if (hNow >= 6 && hNow < 19) {
   await city.waitForFunction(() => document.querySelector(".navr")?.innerText.includes("지금 실제"), null, { timeout: 8000 }).catch(() => {});
   ok("서울시 판: 지금 실제 머리", (await city.$eval(".navr", (e) => e.innerText)).includes(`지금 실제 · ${tm}월 ${td}일(${tw}) 밤 실시간 인구 12:30 받음`), await city.$eval(".navr", (e) => e.innerText));
   ok("서울시 판: 실제 없으면 그림 아래 안내", (await city.$eval(".acc", (e) => e.innerText)).includes("19시부터"), await city.$eval(".acc", (e) => e.innerText));
-  ok("서울시 판: 지금 실제면 탭 「오늘 밤」·띠 「지금 할 일」", (await city.$eval('[data-act="tab"][data-t="today"]', (e) => e.innerText)) === "오늘 밤" && (await city.$eval(".band .k", (e) => e.innerText)).startsWith("지금 할 일"), await city.$eval(".band .k", (e) => e.innerText));
+  ok("서울시 판: 지금 실제면 자리 단추 「서울 야간경제 데이터」·띠 「지금 할 일」", (await city.$eval('[data-act="jump"][data-t="today"]', (e) => e.innerText)) === "서울 야간경제 데이터" && (await city.$eval(".band .k", (e) => e.innerText)).startsWith("지금 할 일"), await city.$eval(".band .k", (e) => e.innerText));
   ok("서울시 판: 실시간 밤은 동마다 못 나눔을 밝힘", (await city.$eval(".dong", (e) => e.innerText).catch(() => "")).includes("장소 하나"), await city.$eval(".dong", (e) => e.innerText).catch(() => "없음"));
   ok("서울시 판: 지금 실제면 범례 끝에 서울시 단계 참고(12/11)", (await city.$eval(".lnote", (e) => e.innerText)).includes("참고 서울시 지금 종로·을지로 보통("), await city.$eval(".lnote", (e) => e.innerText));
   const lb = await city.$$eval("svg[aria-label*='사람 수'] text", (ts) => ts.map((t) => t.textContent));
@@ -236,11 +238,11 @@ await pick("replay", "서울 생활인구");
 await city.waitForFunction(() => document.querySelector(".navr")?.innerText.includes("지난 9월 11일"), null, { timeout: 8000 }).catch(() => {});
 ok("되돌림: 서울시 판 지난 9월 11일(금)", (await city.$eval(".navr", (e) => e.innerText)).includes("지난 9월 11일(금) 밤 자료"));
 ok("되돌림: 9월 11일 밤엔 서울시 지금 단계 안 붙임", !(await city.$eval(".lnote", (e) => e.innerText)).includes("참고 서울시"));
-ok("되돌림: 서울시 판 탭 「다시 보는 밤」", (await city.$eval('[data-act="tab"][data-t="today"]', (e) => e.innerText)) === "다시 보는 밤");
+ok("되돌림: 서울시 판 자리 단추 「서울 야간경제 데이터」", (await city.$eval('[data-act="jump"][data-t="today"]', (e) => e.innerText)) === "서울 야간경제 데이터");
 ok("되돌림: 손님 시연 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)).startsWith("시연 · 지난 9월 11일"));
 ok("되돌림: 9월 11일은 저장된 AI 모델 예보라 손님 「AI 예보」", (await vis.$eval(".hero .fcrow", (e) => e.innerText)).includes("AI 예보"), await vis.$eval(".hero .fcrow", (e) => e.innerText));
 ok("되돌림: 서울시 판 범례 「AI 1시간 전 예보」", (await city.$eval(".chleg", (e) => e.innerText).catch(() => "")).includes("AI 1시간 전 예보"), await city.$eval(".chleg", (e) => e.innerText).catch(() => "없음"));
-ok("되돌림: 진행판 장면 1 「AI가 한 일」 예보", (await pc.$eval(".say", (e) => e.innerText)).includes("낮 12시에 그 밤 19~03시 붐빔을 예보하고"), await pc.$eval(".say", (e) => e.innerText));
+ok("되돌림: 진행판 장면 1 「AI가 한 일」 예보", (await pc.$eval(".say", (e) => e.innerText)).includes("낮 12시·저녁 6시에 오늘 밤 붐빌 시간을 미리 예보"), await pc.$eval(".say", (e) => e.innerText));
 
 await browser.close();
 console.log(fail ? `밤 시계 화면 시험: ${pass}개 통과, ${fail}개 실패` : `밤 시계 화면 시험: ${pass}개 모두 통과`);

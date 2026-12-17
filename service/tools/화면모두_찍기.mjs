@@ -77,13 +77,13 @@ await step("진행판 사장님 QR", async () => {
 // ---------- 서울시 판(PC): 탭 셋
 const city = await page(PC, "서울시");
 await step("서울시", async () => {
-  await city.goto(`${BASE}/city?r=${ROOM}#today`); // 탭을 주소로 정함(#63: 주소에 탭이 없으면 낮 6~18시는 아침 보고서가 먼저)
-  await city.waitForSelector('[data-act="tab"]');
+  await city.goto(`${BASE}/city?r=${ROOM}#today`); // 한 장: 위 오늘 밤, 아래 일·월·년 통계(둘째 줄 자리 단추)
+  await city.waitForSelector('[data-act="jump"]');
   await sleep(800);
   await shot(city, "c01_서울시_오늘밤");
   await shot(city, "c01b_서울시_오늘밤_전체", true);
-  for (const [k, n] of [["acc", "c02_서울시_예보정확도"], ["report", "c03_서울시_아침보고서"]]) {
-    await city.locator(`[data-act="tab"][data-t="${k}"]`).click();
+  for (const [k, n] of [["stats", "c03_서울시_통계"]]) {
+    await city.locator(`[data-act="jump"][data-t="${k}"]`).click();
     await sleep(800);
     await shot(city, n);
     await shot(city, n + "_전체", true);
@@ -289,8 +289,8 @@ await step("작은폰", async () => {
 await step("진행판 장면", async () => {
   await demo.bringToFront();
   for (const n of [2, 3]) { await demo.locator(`[data-act="scene"][data-n="${n}"]`).click(); await sleep(1200); await shot(demo, `d0${n + 1}_진행판_장면${n}`); }
-  // 장면 3은 서울시 판을 아침 보고서로 넘김(#63), 쿠폰 쓴 뒤 오늘 밤 판은 주소로 다시 엶
-  await sleep(800); await shot(city, "c04a_서울시_장면3_아침보고서");
+  // 장면 3은 서울시 판을 일·월·년 통계 자리로 넘김, 쿠폰 쓴 뒤 오늘 밤 판은 주소로 다시 엶
+  await sleep(800); await shot(city, "c04a_서울시_장면3_통계");
   await city.goto(`${BASE}/city?r=${ROOM}#today`); await city.waitForSelector("#chart svg"); await sleep(1200); await shot(city, "c04_서울시_쿠폰쓴뒤");
 });
 
@@ -314,8 +314,8 @@ await step("발표 화면", async () => {
 // ---------- 1920 큰 화면: 서울시 판 세 탭(#63 서울시 판 2, 1700px 넘으면 세 칸)
 await step("서울시 1920", async () => {
   await city.setViewportSize({ width: 1920, height: 1080 });
-  for (const [k, n] of [["today", "c05_서울시_오늘밤_1920"], ["acc", "c06_서울시_예보정확도_1920"], ["report", "c07_서울시_아침보고서_1920"]]) {
-    await city.locator(`[data-act="tab"][data-t="${k}"]`).click();
+  for (const [k, n] of [["today", "c05_서울시_오늘밤_1920"], ["stats", "c07_서울시_통계_1920"]]) {
+    await city.locator(`[data-act="jump"][data-t="${k}"]`).click();
     await sleep(900);
     await shot(city, n);
   }

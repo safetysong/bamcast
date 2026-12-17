@@ -1,8 +1,10 @@
-// 밤예보 새 앱 공통 도구(손님 index.html·사장님 shop.html·시연 진행판 demo.html이 같이 씀)
-// - 방: 주소의 ?r=4자리면 그 방(시연 진행판이 연 방), 없으면 기본 공용 판
+// 밤예보 새 앱 공통 도구(손님 index.html·사장님 shop.html·시연 관리자 화면 demo.html이 같이 씀)
+// - 방: 주소의 ?r=4자리면 그 방(시연 관리자 화면이 연 방), 없으면 기본 공용 판
 // - 바뀜 알림: 웹소켓으로 판 번호(v)만 받고, 바뀌면 GET /api/live 로 새 판을 읽음, 끊기면 10초마다 읽기
 // - 로그인 없음, 위치는 보내지 않음, 티켓 번호는 이 폰에만 둠
-const PING_MS = 25e3, POLL_MS = 10e3, WAIT_MAX = 30e3, DEBOUNCE_MS = 120, TIMEOUT_MS = 10e3, AWAY_MS = 10e3;
+// 둘러보기(/tour) 안 화면은 2초마다 새로 받음(웹소켓이 끊겨도 단계가 빨리 넘어가게, 12/16 #101)
+const IN_TOUR = (() => { try { return window.top !== window && window.top.location.pathname === "/tour"; } catch { return false; } })();
+const PING_MS = 25e3, POLL_MS = IN_TOUR ? 2e3 : 10e3, WAIT_MAX = 30e3, DEBOUNCE_MS = 120, TIMEOUT_MS = 10e3, AWAY_MS = 10e3;
 // 요청마다 10초 시계: 답이 안 오면 끊어 「확인 중」에 멈춰 있지 않게(와이파이가 잠깐 끊긴 폰, 12/10 #62 폰 검토)
 const timed = (o = {}) => { const c = new AbortController(), t = setTimeout(() => c.abort(), TIMEOUT_MS); return [{ ...o, signal: c.signal }, () => clearTimeout(t)]; };
 
@@ -34,12 +36,15 @@ export const kstClock = (h, t = Date.now()) => { const s = new Date(t + 9 * 3600
 // 붐빔 단계(평소 같은 요일 대비): ±10% 안은 평소 수준(「+6%인데 한산·평소보다 많아요」처럼 말과 단계가 어긋나지 않게), 기준 숫자는 범례에 그대로 보임
 export const LV_CUT = [-10, 10, 30];
 export function level(p) {
-  if (p > 30) return { lv: 4, name: "매우 붐빔" };
-  if (p > 10) return { lv: 3, name: "붐빔" };
-  if (p >= -10) return { lv: 2, name: "평소 수준" };
-  return { lv: 1, name: "한산" };
+  if (p > 30) return { lv: 4, name: "붐빔" };
+  if (p > 10) return { lv: 3, name: "약간 붐빔" };
+  if (p >= -10) return { lv: 2, name: "보통" };
+  return { lv: 1, name: "여유" };
 }
 export const STATUS_LV = { 여유: 1, 보통: 2, 만석: 4 };
+// 가게 자리 상태: 저장 값은 여유·보통·만석 그대로, 화면 말은 빈자리 많음·빈자리 조금·만석(서울시 혼잡 단계 「여유·보통」과 헷갈리지 않게, 12/15 기획자 승인 22번)
+export const ST_SHOW = { 여유: "빈자리 많음", 보통: "빈자리 조금", 만석: "만석" };
+export const stName = (s) => ST_SHOW[s] || s;
 export const bars = () => `<span class="bar" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`;
 export const lvTag = (lv, text) => `<span class="cw lv${lv}">${bars()}<span class="t">${esc(text)}</span></span>`;
 
@@ -63,16 +68,16 @@ export async function api(name, body = {}, keepalive = false) {
 export function connect(opts) {
   let snap = null, lastKey = "", ws = null, pollT = 0, retryT = 0, wait = 1e3, timer = 0, busy = false, again = false, closed = false, hiddenAt = 0;
   const link = (s) => opts.onLink && opts.onLink(s);
-  const params = () => { const p = (opts.params && opts.params()) || {}; return { t: p.t || "", s: p.s || "", k: p.k || "", ride: p.ride || "" }; };
+  const params = () => { const p = (opts.params && opts.params()) || {}; return { t: p.t || "", s: p.s || "", k: p.k || "", ride: p.ride || "", w: p.w || "" }; };
 
   async function load(force) {
     if (busy) { again = true; return; }
     busy = true;
     try {
-      const p = params(), key = p.t + "|" + p.s + "|" + p.k + "|" + p.ride;
+      const p = params(), key = p.t + "|" + p.s + "|" + p.k + "|" + p.ride + "|" + p.w;
       const q = new URLSearchParams();
       if (snap && !force && key === lastKey && !snap.noroom) q.set("v", snap.v);
-      for (const k of ["t", "s", "k", "ride"]) if (p[k]) q.set(k, p[k]);
+      for (const k of ["t", "s", "k", "ride", "w"]) if (p[k]) q.set(k, p[k]);
       const [o, done] = timed({ cache: "no-store" });
       try {
         const r = await fetch("/api/live" + withRoom(q), o);

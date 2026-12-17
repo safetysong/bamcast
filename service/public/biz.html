@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
+<title>밤예보 AI · 사업화 계획</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+/* 사업화 계획: 숫자는 예선 제출본 7·8장과 같은 값, 모두 추정 */
+body { background: var(--bg); color: var(--t1); }
+main { max-width: 1240px; margin: 0 auto; padding: 8px max(4vw, 16px) 64px; }
+.eb { font-size: 16px; font-weight: 700; color: var(--moon); margin-top: 22px; }
+.ht { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin-top: 8px; }
+h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03em; font-weight: 800; }
+.est { font-size: 15px; font-weight: 700; color: var(--t3); padding: 2px 10px; border-radius: 999px; border: 1px solid var(--ln); white-space: nowrap; }
+.how { font-size: 17px; color: var(--t2); margin-top: 10px; max-width: 1000px; line-height: 1.55; }
+.how b { color: var(--t1); }
+
+.top { display: grid; align-items: stretch; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 14px; margin-top: 22px; }
+.ch { margin: 0; align-self: stretch; min-height: 100%; padding: 18px 20px 14px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); display: grid; grid-template-rows: auto 1fr auto; gap: 12px; }
+.cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 16px; font-weight: 700; }
+.lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; font-weight: 600; color: var(--t2); }
+.lg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.plot { position: relative; min-height: 360px; }
+.plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.plot text { font-family: inherit; font-variant-numeric: tabular-nums; }
+.plot .hit { fill: transparent; cursor: pointer; outline: none; }
+.plot .hit:hover, .plot .hit:focus-visible { fill: rgba(157,178,255,.07); }
+.tip { position: absolute; z-index: 5; width: max-content; max-width: min(360px, calc(100% - 8px)); padding: 12px 14px; border-radius: 14px; background: #0B1020; border: 1px solid rgba(157,178,255,.45); box-shadow: 0 10px 30px rgba(0,0,0,.45); pointer-events: none; font-size: 15px; line-height: 1.4; color: var(--t1); }
+.tip h4 { font-size: 16px; font-weight: 800; margin: 0 0 8px; }
+.tip h4 small { font-size: 15px; font-weight: 600; color: var(--t3); margin-left: 6px; }
+.tip .tr { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; padding: 4px 6px; margin: 0 -6px; border-radius: 8px; }
+.tip .tr i { width: 12px; height: 12px; border-radius: 3px; align-self: center; }
+.tip .tr b { font-weight: 800; white-space: nowrap; text-align: right; }
+.tip .tr span { font-weight: 700; }
+.tip .tr p { grid-column: 2 / 4; font-size: 15px; color: var(--t3); }
+.tip .tr.on { background: rgba(157,178,255,.16); }
+.tip .sum { display: flex; justify-content: space-between; gap: 12px; padding-top: 6px; margin-top: 4px; border-top: 1px solid var(--ln); font-weight: 800; }
+.tip .sum.op b { color: #5EEAD4; } .tip .sum.op.neg b { color: #F9A8D4; }
+.hint { font-size: 15px; color: var(--t3); }
+.kp { display: grid; gap: 10px; }
+.kp div { padding: 14px 18px; border-radius: 18px; background: var(--r1); border: 1px solid var(--ln); display: grid; gap: 2px; }
+.kp p { font-size: 15px; font-weight: 700; color: var(--t2); }
+.kp b { font-size: clamp(24px, 2.4vw, 30px); font-weight: 800; letter-spacing: -0.02em; }
+.kp b small { font-size: .6em; margin-left: 2px; }
+.kp span { font-size: 15px; color: var(--t3); line-height: 1.45; }
+.kp .hi { background: linear-gradient(135deg, rgba(157,178,255,.18), rgba(45,212,191,.10)); border-color: rgba(157,178,255,.45); }
+
+.sec { margin-top: 44px; }
+.sec h2 { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+.sec .sb { font-size: 16px; color: var(--t2); margin-top: 6px; }
+.who { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.who div { padding: 16px; border-radius: 18px; background: var(--r1); border: 1px solid var(--ln); display: grid; gap: 4px; align-content: start; }
+.who p { font-size: 15px; font-weight: 700; color: var(--moon); }
+.who p small { font-size: 15px; font-weight: 600; color: var(--t3); margin-left: 6px; }
+.who b { font-size: 20px; font-weight: 800; }
+.who span { font-size: 15px; color: var(--t2); line-height: 1.45; }
+.who i { display: block; width: 100%; height: 6px; border-radius: 3px; margin-bottom: 6px; }
+.nt { font-size: 15px; color: var(--t3); margin-top: 10px; line-height: 1.55; }
+
+.two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
+.pan { padding: 18px 20px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); }
+.pan h3 { font-size: 18px; font-weight: 800; }
+.mbw { position: relative; margin-top: 14px; padding-top: 34px; }
+.mb { display: flex; gap: 2px; height: 72px; }
+.mb span { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 14px; color: #0B1020; white-space: nowrap; overflow: hidden; cursor: pointer; outline: none; transition: filter .15s; }
+.mb span:first-child { border-radius: 14px 0 0 14px; } .mb span:last-child { border-radius: 0 14px 14px 0; }
+.mb span:hover, .mb span:focus-visible, .mb span.on { filter: brightness(1.12); box-shadow: inset 0 0 0 2px #fff; }
+.mb em { font-style: normal; font-size: 15px; font-weight: 700; opacity: .8; }
+.mb b { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.brk { position: absolute; top: 22px; height: 10px; border: 1.5px solid var(--t3); border-bottom: 0; border-radius: 4px 4px 0 0; }
+.brk span { position: absolute; right: -2px; bottom: 14px; font-size: 15px; font-weight: 700; color: var(--t2); white-space: nowrap; }
+.ml { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; margin-top: 14px; font-size: 15px; color: var(--t2); }
+.ml span { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 3.2em; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--ln); cursor: pointer; }
+.ml span b { font-weight: 800; color: var(--t1); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ml span small { font-size: 15px; color: var(--t3); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .ml { grid-template-columns: minmax(0, 1fr); } .mb b { font-size: 17px; } .mb span { padding: 0 10px; } }
+.ml i { width: 12px; height: 12px; border-radius: 3px; }
+.big { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 12px; }
+.big small { font-size: 16px; color: var(--t2); font-weight: 700; margin-left: 6px; }
+.stp { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; counter-reset: s; }
+.stp li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; font-size: 16px; line-height: 1.5; }
+.stp li::before { counter-increment: s; content: counter(s); width: 30px; height: 30px; border-radius: 50%; background: var(--r3); color: var(--moon2); font-weight: 800; display: grid; place-items: center; font-size: 15px; }
+
+.tl { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 18px; position: relative; }
+.tl::before { content: ""; position: absolute; left: 0; right: 0; top: 11px; height: 3px; background: linear-gradient(90deg, var(--c1), var(--moon)); border-radius: 2px; }
+.tl div { position: relative; padding: 34px 12px 0 0; }
+.tl div::before { content: ""; position: absolute; top: 4px; left: 0; width: 17px; height: 17px; border-radius: 50%; background: var(--bg); border: 3px solid var(--moon); }
+.tl div.on::before { border-color: var(--c1); background: var(--c1); }
+.tl b { display: block; font-size: 18px; font-weight: 800; }
+.tl p { font-size: 15px; color: var(--t2); margin-top: 4px; line-height: 1.45; }
+.tl p em { font-style: normal; font-weight: 800; color: var(--t1); }
+
+.tbw { overflow-x: auto; margin-top: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 16px; }
+th, td { text-align: left; padding: 11px 12px; border-bottom: 1px solid var(--ln); vertical-align: top; line-height: 1.45; }
+th { font-size: 15px; font-weight: 700; color: var(--t3); }
+td b { font-weight: 800; }
+td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
+.pil { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+.pil div { padding: 14px 16px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); }
+.pil p { font-size: 15px; font-weight: 700; color: var(--t3); }
+.pil b { display: block; font-size: 19px; font-weight: 800; margin-top: 2px; line-height: 1.35; }
+.src { font-size: 15px; color: var(--t3); margin-top: 40px; line-height: 1.55; border-top: 1px solid var(--ln); padding-top: 14px; }
+.src a { color: var(--moon2); }
+
+@media (max-width: 960px) { .top, .two { grid-template-columns: minmax(0, 1fr); } .who, .pil { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tl { grid-template-columns: minmax(0, 1fr); gap: 4px; } .tl::before { left: 7px; right: auto; top: 0; bottom: 0; width: 3px; height: auto; } .tl div { padding: 0 0 12px 32px; } }
+@media (max-width: 600px) { .who, .pil { grid-template-columns: minmax(0, 1fr); } table { font-size: 15px; } }
+</style>
+</head>
+<body>
+<header class="snav">
+  <div class="in">
+    <a class="sb" href="/" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
+    <nav aria-label="화면"><ul>
+      <li><a class="sl" href="/guest">손님</a></li>
+      <li><a class="sl" href="/owner">사장님</a></li>
+      <li><a class="sl" href="/city">서울시</a></li>
+      <li><a class="sl" href="/now">AI·데이터</a></li>
+      <li><a class="sl" href="/biz" aria-current="page">사업화 계획</a></li>
+      <li><a class="sl go2" href="/tour">전체 둘러보기</a></li>
+    </ul></nav>
+  </div>
+</header>
+<main>
+  <p class="eb">사업화 계획</p>
+  <div class="ht"><h1>2028년 흑자 전환, 2031년 매출 연 70.6억 원</h1><span class="est">추정</span></div>
+  <p class="how">골목 가게는 <b>보낸 손님만큼</b>, 자치구는 <b>인파 예보·골목 통계</b>로, 관광 기업과 택시 플랫폼은 <b>방문객 연결</b>로 돈을 내요</p>
+
+  <div class="top">
+    <figure class="ch" id="chart" aria-label="5년 매출(수익원별)과 비용, 억 원, 추정">
+      <div class="cap"><span>5년 매출·비용(억 원, 추정)</span><span class="lg" id="lg"></span></div>
+      <div class="plot" id="plot"></div>
+      <p class="hint">막대는 매출, 선은 비용이에요 · 커서를 올리거나 누르면 그해 수익원별 금액과 계산 근거가 보여요</p>
+    </figure>
+    <div class="kp">
+      <div><p>시장 크기: 서울 야간 가게 매출</p><b>연 11.1조<small>원</small></b><span>21~06시 생활 업종, 서울시 상권분석서비스 2025</span></div>
+      <div><p>먼저 들어갈 시장: 주요 번화가 가게 매출</p><b>연 1.7조<small>원</small></b><span>서울 야간의 15.1%, 시범·확대 대상</span></div>
+      <div class="hi"><p>서울시가 얻는 것(2029년, 추정)</p><b>골목 가게 매출 720억<small>원</small> 증가</b><span>떠날 방문객까지 골목으로, 가게마다 연 1,600만 원 · 야간 체류 180만 팀 증가</span></div>
+      <div><p>서울시 목표(5년 뒤)</p><b>야간소비 연 5조<small>원</small> 추가</b><span>서울시 발표(2026년 8월 20일), 소상공인 야간매출 비중 50% 이상</span></div>
+    </div>
+  </div>
+
+  <section class="sec" aria-labelledby="wH">
+    <h2 id="wH">누가 무엇에 얼마를 내나요</h2>
+    <div class="who" id="who"></div>
+    <p class="nt">값 근거: 자치구는 통신사 지자체 관광분석 상품 2,000만~5,000만 원 중 최저, 관광 기업은 해외 호텔 AI 안내 월 99~499달러</p>
+  </section>
+
+  <section class="sec" aria-labelledby="gH">
+    <h2 id="gH">가게는 빈 시간에 온 손님으로 남는 돈이 생겨요</h2>
+    <div class="two">
+      <div class="pan">
+        <h3>빈 시간에 온 한 팀이 4만 원을 쓰면(추정)</h3>
+        <div class="mbw" id="mbw"><div class="mb" id="mb" role="img" aria-label="4만 원 가운데 남는 돈 2만 3천 원, 재료비 1만 4천 원, 할인 2,000원, 수수료 1,000원"></div>
+        <div class="brk" id="brk" aria-hidden="true"><span>할인 + 수수료 3,000원</span></div>
+        <div class="tip" id="tip2" hidden></div></div>
+        <div class="ml" id="ml"></div>
+        <p class="nt">임대료·인건비는 이미 나가는 돈이라 빈 시간 손님의 매출은 대부분 남아요</p>
+      </div>
+      <div class="pan">
+        <h3>수수료 받는 법</h3>
+        <ol class="stp">
+          <li><span>방문객이 계산대 QR을 찍어 1회용 쿠폰을 씀</span></li>
+          <li><span>「사용 완료」로 바뀌며 2,000원 할인, 다시 못 씀</span></li>
+          <li><span>사용 1건에 1,000원씩 달마다 청구, 간편결제 연결 뒤엔 결제 때 3% 자동</span></li>
+        </ol>
+        <p class="nt">AI 운영비 2028년 연 약 2,200만 원, 매출의 2.2%(가게 1,500곳, 가게 한 곳에 연 약 1만 5천 원, 추정, <a href="/ai#year" style="color:var(--moon2)">계산 보기</a>)</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="sec" aria-labelledby="tH">
+    <h2 id="tH">시범 두 곳에서 시작해 전국으로 넓혀요</h2>
+    <div class="tl">
+      <div class="on"><b>2027 상반기</b><p>시범 8주: 종로·을지로, 홍대·합정 · <em>가게 100곳</em> · 첫 투자 3억 원</p></div>
+      <div><b>2027 하반기</b><p>주요 번화가 10곳, 달빛야장 상권·달빛상품권 가맹점 연결 · <em>가게 1,000곳</em> · 택시 귀가 연결</p></div>
+      <div><b>2028</b><p>6개 자치구 계약 · <em>가게 1,500곳</em> · 관광 기업 10개 · <em>흑자 전환</em></p></div>
+      <div><b>2029</b><p>15개 자치구 · <em>가게 4,500곳</em> · 관광 기업 30개 · 전국 확대 투자 10억 원</p></div>
+      <div><b>2031</b><p>서울 25개 구, 6대 광역시·주요 도시, 제주·경주 등 관광지 · <em>매출 연 70.6억 원</em></p></div>
+    </div>
+    <p class="nt">쌓이는 힘: 골목으로 간 방문객·결제 기록으로 쓸수록 정확해지는 예보, 쌓이는 가게·자치구 계약</p>
+  </section>
+
+  <section class="sec" aria-labelledby="pH">
+    <h2 id="pH">시범 운영 8주로 효과를 재요</h2>
+    <p class="sb">2027년 3~4월 금·토 밤 8주(16밤), 대조 상권 신촌·이태원과 비교</p>
+    <div class="pil">
+      <div><p>운영 장소</p><b>종로·을지로, 홍대·합정</b></div>
+      <div><p>3주부터 더함</p><b>건대 맛의거리 달빛야장</b></div>
+      <div><p>규모</p><b>가게 100곳, 이용 1만 명</b></div>
+      <div><p>함께할 곳(제안 대상)</p><b>서울시·SBA, 4개 자치구, 상인회, 서울관광재단</b></div>
+    </div>
+    <div class="tbw"><table>
+      <thead><tr><th>성과 지표</th><th>재는 방법</th><th>목표</th></tr></thead>
+      <tbody>
+        <tr><td><b>이용자 수</b></td><td>QR로 서비스를 연 방문객(같은 기기는 한 번)</td><td class="g">1만 명(외국인 3,000명)</td></tr>
+        <tr><td><b>참여 가게</b></td><td>빈자리·혜택을 올린 가게, QR 쿠폰 사용 기록</td><td class="g">100곳, 쿠폰 1,000건</td></tr>
+        <tr><td><b>행사 밤 골목 결제</b></td><td>행사 끝 1시간 안 주변 골목 가게 결제(QR 쿠폰)</td><td class="g">대조 밤보다 20% 더</td></tr>
+        <tr><td><b>참여 가게 야간 매출</b></td><td>QR 쿠폰·가게 결제, 대조 상권 같은 업종과 비교</td><td class="g">대조보다 15% 더</td></tr>
+        <tr><td><b>체류 시간 연장</b></td><td>귀가 길 안내 수, 0~2시 참여 가게 결제</td><td class="g">귀가 안내 3,000건</td></tr>
+        <tr><td><b>외국인 이용</b></td><td>AI 대화·QR 쿠폰 기록</td><td class="g">대화 1만 건, 쿠폰 300건</td></tr>
+        <tr><td><b>예보 정확도</b></td><td>매시간 예보와 실제 인구 대조</td><td class="g">붐빈 시간 적중률 80% 이상</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="sec" aria-labelledby="cH">
+    <h2 id="cH">대·중견기업에 제안할 공동 시험(제안 대상)</h2>
+    <div class="tbw"><table>
+      <thead><tr><th>업종</th><th>시범 8주에 함께 시험</th><th>기대 효과</th></tr></thead>
+      <tbody>
+        <tr><td><b>통신</b></td><td>시범 2곳 실시간 유동인구로 매시간 예보, 적중률 비교</td><td>통신 자료의 상권 예보 활용 사례</td></tr>
+        <tr><td><b>결제</b></td><td>골목 가게 QR 쿠폰을 결제에 붙여 바로 정산, 외국인 카드 할인 자동 적용</td><td>골목 가맹점·외국인 결제 늘림</td></tr>
+        <tr><td><b>택시</b></td><td>막차 뒤 같은 방향 귀가 방문객 묶음 시범 배차</td><td>기사 한 번 수입 48% 더, 심야 빈 차 줄임</td></tr>
+        <tr><td><b>편의점</b></td><td>시범 상권 편의점을 안심 거점으로, 인파 예보 공유</td><td>야간 매출, 폐기 줄임</td></tr>
+        <tr><td><b>호텔·여행</b></td><td>객실 QR·여행 앱에 외국인 방문객용 서비스</td><td>외국인 밤 동선을 골목으로</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <p class="src">매출·비용·가게 수는 모두 추정 · 자료: 서울시 상권분석서비스 추정매출 2025, 서울시 「24시간 활력경제도시 서울」 보도자료(2026.8.20) · 데이터 쓰임은 <a href="/data">데이터 활용</a></p>
+</main>
+<script type="module">
+import { S, legendHtml, ariaText, mountBizChart } from "/app/bizchart.js";
+{
+  // 5년 그래프는 /app/bizchart.js(첫 화면 사업화 칸과 같은 그림)
+  document.getElementById("lg").innerHTML = legendHtml();
+  document.getElementById("who").innerHTML = S.map((s) => `<div><i style="background:${s[1]}"></i><p>${s[3]}<small>${s[4]}</small></p><b>${s[5]}</b><span>${s[6]}</span></div>`).join("");
+  document.getElementById("chart").setAttribute("aria-label", ariaText());
+  mountBizChart(document.getElementById("plot"));
+  function place(el, box, x, y) {
+    el.hidden = false;
+    const tw = el.offsetWidth, th = el.offsetHeight, W = box.clientWidth, H = box.clientHeight;
+    let l = x + 16; if (l + tw > W) l = x - tw - 16; if (l < 0) l = Math.max(0, Math.min(W - tw, x - tw / 2));
+    let t = y - th / 2; t = Math.max(-8, Math.min(H - th + 8, t));
+    el.style.left = `${l}px`; el.style.top = `${t}px`;
+  }
+  document.addEventListener("pointerdown", (e) => { if (!mbw.contains(e.target) && !ml.contains(e.target)) hide2(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide2(); });
+
+  // 빈 시간에 온 한 팀 4만 원: 칸마다 커서를 올리면 무엇이고 얼마인지
+  const M = [
+    ["남는 돈", 23000, "#5EEAD4", "4만 원에서 재료비·할인·수수료를 뺀 돈, 임대료·인건비는 손님이 없어도 이미 나가는 돈이라 빈 시간 손님의 매출은 대부분 남아요"],
+    ["재료비", 14000, "#8E9AC4", "음식·술 재료값, 매출의 약 35%로 잡았어요"],
+    ["할인", 2000, "#FDE68A", "손님이 계산대 QR 쿠폰으로 받는 할인"],
+    ["수수료", 1000, "#F9A8D4", "쿠폰 사용 1건에 밤예보 AI가 받는 돈(시범), 간편결제 연결 뒤에는 결제액 3%(건당 최대 1,500원)"],
+  ];
+  const won = (v) => v >= 10000 ? `${Math.floor(v / 10000)}만${v % 10000 ? ` ${(v % 10000) / 1000}천` : ""} 원` : `${v.toLocaleString("ko-KR")}원`;
+  const pc = (v) => `${(v / 400).toFixed(v % 400 ? 1 : 0)}%`;
+  const mb = document.getElementById("mb"), mbw = document.getElementById("mbw"), ml = document.getElementById("ml"), tip2 = document.getElementById("tip2");
+  mb.innerHTML = M.map(([n, v, c], k) => `<span data-k="${k}" tabindex="0" style="flex:${v};background:${c}" aria-label="${n} ${won(v)}">${v >= 10000 ? `<em>${n}</em><b>${won(v)}</b>` : ""}</span>`).join("");
+  ml.innerHTML = M.map(([n, v, c], k) => `<span data-k="${k}"><i style="background:${c}"></i>${n}<b>${v.toLocaleString("ko-KR")}원</b><small>${pc(v)}</small></span>`).join("");
+  // 작은 두 칸(할인·수수료)은 칸 안에 글자가 안 들어가니 위에 묶음 표시
+  { const a = (M[0][1] + M[1][1]) / 40000 * 100, brk = document.getElementById("brk"); brk.style.left = `calc(${a}% + 2px)`; brk.style.right = "0"; }
+  function show2(k, x, y) {
+    const [n, v, c, w] = M[k];
+    tip2.innerHTML = `<h4>${n} ${won(v)}<small>4만 원의 ${pc(v)}, 추정</small></h4><div class="tr on"><i style="background:${c}"></i><span>${n}</span><b>${v.toLocaleString("ko-KR")}원</b><p>${w}</p></div>`;
+    mb.querySelectorAll("span").forEach((s) => s.classList.toggle("on", +s.dataset.k === k));
+    place(tip2, mbw, x, y);
+  }
+  function hide2() { tip2.hidden = true; mb.querySelectorAll("span").forEach((s) => s.classList.remove("on")); }
+  const at2 = (e) => { const r = mbw.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const seg = (k) => { const s = mb.children[k], r = s.getBoundingClientRect(), b = mbw.getBoundingClientRect(); return [r.left - b.left + r.width / 2, r.top - b.top + r.height / 2]; };
+  for (const ev of ["pointermove", "pointerdown"]) mb.addEventListener(ev, (e) => { const s = e.target.closest("[data-k]"); if (s) show2(+s.dataset.k, ...at2(e)); });
+  mb.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide2(); });
+  mb.addEventListener("focusin", (e) => { const s = e.target.closest("[data-k]"); if (s) show2(+s.dataset.k, ...seg(+s.dataset.k)); });
+  mb.addEventListener("focusout", hide2);
+  for (const ev of ["pointerenter", "pointerdown"]) ml.addEventListener(ev, (e) => { const s = e.target.closest("[data-k]"); if (s) show2(+s.dataset.k, ...seg(+s.dataset.k)); }, true);
+  ml.addEventListener("pointerleave", (e) => { if (e.pointerType === "mouse") hide2(); });
+}
+</script>
+<script type="module" src="/app/nwdate.js"></script>
+</body>
+</html>

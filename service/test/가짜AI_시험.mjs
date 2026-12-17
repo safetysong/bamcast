@@ -9,7 +9,8 @@ let src = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import AI from "./ai.json";', 'import AI from "../src/ai.json" with { type: "json" };')
   .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
   .replace('import SHOPDATA from "../public/shops_before.json";', 'import SHOPDATA from "../public/shops_before.json" with { type: "json" };')
-  .replace('from "./seoul.js";', 'from "../src/seoul.js";');
+  .replace('from "./seoul.js";', 'from "../src/seoul.js";')
+  .replace('from "./spop.js";', 'from "../src/spop.js";').replace('from "./scan.js";', 'from "../src/scan.js";');
 const tmp = path.join(dir, ".index_가짜.mjs"); fs.writeFileSync(tmp, src);
 const store = new Map();
 globalThis.caches = { default: { match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => store.set(k.url, r) } };
@@ -68,9 +69,10 @@ ok("청년: 도구는 strict, 6칸 모두 필수, 메뉴는 목록에서만", T?
 let rc = r.facts?.맞춤_추천;
 ok("청년: 추천 순서 솥밥 골목집 → 서교 국밥(빈자리 먼저, 덜 붐비는 동, 가까운 순)", rc?.순서?.map((x) => x.가게).join(",") === "솥밥 골목집,서교 국밥", rc?.순서);
 ok("청년: 뺀 가게 메뉴 5·예산 1·빈자리 1·매우 붐빈 합정동 3", rc?.뺀_가게?.메뉴_다름 === 5 && rc.뺀_가게.예산_넘음 === 1 && rc.뺀_가게.빈자리_모자람 === 1 && rc.뺀_가게.매우_붐빈_동_안전 === 3, rc?.뺀_가게);
-ok("청년: 22시는 1시간 전 예보(합정동 +55% 매우 붐빔이라 가게 안 보냄, 서교동 +2%)", rc?.기준_시각 === "22:00(1시간 전 예보)" && rc.순서.every((x) => x.동 === "서교동" && x.그_동_예보 === "+2%(평소 수준)") && r.facts.고른_시각_동별_덜_붐비는_순.some((x) => x.동 === "합정동" && x.붐빔 === "매우 붐빔"), rc?.순서);
+ok("청년: 22시는 1시간 전 예보(합정동 +55% 매우 붐빔이라 가게 안 보냄, 서교동 +2%)", rc?.기준_시각 === "22:00(1시간 전 예보)" && rc.순서.every((x) => x.동 === "서교동" && x.그_동_예보 === "+2%(보통)") && r.facts.고른_시각_동별_덜_붐비는_순.some((x) => x.동 === "합정동" && x.붐빔 === "붐빔"), rc?.순서);
 ok("청년: 혜택은 1회용 QR 쿠폰", /1회용 QR 쿠폰/.test(rc?.순서?.[0]?.혜택), rc?.순서);
-ok("청년: 더 늦은 시각은 1시간 전 예보가 있는 다음 시각만(낮 12시 예보만 있는 시각은 권하지 않음)", Array.isArray(r.facts?.이_상권_더_늦은_덜_붐비는_시각) && r.facts.이_상권_더_늦은_덜_붐비는_시각.every((x) => x.예보_종류 === "1시간 전 예보"), r.facts?.이_상권_더_늦은_덜_붐비는_시각);
+// 12/15 새 방법 예보: 9/5 밤 합정 22시 다음 시각도 붐빔이면 더 늦은 시각을 권하지 않고 까닭 문장만(src/index.js later 없을 때)
+ok("청년: 더 늦은 시각은 1시간 전 예보가 있는 다음 시각만(낮 12시 예보만 있는 시각은 권하지 않음)", Array.isArray(r.facts?.이_상권_더_늦은_덜_붐비는_시각) ? r.facts.이_상권_더_늦은_덜_붐비는_시각.every((x) => x.예보_종류 === "1시간 전 예보") : /^1시간 전 예보 안에서는 더 늦어도 붐빔 기준 아래로 내려가지 않음/.test(r.facts?.이_상권_더_늦은_덜_붐비는_시각 || ""), r.facts?.이_상권_더_늦은_덜_붐비는_시각);
 let n = log.length; r = await post("/api/plan", { q: YOUTH, now: 22, owner: OWNER });
 ok("청년: 같은 질문·같은 시각·같은 사장님 값은 저장한 답(다시 안 부름)", r.cached === true && log.length === n, r);
 r = await post("/api/plan", { q: YOUTH, now: 22, owner: { ...OWNER, status: "만석" } });
@@ -97,7 +99,7 @@ mode = "refusal"; r = await post("/api/plan", { q: "강남 1시 어디 가지", 
 ok("방문객: 거절이면 안내 문구", r.text?.includes("답할 수 없어요"), r);
 mode = "ok"; r = await post("/api/plan", { q: YOUTH, now: 22, owner: { ...OWNER, seats: 7 } }, noKey); // 캐시와 다른 열쇠(사장님 값)로
 ok("방문객: 열쇠 없으면 예시 답에 추천 순서·뺀 가게", !!r.fallback && /1\. 솥밥 골목집/.test(r.text) && /뺀 가게: 메뉴 다름 5곳/.test(r.text) && /매우 붐빈 동 안전 3곳/.test(r.text), r.text);
-ok("방문객: 예시 답은 덜 붐빈 곳에 비교 대상과 붐빔 정도", /합정동 평소 대비 \+55%\(매우 붐빔\), 서교동은 \+2%\(평소 수준\)로 합정동보다 덜 붐벼요/.test(r.text) && /더 늦게 오면: 23:00/.test(r.text), r.text);
+ok("방문객: 예시 답은 덜 붐빈 곳에 비교 대상과 붐빔 정도", /합정동 평소 대비 \+\d+%\(붐빔\), 서교동은 \+2%\(보통\)로 합정동보다 덜 붐벼요/.test(r.text), r.text);
 r = await post("/api/plan", { q: THAI, now: 21, owner: { ...OWNER, seats: 7 } }, noKey);
 ok("방문객: 태국어 질문 예시 답은 본문까지 태국어(추천 셋·명동 귀가), 한국어 문장 없음", /^ตอนนี้ AI ยังไม่เชื่อมต่อ/.test(r.text) && /1\. 솥밥 골목집: เดิน \d+ นาที/.test(r.text) && /กลับ 중구 명동: แท็กซี่ประมาณ ₩[\d,]+/.test(r.text) && !/귀가|평소 대비|걸어서/.test(r.text), r.text);
 r = await post("/api/plan", { q: "" }); ok("방문객: 빈 질문 막음", r.error === "질문을 넣어 주세요", r);
@@ -119,7 +121,7 @@ r = await post("/api/plan", { q: "홍대 10시 어디" }, noKey); ok("근처에 
 ok("옛 이름: 봉천 → 관악구 청룡동, 화곡 → 강서구 화곡본동", M.findDest("봉천")?.name.includes("청룡동") && M.findDest("화곡")?.name.includes("화곡본동"));
 // 사장님 비서(18:00)
 n = log.length; r = await post("/api/shop", OWNER);
-ok("사장님: AI가 빈자리 글을 씀(서교동 낮 12시 예보, 옆 합정동 19시 1시간 전 예보, 불꽃쇼 시각 넣어 보냄)", r.text === "## 가짜 빈자리 글 여유 6자리" && log.length === n + 1 && /^서교동: 19:00 [+-]\d+%/.test(r.input?.우리_동_낮12시_예보) && /^합정동/.test(r.input?.옆_동_낮12시_예보) && /^합정동 19:00 \+\d+%\(붐빔/.test(r.input?.옆_동_19시_1시간_앞_예보) && /불꽃쇼 20:00~21:10/.test(r.input?.오늘_알림), r);
+ok("사장님: AI가 빈자리 글을 씀(서교동 낮 12시 예보, 옆 합정동 19시 1시간 전 예보, 불꽃쇼 시각 넣어 보냄)", r.text === "## 가짜 빈자리 글 여유 6자리" && log.length === n + 1 && /^서교동: 19:00 [+-]\d+%/.test(r.input?.우리_동_낮12시_예보) && /^합정동/.test(r.input?.옆_동_낮12시_예보) && /^합정동 19:00 \+\d+%\((약간 )?붐빔/.test(r.input?.옆_동_19시_1시간_앞_예보) && /불꽃쇼 20:00~21:10/.test(r.input?.오늘_알림), r);
 ok("사장님: 수수료는 사용 완료 건만 1,000원", /사용 완료/.test(r.input?.수수료) && /1,000원/.test(r.input.수수료), r.input?.수수료);
 r = await post("/api/shop", { ...OWNER, status: "만석", seats: 3 }, noKey);
 ok("사장님: 만석이면 빈자리 0, 예시 답은 한 줄 안내", r.input?.올린_빈자리 === "0자리" && /만석이라 추천에 뜨지 않아요/.test(r.text), r);
@@ -135,14 +137,17 @@ const t = r.input?.합계;
 ok("보고서: 9/5 1시간 전이 낮 12시·지난주보다 많이 맞힘(이 밤은 낮 12시가 지난주보다 적음, 하루짜리 행사 인파)", t?.실제_붐빈_칸 > 0 && t.한시간앞_맞힌_칸 > t.낮12시_맞힌_칸 && t.한시간앞_맞힌_칸 > t.지난주_그대로_맞힌_칸, t);
 const hj = r.input?.상권별?.find((x) => x.상권 === "홍대·합정");
 ok("보고서: 상권마다 손님을 나눌 곳, 홍대·합정 붐빈 6칸 중 1시간 전 6칸·낮 12시 0칸, 서교동으로 나눔", r.input?.상권별.every((x) => x.손님을_나눌_곳) && hj?.실제_붐빈_칸 === 6 && hj.한시간앞_맞힌_칸 === 6 && hj.낮12시_맞힌_칸 === 0 && /서교동/.test(hj.손님을_나눌_곳), hj);
-ok("보고서: 처음 보는 56밤 성적 87%·46%·20%(본선 판)", /처음 보는 56밤 .*1시간 전 87%, 낮 12시 46%, 지난주 그대로 20%/.test(r.input?.["검증_성적"]), r.input?.["검증_성적"]);
+ok("보고서: 처음 보는 56밤 성적 88%·63%·20%(12/15 낮 12시 110달+행사 판)", /학습하지 않은 56밤 .*1시간 전 88%, 낮 12시 63%, 단순 예측\(지난주 같은 요일\) 20%/.test(r.input?.["검증_성적"]), r.input?.["검증_성적"]);
 ok("보고서: 심야버스 근거 6줄, 0~2시 붐빈 칸", r.input?.["심야버스_근거(새벽_1시대_귀가_흐름)"]?.많은_곳?.length === 6 && Array.isArray(r.input["0~2시_실제_붐빈_칸(주민_소음_주의)"]), r.input?.["심야버스_근거(새벽_1시대_귀가_흐름)"]);
 r = await post("/api/report", { night: "2026-10-30" }, noKey); ok("보고서: 열쇠 없으면 예시 답", !!r.fallback && /## 지난밤 한눈에/.test(r.text), r.text);
 r = await post("/api/report", { night: "2026-10-31" }); ok("보고서: 옛 시연 밤 10/31도 그대로 열림", r.input?.상권별?.[0]?.상권 === "홍대·합정", r.input?.상권별?.[0]);
 r = await post("/api/report", { night: "fri" }); ok("보고서: 없는 밤은 막음", r.error === "그 밤 자료가 없어요", r);
 // 지킴이
-let lim = null; for (let i = 0; i < 14; i++) { const x = await post("/api/plan", { q: "홍대 11시 " + i }, env, "9.9.9.9"); if (x.fallback) { lim = i; break; } }
-ok("지킴이: 한 사람 10분 12번 넘으면 예시 답", lim === 12, lim);
+// 코드 기본은 한도 없음, AI_LIMITS="1"이면 한도(12/17부터 배포 설정에서 켬)
+let lim = null; for (let i = 0; i < 14; i++) { const x = await post("/api/plan", { q: "홍대 11시 " + i }, env, "9.9.9.8"); if (x.fallback) { lim = i; break; } }
+ok("지킴이: 기본은 횟수 한도 없음(14번 모두 AI)", lim === null, lim);
+lim = null; for (let i = 0; i < 204; i++) { const x = await post("/api/plan", { q: "홍대 10시 " + i }, { ...env, AI_LIMITS: "1" }, "9.9.9.9"); if (x.fallback) { lim = i; break; } }
+ok("지킴이: AI_LIMITS=1이면 한 사람 10분 200번 넘으면 예시 답", lim === 200, lim);
 r = await W.fetch(new Request("https://x/api/plan", { method: "POST", body: "{x" }), env); ok("지킴이: 깨진 요청은 400", r.status === 400);
 fs.unlinkSync(tmp);
 console.log(fail ? `실패 ${fail}건` : "모두 통과(실제 API 부름 0번)"); process.exit(fail ? 1 : 0);

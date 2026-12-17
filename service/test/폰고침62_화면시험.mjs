@@ -102,7 +102,7 @@ await n.goto(`${BASE}/?r=${ROOM}#pay=${myShop}.123456`);
 await n.waitForSelector(".alert");
 const al = await n.locator(".alert").boundingBox();
 ok(al && al.y >= 0 && al.y + al.height < 844 - 120 && (await n.locator(".alert").getAttribute("role")) === "alert", "티켓 없음 안내가 맨 위 화면 안(고정 단추 위)", al);
-ok(/티켓을 받은 브라우저/.test(await n.locator(".alert").innerText()), "안내에 「티켓을 받은 브라우저에서」");
+ok(/쿠폰을 받은 브라우저/.test(await n.locator(".alert").innerText()), "안내에 「쿠폰을 받은 브라우저에서」");
 await shot(n, "3_티켓없음_안내");
 
 // ④ 키 작은 폰: 금액 키 맨 아랫줄(00·0·지우기)이 고정 단추 위에 다 보임

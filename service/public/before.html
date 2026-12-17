@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>밤예보 AI 시연</title>
 <meta name="theme-color" content="#09090e">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css">
 <style>
 :root{--bg:#09090e;--card:#14141c;--card2:#1b1b25;--line:#2a2a37;--tx:#f4f4f7;--mu:#a3a3b5;--or:#ff7a1a;--or2:#ffb347;--blue:#6ea8ff;--grad:linear-gradient(135deg,#ff8a2a,#ff5a1f)}
@@ -532,7 +534,7 @@ const STEPS=[
   see:'상권별 실제 붐빈 칸과 예보 적중, 같은 시각 손님을 나눌 근처 동(3km 안), 0~2시 주민 소음 주의, 새벽 1시대 귀가 흐름(심야버스 근거), AI 담당자 보고서',
   ai:'서버가 센 상권별 표를 읽고 다음 행사 때 할 일(분산·빈자리 가게 모으기·다국어 안내·소음 알림·심야버스 검토)을 근거 숫자와 함께 씀(숫자는 받은 것만)',
   goodL:'붐빈 칸 미리 맞힘(지난주 그대로 → 1시간 앞)',good:()=>{const s=score($('rpNight').value);return `${s.l}칸 → ${s.r}칸`},
-  goodS:()=>{const k=$('rpNight').value,s=score(k);return `${nightName(k)} 실제 붐빈 ${s.a}칸 중, 1시간 앞 헛경보 ${s.fa}칸`},
+  goodS:()=>{const k=$('rpNight').value,s=score(k);return `${nightName(k)} 실제 붐빈 ${s.a}칸 중, 1시간 앞 잘못된 경보 ${s.fa}칸`},
   hl:()=>RP6?['#rpOutCard','AI가 위 표를 읽고 쓴 담당자 보고서예요, 밤을 바꾸면 다시 만들어요']:['#rpRun','누르면 이 표를 AI에게 보내 담당자 보고서를 받아요']}
 ];
 const LAST=STEPS.length;
@@ -656,7 +658,7 @@ function fc(){const s=score(NIGHT),A=D.night.all;
     const bg=p>30?'rgba(255,122,26,.85)':p>10?'rgba(255,122,26,.4)':'#1d1d27';
     h+=`<td class="c${act?' hit':''}" style="background:${bg}" title="${nm(c)} ${hs(x)} ${ML[MODE]} ${sgn(p)}">${sgn(p)}</td>`});h+='</tr>'})});
  $('fcHeat').innerHTML=h;
- $('fcNote').textContent=`칸 숫자는 ${ML[MODE]}의 평소 대비, 평소는 같은 요일 지난 4주 같은 시각 평균 · ${nightName(NIGHT)} 1시간 앞 헛경보(붐빈다 했는데 아님) ${s.fa}칸 · ${D.night.src}`;
+ $('fcNote').textContent=`칸 숫자는 ${ML[MODE]}의 평소 대비, 평소는 같은 요일 지난 4주 같은 시각 평균 · ${nightName(NIGHT)} 1시간 앞 잘못된 경보(붐빈다 했는데 아님) ${s.fa}칸 · ${D.night.src}`;
  if(cur===1)side()}
 function story(){const x0=D.night.nights[NIGHT][DONG],Aa=H().map((h,i)=>pct(x0.a[i],x0.b[i])),pk=Aa.indexOf(Math.max(...Aa));
  const hit=H().map((h,i)=>busy(x0.a[i],x0.b[i])),cnt=k=>hit.filter((b,i)=>b&&busy(x0[k][i],x0.b[i])).length,ab=hit.filter(Boolean).length,ev=EVENTS[NIGHT];

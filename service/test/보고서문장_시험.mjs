@@ -11,13 +11,15 @@ const liveSrc = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
   .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
-  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]));
+  .replace('import SHAPE from "./shape.json";', J(["SHAPE", "../src/shape.json"]))
+  .replace('import AHEAD from "./ahead.json";', J(["AHEAD", "../src/ahead.json"]));
 const idxSrc = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import Anthropic from "@anthropic-ai/sdk";', "const Anthropic = globalThis.__FakeAnthropic;")
   .replace('import AI from "./ai.json";', J(["AI", "../src/ai.json"]))
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
   .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
-  .replace('from "./seoul.js";', 'from "../src/seoul.js";');
+  .replace('from "./seoul.js";', 'from "../src/seoul.js";')
+  .replace('from "./spop.js";', 'from "../src/spop.js";').replace('from "./scan.js";', 'from "../src/scan.js";');
 const tl = path.join(dir, ".보고서_live.mjs"), ti = path.join(dir, ".보고서_index.mjs");
 fs.writeFileSync(tl, liveSrc); fs.writeFileSync(ti, idxSrc);
 
@@ -60,45 +62,45 @@ const R = core("r1234"); const K = R.call("claim", "a", { rm: true }).keys;
 let r = await brief("1234", off);
 ok("꺼짐: 200·정해진 문장·AI 표시 없음", r.status === 200 && r.fallback === true && r.reason === "AI 연결 전" && Array.isArray(r.ai) && r.ai.length === 0, r);
 // 첫 줄 두괄식(#63 점검 4): 가장 붐빈 시각 실제(예보 +19%와 헷갈리지 않게 「실제」) → 골목 가게로 간 팀 → 그 시각 예보와 실제 차이(%p, 평소 대비 % 차이라 %p)
-ok("꺼짐: 첫 줄 「종로·을지로 22시 실제 인구 평소 금요일보다 +18%(붐빔, 이 밤 가장 높음), 코스를 받은 팀은 아직 없음, 22시 1시간 전 예보는 실제와 1%p 차이」", /^종로·을지로 \d+시 실제 인구 평소 금요일보다 [+-]\d+%\((매우 붐빔|붐빔|평소 수준|한산), 이 밤 가장 높음\), 코스를 받은 팀은 아직 없음, \d+시 (1시간 전 예보|낮 12시 예보)는 실제와 \d+%p 차이\(예보 [+-]\d+%, 실제 [+-]\d+%\)$/.test(r.lead), r.lead);
-ok("꺼짐: 잘된 곳 「아직 티켓·쿠폰 기록 없음」(서울시 판에 「이 방」 같은 시연 말 안 씀, #63 점검 15)", r.good === "아직 티켓·쿠폰 기록 없음", r.good);
-ok("꺼짐: 걱정되는 곳은 규칙 문장", r.worry === "걱정할 것 없음" || /매우 붐빔, 손님을 더 보내지 않고 안전 관리$/.test(r.worry) || /붐빔, 골목 가게로 나눠 보낼 시각\(\+30% 넘으면 안전 관리\)$/.test(r.worry), r.worry);
+ok("꺼짐: 첫 줄 「종로·을지로 22시 실제 인구 평소 금요일보다 +18%(붐빔, 이 밤 가장 높음), 코스를 받은 팀은 아직 없음, 22시 1시간 전 예보는 실제와 1%p 차이」", /^종로·을지로 \d+시 실제 인구 평소 금요일보다 [+-]\d+%\((붐빔|약간 붐빔|보통|여유), 이 밤 가장 높음\), 코스를 받은 팀은 아직 없음, \d+시 (1시간 전 예보|낮 12시 예보)는 실제와 \d+%p 차이\(예보 [+-]\d+%, 실제 [+-]\d+%\)$/.test(r.lead), r.lead);
+ok("꺼짐: 잘된 곳 「아직 티켓·쿠폰 기록 없음」(서울시 판에 「이 방」 같은 시연 말 안 씀, #63 점검 15)", r.good === "아직 쿠폰 기록 없음", r.good);
+ok("꺼짐: 걱정되는 곳은 규칙 문장", r.worry === "걱정할 것 없음" || /\+\d+%로 붐빔, 손님을 더 보내지 않고 안전 관리$/.test(r.worry) || /\+\d+%로 약간 붐빔, 골목 가게로 나눠 보낼 시각\(\+30% 넘으면 안전 관리\)$/.test(r.worry), r.worry);
 ok("꺼짐: 모델 0번", log.length === 0, log.length);
 
-// 2) 티켓 4명(솥밥·이자카야) → 솥밥 계산 78,000원 → 정해진 문장이 기록을 따라감
+// 2) 티켓 4명(을지정육·토리카미) → 을지정육 계산 78,000원 → 정해진 문장이 기록을 따라감
 const T = R.call("ticket", "v", { rm: true, people: 4, stops: ["na", "aa"] }).ticket;
 const o = R.ownerView("na", K.na);
 const hold = R.call("check", "v", { rm: true, ticket: T.id, code: "na." + o.code }).hold;
 const paid = R.call("pay", "v", { rm: true, ticket: T.id, hold, amount: 78000 });
 ok("준비: 4명 78,000원 → 8,000원 할인", paid.ok && paid.off === 8000, paid);
 r = await brief("1234", off);
-ok("기록 뒤: 잘된 곳 = 솥밥 계산 1건·결제 78,000원", r.good === "솥밥 골목집: 쿠폰 계산 1건, 결제 78,000원", r.good);
+ok("기록 뒤: 잘된 곳 = 을지정육 계산 1건·결제 78,000원", r.good === "을지정육: 쿠폰 사용 1건, 결제 78,000원", r.good);
 ok("기록 뒤: 첫 줄에 「코스를 받은 1팀 중 1팀(100%)이 골목 가게에서 계산」", r.lead.includes(", 코스를 받은 1팀 중 1팀(100%)이 골목 가게에서 계산, "), r.lead);
 // 이자카야 쿠폰은 지금 오는 중(막 받음)이라 걱정이 아님(5회차 대역 20), 2시간 넘게 안 쓰면 걱정
 ok("기록 뒤: 오는 중인 이자카야는 걱정되는 곳이 아님", !/이자카야/.test(r.worry) && (r.worry === "걱정할 것 없음" || /안전 관리\)?$/.test(r.worry)), r.worry);
-ok("기록 뒤: 사실 칸에 오는 중 1팀·2시간 넘게 안 씀 0팀", briefFacts(R.call("snapshot", "v", { rm: true })).가게마다.find((x) => x.가게 === "골목 이자카야")?.안_쓴_쿠폰 === "지금 오는 중 1팀, 받고 2시간 넘게 안 씀 0팀");
+ok("기록 뒤: 사실 칸에 방문 예정 1팀·2시간 넘게 안 씀 0팀", briefFacts(R.call("snapshot", "v", { rm: true })).가게마다.find((x) => x.가게 === "토리카미")?.안_쓴_쿠폰 === "방문 예정 1팀, 받고 2시간 넘게 안 씀 0팀");
 { const t0 = t; t += 2 * 3600e3 + 60e3;
   const r2 = await brief("1234", off);
-  ok("2시간 1분 뒤: 걱정되는 곳 = 이자카야 2시간 넘게 안 쓴 팀 1팀", r2.worry === "골목 이자카야: 쿠폰 받고 2시간 넘게 안 쓴 팀 1팀", r2.worry);
+  ok("2시간 1분 뒤: 걱정되는 곳 = 이자카야 2시간 넘게 안 쓴 팀 1팀", r2.worry === "토리카미: 쿠폰 받고 2시간 넘게 안 쓴 팀 1팀", r2.worry);
   t = t0; }
 
 // 3) AI 켬: 사실 칸 숫자만 쓴 세 문장 → 셋 다 AI 표시
 const snap = R.call("snapshot", "v", { rm: true }), F = briefFacts(snap);
 fakeOut = (f) => ({
   lead: `${f.동네}는 ${f.가장_많았던_시각.시각}에 평소보다 ${f.가장_많았던_시각.실제}로 가장 많았고, 1시간 전 예보는 평균 ${f.예보가_빗나간_평균_폭_평소대비_퍼센트차이.한시간앞_예보}만 빗나감`,
-  good: `${f.가게마다[0].가게}: 쿠폰 계산 ${f.이_방_기록.골목_가게_쿠폰_계산}, 결제 ${f.이_방_기록.결제}`,
-  worry: "골목 이자카야: 쿠폰을 받은 1팀이 아직 오지 않음",
+  good: `${f.가게마다[0].가게}: 쿠폰 사용 ${f.이_방_기록.골목_가게_쿠폰_사용}, 결제 ${f.이_방_기록.결제}`,
+  worry: "토리카미: 쿠폰을 받은 1팀이 아직 오지 않음",
 });
 r = await brief("1234");
 ok("켬: 세 문장 모두 AI", r.status === 200 && !r.fallback && r.ai.join() === "lead,good,worry", r);
 ok("켬: 첫 줄은 AI 글 그대로", r.lead.startsWith("종로·을지로는 ") && r.lead.includes(F.가장_많았던_시각.실제) && r.lead !== briefTpl(snap).lead, r.lead);
-ok("켬: 잘된 곳 숫자 1건·78,000원 그대로", r.good === `${F.가게마다[0].가게}: 쿠폰 계산 1건, 결제 78,000원`, r.good);
+ok("켬: 잘된 곳 숫자 1건·78,000원 그대로", r.good === `${F.가게마다[0].가게}: 쿠폰 사용 1건, 결제 78,000원`, r.good);
 const q = log[log.length - 1];
 ok("부름: json_schema 형식·세 칸 필수·추가 칸 없음", q.output_config.format.type === "json_schema" && q.output_config.format.schema.required.join() === "lead,good,worry" && q.output_config.format.schema.additionalProperties === false, q.output_config);
 ok("부름: 도구·강제 도구 고르기 없음(Opus 5.5는 강제 도구 400)", !q.tools && !q.tool_choice, Object.keys(q));
 ok("부름: 모델·노력 그대로·시스템 글에 안전 관리 규칙", q.model === "claude-opus-5-5" && q.output_config.effort === "low" && /30% 넘게 붐빈 시각/.test(q.system), q.system.slice(0, 80));
 ok("부름: 보낸 사실 칸 = 화면이 쓰는 사실 칸", JSON.stringify(JSON.parse(q.messages[0].content)) === JSON.stringify(F), q.messages[0].content.slice(0, 200));
-ok("사실 칸: 가게 8곳·지어낸 비교 없음", F.가게마다.length === 8 && !/지난주|지난달|지난 금요일/.test(JSON.stringify(F)), F.가게마다.length);
+ok("사실 칸: 가게마다는 쿠폰 기록 있는 곳만(#121 골목 가게 47곳)·전체 수 한 줄·지어낸 비교 없음", F.골목_가게.startsWith(`${snap.shops.length}곳 중 쿠폰 기록 있는 곳 ${F.가게마다.length}곳`) && snap.shops.length > 40 && F.가게마다.length >= 1 && F.가게마다.length < 10 && !/지난주|지난달|지난 금요일/.test(JSON.stringify(F)), { n: F.가게마다.length, g: F.골목_가게 });
 
 // 4) 같은 사실 → 캐시, 모델 다시 안 부름
 let n0 = log.length;
@@ -107,7 +109,7 @@ ok("같은 사실: 캐시에서 옴", r.cached === true && log.length === n0 && 
 
 // 5) 지어낸 숫자 → 그 문장만 정해진 문장, AI 표시 빠짐
 R.call("ticket", "v", { rm: true, people: 2, stops: ["da"] }); // 사실이 바뀌어 캐시를 지나감
-fakeOut = (f) => ({ lead: `${f.동네}는 지난밤 평소 수준`, good: "솥밥 골목집: 결제 99,000원으로 가장 많음", worry: "걱정할 것 없음" });
+fakeOut = (f) => ({ lead: `${f.동네}는 지난밤 평소 수준`, good: "을지정육: 결제 99,000원으로 가장 많음", worry: "걱정할 것 없음" });
 r = await brief("1234");
 const tpl2 = briefTpl(R.call("snapshot", "v", { rm: true }));
 ok("지어낸 숫자: 잘된 곳만 정해진 문장", r.good === tpl2.good && !r.ai.includes("good") && r.ai.includes("lead") && r.ai.includes("worry"), r);
@@ -116,10 +118,10 @@ ok("지어낸 숫자: 섞인 답은 fallback 아님(캐시함)", !r.fallback, r)
 
 // 6) 너무 긴 문장·두 줄 → 첫 줄만, 200자 넘으면 버림
 R.call("ticket", "v", { rm: true, people: 3, stops: ["ra"] });
-fakeOut = () => ({ lead: "가".repeat(201), good: "솥밥 골목집: 쿠폰 계산 1건\n둘째 줄 99,999원", worry: "「걱정할 것 없음」" });
+fakeOut = () => ({ lead: "가".repeat(201), good: "을지정육: 쿠폰 사용 1건\n둘째 줄 99,999원", worry: "「걱정할 것 없음」" });
 r = await brief("1234");
 ok("200자 넘는 첫 줄은 버림", r.lead === briefTpl(R.call("snapshot", "v", { rm: true })).lead && !r.ai.includes("lead"), r.lead.slice(0, 40));
-ok("두 줄이면 첫 줄만(둘째 줄 숫자는 안 봄)", r.good === "솥밥 골목집: 쿠폰 계산 1건" && r.ai.includes("good"), r.good);
+ok("두 줄이면 첫 줄만(둘째 줄 숫자는 안 봄)", r.good === "을지정육: 쿠폰 사용 1건" && r.ai.includes("good"), r.good);
 ok("따옴표 벗김", r.worry === "걱정할 것 없음", r.worry);
 
 // 7) 거절·오류·끊김·글 깨짐 → 셋 다 정해진 문장, 캐시 안 함
@@ -139,14 +141,14 @@ const fake = (over) => ({ ...snap, ...over });
 const fc30 = { ...snap.fc, a: snap.fc.a.map((x, j) => (j === 2 ? 42 : x)) };
 const noRec = { tickets: 0, people: 0, used: 0, amount: 0, off: 0, fee: 0, per: Object.fromEntries(Object.keys(snap.cp.per).map((k) => [k, { issued: 0, used: 0, fee: 0, amount: 0, off: 0, left: 10 }])) };
 let tp = briefTpl(fake({ fc: fc30, cp: noRec, prop: null, rides: { people: 0, matched: 0, waiting: 0 } }));
-ok("규칙: 평소보다 +42%면 걱정 = 안전 관리", tp.worry === `${snap.fc.h[2]}시 평소보다 +42%로 매우 붐빔, 손님을 더 보내지 않고 안전 관리`, tp.worry);
-ok("규칙: 첫 줄 가장 붐빈 시각 +42% 매우 붐빔", tp.lead.startsWith(`종로·을지로 ${snap.fc.h[2]}시 실제 인구 평소 금요일보다 +42%(매우 붐빔, 이 밤 가장 높음)`), tp.lead);
+ok("규칙: 평소보다 +42%면 걱정 = 안전 관리", tp.worry === `${snap.fc.h[2]}시 평소보다 +42%로 붐빔, 손님을 더 보내지 않고 안전 관리`, tp.worry);
+ok("규칙: 첫 줄 가장 붐빈 시각 +42% 매우 붐빔", tp.lead.startsWith(`종로·을지로 ${snap.fc.h[2]}시 실제 인구 평소 금요일보다 +42%(붐빔, 이 밤 가장 높음)`), tp.lead);
 const full = { ...noRec, tickets: 10, people: 30, per: { ...noRec.per, na: { issued: 10, used: 7, fee: 7000, amount: 420000, off: 50000, left: 0 } } };
 tp = briefTpl(fake({ cp: full, prop: null, rides: { people: 0, matched: 0, waiting: 0 } }));
-ok("규칙: 10장 다 쓴 가게가 먼저", tp.worry === "솥밥 골목집: 쿠폰 10장 다 씀, 뒤에 온 팀은 할인 없음", tp.worry);
-ok("규칙: 잘된 곳 = 계산 많은 가게·결제 420,000원", tp.good === "솥밥 골목집: 쿠폰 계산 7건, 결제 420,000원", tp.good);
+ok("규칙: 10장 다 쓴 가게가 먼저", tp.worry === "을지정육: 쿠폰 10장 다 씀, 뒤에 온 팀은 할인 없음", tp.worry);
+ok("규칙: 잘된 곳 = 계산 많은 가게·결제 420,000원", tp.good === "을지정육: 쿠폰 사용 7건, 결제 420,000원", tp.good);
 tp = briefTpl(fake({ cp: noRec, prop: { h: 23, n: 3, yes: 2, no: 1 }, rides: { people: 1, matched: 0, waiting: 1 } }));
-ok("규칙: 계산 없고 구청 제안 받음 → 잘된 곳", tp.good === "구청 제안을 가게 2곳이 받음", tp.good);
+ok("규칙: 계산 없고 구청 제안 받음 → 잘된 곳", tp.good === "구청 할인 제안을 가게 2곳이 받음", tp.good);
 ok("규칙: 택시 합승 매칭 기다림 → 걱정", tp.worry === "택시 합승 매칭 기다림 1건", tp.worry);
 const ff = briefFacts(fake({ prop: { h: 23, n: 3, yes: 2, no: 1 } }));
 ok("사실 칸: 구청 제안 23시·3곳·2곳·1곳", ff.구청_제안.할인_시각 === "23시" && ff.구청_제안.받음 === "2곳", ff.구청_제안);

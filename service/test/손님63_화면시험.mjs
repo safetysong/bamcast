@@ -45,8 +45,9 @@ await v.goto(`${BASE}/?r=${ROOM}`);
 await v.waitForSelector('[data-act="take"]');
 await sleep(300);
 // #70(기획자 12/12 가게 사진·맛·장점으로 어필): 카드 맨 위 음식 사진으로 카드가 길어져, 첫 화면 기준을 「카드 전체」에서 「사진·이름·사장님 한마디」로 바꿈
-const c1 = await box(v, ".course .stop .one"), d1 = await box(v, ".dock");
-ok(c1 && d1 && c1.bottom <= d1.top, "390×844: 1차 사진·이름·사장님 한마디가 첫 화면에 보임", { c1, d1 });
+// #118(기획자 12/16 22:16 지시로 네이버 지도 250px): 한마디 전체는 밀어야 보여, 기준을 「사진·이름 + 한마디 첫 줄」로
+const c1 = await box(v, ".course .stop .one"), n1 = await box(v, ".course .stop .nm"), d1 = await box(v, ".dock");
+ok(c1 && n1 && d1 && n1.bottom <= d1.top && c1.top + 24 <= d1.top, "390×844: 1차 사진·이름·사장님 한마디 첫 줄이 첫 화면에 보임", { n1, c1, d1 });
 await clean(v, "첫 화면");
 await shot(v, "1_첫화면_390");
 for (const [w, h] of [[360, 640], [375, 667]]) {
@@ -61,12 +62,12 @@ for (const [w, h] of [[360, 640], [375, 667]]) {
   await shot(s, `1_첫화면_${w}`);
   await s.context().close();
 }
-ok((await v.locator(".strip .old").count()) >= 1 && /낮 12시 예보/.test(await v.innerText(".stripw .sleg").catch(() => "")), "시간 띠: 낮 예보 칸 점선 + 머리줄 범례");
+ok((await v.locator(".strip .now").count()) === 1 && (await v.locator(".strip .old, .strip .nx, .stripw .sleg").count()) === 0, "시간 띠: 「지금」 칸 하나만 칠함, 점선·테두리·범례 없음(12/17)");
 
 // ② 메뉴·예산 아래 판
 await v.locator('[data-act="menus"]').click();
 await v.waitForSelector('.sheet [data-act="menu"]');
-ok((await v.locator('.sheet [data-act="menu"]').count()) === 6, "메뉴 판: 아무거나 + 메뉴 5개");
+ok((await v.locator('.sheet [data-act="menu"]').count()) === 8, "메뉴 판: 아무거나 + 메뉴 7개(#121 분식·양식 더함)");
 await shot(v, "2_메뉴판");
 await v.locator('.sheet [data-act="menu"][data-m="한식"]').click();
 await sleep(300);
@@ -104,9 +105,10 @@ await v.waitForSelector('[data-act="scan"]');
 await v.locator('.st.now [data-act="route"]').click();
 await v.waitForSelector(".sheet .amap");
 const href = await v.getAttribute(".sheet a.cta", "href").catch(() => "");
-ok(/^https:\/\/map\.kakao\.com\/link\/to\//.test(href || ""), "길 보기: 골목 지도 + 카카오맵 걷는 길", href);
+const nvd = await v.evaluate(() => { const a = document.querySelector(".sheet a.cta"); return a ? { app: a.dataset.nvapp || "", int: a.dataset.nvint || "" } : null; });
+ok(/^https:\/\/map\.naver\.com\/p\/directions\/126\.\d+,37\.\d+,[^/]+,,\/126\.\d+,37\.\d+,[^/]+,,\/[^/]+\/walk$/.test(href || "") && /^nmap:\/\/route\/walk\?slat=/.test(nvd?.app || "") && /appname=/.test(nvd?.app || "") && /browser_fallback_url=/.test(nvd?.int || ""), "길 보기: 네이버 지도 길찾기(PC는 웹 길찾기, 폰은 앱 먼저·없으면 웹)", { href, nvd });
 const rh = await v.evaluate(() => ({ mh: document.querySelector(".sheet .amap .mh")?.innerText.replace(/\s+/g, " ").trim(), nt: document.querySelector(".sheet .amap + .note")?.innerText }));
-ok(/^역 앞 큰길 · \d+시 .+ 예상$/.test(rh.mh || "") && /^길은 실제 을지로 골목, 가게 자리는 시연용 예시예요$/.test(rh.nt || ""), "#64 길 보기: 분홍 띠 줄은 큰길 붐빔, 실제 골목·예시 자리 줄은 지도 아래", rh);
+ok(/^역 앞 큰길 · \d+시 .+ 예상$/.test(rh.mh || "") && /^길과 가게 자리는 실제 을지로 지도\(오픈스트리트맵\)예요$/.test(rh.nt || ""), "#64 길 보기: 분홍 띠 줄은 큰길 붐빔, 실제 을지로 지도(길·가게 자리) 줄은 지도 아래", rh);
 ok(await v.evaluate(() => { const e = document.querySelector(".st .s.capl"); return !!e && /^1인 최대 [\d,]+원 · \d+명이면 최대 [\d,]+원$/.test(e.textContent); }), "#64 티켓 할인 줄: 「1인 최대 2,000원」 따로 한 줄");
 await shot(v, "4_길보기");
 await v.goBack();
@@ -149,7 +151,7 @@ ok(dirs[dirs.length - 1] === "@other" && dirs.length === 5, "한국어: 집 방�
 await v.locator('[data-act="rdir"][data-v="@other"]').click();
 await sleep(300);
 const ot = await v.innerText(".pane");
-ok(/심야버스\s*N15 N26 N30 N31 N37 N62 N73 · 을지로3가역 앞 정류장 73m/.test(ot) && /택시 앱으로 불러요/.test(ot) && !(await v.$('[data-act="rgo"]')), "다른 동네: 실제 심야버스 노선·택시 앱, 같이 타기 단추 없음", ot.slice(0, 300));
+ok(/올빼미버스\s*N15 N26 N30 N31 N37 N62 N73 · 을지로3가역 앞 정류소 73m/.test(ot) && /택시 앱으로 불러요/.test(ot) && !(await v.$('[data-act="rgo"]')), "다른 동네: 실제 올빼미버스 노선·택시 앱, 택시 합승 단추 없음", ot.slice(0, 300));
 await shot(v, "5_다른동네");
 await clean(v, "다른 동네");
 await v.goBack();

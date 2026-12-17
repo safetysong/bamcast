@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0B1020">
+<title>밤예보 AI · 사진 출처</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="/app/tokens.css">
+<style>
+/* #129 사진 출처 쪽: 손님 화면 사진 아래 출처 줄을 빼고 여기 한곳에 모음(손님 화면 예보 칸 맨 아래 자료 줄 끝 「사진 출처」로 옴)
+   자유 이용 사진(CC BY·CC BY-SA 등)은 저작자·출처·라이선스를 앱 안 어딘가에서 볼 수 있어야 해서 둠
+   표는 사진 파일 하나에 한 줄(같은 사진을 여러 가게가 쓰면 가게 이름을 함께 적음), 숫자·글은 look.js·expic.js·shops.json에서 만듦 */
+body { background: var(--bg); color: var(--t1); }
+main { max-width: 1040px; margin: 0 auto; padding: 20px max(4vw, 16px) 56px; }
+h1 { font-size: 32px; line-height: 1.2; letter-spacing: -0.02em; margin: 8px 0 6px; }
+h1 span { font-size: 18px; font-weight: 600; color: var(--t3); margin-left: 8px; }
+.cnt { font-size: 16px; color: var(--t2); margin: 0 0 20px; }
+.tw { overflow-x: auto; border: 1px solid var(--ln); border-radius: 16px; background: var(--r1); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; }
+th { text-align: left; font-weight: 700; color: var(--t2); padding: 12px 14px; border-bottom: 1px solid var(--ln); white-space: nowrap; }
+td { padding: 10px 14px; border-bottom: 1px solid var(--ln); vertical-align: middle; line-height: 1.45; }
+tr:last-child td { border-bottom: 0; }
+td.ph { width: 88px; }
+td.ph i { display: block; width: 72px; height: 54px; border-radius: 8px; background: var(--r2) center/cover no-repeat; }
+td a { color: var(--t1); text-decoration: underline; text-underline-offset: 3px; display: inline-block; padding: 10px 0; margin: -10px 0; }
+.lic { white-space: nowrap; }
+.err { color: var(--t2); }
+@media (max-width: 600px) {
+  h1 { font-size: 26px; }
+  thead { display: none; }
+  tr { display: grid; grid-template-columns: 80px minmax(0, 1fr); gap: 2px 12px; padding: 12px 14px; border-bottom: 1px solid var(--ln); }
+  tr:last-child { border-bottom: 0; }
+  td { display: block; padding: 0; border: 0; }
+  td.ph { grid-row: span 4; width: auto; }
+  td.sh { font-weight: 700; }
+}
+</style>
+</head>
+<body>
+<header class="snav">
+  <div class="in">
+    <a class="sb" href="/" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
+    <nav aria-label="화면"><ul>
+      <li><a class="sl" href="/guest">손님</a></li>
+      <li><a class="sl" href="/owner">사장님</a></li>
+      <li><a class="sl" href="/city">서울시</a></li>
+      <li><a class="sl" href="/now">AI·데이터</a></li>
+      <li><a class="sl" href="/biz">사업화 계획</a></li>
+      <li><a class="sl go2" href="/tour">전체 둘러보기</a></li>
+    </ul></nav>
+  </div>
+</header>
+<main>
+  <h1>사진 출처<span lang="en">Photo credits</span></h1>
+  <p class="cnt" id="cnt">불러오는 중</p>
+  <div class="tw"><table>
+    <thead><tr><th scope="col">사진</th><th scope="col">가게</th><th scope="col">저작자</th><th scope="col">출처</th><th scope="col">라이선스</th></tr></thead>
+    <tbody id="rows"></tbody>
+  </table></div>
+</main>
+<script type="module">
+import { LOOK, CREDIT, shopPic } from "/app/look.js";
+{
+  const esc = (x) => String(x ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  const safe = (u) => (/^https:\/\//.test(String(u || "")) ? String(u) : "");
+  const link = (u, txt) => (safe(u) ? `<a href="${esc(safe(u))}" target="_blank" rel="noopener">${esc(txt)}</a>` : esc(txt));
+  const cnt = document.getElementById("cnt"), rows = document.getElementById("rows");
+  try {
+    const { shops } = await (await fetch("/shops.json")).json();
+    const byPic = new Map();
+    const add = (pic, cr, name) => {
+      if (!pic || !cr) return;
+      const r = byPic.get(pic) || { pic, cr, names: [] };
+      if (!r.names.includes(name)) r.names.push(name);
+      byPic.set(pic, r);
+    };
+    for (const s of shops) {
+      const sp = shopPic(s.id), lo = LOOK[s.id];
+      if (sp) add(sp.pic, sp.cr, s.name);
+      for (const m of lo?.menus || []) if (m.pic) add(m.pic, CREDIT[lo.cr], s.name);
+    }
+    const list = [...byPic.values()].sort((a, b) => a.names[0].localeCompare(b.names[0], "ko"));
+    // 사진은 대부분 그 가게에서 찍은 것이 아니라 같은 음식의 예시 사진(look.js 머리 설명), 그 가게를 찍은 사진(expic.js real)만 따로 셈
+    const real = list.filter((r) => r.cr.real).length;
+    cnt.textContent = `사진 ${list.length}장 · 가게 ${shops.filter((s) => shopPic(s.id)).length}곳에 씀 · 자유 이용 사진, 그 가게를 찍은 사진 ${real}장 말고는 같은 음식의 예시 사진`;
+    rows.innerHTML = list.map((r) => `<tr>
+      <td class="ph"><i role="img" aria-label="${esc(r.names[0])} ${r.cr.real ? "가게" : "예시"} 사진" style="background-image:url(/img/${encodeURIComponent(r.pic)}.jpg)"></i></td>
+      <td class="sh">${esc(r.names.join(", "))}${r.cr.real ? " · 그 가게 사진" : ""}</td>
+      <td>${esc(r.cr.by)}</td>
+      <td>${link(r.cr.page, r.cr.site)}</td>
+      <td class="lic">${link(r.cr.url, r.cr.lic)}</td>
+    </tr>`).join("");
+  } catch (e) {
+    cnt.textContent = "사진 출처를 불러오지 못했어요";
+    cnt.className = "cnt err";
+  }
+}
+</script>
+</body>
+</html>

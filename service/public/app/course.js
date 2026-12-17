@@ -1,8 +1,14 @@
-// 코스 고르기 규칙: 손님 폰(visitor.js)과 서버 말로 찾기(src/index.js /api/ask)가 같은 규칙을 씀
+// 코스 고르기 규칙: 손님 앱(visitor.js)과 서버 말로 찾기(src/index.js /api/ask)가 같은 규칙을 씀
 // 만석 빼고 남은 빈자리(오는 중 인원을 뺀 값)가 인원 이상·1인 가격이 예산 안, 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 순서를 바꾸지 않음)
 // d = /api/live 스냅샷(shops·clock·fc·cp), 조건 = { people 인원, menu "" 아무거나, budget 1인 예산 원(0 = 상관없음),
 //   quiet 붐비지 않는 곳 = 사장님이 「여유」를 누른 곳만(1·2차 모두), mild 안 매운 = 매운 정도 0만(1·2차 모두), soup 국물 = 1차만(메뉴처럼) }
 export const nextHour = (fc, h) => fc.h[(fc.h.indexOf(h) + 1) % fc.h.length];
+// 닫는 시각(shops.json close, 「22:30」, 새벽 0~5시는 24시를 넘긴 값으로 셈): 지금 시각(정시)부터 need분 넘게 남아야 연 가게로 봄
+//   1차는 60분, 2차는 1차를 먹고 가니 90분(#118, 22시에 닫는 가게가 22시 코스에 들던 것, #120 12/17 기획자 지시: 1차도 닫기 1시간 넘게 남은 곳만, 22:30에 닫는 가게가 22시 1차로 들던 것), close가 없거나 시각을 모르면 연 것으로 봄
+const mins = (t) => { const [a, b] = String(t).split(":").map(Number); return (a < 6 ? a + 24 : a) * 60 + (b || 0); };
+export const openFor = (s, h, need = 30) => !s?.close || !Number.isFinite(h) ? true : mins(s.close) - (h < 6 ? h + 24 : h) * 60 >= need;
+// 지금 영업이 끝난 가게(닫는 시각이 지금 시각 이전이거나 같음), 손님 가게 목록에서 「영업 종료」로 맨 뒤
+export const closedNow = (d, s) => !openFor(s, d?.clock, 1);
 
 export function couponNow(d, s) {
   const left = d.cp?.per?.[s.id]?.left ?? 0;
@@ -16,23 +22,26 @@ export const freeSeats = (d, s) => Math.max(0, (s.seats || 0) - (d?.cp?.per?.[s.
 //   2차도 자리만큼 나눠 보냄(#41, 3회차 심사 「가상 손님이 모두 2차 골목 떡볶이로 가서 나눔이 깨짐」), 지금 오는 중인 1차 손님이 2차 때 아직 있을 수 있어 그 인원도 뺌
 export const laterSeats = (d, s) => Math.max(0, freeSeats(d, s) - (d?.cp?.per?.[s.id]?.later?.people || 0));
 // 오는 손님으로 빈자리가 다 참(#43, 3회차 심사 「여유가 켜진 채 빈자리 6석 참」): 만석은 아니고 사장님이 올린 빈자리가 있는데 오는 중 인원이 그만큼 참
-//   사장님 상태 단추(여유·보통·만석)는 그대로 두고, 손님·사장님·서울시 판·진행판은 이것을 상태보다 앞에 보임
+//   사장님 상태 단추(여유·보통·만석)는 그대로 두고, 손님·사장님·서울시 화면·시연 관리자 화면은 이것을 상태보다 앞에 보임
 export const fullBy = (d, s) => s.status !== "만석" && (s.seats || 0) > 0 && freeSeats(d, s) === 0;
 // d(스냅샷)를 주면 남은 빈자리로(second면 2차 빈자리로), 안 주면 사장님이 올린 빈자리로 봄
 export const fits = (s, { people = 2, budget = 0, quiet = false, mild = false } = {}, d = null, second = false) =>
-  s.status !== "만석" && (d ? (second ? laterSeats(d, s) : freeSeats(d, s)) : s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);
-// 오는 손님으로 자리가 찬 골목 가게(만석은 아니고 올린 빈자리는 넉넉했는데 오는 중 인원 때문에 빠진 곳), 손님 폰 「자리 찬 곳은 뺐어요」 한 줄과 가상 손님 설명에 씀
-export const filledBy = (d, cond = {}) => d.shops.filter((s) => s.status !== "만석" && (s.seats || 0) >= (cond.people || 2) && freeSeats(d, s) < (cond.people || 2) && mainOk(s, cond)
+  s.status !== "만석" && (!d || openFor(s, d.clock, second ? 90 : 60)) && (d ? (second ? laterSeats(d, s) : freeSeats(d, s)) : s.seats || 0) >= people && (!budget || s.price <= budget) && (!quiet || s.status === "여유") && (!mild || !s.spicy);
+// 오는 손님으로 자리가 찬 골목 가게(만석은 아니고 올린 빈자리는 넉넉했는데 오는 중 인원 때문에 빠진 곳), 손님 앱 「자리 찬 곳은 뺐어요」 한 줄과 가상 손님 설명에 씀
+export const filledBy = (d, cond = {}) => d.shops.filter((s) => s.status !== "만석" && openFor(s, d.clock) && (s.seats || 0) >= (cond.people || 2) && freeSeats(d, s) < (cond.people || 2) && mainOk(s, cond)
   && (!cond.budget || s.price <= cond.budget) && (!cond.quiet || s.status === "여유") && (!cond.mild || !s.spicy));
 // 1차(밥집) 조건: 메뉴·국물
 export const mainOk = (s, { menu = "", soup = false } = {}) => (!menu || s.menu === menu) && (!soup || !!s.soup);
 
+// 1차는 밥집, 2차는 술집·카페가 먼저(같은 「여유」·할인 안에서만 앞서고 여유·할인 순서는 그대로, #121 가게 넓히기 뒤 칵테일바가 1차로 오던 것)
+const DRINK = new Set(["이자카야", "치킨·호프", "카페"]);
 export function pickCourse(d, cond = {}) {
   const ok = d.shops.filter((s) => fits(s, cond, d));
-  const by = (a, b) => score(d, a) - score(d, b);
-  const first = ok.filter((s) => mainOk(s, cond)).sort(by)[0];
+  const by1 = (a, b) => score(d, a) + (DRINK.has(a.menu) ? 30 : 0) - score(d, b) - (DRINK.has(b.menu) ? 30 : 0);
+  const by2 = (a, b) => score(d, a) + (DRINK.has(a.menu) ? 0 : 30) - score(d, b) - (DRINK.has(b.menu) ? 0 : 30);
+  const first = ok.filter((s) => mainOk(s, cond)).sort(by1)[0];
   if (!first) return [];
-  const second = d.shops.filter((s) => s.id !== first.id && s.menu !== first.menu && fits(s, cond, d, true)).sort(by)[0];
+  const second = d.shops.filter((s) => s.id !== first.id && s.menu !== first.menu && fits(s, cond, d, true)).sort(by2)[0];
   return second ? [first, second] : [first];
 }
 

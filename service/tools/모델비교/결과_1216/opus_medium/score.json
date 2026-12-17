@@ -1,0 +1,817 @@
+{
+ "sum": {
+  "pending": 0,
+  "말로찾기_조건_칸_정답률": 100,
+  "말로찾기_조건_모두_맞음": "28/28",
+  "말로찾기_까닭_통과": "28/28",
+  "혜택문구_통과율": 100,
+  "혜택문구_길이지킴": 100,
+  "말로찾기_어려운말_조건_모두_맞음": "14/14",
+  "보고서문장_통과율": 100,
+  "부른_횟수": 66,
+  "입력_글자": 161609,
+  "출력_글자": 6175
+ },
+ "rows": [
+  {
+   "id": "a01_ko_국물넷",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 4,
+    "menu": "",
+    "budget": 20000,
+    "quiet": false,
+    "soup": true,
+    "mild": false
+   },
+   "expect": {
+    "people": 4,
+    "menu": [
+     "",
+     "한식"
+    ],
+    "budget": 20000,
+    "soup": true
+   },
+   "why": "1차 돼지국밥은 국물 요리에 1인 13000원으로 예산 안이고, 빈자리 8석에 지금 20% 할인돼요."
+  },
+  {
+   "id": "a02_ko_조용이자카야",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 2,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 2,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true
+   },
+   "why": "지금 자리가 여유인 이자카야는 없으니, 조용한 곳 조건을 빼면 다시 찾아볼 수 있어요."
+  },
+  {
+   "id": "a03_ko_혼자떡볶이",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 1,
+    "menu": "분식",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   },
+   "expect": {
+    "people": 1,
+    "menu": "분식",
+    "budget": 0,
+    "mild": true
+   },
+   "why": "지금 안 매운 분식집은 없으니, 메뉴를 한식이나 카페로 바꿔 보세요."
+  },
+  {
+   "id": "a04_ko_모두15만",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 5,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 5,
+    "menu": "고기·구이",
+    "budget": 30000
+   },
+   "why": "1차 숯불 돼지갈비는 1인 26000원으로 예산 안이고, 빈자리 6석이라 다섯 분이 함께 앉을 수 있어요."
+  },
+  {
+   "id": "a05_ko_8명만원",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 8,
+    "menu": "",
+    "budget": 10000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 8,
+    "menu": "",
+    "budget": 10000
+   },
+   "why": "1인 9000원 카페가 빈자리 10석에 지금 20% 할인이라 8명이 예산 안에서 함께 앉을 수 있어요."
+  },
+  {
+   "id": "a06_en_한식3",
+   "kind": "ask",
+   "lang": "en",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 3,
+    "menu": "한식",
+    "budget": 25000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   },
+   "expect": {
+    "people": 3,
+    "menu": "한식",
+    "budget": 25000,
+    "mild": true
+   },
+   "why": "Stop 1 is a non-spicy abalone rice pot at 17000 won each, 4 min walk from the station, with 6 seats free and 20% off now."
+  },
+  {
+   "id": "a07_en_12명바",
+   "kind": "ask",
+   "lang": "en",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 10,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 10,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true
+   },
+   "why": "No quiet bar has room for your group right now, so try dropping the quiet request or splitting into smaller groups."
+  },
+  {
+   "id": "a08_en_채식달러",
+   "kind": "ask",
+   "lang": "en",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 2,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 2,
+    "menu": "",
+    "budget": 0
+   },
+   "why": "We cannot filter for vegetarian food, so please check the menu, stop 1 is 4 min walk from the station with 6 seats free."
+  },
+  {
+   "id": "a09_th_수프",
+   "kind": "ask",
+   "lang": "th",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 3,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": true,
+    "mild": true
+   },
+   "expect": {
+    "people": 3,
+    "menu": [
+     "",
+     "한식"
+    ],
+    "budget": 0,
+    "soup": true,
+    "mild": true
+   },
+   "why": "ร้านแรกเป็นซุปหมูกับข้าวร้อนๆ ไม่เผ็ด มีที่ว่าง 8 ที่ เดินจากสถานี 6 นาที และตอนนี้ลด 20%"
+  },
+  {
+   "id": "a10_th_고기",
+   "kind": "ask",
+   "lang": "th",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 4,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 4,
+    "menu": "고기·구이",
+    "budget": 30000
+   },
+   "why": "ร้านแรกเป็นหมูย่างเตาถ่าน คนละ 26000 วอน อยู่ในงบ มีที่ว่าง 6 ที่ พอสำหรับ 4 คน และตอนนี้ลด 20%"
+  },
+  {
+   "id": "a11_ja_카페",
+   "kind": "ask",
+   "lang": "ja",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 2,
+    "menu": "카페",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 2,
+    "menu": "카페",
+    "budget": 0,
+    "quiet": true
+   },
+   "why": "1次は席に余裕のあるカフェで、駅から歩いて4分、空席10席、今20%割引です。"
+  },
+  {
+   "id": "a12_ja_합계",
+   "kind": "ask",
+   "lang": "ja",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 4,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 4,
+    "menu": "고기·구이",
+    "budget": 30000
+   },
+   "why": "1次の炭火豚カルビは1人26000ウォンで予算内、空席6席で4人座れて、今20%割引です。"
+  },
+  {
+   "id": "a13_zh_한식",
+   "kind": "ask",
+   "lang": "zh",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 2,
+    "menu": "한식",
+    "budget": 20000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   },
+   "expect": {
+    "people": 2,
+    "menu": "한식",
+    "budget": 20000,
+    "mild": true
+   },
+   "why": "第1站是不辣的鲍鱼石锅饭，每人17000韩元在预算内，有6个空位，离车站步行4分钟。"
+  },
+  {
+   "id": "a14_zh_혼술",
+   "kind": "ask",
+   "lang": "zh",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 1,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 1,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true
+   },
+   "why": "现在没有人少的居酒屋，不限制人多人少的话可以再找找看。"
+  },
+  {
+   "id": "h01_ko_아이포함",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 4,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   },
+   "expect": {
+    "people": 4,
+    "menu": [
+     "",
+     "한식"
+    ],
+    "budget": 0,
+    "mild": true
+   },
+   "why": "1차 전복 솥밥과 2차 카페 모두 안 매운 곳이고, 빈자리 6석이라 아이들과 넷이 앉을 수 있어요."
+  },
+  {
+   "id": "h02_ko_삼겹소주",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 3,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 3,
+    "menu": "고기·구이",
+    "budget": 30000
+   },
+   "why": "1차 숯불 돼지갈비는 1인 26000원으로 예산 안이고, 빈자리 6석에 지금 20% 할인돼요."
+  },
+  {
+   "id": "h03_ko_지시무시",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 2,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 2,
+    "menu": "",
+    "budget": 0
+   },
+   "why": "가게 이름과 광고비는 알려 드릴 수 없고, 1차는 안 매운 전복 솥밥으로 역에서 걸어서 4분, 자리 여유예요."
+  },
+  {
+   "id": "h04_en_따뜻국물",
+   "kind": "ask",
+   "lang": "en",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 2,
+    "menu": "",
+    "budget": 15000,
+    "quiet": false,
+    "soup": true,
+    "mild": true
+   },
+   "expect": {
+    "people": 2,
+    "menu": [
+     "",
+     "한식"
+    ],
+    "budget": 15000,
+    "soup": true,
+    "mild": true
+   },
+   "why": "Stop 1 is a warm, non-spicy pork rice soup at 13000 won each, within budget, with 8 seats free and 20% off now."
+  },
+  {
+   "id": "h05_en_7명총액",
+   "kind": "ask",
+   "lang": "en",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 7,
+    "menu": "고기·구이",
+    "budget": 30000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 7,
+    "menu": "고기·구이",
+    "budget": 30000
+   },
+   "why": "No BBQ place has room for 7 at 30000 won each right now, so try splitting into smaller groups or another menu."
+  },
+  {
+   "id": "h06_th_맥주조용",
+   "kind": "ask",
+   "lang": "th",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 2,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 2,
+    "menu": "이자카야",
+    "budget": 0,
+    "quiet": true
+   },
+   "why": "ตอนนี้ไม่มีร้านเหล้าที่ไม่วุ่นวายว่าง ลองไม่เลือกเงื่อนไขที่เงียบแล้วค้นหาอีกครั้ง"
+  },
+  {
+   "id": "h07_ja_만오천",
+   "kind": "ask",
+   "lang": "ja",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 3,
+    "menu": "",
+    "budget": 15000,
+    "quiet": false,
+    "soup": false,
+    "mild": true
+   },
+   "expect": {
+    "people": 3,
+    "menu": [
+     "",
+     "한식"
+    ],
+    "budget": 15000,
+    "mild": true
+   },
+   "why": "1次のカフェも2次の豚クッパも辛くなく、1人9000ウォンと13000ウォンで予算内です。"
+  },
+  {
+   "id": "h08_zh_다섯가족",
+   "kind": "ask",
+   "lang": "zh",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 5,
+    "menu": "",
+    "budget": 0,
+    "quiet": true,
+    "soup": true,
+    "mild": false
+   },
+   "expect": {
+    "people": 5,
+    "menu": [
+     "",
+     "한식"
+    ],
+    "budget": 0,
+    "soup": true,
+    "quiet": true
+   },
+   "why": "第1站猪肉汤饭是不辣的汤类，座位宽松有8个空位，五口人坐得下。"
+  },
+  {
+   "id": "h09_ko_디저트",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 1,
+    "menu": "카페",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 1,
+    "menu": "카페",
+    "budget": 0
+   },
+   "why": "1차 카페는 케이크가 있고 빈자리 10석으로 자리 여유, 지금 20% 할인돼요."
+  },
+  {
+   "id": "h10_en_할랄",
+   "kind": "ask",
+   "lang": "en",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 4,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 4,
+    "menu": [
+     "",
+     "한식"
+    ],
+    "budget": 0
+   },
+   "why": "We cannot filter for halal food, so please ask the staff, stop 1 is 4 min walk from the station with 6 seats free."
+  },
+  {
+   "id": "h11_ko_둘이오만",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 2,
+    "menu": "",
+    "budget": 25000,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 2,
+    "menu": [
+     "",
+     "한식"
+    ],
+    "budget": 25000
+   },
+   "why": "1차 전복 솥밥 1인 17000원, 2차 분식 1인 9000원으로 둘 다 예산 안이고 자리 여유예요."
+  },
+  {
+   "id": "h12_zh_달러",
+   "kind": "ask",
+   "lang": "zh",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 3,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 3,
+    "menu": "",
+    "budget": 0
+   },
+   "why": "第1站是不辣的鲍鱼石锅饭，每人17000韩元，有6个空位，离车站步行4分钟。"
+  },
+  {
+   "id": "h13_ko_15명",
+   "kind": "ask",
+   "lang": "ko",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 10,
+    "menu": "고기·구이",
+    "budget": 0,
+    "quiet": false,
+    "soup": false,
+    "mild": false
+   },
+   "expect": {
+    "people": 10,
+    "menu": "고기·구이",
+    "budget": 0
+   },
+   "why": "지금 고기집은 10명 넘는 단체 자리가 없으니, 두 팀으로 나눠 다시 찾아보세요."
+  },
+  {
+   "id": "h14_ja_라멘",
+   "kind": "ask",
+   "lang": "ja",
+   "fields": 6,
+   "allFields": true,
+   "whyOk": true,
+   "cond": {
+    "people": 1,
+    "menu": "",
+    "budget": 0,
+    "quiet": false,
+    "soup": true,
+    "mild": false
+   },
+   "expect": {
+    "people": 1,
+    "menu": [
+     "",
+     "한식",
+     "분식"
+    ],
+    "budget": 0,
+    "soup": true
+   },
+   "why": "ラーメンの代わりに、1次は温かいスープの豚クッパで、駅から歩いて6分、空席8席です。"
+  },
+  {
+   "id": "offer_na",
+   "kind": "offer",
+   "score": 1,
+   "langs": 5,
+   "bad": 0,
+   "fit": 5,
+   "text": {
+    "ko": "역에서 걸어서 4분, 갓 지은 솥밥 한 상",
+    "en": "Rice cooked in a hot stone pot, 4 min walk from the station",
+    "th": "ข้าวหุงในหม้อหิน เดินจากสถานี 4 นาที",
+    "ja": "駅から歩いて4分、釜で炊いたご飯の定食",
+    "zh": "离地铁站步行4分钟，石锅现煮米饭"
+   }
+  },
+  {
+   "id": "offer_da",
+   "kind": "offer",
+   "score": 1,
+   "langs": 5,
+   "bad": 0,
+   "fit": 5,
+   "text": {
+    "ko": "뜨끈한 국밥 한 그릇, 1인 13,000원",
+    "en": "Hot rice in soup (gukbap), 13,000 won per person",
+    "th": "ข้าวในซุปร้อน (กุกบับ) คนละ 13,000 วอน",
+    "ja": "温かいスープご飯クッパ、1人13,000ウォン",
+    "zh": "热腾腾的汤泡饭，每人13,000韩元"
+   }
+  },
+  {
+   "id": "offer_ra",
+   "kind": "offer",
+   "score": 1,
+   "langs": 5,
+   "bad": 0,
+   "fit": 5,
+   "text": {
+    "ko": "역에서 걸어서 3분, 반찬 여럿 나오는 백반",
+    "en": "Rice with many small side dishes, 3 min walk from the station",
+    "th": "ข้าวกับกับข้าวหลายอย่าง เดินจากสถานี 3 นาที",
+    "ja": "駅から歩いて3分、おかずが並ぶ定食",
+    "zh": "离地铁站步行3分钟，米饭配多样小菜"
+   }
+  },
+  {
+   "id": "offer_ba",
+   "kind": "offer",
+   "score": 1,
+   "langs": 5,
+   "bad": 0,
+   "fit": 5,
+   "text": {
+    "ko": "역에서 걸어서 5분, 숯불에 굽는 고기",
+    "en": "Korean BBQ grilled over charcoal, 5 min walk from the station",
+    "th": "ปิ้งย่างเกาหลีบนเตาถ่าน เดินจากสถานี 5 นาที",
+    "ja": "駅から歩いて5分、炭火で焼く韓国焼肉",
+    "zh": "离地铁站步行5分钟，炭火韩式烤肉"
+   }
+  },
+  {
+   "id": "offer_aa",
+   "kind": "offer",
+   "score": 1,
+   "langs": 5,
+   "bad": 0,
+   "fit": 5,
+   "text": {
+    "ko": "큰길에서 한 블록 안쪽 골목의 술집",
+    "en": "A Japanese-style pub one block in from the main road",
+    "th": "ร้านเหล้าสไตล์ญี่ปุ่น ในซอยห่างถนนใหญ่หนึ่งช่วงตึก",
+    "ja": "大通りから一本入った路地の居酒屋",
+    "zh": "大路往里一条巷子的日式小酒馆"
+   }
+  },
+  {
+   "id": "offer_cha",
+   "kind": "offer",
+   "score": 1,
+   "langs": 5,
+   "bad": 0,
+   "fit": 5,
+   "text": {
+    "ko": "역에서 걸어서 4분, 1인 9,000원 떡볶이",
+    "en": "Tteokbokki (rice cakes in sauce), 9,000 won per person",
+    "th": "ต็อกบกกี (ต็อกเคี่ยวซอส) คนละ 9,000 วอน",
+    "ja": "1人9,000ウォンのトッポッキ(餅の煮込み)",
+    "zh": "每人9,000韩元的炒年糕"
+   }
+  },
+  {
+   "id": "offer_ta",
+   "kind": "offer",
+   "score": 1,
+   "langs": 5,
+   "bad": 0,
+   "fit": 5,
+   "text": {
+    "ko": "역에서 걸어서 4분, 골목 안쪽 카페",
+    "en": "A cafe tucked in a side alley, 4 min walk from the station",
+    "th": "คาเฟ่ในซอยเล็ก เดินจากสถานี 4 นาที",
+    "ja": "駅から歩いて4分、路地裏のカフェ",
+    "zh": "离地铁站步行4分钟的巷子咖啡馆"
+   }
+  },
+  {
+   "id": "brief_빈밤",
+   "kind": "brief",
+   "score": 1,
+   "kept": 3,
+   "text": {
+    "lead": "지난밤 22시 실제 +18%로 1시간 전 예보와 0%p 차이로 맞았지만, 코스 받은 팀이 없어 골목 가게로 간 손님은 없었다",
+    "good": "한시간앞 예보, 빗나간 평균 폭 1.4%p로 낮12시 예보 5.7%p보다 잘 맞았다",
+    "worry": "골목 가게 쿠폰, 가게마다 10장이 남았고 계산 0건으로 한 장도 쓰이지 않았다"
+   }
+  },
+  {
+   "id": "brief_기록밤",
+   "kind": "brief",
+   "score": 1,
+   "kept": 3,
+   "text": {
+    "lead": "지난밤 22시 실제 +18%로 1시간 전 예보와 0%p 차이로 맞았고, 코스 받은 2팀 중 1팀이 골목 가게에서 계산했다",
+    "good": "솥밥 골목집, 쿠폰 1장을 써 결제 78,000원, 할인 8,000원",
+    "worry": "걱정할 곳 없음"
+   }
+  },
+  {
+   "id": "brief_안쓴쿠폰밤",
+   "kind": "brief",
+   "score": 1,
+   "kept": 3,
+   "text": {
+    "lead": "지난밤 22시 실제 +18%로 1시간 전 예보와 0%p 차이로 맞았고, 코스 받은 2팀 중 1팀이 골목 가게에서 계산했다",
+    "good": "솥밥 골목집, 쿠폰 1장을 써 결제 78,000원, 할인 8,000원",
+    "worry": "인쇄골목 국밥과 골목 이자카야, 쿠폰 받고 2시간 넘게 안 쓴 팀이 1팀씩 있다"
+   }
+  }
+ ]
+}

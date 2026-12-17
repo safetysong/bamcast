@@ -1,0 +1,616 @@
+// 둘러보기(tour.html): 왼쪽은 실제 서비스 화면(손님 앱·사장님 앱·웨이팅 관리·서울시 화면), 오른쪽은 안내 카드
+// 단계 안을 「차례」로 나눔(고용24 해커톤 둘러보기와 같은 방식): 차례마다 볼 곳만 밝히고 나머지는 어둡게, 카드 글(여기서 볼 것 · AI가 한 일 · 좋은 점)도 차례마다 바뀜
+// 다음 차례로 가는 큰 단추가 화면 속 실제 단추를 대신 누름(via), 「이전」은 화면 상태를 되돌리지 않고 앞 차례 설명만 다시 보여 줌
+// ?q=1: 핵심만 둘러보기(같은 차례 가운데 고른 것만), 없으면 전체 둘러보기
+// 이 둘러보기만의 시연 방을 새로 열어 씀(시연 관리자 화면과 같은 방 열기, 열쇠는 이 기기에만), 화면은 같은 주소의 iframe이라 안의 단추를 찾아 누름
+// 숫자: 예보 성적은 /verify.json(분석 결과), 그 밖은 이 방 기록(GET /api/live)에서만, 손으로 쓴 숫자 없음
+// 화면 속 단추 이름(data-act)은 tools/녹화본_만들기.mjs와 같음, 바꾸면 둘 다 고침
+import { ROOM, esc, won, num, store, api, discount } from "./ui.js";
+import * as SC from "./score.js";
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const $ = (id) => document.getElementById(id);
+const mine = ROOM ? store.get("demo." + ROOM) : null;
+const Q = new URLSearchParams(location.search).get("q") === "1";
+const QS = Q ? "&q=1" : "";
+const SK = "tour2." + ROOM + (Q ? ".q" : "");
+if (Q) { const b = document.querySelector(".brand span"); if (b) b.textContent = "핵심만 둘러보기"; document.title = "밤예보 AI · 핵심만 둘러보기"; }
+const T = { i: 0, p: 0, max: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, wt: null, wq: null, rec: {}, ai: false, V: null };
+try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); } catch { /* 저장 안 되는 창 */ }
+const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, wq: T.wq, dir: T.dir })); } catch { /* 없음 */ } };
+
+// ---------- 방 ----------
+async function openRoom() {
+  const r = await api("room", {});
+  if (!r.ok || !r.data.room) { $("guide").innerHTML = `<p class="gn">둘러보기</p><h1 class="gt">둘러보기를 못 열었어요</h1><p class="err">${esc(r.data.error || "잠시 뒤 다시 열어 주세요")}</p><div class="go"><button class="cta" onclick="location.reload()">다시 열기</button></div>`; return; }
+  store.set("demo." + r.data.room, { keys: r.data.keys, admin: r.data.admin, at: Date.now() });
+  const recent = (store.get("demo.list") || []).filter((x) => Date.now() - x.at < 24 * 3600e3);
+  store.set("demo.list", [{ room: r.data.room, at: Date.now() }, ...recent].slice(0, 5));
+  location.replace("/tour?r=" + r.data.room + QS);
+}
+const admin = (name, body = {}) => api(name, { ...body, admin: mine.admin });
+async function snap(q = {}) {
+  try { const r = await fetch("/api/live?" + new URLSearchParams({ r: ROOM, ...q }), { cache: "no-store" }); return r.ok ? await r.json() : null; } catch { return null; }
+}
+async function setClock(h) {
+  const d = await snap();
+  if (d && (h === 18 ? d.prep : !d.prep && d.clock === h)) return d;
+  const r = await admin("clock", { h });
+  if (!r.ok) throw new Error(r.data.error || "시각을 못 바꿨어요");
+  await sleep(250);
+  return snap();
+}
+const ticket = () => store.get("t." + ROOM);
+// 티켓의 첫 쿠폰 가게(문의·계산대 할인 두 단계가 같은 가게를 씀)
+async function firstStop() {
+  const tk = ticket();
+  const d = tk ? await snap({ t: tk }) : null;
+  const c1 = d?.myTicket?.stops?.find((s) => s.coupon);
+  if (!c1) throw new Error("「골목 코스」 단계에서 쿠폰을 먼저 받아 주세요");
+  T.cshop = { id: c1.id, name: c1.name, per: c1.coupon.per, rate: c1.coupon.rate, people: d.myTicket.people }; save();
+  return T.cshop;
+}
+
+// ---------- 화면(iframe) ----------
+const NAMES = ["owner", "guest", "city"];
+const F = Object.fromEntries(NAMES.map((n) => [n, { fr: $("f-" + n), box: $("f-" + n).querySelector(".box"), lab: $("l-" + n), ifr: null, src: "" }]));
+const doc = (n) => { try { return F[n].ifr?.contentDocument || null; } catch { return null; } };
+// 사장님 앱은 차례마다 그 칸만 보이게(shop.html body[data-tf])
+function focus(n, tf) {
+  F[n].tf = tf || "";
+  const b = doc(n)?.body;
+  if (b) { if (tf) b.dataset.tf = tf; else delete b.dataset.tf; }
+}
+function setSrc(n, src, force = false) {
+  const f = F[n];
+  if (f.ifr && f.src === src && !force) return Promise.resolve();
+  if (!f.ifr) {
+    f.ifr = document.createElement("iframe");
+    f.ifr.title = f.lab.textContent.trim();
+    f.ifr.setAttribute("allow", "camera 'none'; microphone 'none'; geolocation 'none'"); // 계산대 QR은 번호로 넣음(둘러보기가 카메라를 묻지 않게)
+    f.box.appendChild(f.ifr);
+    layout();
+  }
+  f.src = src;
+  return new Promise((res) => {
+    f.ifr.onload = () => { const d = doc(n); d?.addEventListener("scroll", () => paint(n), true); focus(n, f.tf); res(); };
+    if (force && f.ifr.getAttribute("src") === src) f.ifr.contentWindow.location.reload(); else f.ifr.src = src;
+    setTimeout(res, 8000);
+  });
+}
+function label(n, t) { F[n].lab.innerHTML = `<i></i>${esc(t)}`; F[n].ifr && (F[n].ifr.title = t); }
+let SHOWN = [];
+function show(list) {
+  SHOWN = list;
+  NAMES.forEach((n) => (F[n].fr.hidden = !list.includes(n)));
+  $("end").hidden = list.length > 0;
+  layout();
+}
+// 폰은 가로 390(실제 폰 폭), 세로는 칸 높이에 맞춰 600~844, 서울시 화면은 가로 980 이상을 칸 폭에 맞춰 줄임
+function layout() {
+  const st = $("stage"), narrow = innerWidth <= 900;
+  const W = st.clientWidth - 40, H = st.clientHeight - 32 - 32;
+  const phones = SHOWN.filter((n) => n !== "city");
+  for (const n of SHOWN) {
+    let s, w, h;
+    if (n === "city") {
+      w = narrow ? 1000 : Math.max(980, W);
+      s = Math.min(1, (narrow ? innerWidth - 32 : W) / w);
+      h = narrow ? 760 : Math.max(600, H / s);
+    } else {
+      w = 390;
+      s = narrow ? Math.min(1, (innerWidth - 44) / 390) : Math.min(1, H / 680, (W - (phones.length - 1) * 24) / (phones.length * 390));
+      h = narrow ? 720 : Math.min(844, Math.max(600, H / s));
+    }
+    const f = F[n];
+    f.box.style.width = Math.round(w * s) + "px";
+    f.box.style.height = Math.round(h * s) + "px";
+    if (f.ifr) { f.ifr.style.width = w + "px"; f.ifr.style.height = h + "px"; f.ifr.style.transform = `scale(${s})`; }
+  }
+}
+addEventListener("resize", layout);
+
+// ---------- 볼 곳만 밝히기(화면 안에 어두운 막 + 구멍 + 주황 테두리) ----------
+// 안내는 서비스에 없는 주황 테두리라 서비스 모양과 구별됨, 볼 곳이 없는 화면(두 화면 중 지금 안 보는 쪽)은 통째로 어둡게
+const HOLES = {}; // n → [선택자|함수...] 또는 "dim"(통째로 어둡게)
+const CSS = `#tg-ov{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}
+#tg-ov svg{position:absolute;inset:0;width:100%;height:100%}#tg-ov .ring{fill:none;stroke:#FF922B;stroke-width:3}`;
+const find = (d, sel) => (typeof sel === "function" ? sel(d) : d.querySelector(sel));
+function rectOf(d, sels) {
+  let t = Infinity, l = Infinity, b = -Infinity, r = -Infinity;
+  for (const sel of sels) {
+    const el = find(d, sel), x = el?.getBoundingClientRect();
+    if (!x || (x.width < 2 && x.height < 2)) continue;
+    t = Math.min(t, x.top); l = Math.min(l, x.left); b = Math.max(b, x.bottom); r = Math.max(r, x.right);
+  }
+  return t === Infinity ? null : [l, t, r, b];
+}
+const SEEN = {};
+function paint(n) {
+  const d = doc(n);
+  if (!d?.body) return;
+  let ov = d.getElementById("tg-ov");
+  const h = F[n].fr.hidden ? null : HOLES[n];
+  if (!h) { if (ov) { ov.remove(); } return; }
+  if (!d.getElementById("tg-css")) { const s = d.createElement("style"); s.id = "tg-css"; s.textContent = CSS; d.head.appendChild(s); }
+  if (!ov) { ov = d.createElement("div"); ov.id = "tg-ov"; ov.setAttribute("aria-hidden", "true"); d.documentElement.appendChild(ov); }
+  const vw = d.documentElement.clientWidth, vh = d.defaultView.innerHeight, p = 6;
+  // 볼 곳이 늦게 나타나 다른 것으로 바뀌면(예: 사장님 화면에 새 웨이팅 줄) 그것을 한 번 더 가운데로
+  if (h !== "dim" && h.length) { const el = find(d, h[0]); if (el && el !== SEEN[n]) { SEEN[n] = el; center(n, h[0]); } }
+  const r = h === "dim" ? null : rectOf(d, h);
+  const box = r && [Math.max(3, r[0] - p), Math.max(3, r[1] - p), Math.min(vw - 3, r[2] + p), Math.min(vh - 3, r[3] + p)];
+  const k = [n, vw, vh, ...(box || [h === "dim" ? "d" : "x"])].map((v) => (typeof v === "number" ? Math.round(v) : v)).join("|");
+  if (ov.dataset.k === k) return;
+  ov.dataset.k = k;
+  // 볼 곳을 아직 못 찾았으면(화면이 바뀌는 중) 막을 걷어 둠, 통째로 어둡게 할 때만 구멍 없이
+  if (!box && h !== "dim") { ov.innerHTML = ""; return; }
+  const hole = box ? `<rect x="${box[0]}" y="${box[1]}" width="${Math.max(8, box[2] - box[0])}" height="${Math.max(8, box[3] - box[1])}" rx="12" fill="black"/>` : "";
+  ov.innerHTML = `<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none"><defs><mask id="tg-m"><rect width="${vw}" height="${vh}" fill="white"/>${hole}</mask></defs>
+    <rect width="${vw}" height="${vh}" fill="rgba(6,9,20,.6)" mask="url(#tg-m)"/>${box ? `<rect class="ring" x="${box[0] - 2}" y="${box[1] - 2}" width="${Math.max(8, box[2] - box[0]) + 4}" height="${Math.max(8, box[3] - box[1]) + 4}" rx="14"/>` : ""}</svg>`;
+}
+setInterval(() => NAMES.forEach(paint), 250);
+async function waitFor(n, sel, ms = 10000) {
+  const t0 = Date.now();
+  for (;;) {
+    const d = doc(n), el = d?.body ? find(d, sel) : null;
+    if (el && el.getBoundingClientRect().height > 0) return el;
+    if (Date.now() - t0 > ms) throw new Error(`${WHO[n]} 화면이 아직 안 바뀌었어요`);
+    await sleep(150);
+  }
+}
+const WHO = { owner: "사장님 앱", guest: "손님 앱", city: "서울시 화면" };
+// 볼 곳을 세로 가운데 3분의 1쯤으로(이미 그 둘레에 있으면 그대로)
+function center(n, sel) {
+  const d = doc(n), el = d && find(d, sel);
+  if (!el) return;
+  const r = el.getBoundingClientRect(), vh = d.defaultView.innerHeight;
+  if (r.top >= vh * 0.18 && r.bottom <= vh * 0.82) return;
+  el.scrollIntoView({ block: r.height > vh * 0.6 ? "start" : "center" });
+  // 맨 아래 줄이라 더 못 올라가면(아래 고정 단추에 가림) 끝에 빈 여백을 붙여 한 번 더 올림
+  if (el.getBoundingClientRect().bottom > vh * 0.8 && !d.getElementById("tg-pad")) {
+    let sc = el.parentElement;
+    while (sc && sc !== d.body) { const o = d.defaultView.getComputedStyle(sc).overflowY; if ((o === "auto" || o === "scroll") && sc.scrollHeight > sc.clientHeight) break; sc = sc.parentElement; }
+    const pad = d.createElement("div"); pad.id = "tg-pad"; pad.style.cssText = "height:45vh;pointer-events:none";
+    (sc || d.body).appendChild(pad);
+    el.scrollIntoView({ block: "center" });
+  }
+}
+// 차례의 볼 곳 정하기: holes = { guest: [선택자...], owner: "dim" }
+async function spot(holes = {}) {
+  for (const n of NAMES) delete HOLES[n];
+  Object.assign(HOLES, holes);
+  for (const [n, h] of Object.entries(holes)) {
+    if (h === "dim" || !h.length) continue;
+    await waitFor(n, h[0], 8000).catch(() => null);
+    center(n, h[0]);
+  }
+  NAMES.forEach(paint);
+}
+// 큰 단추가 화면 속 단추를 대신 누름: 그 단추를 잠깐 밝혔다가 누름
+async function tap(n, sel) {
+  const el = await waitFor(n, sel);
+  const keep = HOLES[n];
+  HOLES[n] = [sel]; center(n, sel); paint(n);
+  await sleep(330);
+  const cur = find(doc(n), sel) || el;
+  if (cur.disabled) throw new Error("화면 속 단추가 아직 눌리지 않아요");
+  cur.click();
+  HOLES[n] = keep; paint(n);
+  await sleep(140);
+}
+async function digits(n, act, ds) { for (const c of ds) await tap(n, `[data-act="${act}"][data-k="${c}"]`); }
+
+// ---------- 내용 ----------
+// 조사 「로/으로」: 받침이 있으면(ㄹ 받침 빼고) 「으로」
+const ro = (w) => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xac00; return c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? `${w}으로` : `${w}로`; };
+const B = { ai1: ["ai1", "붐빔 예보 AI"], ai2: ["ai2", "귀가 예보 AI"], cl: ["cl", "밤 비서 AI"] };
+const offAI = () => (T.ai ? "" : " · 지금은 AI 대신 정해진 문장으로 보여요");
+const ownerUrl = (id) => `/shop?r=${ROOM}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(mine.keys[id])}`;
+const guestUrl = (x = "") => `/?r=${ROOM}&lang=ko${x}`; // 안내 글이 한국어라 손님 앱도 한국어로(외국어는 문의 단계 설명으로)
+// 사장님 앱 가게: 18시 할인 제안이 있는 첫 가게(제안은 서버가 낮 12시 예보로 셈)
+async function pickShop() {
+  if (T.shop) return T.shop;
+  for (const id of Object.keys(mine.keys)) {
+    const d = await snap({ s: id, k: mine.keys[id] });
+    const m = d?.myShop;
+    if (m?.prep?.offer) { T.shop = { id, name: m.name, hours: m.prep.offer.hours, n: m.prep.offer.n, per: m.prep.offer.per, rate: m.prep.offer.rate }; save(); return T.shop; }
+  }
+  throw new Error("할인 제안이 있는 가게가 없어요");
+}
+async function ownerAt(tf) {
+  await setClock(18);
+  const s = await pickShop();
+  label("owner", `사장님 앱 · ${s.name}`);
+  show(["owner"]);
+  focus("owner", tf);
+  await setSrc("owner", ownerUrl(s.id));
+  focus("owner", tf);
+  setSrc("guest", guestUrl("&v=seoul")); // 다음 단계 손님 앱을 미리 열어 둠(가려진 채)
+}
+// 대회장 성수: 기본 판 실시간 인구(GET /api/live)와 AI 오늘 밤 조사(GET /api/live/scan), 읽기만
+const VENUE = "성수";
+const sgn = (x) => (x > 0 ? `+${x}` : x < 0 ? `−${Math.abs(x)}` : "0");
+async function venue() {
+  const [l, sc] = await Promise.all([fetch("/api/live", { cache: "no-store" }).then((r) => r.json()).catch(() => null), fetch("/api/live/scan", { cache: "no-store" }).then((r) => r.json()).catch(() => null)]);
+  const z = l?.live?.areas?.find((a) => a.area === VENUE && !a.none);
+  if (!z) return null;
+  const ev = Array.isArray(sc?.events) ? new Set(sc.events.filter((e) => e.area === VENUE && e.date === sc.day).map((e) => e.name)).size : 0;
+  return { now: z.now, pct: z.pct, t: String(z.t || "").slice(11), ai: z.aiLv?.lvl || "", ev };
+}
+const hrs = (hs) => `${hs[0]}시~${(hs[hs.length - 1] + 1) % 24 === 0 ? "밤 12" : (hs[hs.length - 1] + 1) % 24}시`;
+const DEMO = "여기부터는 시범 상권 종로·을지로의 지난 9월 11일(금) 밤을 서울 생활인구로 다시 봐요";
+// 큰길 웨이팅 가게: 웨이팅을 받는 첫 가게(열쇠는 방을 열 때 받음)
+async function waitShop() {
+  if (T.wt?.id) return T.wt;
+  const d = await snap();
+  const s = (d?.main || []).find((x) => x.join && d.wait?.[x.id] && mine.keys[x.id]);
+  if (!s) throw new Error("웨이팅을 받는 큰길 가게가 없어요");
+  T.wt = { id: s.id, name: s.name }; save();
+  return T.wt;
+}
+const myWait = () => { try { return JSON.parse(doc("guest")?.defaultView.localStorage.getItem("bamcast.w." + ROOM) || "null"); } catch { return null; } };
+
+// 차례: t 제목, see 여기서 볼 것, ai AI가 한 일([표, 글]…, 표가 없으면 보통 글), good 좋은 점({n,u,cap,sub} 큰 숫자 또는 {tx} 한 줄)
+//   holes 볼 곳, via 이 차례로 올 때 큰 단추가 대신 하는 일({l 단추 글, run, done}), lead via 없이 올 때 단추 글, note 단추 위 한 줄, q 핵심에도 넣음
+const P = {};
+P.venue = { q: false, t: "지금 대회장 성수부터 봐요",
+  see: "서울시 실시간 인구로 본 성수카페거리의 지금 사람 수, 평소보다 몇 %, 2시간쯤 뒤 붐빔 단계",
+  ai: () => [[B.ai1, "서울시 실시간 인구 예측을 받아 2시간쯤 뒤 붐빔 단계를 다시 판단해요"]],
+  good: () => { const v = T.venue; return v ? { n: num(v.now), u: "명 지금 성수카페거리", cap: `서울시 실시간 인구 ${v.t} 받음${v.pct == null ? "" : ` · 평소보다 ${sgn(v.pct)}%`}${v.ai ? ` · 2시간쯤 뒤 「${v.ai}」` : ""}`, short: `지금 성수 ${num(v.now)}명` } : null; },
+  holes: () => ({ city: [".rw.pin"] }) };
+P.scan = { lead: "AI가 찾은 오늘 밤 행사 보기", t: "AI가 웹에서 오늘 밤 행사를 찾아요",
+  see: "하루 두 번(12시·17시) 웹 검색으로 찾은 오늘 밤 서울 행사, 대회장 성수 행사가 맨 위",
+  ai: () => [[B.cl, "웹 검색으로 찾은 행사를 발달상권마다 묶고 출처를 붙여요"], [B.ai1, "찾은 큰 행사는 그날 밤 붐빔 예보에 반영해요"]],
+  good: () => (T.venue?.ev ? { tx: `오늘 밤 성수 행사 ${T.venue.ev}건을 AI가 찾았어요` } : null),
+  holes: () => ({ city: ["#scan"] }), note: DEMO };
+P.noon = { t: "낮 12시, 사장님이 오늘 밤 붐빔을 미리 봐요",
+  see: "「낮 12시 AI 예보」, 오늘 밤 19시~새벽 3시 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
+  ai: () => [[B.ai1, "서울 생활인구(서울 열린데이터광장)로 배운 AI가 낮 12시에 그 밤을 시각마다 예보해요"], [B.cl, "웹 검색으로 오늘 밤 큰 행사를 찾아 예보에 보태요"]],
+  good: () => { const h = SC.pick(T.V, /낮 12시/); return h && h.지난주 ? { n: SC.pct(SC.hit(h.ai)), u: "경보 정확도", cap: `낮 12시에 낸 「오늘 밤 붐빔」 예보, ${SC.OLD}는 ${SC.pct(SC.hit(h.지난주))}`, sub: `밤 10시를 10시간 앞서 보는 예보 · AI가 학습하지 않은 ${T.V.가을.이름}로 검증`, short: `경보 정확도 ${SC.pct(SC.hit(h.ai))}(${SC.OLD} ${SC.pct(SC.hit(h.지난주))})` } : null; },
+  focus: "fc", holes: () => ({ owner: ["section.fc"] }) };
+P.quiet = { q: false, lead: "우리 가게 한가한 때 보기", t: "예보에서 우리 가게가 한가한 때를 골라요",
+  see: () => `시간표에 「우리 가게 한산한 시간대」 ${T.shop ? hrs(T.shop.hours) : ""}, 이 시간에만 할인을 걸어 빈자리를 채워요`,
+  ai: () => [[B.ai1, "가게가 보통 한가한 때 가운데, 오늘 밤 동네 사람이 평소만큼 이상일 시간만 골라요"]],
+  good: null, focus: "fc", holes: () => ({ owner: [".fct li.on"] }) };
+P.offer = { t: "18시, 한가한 시간에만 할인을 걸어요",
+  see: "할인 시간·할인율·1인 최대·쿠폰 장수를 미리 채워 둔 제안, 사장님은 「할인 등록」 한 번이면 끝",
+  ai: () => [[B.ai1, "할인 시간은 낮 12시 예보로 골랐어요"], [B.cl, `손님에게 보일 할인 안내 한 줄과 외국어 4개 번역${offAI()}`], [null, "할인율·1인 최대·쿠폰 장수는 정해진 계산식으로 채우고, AI 문구에는 숫자를 넣지 않아요"]],
+  good: () => (T.shop ? { n: hrs(T.shop.hours), u: "에만 할인", cap: `한가한 ${T.shop.hours.length}시간에 쿠폰 ${T.shop.n}장, 결제 금액의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "쿠폰이 쓰일 때만 중개 수수료 1장 1,000원, 손님이 안 오면 0원", short: `${hrs(T.shop.hours)}에만 할인` } : null),
+  focus: "offer", holes: () => ({ owner: ["section.offer, .plandone"] }) };
+P.pv = { via: { l: "「할인 등록」 누르기", done: () => !!doc("owner")?.querySelector(".plandone"), run: async () => { await tap("owner", '[data-act="up"]'); await waitFor("owner", ".plandone", 9000); } },
+  t: "등록하면 손님 앱에 이렇게 보여요",
+  see: "손님 앱 가게 카드에 붙는 할인 안내, 외국어 손님에게는 그 말로",
+  ai: () => [[B.cl, `안내 한 줄을 쓰고 영어·태국어·일본어·중국어로 옮겨요${offAI()}`]],
+  good: () => ({ tx: "사장님이 직접 쓸 글은 없어요, 누른 단추는 「할인 등록」 하나" }),
+  focus: "offer", holes: () => ({ owner: ["section.pv, .plandone"] }) };
+P.seoul = { t: "밤 10시, 손님은 서울 번화가 10곳 예보부터 봐요",
+  see: "서울 지도 위 번화가 10곳의 23시 붐빔 예보, 동네마다 평소보다 몇 %",
+  ai: () => [[B.ai1, "저녁 6시에 그 밤을 다시 예보하고, 밤에는 1시간마다 지금 인구를 넣어 고쳐요"]],
+  good: () => { const k = SC.top(T.V); return k ? { n: `${k.acc}%`, u: "경보 정확도", cap: `1시간 전 붐빔 예보, 잘못된 경보 비율은 ${SC.OLD}보다 약 ${k.k}배 낮음(${SC.OLD} 경보 정확도 ${k.accOld}%)`, short: `경보 정확도 ${k.acc}%, 잘못된 경보 비율 약 ${k.k}배 낮음` } : null; },
+  holes: () => ({ guest: [".smap"] }) };
+P.hero = { via: { l: "붐빌 동네 종로·을지로 누르기", done: () => { const d = doc("guest"); return !!d?.querySelector("section.hero") && !d.querySelector(".smap"); }, run: async () => { await tap("guest", '.arow[data-a="종로·을지로"]'); label("guest", "손님 앱 · 종로·을지로"); await waitFor("guest", "section.hero"); } },
+  t: "종로·을지로, 23시 큰길 붐빔과 골목 빈자리",
+  see: "1시간 뒤 이 동네 붐빔 예보, 평소보다 몇 %, 빈자리 있는 골목 가게 수가 맨 위에",
+  ai: () => [[B.ai1, "낮 12시 예보를 밤 시각마다 지금 인구로 고쳐, 달라진 만큼을 함께 보여 줘요"]],
+  good: () => ({ tx: "붐비는 큰길로 가기 전에, 빈자리 있는 골목을 먼저 알아요" }),
+  holes: () => ({ guest: ["section.hero"] }), note: "시연은 서울 생활인구로 지난 9월 11일(금) 밤을 다시 봐요" };
+P.strip = { q: false, lead: "시간대별 흐름 보기", t: "시각마다 평소보다 몇 %인지 한눈에",
+  see: "19시~새벽 3시 막대, 점선은 낮 12시에 낸 예보",
+  ai: () => [[B.ai1, "낮 12시 예보(점선)와 밤에 고친 예보를 한 줄에 보여 줘요"]],
+  good: null, holes: () => ({ guest: [".stripw"] }) };
+P.course = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
+  see: "사장님이 「빈자리 많음」을 누른 골목 가게로 1차·2차 코스, 걸어서 몇 분·1인 값·할인",
+  ai: () => [[B.cl, `코스를 고른 이유 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 지도에 23시 큰길 붐빔 예보"], [null, "가게마다 남은 빈자리만큼만 보내 한 가게로 몰리지 않아요"]],
+  good: () => ({ tx: "광고비로 순서를 바꾸지 않고, 빈자리와 거리로만 골라요" }),
+  holes: () => ({ guest: ["ol.course, .tk, .tkt"] }) };
+P.crowd = { q: false, via: { l: "다른 손님 3팀 먼저 보내기", done: () => !!T.crowd || !!ticket(), run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "다른 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(800); } },
+  t: "앞 팀이 채운 가게는 코스에서 빠져요",
+  see: "다른 손님 3팀(4·3·2명)이 먼저 쿠폰을 받아 자리가 찬 가게는 빠지고, 코스가 다시 나와요",
+  ai: () => [[null, "가게마다 빈자리 수를 넘지 않게 나눠 보내요"]],
+  good: () => { const t = (T.crowd || []).filter((x) => x.stops?.length); if (!t.length) return null; const shops = new Set(t.map((x) => x.stops[0])), moved = t.find((x) => x.full?.length);
+    return { n: `${t.length}팀 → ${shops.size}곳`, u: "", cap: moved ? `${moved.people}명 팀은 자리가 찬 ${moved.full[0]} 대신 ${ro(moved.stops[0])}` : `다른 손님 ${t.length}팀이 빈자리만큼 골목 가게로`, short: `${t.length}팀을 ${shops.size}곳에 나눔` }; },
+  holes: () => ({ guest: ["ol.course"] }) };
+P.coupon = { via: { l: "4명으로 바꾸고 쿠폰 받기", done: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
+    run: async () => { for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]'); await sleep(150); } await tap("guest", '[data-act="take"]'); await waitFor("guest", '[data-act="scan"]', 9000); } },
+  t: "가입·전화번호 없이 쿠폰을 받아요",
+  see: "코스 가게마다 할인 쿠폰, 사장님 앱에는 「방문 예정 4명」이 바로 떠요",
+  ai: () => [[null, "할인은 인원 × 1인 할인, 결제 금액의 20%를 넘지 않게 정해진 계산식으로"]],
+  // short: 끝 장 기록 줄, 쿠폰 표에 실제로 뜬 인원과 쿠폰 받은 가게 수
+  good: () => { const d = doc("guest"), n = d?.querySelectorAll(".tk .st").length || 0, ppl = (d?.querySelector(".tk .tkd")?.textContent || "").match(/(\d+)명/)?.[1];
+    return { tx: "이름·전화번호를 묻지 않아요, 쿠폰은 이 폰에만 남아요", short: n ? `${ppl ? ppl + "명, " : ""}골목 가게 ${n}곳 쿠폰` : "" }; },
+  holes: () => ({ guest: [(d) => d.querySelector(".tk") || d.querySelector('[data-act="scan"]')] }) };
+// 문의(손님 앱 + 사장님 앱)
+P.dm = { t: "가기 전에 가게에 물어봐요",
+  see: () => `코스의 ${T.cshop?.name || "가게"}에 「문의하기」, 손님은 추천 질문을 누르기만 해요`,
+  ai: () => [[B.ai1, "추천 질문은 이 가게 빈자리·할인과 오늘 밤 붐빔 예보로 골라요"]],
+  good: () => ({ tx: "외국어 손님은 자기 말로 묻고, 사장님 앱에는 한국어로 떠요(5개 말)" }),
+  holes: () => ({ guest: [(d) => d.querySelector(`[data-act="dm"][data-id="${T.cshop?.id}"]`) || d.querySelector(".sheet.dm")], owner: "dim" }) };
+P.dmo = { via: { l: "추천 질문 누르기", done: () => !!T.dm?.q,
+    run: async () => {
+      if (!doc("guest")?.querySelector(".sheet.dm")) await tap("guest", `[data-act="dm"][data-id="${T.cshop.id}"]`);
+      await waitFor("guest", '[data-act="dmq"]'); await sleep(250);
+      const t0 = Date.now();
+      await tap("guest", '[data-act="dmq"]');
+      T.dm = { q: 1, t0 }; save();
+      await waitFor("owner", '.dmo [data-act="dmr"]', 15000);
+    } },
+  t: "사장님 앱에 질문과 추천 답변 3개가 떠요",
+  see: "손님 질문 아래 추천 답변 셋, 사장님은 하나만 누르면 돼요",
+  ai: () => [[B.ai1, "추천 답변은 오늘 밤 붐빔 예보와 빈자리·할인으로 골라요, 예보를 쓴 답에는 「AI 예보」 표시"]],
+  good: () => ({ tx: "바쁜 저녁에도 글을 쓰지 않고 단추 하나로 답해요" }),
+  holes: () => ({ owner: [".dmo"], guest: "dim" }) };
+P.dma = { via: { l: "사장님: 추천 답변 누르기", done: () => !!T.dm?.a,
+    run: async () => { await tap("owner", '.dmo [data-act="dmr"][data-i="0"]'); await waitFor("guest", ".dmr.op .dmb:not(.typing)", 15000); T.dm.a = Math.max(1, Math.round((Date.now() - T.dm.t0) / 1000)); save(); } },
+  t: "가게 답이 손님 앱에 바로 닿아요",
+  see: "사장님이 누른 답이 손님 앱 대화에, 외국어 손님이면 그 말로",
+  ai: () => [[null, "글 대신 정해진 말 틀을 주고받아, 받는 쪽 화면이 자기 말로 보여 줘요"]],
+  good: () => (T.dm?.a ? { n: `${T.dm.a}초`, u: "만에 답", cap: "손님이 질문을 누르고 가게 답이 닿기까지, 사장님이 쓴 글자 0자", short: `${T.dm.a}초 만에 답` } : null),
+  holes: () => ({ guest: [(d) => [...d.querySelectorAll(".dmr.op .dmb:not(.typing)")].at(-1)], owner: "dim" }) };
+P.dmh = { q: false, via: { l: "10분 뒤 도착으로 방문 예약", done: () => !!doc("guest")?.querySelector(".dmb.ok"),
+    run: async () => { await tap("guest", '[data-act="dmh"][data-m="10"]'); await waitFor("owner", '.dmo [data-act="dmr"]', 15000); await sleep(400); await tap("owner", '.dmo [data-act="dmr"][data-i="0"]'); await waitFor("guest", ".dmb.ok", 15000); } },
+  t: "방문 예약도 단추 하나로",
+  see: "손님이 「10분 안에 도착」을 누르고, 사장님이 받으면 예약 확정",
+  ai: () => [[null, "도착은 10분·20분 뒤 두 가지, 사장님은 한 번 눌러 확인해요"]],
+  good: () => ({ tx: "전화 없이 자리를 잡아 두고 가요" }),
+  holes: () => ({ guest: [".dmb.ok"], owner: "dim" }) };
+// 큰길 웨이팅(손님 앱 + 웨이팅 관리판)
+P.wlist = { t: "큰길 맛집은 줄 서지 않고 원격 줄서기",
+  see: "모든 가게 목록 아래 큰길 웨이팅 가게, 웨이팅 몇 팀·약 몇 분 예상을 보고 폰으로 줄을 서요",
+  ai: () => [[B.ai1, "큰길이 붐빌 시각은 AI 예보로 미리 알려 줘요"], [null, "웨이팅 팀 수는 가게 웨이팅 관리판에서 바로 와요"]],
+  good: () => ({ tx: "골목으로 나눠 보내면서도, 큰길 가게 손님을 빼앗지 않아요" }),
+  holes: () => ({ guest: [(d) => d.querySelector(`[data-act="wjoin"][data-id="${T.wt?.id}"]`)?.closest("li") || d.querySelector(".bigr.wr")], owner: "dim" }) };
+P.wing = { via: { l: "원격 줄서기 신청", done: () => !!doc("guest")?.querySelector(".wcard"),
+    run: async () => { await tap("guest", `[data-act="wjoin"][data-id="${T.wt.id}"]`); await waitFor("guest", '[data-act="wgo"]'); await sleep(250); await tap("guest", '[data-act="wgo"]'); await waitFor("guest", ".wcard", 9000); } },
+  t: "내 차례는 폰으로 봐요",
+  see: "손님 앱 맨 위에 「웨이팅 중 · 몇 번 · 내 앞 몇 팀」, 가게 웨이팅 관리판 목록에도 바로 들어가요",
+  ai: () => [[null, "한 사람이 한 곳에만 줄을 서고, 순서 미루기·취소도 폰에서 해요"]],
+  good: () => { const w = doc("guest")?.querySelector(".wcard:not(.call):not(.end) .wd")?.textContent?.trim(); if (w && w !== T.wq) { T.wq = w; save(); }
+    return { tx: "줄 앞에 서 있지 않고, 기다리는 동안 골목 가게에서 1차를 해요", short: T.wq || "" }; },
+  holes: () => ({ guest: [".wcard"], owner: [(d) => { const w = myWait(); return (w && d.querySelector(`[data-a="waitCall"][data-id="${w}"]`)?.closest("li")) || d.querySelector(".list li:last-child"); }] }) };
+P.wcall = { via: { l: "사장님: 이 팀 호출 누르기", done: () => !!doc("guest")?.querySelector(".wcard.call"),
+    run: async () => { const w = myWait(); await tap("owner", w ? `[data-a="waitCall"][data-id="${w}"]` : ".list li:last-child [data-a=\"waitCall\"]"); await waitFor("guest", ".wcard.call", 15000); } },
+  t: "차례가 되면 폰으로 호출해요",
+  see: "호출을 받으면 손님 앱에 「입장 차례예요」, 10분 안에 가게로, 관리판에는 호출 뒤 지난 시간",
+  ai: () => [[null, "노쇼는 호출한 팀만 처리해 다음 팀이 오래 기다리지 않아요"]],
+  good: () => ({ tx: "사장님은 목록에서 호출·착석만 눌러요", short: doc("guest")?.querySelector(".wcard.call") ? `${T.wq ? T.wq + ", " : ""}폰으로 호출` : "" }),
+  holes: () => ({ guest: [".wcard.call"], owner: [(d) => d.querySelector(".list li.c")] }), note: "시연은 앞 팀을 건너뛰고 바로 호출해 봐요" };
+// 계산대 할인
+P.qr = { t: "계산할 때 계산대 QR을 찍어요",
+  see: () => `${T.cshop?.name || "가게"} 계산대 QR(30초마다 바뀜), 사장님 앱에는 「방문 예정 ${T.cshop?.people || 4}명」`,
+  ai: () => [[null, "QR 안에 가게와 시각이 들어 있어 쿠폰은 그 가게에서 한 번만 써요"]],
+  good: () => ({ tx: "손님은 앱에서 QR만 찍고, 사장님은 포스기를 바꾸지 않아요" }),
+  holes: () => ({ owner: [".qrbox"], guest: "dim" }) };
+P.amt = { via: { l: "계산대 QR 찍기(시연은 번호로)", done: () => !!doc("guest")?.querySelector("#amt, .res.ok"),
+    run: async () => { await tap("guest", '[data-act="scan"]'); await sleep(250); await tap("guest", '[data-act="code"]'); const code = ((await waitFor("owner", ".code")).textContent || "").replace(/\D/g, ""); if (code.length < 4) throw new Error("사장님 앱 번호를 못 읽었어요"); await digits("guest", "dig", code); await waitFor("guest", "#amt", 8000); } },
+  t: "결제 금액만 넣으면 돼요",
+  see: "카메라로 찍으면 바로 이 화면, 시연은 사장님 앱 번호 6자리로 넣었어요",
+  ai: null, good: () => ({ tx: "손님은 금액 하나만 넣고, 할인 셈은 서버가 해 사장님은 따로 계산하지 않아요" }),
+  holes: () => ({ guest: ["#amt"], owner: "dim" }) };
+P.paid = { via: { l: "68,000원 넣고 할인 받기", done: () => !!doc("guest")?.querySelector(".res.ok"),
+    run: async () => { await digits("guest", "amt", "68000"); await sleep(200); await tap("guest", '[data-act="pay"]'); await waitFor("guest", ".res.ok", 9000); await waitFor("owner", ".res.ok", 15000); } },
+  t: "할인이 바로 계산되고 두 폰에 같이 떠요",
+  see: "손님은 할인 뒤 낼 금액, 사장님은 할인 금액과 받을 금액",
+  ai: () => [[null, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`]],
+  good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, sub: "사장님은 쓰인 쿠폰 1장에 중개 수수료 1,000원, 서울시 화면에 계산 1건이 바로 쌓여요", short: `${c.people}명 68,000원에 ${won(off)} 할인` }; },
+  holes: () => ({ guest: [".res.ok"], owner: [".res.ok"] }) };
+// 택시 합승
+P.ride = { t: "막차 즈음엔 같은 방향끼리 택시 합승",
+  see: "0시가 되면 손님 앱에 「택시 합승」, 집 방향이 같은 사람끼리 묶어요",
+  ai: () => [[B.ai2, "서울 생활이동(서울 열린데이터광장)으로 배운 AI가 오늘 밤 1시쯤 이 동네에서 구마다 갈 사람 수를 예보해요"]],
+  good: () => { const x = T.dir; return x?.fc ? { n: `${num(x.fc)}명`, u: "", cap: `오늘 밤 1시쯤 종로·을지로에서 ${x.gu}로 갈 사람 AI 예보`, short: `${x.gu} 방향 ${num(x.fc)}명 예보` } : null; },
+  holes: () => ({ guest: [(d) => d.querySelector('[data-act="ride"]')] }) };
+P.rdir = { q: false, via: { l: "「택시 합승」 열기", done: () => !!doc("guest")?.querySelector('[data-act="rdir"], [data-act="rgo"], .plate'), run: async () => { await tap("guest", '[data-act="ride"]'); await waitFor("guest", '[data-act="rdir"]'); } },
+  t: "갈 사람이 많은 방향부터 보여 줘요",
+  see: "집 방향과 성별을 고르면 신청 끝",
+  ai: () => [[B.ai2, "귀가 예보로 갈 사람이 많은 방향을 맨 앞에 둬요"]],
+  good: null, holes: () => ({ guest: [(d) => d.querySelector('[data-act="rdir"]')?.parentElement] }) };
+P.plate = { via: { l: "방향·성별 고르고 신청하기", done: () => !!doc("guest")?.querySelector(".plate"),
+    run: async () => {
+      if (!doc("guest")?.querySelector('[data-act="rdir"]')) { await tap("guest", '[data-act="ride"]'); await waitFor("guest", '[data-act="rdir"]'); }
+      await tap("guest", '[data-act="rdir"]:not([data-v="@other"])'); await sleep(120);
+      await tap("guest", '[data-act="rgen"][data-v="여"]'); await sleep(120);
+      await tap("guest", '[data-act="rgo"]'); await sleep(300);
+      await tap("guest", '[data-act="rfake"]'); await waitFor("guest", ".plate", 15000);
+    } },
+  t: "같은 방향·같은 성별 2~3명을 한 차로",
+  see: "묶이면 차 번호와 1인 요금, 시연은 같은 방향 손님 한 명을 넣어 봤어요",
+  ai: () => [[null, "같은 방향·같은 성별·같은 시각만 묶고, 동의한 뒤에만, 타면 기록을 지워요"]],
+  good: () => { const x = T.dir; return x?.two ? { n: won(x.two), u: "1인 요금(2명)", cap: `혼자 타면 ${won(x.alone)}${x.three ? ` · 3명이면 ${won(x.three)}` : ""}`, sub: "택시 호출은 택시 앱과 연결 예정", short: `1인 ${won(x.two)}(혼자 ${won(x.alone)})` } : null; },
+  holes: () => ({ guest: [".plate"] }) };
+// 서울시 화면
+P.city = { t: "그 밤 기록이 서울시 화면에 모여요",
+  see: "예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 한 화면에",
+  ai: () => [[B.ai1, "지난 밤마다 예보와 실제를 견줘요"], [B.ai2, "심야버스 건의 줄은 귀가 예보로"]],
+  good: () => { const cp = T.cp; if (!cp) return null; return cp.went ? { n: `${cp.went}/${cp.tickets}팀`, u: "코스 받은 팀이 골목 가게에서 계산", cap: `골목 가게 매출 ${won(cp.amount)} · 서울시는 조사 없이 매일 아침 이 기록을 받아요`, sub: `시연용 예시 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}`, short: `골목 가게 매출 ${won(cp.amount)}` } : { n: `${cp.used}건`, u: "쿠폰 계산", cap: `골목 가게 매출 ${won(cp.amount)}` }; },
+  holes: () => ({ city: ["main section:not(.aiband), #app > section:not(.aiband)"] }) };
+P.stats = { q: false, lead: "일·월·년 통계 보기", t: "발달상권 10곳 밤 인구를 일·월·년으로",
+  see: "서울 생활인구로 쌓은 10곳 밤 인구, 날을 골라 그 밤도 다시 봐요",
+  ai: () => [[null, "서울 열린데이터광장 생활인구를 날마다 자동으로 받아 쌓아요"]],
+  good: null, enter: async () => { F.city.ifr.contentWindow.location.hash = "stats"; await sleep(300); },
+  holes: () => ({ city: [".sts .sbars"] }) };
+
+// 단계: c 머리 이름, who 카드 위 이름, enter 화면 준비(차례가 바뀌어도 그대로인 것), ps 차례
+const ALL = [
+  { c: "대회장 성수", who: "실시간 예보 현황 · 지금", ps: [P.venue, P.scan],
+    enter: async () => { label("city", "실시간 예보 현황 · 대회장 성수"); show(["city"]); await setSrc("city", `/now?pin=${encodeURIComponent(VENUE)}`); T.venue = await venue(); save(); } },
+  { c: "낮 12시 예보", who: "사장님 앱 · 낮 12시", ps: [P.noon, P.quiet], enter: () => ownerAt("fc") },
+  { c: "18시 할인", who: "사장님 앱 · 18시", ps: [P.offer, P.pv], enter: () => ownerAt("offer") },
+  { c: "밤 예보", who: "손님 앱 · 밤 10시", ps: [P.seoul, P.hero, P.strip],
+    enter: async () => { await setClock(22); label("guest", "손님 앱 · 서울 전체"); show(["guest"]); await setSrc("guest", guestUrl("&v=seoul")); } },
+  { c: "큰길 웨이팅", who: "손님 앱 + 웨이팅 관리", ps: [P.wlist, P.wing, P.wcall],
+    enter: async () => {
+      await setClock(22);
+      const w = await waitShop();
+      label("guest", "손님 앱"); label("owner", `웨이팅 관리 · ${w.name}`);
+      show(["guest", "owner"]);
+      focus("owner", "");
+      await Promise.all([setSrc("guest", guestUrl()), setSrc("owner", `/wait?r=${ROOM}&s=${encodeURIComponent(w.id)}&k=${encodeURIComponent(mine.keys[w.id])}`)]);
+      if (!doc("guest")?.querySelector(".wcard")) { await tap("guest", '[data-act="list"]'); await waitFor("guest", ".bigr", 8000).catch(() => null); }
+    } },
+  { c: "골목 코스", who: "손님 앱 · 종로·을지로", ps: [P.course, P.crowd, P.coupon],
+    enter: async () => {
+      await setClock(22);
+      const w = myWait();
+      if (w && T.wt?.id) await api("waitSeat", { shop: T.wt.id, key: mine.keys[T.wt.id], id: w }).catch(() => null); // 웨이팅 단계에서 호출받은 손님은 큰길 가게에 들어간 것으로(손님 앱 맨 위 호출 카드 정리)
+      label("guest", "손님 앱 · 종로·을지로"); show(["guest"]); await setSrc("guest", guestUrl(), !!w);
+    } },
+  { c: "가게에 문의", who: "손님 앱 + 사장님 앱", ps: [P.dm, P.dmo, P.dma, P.dmh],
+    enter: async () => {
+      await setClock(22);
+      const c1 = await firstStop();
+      label("guest", "손님 앱"); label("owner", `사장님 앱 · ${c1.name}`);
+      show(["guest", "owner"]);
+      focus("owner", "dm");
+      await Promise.all([setSrc("guest", guestUrl()), setSrc("owner", ownerUrl(c1.id))]);
+      focus("owner", "dm");
+    } },
+  { c: "계산대 할인", who: "손님 앱 + 사장님 앱", ps: [P.qr, P.amt, P.paid],
+    enter: async () => {
+      const c1 = await firstStop();
+      const d = doc("guest");
+      d?.querySelector('.sheet [data-act="close"]')?.click();
+      label("guest", "손님 앱"); label("owner", `사장님 앱 · ${c1.name} 계산대`);
+      show(["guest", "owner"]);
+      focus("owner", "qr");
+      await Promise.all([setSrc("guest", guestUrl()), setSrc("owner", ownerUrl(c1.id))]);
+      focus("owner", "qr");
+    } },
+  { c: "택시 합승", who: "손님 앱 · 0시", ps: [P.ride, P.rdir, P.plate],
+    enter: async () => { const d = await setClock(0); T.dir = d?.dirs?.[0] || T.dir || null; save(); label("guest", "손님 앱 · 0시"); show(["guest"]); await setSrc("guest", guestUrl(), true); } },
+  { c: "서울시 화면", who: "서울시 화면", ps: [P.city, P.stats],
+    enter: async () => {
+      await setClock(22);
+      if (T.crowd && !T.crowdPaid) { const r = await admin("crowdPay"); if (r.ok) { T.crowdPaid = true; save(); } } // 다른 손님 팀도 1차 가게에서 계산(서울시 화면에 「시연용 예시 N팀 포함」)
+      T.cp = (await snap())?.cp || null;
+      label("city", "서울시 화면 · 종로·을지로");
+      show(["city"]);
+      await setSrc("city", `/city?r=${ROOM}#today`);
+    } },
+];
+// 핵심만: 사장님 예보·할인을 한 단계로, 차례 가운데 q:false는 뺌, 대회장 성수·서울시 화면 단계는 뺌(끝 화면 링크로)
+const merge = (a, b, c, who) => ({ c, who, ps: [...a.ps, ...b.ps], enter: b.enter, enters: [a.enter, b.enter] });
+const STEPS = (Q ? [merge(ALL[1], ALL[2], "사장님 예보·할인", "사장님 앱"), ...ALL.slice(3)] : ALL) // 핵심: 대회장 성수만 빼고, 서울시 화면은 통계 차례 없이
+  .map((s) => ({ ...s, ps: Q ? s.ps.filter((p) => p.q !== false) : s.ps }));
+// 합친 단계는 차례가 어느 쪽에서 왔는지에 따라 사장님 앱 칸을 바꿈(낮 12시 칸 ↔ 18시 칸)
+const phEnter = async (S, ph) => { if (ph.focus) { focus("owner", ph.focus); if (S.enters && ph.focus === "offer" && !(await snap())?.prep) await S.enters[1](); } if (ph.enter) await ph.enter(); };
+
+// ---------- 안내 카드 ----------
+const txt = (x) => (typeof x === "function" ? x() : x);
+const side = () => (matchMedia("(max-width: 900px)").matches ? "아래" : "왼쪽");
+function btnLabel() {
+  const S = STEPS[T.i], nx = S.ps[T.p + 1];
+  if (nx) return nx.via && !nx.via.done?.() ? nx.via.l : nx.lead || "다음";
+  return T.i + 1 < STEPS.length ? `다음 단계: ${STEPS[T.i + 1].c}` : "둘러보기 마치기";
+}
+function guide() {
+  if (T.i >= STEPS.length) return endGuide();
+  const S = STEPS[T.i], ph = S.ps[T.p], good = ph.good ? ph.good() : null, ai = ph.ai ? ph.ai() : null;
+  const nx = S.ps[T.p + 1], willTap = !!(nx?.via && !nx.via.done?.());
+  const dots = S.ps.length > 1 ? `<span class="pd" aria-label="차례 ${T.p + 1} / ${S.ps.length}">${S.ps.map((_, j) => `<i class="${j < T.p ? "d" : j === T.p ? "on" : ""}"></i>`).join("")}</span>` : "";
+  const aiRow = ai?.length ? `<div><dt>${ai.some(([b]) => b) ? "AI가 한 일" : "서비스가 한 일"}</dt><dd class="ail">${ai.map(([b, t]) => `<p>${b ? `<span class="badge ${b[0]}">${b[1]}</span>` : ""}${esc(t)}</p>`).join("")}</dd></div>` : "";
+  const goodRow = good ? `<div class="good"><dt>좋은 점</dt><dd>${good.tx ? `<p class="gtx">${esc(good.tx)}</p>` : `<p class="big">${esc(String(good.n))}${good.u ? `<small>${esc(good.u)}</small>` : ""}</p><p class="gc">${esc(good.cap)}</p>${good.sub ? `<p class="gs">${esc(good.sub)}${/경보 정확도/.test(good.u || "") ? ` · <a href="/ai" target="_blank" rel="noopener">AI 검증 결과</a>` : ""}</p>` : ""}`}</dd></div>` : "";
+  $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>${T.i + 1} / ${STEPS.length}</b> · ${esc(S.who)}</p>${dots}</div>
+    <h1 class="gt">${esc(txt(ph.t))}</h1>
+    <dl class="rows"><div><dt>여기서 볼 것</dt><dd>${esc(txt(ph.see))}</dd></div>${aiRow}${goodRow}</dl>
+    ${T.err ? `<p class="err" role="alert">${esc(T.err)}</p>` : ""}
+    <div class="go">${ph.note ? `<p class="note">${esc(ph.note)}</p>` : ""}
+      <div class="btns"><button class="back" data-act="prev" ${(T.i === 0 && T.p === 0) || T.busy ? "disabled" : ""}>← 이전</button>
+      <button class="cta${willTap ? "" : " next"}" data-act="do" ${T.busy ? "disabled" : ""}>${T.busy ? `<i class="spin" aria-hidden="true"></i>화면에서 누르는 중` : `${esc(btnLabel())} →`}</button></div>
+      <p class="hint">${willTap ? `단추를 누르면 ${side()} 화면의 실제 단추를 대신 눌러요` : `${side()} 화면을 직접 눌러 봐도 돼요`}${T.i + 1 < STEPS.length ? ` · <button class="skip" data-act="skip" ${T.busy ? "disabled" : ""}>이 단계 건너뛰기</button>` : ""}</p>
+    </div>`;
+  chips();
+}
+// 단계 막대 양끝 흐림: 왼쪽·오른쪽에 더 있는 단계가 있을 때만
+function chipEdge() {
+  const c = $("chips"); if (!c) return;
+  c.classList.toggle("fl", c.scrollLeft > 2);
+  c.classList.toggle("fr", c.scrollLeft + c.clientWidth < c.scrollWidth - 2);
+}
+function chips() {
+  $("chips").innerHTML = STEPS.map((s, j) => `<button data-act="go" data-i="${j}" ${j === T.i ? 'aria-current="step"' : ""} class="${j < T.max || j < T.i ? "done" : ""}" ${j > T.max || T.busy ? "disabled" : ""}><b>${j + 1}</b>${esc(s.c)}</button>`).join("")
+    + `<button data-act="go" data-i="${STEPS.length}" ${T.i >= STEPS.length ? 'aria-current="step"' : ""} ${T.max < STEPS.length || T.busy ? "disabled" : ""}><b>✓</b>정리</button>`;
+  $("chips").querySelector('[aria-current="step"]')?.scrollIntoView({ inline: "center", block: "nearest" });
+  chipEdge();
+  if (!chipEdge.on) { chipEdge.on = 1; $("chips").addEventListener("scroll", chipEdge, { passive: true }); addEventListener("resize", chipEdge); }
+}
+function endGuide() {
+  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 예보 현황"], ["/data", "데이터 활용"], ["/biz", "사업화 계획"]].filter((x) => x[0]);
+  show([]);
+  for (const n of NAMES) delete HOLES[n];
+  const rec = STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.c)}</p><p class="rs">${esc(txt(s.ps[0].t))}</p></div><p class="rn">${r ? esc(r) : ""}</p></li>`; }).join("");
+  $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>방금 둘러보며 실제로 누른 기록이에요, 아래 화면은 새 탭에서 이어서 직접 눌러 볼 수 있어요</p>
+    <div class="links">${links.map(([u, t], j) => `<a class="${j === 3 ? "main1" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
+    <ol class="recap">${rec}</ol>`;
+  $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>둘러보기 끝</b></p></div><h1 class="gt">오늘 밤 붐빌 동네를 AI가 미리 읽고, 손님을 빈자리 있는 골목 가게로 나눠요</h1>
+    <dl class="rows"><div><dt>이 서비스의 AI 셋</dt><dd class="ail">
+      <p><span class="badge ai1">붐빔 예보 AI</span>서울 생활인구로 배움, 낮 12시·저녁 6시·밤 1시간마다</p>
+      <p><span class="badge ai2">귀가 예보 AI</span>서울 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
+      <p><span class="badge cl">밤 비서 AI</span>할인 문구·번역, 코스 이유, 오늘 밤 행사 찾기${esc(offAI())}</p></dd></div></dl>
+    <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기 →</a>
+      <div class="nav2"><button data-act="prev">← 이전</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">전체 둘러보기 · ${ALL.length}단계</a>` : `<a href="/tour?q=1">핵심만 둘러보기</a>`}</div></div>`;
+  chips();
+}
+
+// ---------- 옮기기 ----------
+function keep() { const S = STEPS[T.i]; if (!S) return; for (const ph of S.ps.slice(0, T.p + 1)) { const g = ph.good?.(); if (g?.short || g?.n) T.rec[T.i] = g.short || `${g.n}${g.u ? " " + g.u : ""}`; } }
+async function goStep(i, p = 0) {
+  keep();
+  T.i = i; T.p = p; T.err = ""; T.max = Math.max(T.max, i);
+  for (const n of NAMES) delete HOLES[n];
+  save();
+  if (i >= STEPS.length) return guide();
+  T.busy = true; guide();
+  $("guide").scrollTop = 0;
+  try { await STEPS[i].enter(); await showPhase(); }
+  catch (e) { T.err = `${e.message}. ${side()} 화면을 직접 눌러 보거나 「새 방에서 다시」를 눌러 주세요`; }
+  T.busy = false; guide();
+}
+async function showPhase() {
+  const S = STEPS[T.i], ph = S.ps[T.p];
+  await phEnter(S, ph);
+  await spot(ph.holes ? ph.holes() : {});
+}
+async function next() {
+  const S = STEPS[T.i], nx = S.ps[T.p + 1];
+  if (!nx) return goStep(T.i + 1);
+  T.busy = true; T.err = ""; guide();
+  try {
+    if (nx.via && !nx.via.done?.()) await nx.via.run();
+    T.p++; save();
+    await showPhase();
+  } catch (e) { T.err = `${e.message}. 한 번 더 누르거나 ${side()} 화면을 직접 눌러 주세요`; }
+  T.busy = false; keep(); save(); guide();
+  $("guide").scrollTop = 0;
+}
+async function prev() {
+  if (T.i >= STEPS.length) return goStep(STEPS.length - 1, STEPS[STEPS.length - 1].ps.length - 1);
+  if (T.p > 0) { T.busy = true; T.err = ""; T.p--; save(); guide(); try { await showPhase(); } catch { /* 화면이 바뀌었으면 밝히기만 못함 */ } T.busy = false; guide(); return; }
+  if (T.i > 0) goStep(T.i - 1, STEPS[T.i - 1].ps.length - 1);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-act]");
+  if (!b || b.disabled || T.busy || !b.closest("#guide, #chips")) return;
+  const a = b.dataset.act;
+  if (a === "do") next();
+  else if (a === "prev") prev();
+  else if (a === "skip") goStep(T.i + 1);
+  else if (a === "go") goStep(+b.dataset.i);
+  else if (a === "again") { try { sessionStorage.removeItem(SK); } catch { /* 없음 */ } location.href = "/tour" + (Q ? "?q=1" : ""); }
+});
+// 키보드: 오른쪽 화살표·Enter는 큰 단추, 왼쪽 화살표는 이전(글 칸에 쓰는 중이 아닐 때)
+document.addEventListener("keydown", (e) => {
+  if (T.busy || e.target.closest?.("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === "ArrowRight") { e.preventDefault(); T.i < STEPS.length && next(); }
+  else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
+});
+
+// ---------- 시작 ----------
+if (!ROOM || !mine?.admin) {
+  if (ROOM) location.replace("/tour" + (Q ? "?q=1" : "")); // 다른 기기에서 연 방 주소는 열쇠가 없어 새 방으로
+  else openRoom();
+} else {
+  const [v, st] = await Promise.all([fetch("/verify.json").then((r) => r.json()).catch(() => null), fetch("/api/status").then((r) => r.json()).catch(() => ({}))]);
+  T.V = v; T.ai = !!st.ai;
+  const i = Math.min(T.i, STEPS.length);
+  goStep(i, i < STEPS.length ? Math.min(T.p || 0, STEPS[i].ps.length - 1) : 0);
+}

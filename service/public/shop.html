@@ -1,15 +1,17 @@
 <!doctype html>
 <html lang="ko">
 <head>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#F5F6F8">
 <meta name="robots" content="noindex">
-<title>밤예보 AI · 사장님 계산대</title>
+<title>밤예보 AI · 사장님 앱</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
-/* 사장님 화면 글씨: 판단에 쓰는 글은 18px 이상·숫자 굵게(#63 점검 14), 규칙·출처 줄만 17px, 누르는 곳은 모두 56px 이상(점검 16) */
+/* 사장님 앱 글씨: 판단에 쓰는 글은 18px 이상·숫자 굵게(#63 점검 14), 규칙·출처 줄만 17px, 누르는 곳은 모두 56px 이상(점검 16) */
 .awake { height: 56px; padding: 0 16px; border-radius: 16px; background: #fff; border: 1.5px solid var(--lln); font-size: 17px; font-weight: 800; color: var(--l1); display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
 .awake i { width: 10px; height: 10px; border-radius: 50%; background: var(--l3); }
 .awake.on { border-color: var(--k1); }
@@ -32,6 +34,8 @@
 .seg button { flex: 1; height: 64px; border-radius: 14px; background: #fff; border: 1.5px solid var(--lln); font-size: 19px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .seg i { width: 12px; height: 12px; border-radius: 50%; }
 .seg .sel { background: var(--inkbg); border: 2.5px solid var(--ink); }
+/* 폭 360 폰(PC 사장님 화면 폰 그림도 낮은 화면에선 360): 「빈자리 많음」이 두 줄로 갈라져서(12/17 새벽) 글 길이만큼 폭, 한 줄, 17px */
+@media (max-width: 380px) { .seg button { flex: 1 1 auto; white-space: nowrap; font-size: 17px; gap: 6px; padding: 0 8px; } .seg i { width: 10px; height: 10px; } }
 .undo { height: 56px; padding: 0 14px; margin-right: -6px; border-radius: 12px; background: none; font-size: 18px; font-weight: 800; color: var(--ink); white-space: nowrap; }
 /* 오는 중 칸: 늘 두 줄 */
 .coming { margin: 16px 20px 0; padding: 14px 16px; border-radius: 16px; background: var(--inkbg); }
@@ -70,6 +74,7 @@
 .offnow .hb { display: block; height: 6px; border-radius: 3px; background: var(--lln); margin-top: 8px; overflow: hidden; }
 .offnow .hb i { display: block; height: 100%; background: var(--ink); transition: width .2s linear; }
 .propdone { margin: 14px 20px 0; font-size: 18px; font-weight: 700; color: var(--l1); }
+.aiband { margin: 12px 20px 0; }
 .fcnow { margin: 14px 20px 0; padding-top: 14px; border-top: 1px solid var(--lln); }
 .fcnow p { font-size: 18px; color: var(--l2); font-weight: 600; }
 .fcnow b { font-weight: 800; color: var(--l1); }
@@ -82,6 +87,28 @@
 .toast { margin-top: 8px; padding: 12px 16px; border-radius: 14px; background: var(--l1); color: #fff; font-size: 17px; font-weight: 700; }
 .toast.err { background: #FDECEE; color: #8E1630; border: 1px solid #F1B9C3; }
 #dock .prop { margin: 8px 0 0; box-shadow: 0 -6px 28px rgba(17,19,24,.22); }
+/* 손님 질문(A안 12/15): 카톡 모양, 하늘색 대화 바탕·손님 흰 말풍선(왼쪽 얼굴)·내 답은 노란 말풍선 단추 */
+/* 손님 질문: 손님 앱 대화 판(index.html .dm*)과 같은 「밤예보 대화」 모양(12/15 기획자 지시): 남색 둥근 네모 얼굴, 상대는 흰 말풍선, 내 답은 달빛, 첫 추천은 달빛 단추 */
+.dmo { margin-top: 8px; border-radius: 18px; overflow: hidden; background: #F1F3F9; box-shadow: 0 -6px 28px rgba(17,19,24,.22); }
+.dmo .dk { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 16px; background: #fff; border-bottom: 1px solid #E3E6EF; }
+.dmo .dk b { font-size: 19px; font-weight: 800; } .dmo .dk span { font-size: 15px; color: var(--l3); font-weight: 600; }
+.dmo .kth { padding: 12px 12px 4px; display: flex; flex-direction: column; gap: 8px; max-height: 34vh; overflow-y: auto; }
+.dmo .kr { display: flex; gap: 8px; align-items: flex-start; }
+.dmo .kr.me { justify-content: flex-end; }
+.dmo .kav { flex: none; width: 40px; height: 40px; border-radius: 14px; background: #1C2440; color: #9DB2FF; display: grid; place-items: center; }
+.dmo .kav svg { width: 24px; height: 24px; }
+.dmo .kn { font-size: 15px; color: #39415A; font-weight: 700; margin-bottom: 3px; }
+.dmo .kb { display: inline-block; padding: 10px 14px; border-radius: 6px 18px 18px 18px; background: #fff; color: #141A2E; font-size: 18px; font-weight: 700; line-height: 1.45; box-shadow: inset 0 0 0 1px #DDE2EE; }
+.dmo .kr.me .kb { background: #9DB2FF; color: #0B1020; border-radius: 18px 6px 18px 18px; font-weight: 600; font-size: 17px; box-shadow: none; }
+.dmo .korig { margin-top: 4px; font-size: 15px; color: #4A5270; }
+.dmo .dsug { display: flex; align-items: center; gap: 6px; padding: 8px 14px 6px; font-size: 15px; font-weight: 700; color: #232B45; }
+.dmo .aim { flex: none; padding: 0 6px; border: 1.5px solid #3A4BD6; border-radius: 6px; color: #3A4BD6; font-size: 13px; font-weight: 800; line-height: 18px; background: #fff; }
+.dmo .dans { display: flex; flex-direction: column; gap: 8px; padding: 2px 12px 14px; }
+.dmo .dans button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 56px; padding: 10px 14px; border-radius: 16px; background: #9DB2FF; color: #0B1020; text-align: left; }
+.dmo .dans button + button { background: #fff; box-shadow: inset 0 0 0 1.5px #B9C6F5; }
+.dmo .dans button b { font-size: 17px; font-weight: 800; line-height: 1.4; }
+.dmo .dans button small { display: flex; align-items: center; gap: 6px; font-size: 14px; color: #39415A; font-weight: 600; }
+.dmo .dans button:disabled { opacity: .5; }
 .rise { animation: up .22s cubic-bezier(.2,.8,.2,1); }
 .ask { margin-top: 8px; padding: 16px 18px 18px; border-radius: 18px; background: #fff; border: 2px solid var(--ink); box-shadow: 0 -6px 28px rgba(17,19,24,.22); }
 .ask .ah { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
@@ -118,31 +145,49 @@
 .ofl dd { margin: 0; font-size: 18px; font-weight: 700; line-height: 1.45; }
 .offer .fl { display: inline-block; vertical-align: 3px; margin-left: 2px; padding: 0 8px; border: 1.5px solid rgba(255,255,255,.85); border-radius: 8px; font-size: 17px; font-weight: 800; line-height: 28px; letter-spacing: 0; white-space: nowrap; }
 .when { font-size: 17px; font-weight: 700; color: var(--l2); white-space: nowrap; }
-/* 18시 준비: 낮 12시 예보(판단 먼저) + 19~3시 띠(막대 높이 = %, 빈 시각 표시) */
+/* 18시 준비: 낮 12시 예보(판단 먼저) + 오늘 밤 시간표(시각 · 쉬운 말 · 할 일, 빈 시각 줄) */
 .fc { margin-top: 18px; background: #fff; padding: 18px 20px 16px; border-top: 1px solid var(--lln); border-bottom: 1px solid var(--lln); }
 .fcl { margin-top: 10px; font-size: 17px; color: var(--l2); line-height: 1.45; }
 .fck { font-size: 17px; font-weight: 700; color: var(--l2); }
 .fch { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.3; margin-top: 4px; }
+.evs { margin-top: 0; border-top: 0; }
+.evs .aim { display: inline-block; padding: 0 6px; margin-right: 4px; border: 1px solid var(--moon2); border-radius: 6px; color: var(--moon2); font-size: 15px; font-weight: 800; line-height: 20px; }
+.evl { list-style: none; margin: 10px 0 0; padding: 0; }
+.evl li { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid var(--lln); }
+.evl li:first-child { border-top: 0; }
+.evl b { font-size: 18px; font-weight: 800; color: var(--l1); line-height: 1.35; }
+.evl span { font-size: 16px; color: var(--l2); line-height: 1.4; }
 .fcs { font-size: 18px; font-weight: 700; color: var(--l2); margin-top: 6px; }
-.band { display: grid; grid-template-columns: repeat(9, 1fr); margin-top: 14px; }
-.band .c { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 5px; border-radius: 8px; }
-.band .c.on { background: var(--inkbg); }
-.band .bw { height: 40px; width: 100%; display: flex; align-items: flex-end; justify-content: center; border-bottom: 1px solid var(--lln); }
-.band .b { display: block; width: 62%; border-radius: 4px 4px 0 0; }
-.band .b.lv1 { background: var(--k1); } .band .b.lv2 { background: var(--k2); } .band .b.lv3 { background: var(--k3); } .band .b.lv4 { background: var(--k4); }
-.band .hh { font-size: 17px; font-weight: 600; color: var(--l2); font-variant-numeric: tabular-nums; }
-.band .pp { font-size: 17px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.05em; white-space: nowrap; }
-.band .vac { grid-row: 2; text-align: center; font-size: 16px; font-weight: 800; color: var(--ink); border-top: 2px solid var(--ink); margin: 4px 3px 0; padding-top: 3px; white-space: nowrap; } /* 3칸 넘으면 「우리 가게 빈 시각」, 짧으면 「빈 시각」 */
-.lgd { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 12px; font-size: 17px; font-weight: 600; color: var(--l2); }
-.lgd span { display: inline-flex; align-items: center; gap: 6px; }
-.lgd .b { display: inline-block; width: 18px; height: 10px; border-radius: 4px; }
-.lgd .b.lv1 { background: var(--k1); } .lgd .b.lv2 { background: var(--k2); } .lgd .b.lv3 { background: var(--k3); } .lgd .b.lv4 { background: var(--k4); }
+/* 오늘 밤 시간표(그래프 대신): 시각 · 쉬운 말 · 할 일 · 작은 %, 우리 가게가 보통 한가한 때 줄은 바탕색(색 줄은 뜻이 안 읽혀 뺌, 12/15 처음 보는 AI) */
+.fct-h { margin-top: 16px; font-size: 16px; font-weight: 700; color: var(--l2); }
+.fct { list-style: none; margin: 6px 0 0; padding: 0; }
+.fct li { display: grid; gap: 2px; padding: 10px 12px; border-top: 1px solid var(--lln); position: relative; }
+.fct .tr1 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.fct .tt { font-size: 19px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.fct .tw { font-size: 18px; font-weight: 800; color: var(--l1); white-space: nowrap; }
+.fct .td { font-size: 17px; font-weight: 600; color: var(--l1); line-height: 1.4; }
+.fct .tp { font-size: 15px; font-weight: 600; color: var(--l2); line-height: 1.3; }
+.fct li.on { background: var(--inkbg); border-radius: 10px; border-top-color: transparent; }
+.fct li.on + li { border-top-color: transparent; }
+.fct .vac { font-style: normal; font-weight: 800; color: var(--ink); }
+.ahd { margin-top: 0; border-top: 0; }
+.ahl { list-style: none; margin: 12px 0 0; padding: 0; }
+.ahl li { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--lln); }
+.ahl li:first-child { border-top: 0; }
+.ahl .ad { font-size: 18px; color: var(--l2); font-weight: 600; min-width: 0; }
+.ahl .ad b { display: block; color: var(--l1); font-weight: 800; font-size: 19px; }
+.ahl .ad span { white-space: nowrap; font-size: 16px; }
+.ahl .al { display: inline-flex; align-items: center; gap: 6px; font-size: 17px; font-weight: 700; color: var(--l2); white-space: nowrap; }
+.ahl .al .b { display: inline-block; width: 18px; height: 10px; border-radius: 4px; }
+.ahl .al .b.lv1 { background: var(--k1); } .ahl .al .b.lv2 { background: var(--k2); } .ahl .al .b.lv3 { background: var(--k3); } .ahl .al .b.lv4 { background: var(--k4); }
+.ahl .ap { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right; min-width: 4.6em; }
+.ahl .ap small { display: block; font-size: 15px; font-weight: 600; color: var(--l2); }
 .plandone { margin: 18px 20px 0; padding-bottom: 14px; border-bottom: 1px solid var(--lln); display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .plandone p { font-size: 18px; color: var(--l1); line-height: 1.5; }
 .plandone b { display: block; font-size: 20px; font-weight: 800; color: var(--l1); }
 .redo { flex: none; height: 56px; padding: 0 18px; border-radius: 14px; background: #fff; border: 1.5px solid var(--lln); font-size: 18px; font-weight: 800; color: var(--ink); }
 .nooffer { margin: 18px 20px 0; padding-bottom: 14px; border-bottom: 1px solid var(--lln); font-size: 18px; font-weight: 700; color: var(--l2); }
-/* 손님 화면 미리 보기(손님 폰과 같은 남색 판), 다섯 말 칩은 늘 보임 */
+/* 손님 앱 미리 보기(손님 앱과 같은 남색 판), 다섯 말 칩은 늘 보임 */
 .pv { margin: 18px 20px 0; }
 .pvh { font-size: 18px; font-weight: 800; }
 .lcs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -161,7 +206,7 @@
 @keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; border-color: var(--moon); } .prop .hb i, .offnow .hb i { transition: none; } }
 
-/* 찍힌 순간(손님 폰과 같은 색), 사장님 쪽 빗금은 멈춘 무늬(사진 속임 막기는 손님 폰에만, 2초 넘는 움직임 금지, #63 점검 6) */
+/* 찍힌 순간(손님 앱과 같은 색), 사장님 쪽 빗금은 멈춘 무늬(사진 속임 막기는 손님 앱에만, 2초 넘는 움직임 금지, #63 점검 6) */
 .res { position: fixed; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: auto; }
 .res .in { position: relative; max-width: 480px; width: 100%; margin: 0 auto; min-height: 100%; display: flex; flex-direction: column; }
 .res.ok { background: #3A4BD6; color: #fff; }
@@ -232,6 +277,10 @@
 .gone { padding: 80px 24px; text-align: center; }
 .gone h2 { font-size: 26px; font-weight: 800; }
 .gone p { margin-top: 10px; color: var(--l2); }
+.gone .golink { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; margin-top: 20px; padding: 0 24px; border-radius: 16px; background: #fff; border: 1.5px solid #D6DAE1; color: var(--l1); font-size: 17px; font-weight: 800; text-decoration: none; }
+/* 가게 이름 옆 ⌄(폰에서 바로 연 사장님 앱만, owner.js TOP): 누르면 가게 고르기(/owner), 누르는 곳 44px이되 머리줄 높이는 그대로 */
+.tt0 h1 .swap { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -8px 0; color: inherit; text-decoration: none; }
+.tt0 h1 .swap svg { width: 20px; height: 20px; flex: none; color: var(--l2); }
 /* #69 18시 제안 나: 흰 카드 + 아이콘 줄, 단추만 파랑(기획자 12/12 지시) */
 .prop.offer.wh { background: #fff; color: var(--l1); border: 2px solid var(--ink); }
 .offer.wh .olab { font-size: 16px; font-weight: 800; color: var(--ink); }
@@ -250,6 +299,133 @@
 .offer.wh .row button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .offer.wh .pw { color: var(--l2); }
 .offer.wh .hb { background: var(--inkbg); } .offer.wh .hb i { background: var(--ink); }
+/* 카드 한 벌(12/17 #128): 칸마다 여백·모서리·테두리가 제각각이었음(QR은 화면 끝까지 흰 띠, 숫자 칸만 테두리, 할인·예보는 맨글)
+   → 배민사장님·토스플레이스 사장님 앱처럼 회색 바탕 위 흰 카드 하나의 규칙: 양옆 16px, 카드 사이 12px, 모서리 20px, 안쪽 16px, 얇은 선
+   위계: 머리줄(흰 띠) → 계산대 QR → 지금 자리(세 단추) → AI 방금 한 일 → 오는 손님 → 오늘 쿠폰 손님 → 할인 → 다음 1시간 예보 → 맨 아래 규칙 한 줄 */
+body.light { background: #F2F4F6; }
+.wrap { background: #F2F4F6; padding-bottom: 8px; }
+.top { background: #fff; border-bottom: 1px solid #E8EBEF; padding: 8px 12px 8px 20px; }
+.top h1 { font-size: 21px; }
+.awake { height: 56px; border: 0; background: #F2F4F6; border-radius: 14px; font-size: 16px; color: var(--l2); }
+.awake.on { background: #E6F6F5; color: #146E69; }
+.qr, .sec, .coming, .today, .offnow, .propdone, .fcnow, .fc, .plandone, .nooffer, .pv, .aiband { margin: 12px 16px 0; padding: 16px; background: #fff; border: 1px solid #E8EBEF; border-radius: 20px; }
+.lockno { margin: 8px 16px 0; }
+.qr { padding: 12px 16px 8px; }
+.qrbox { width: 136px; height: 136px; } /* 세 단추가 첫 화면 위쪽(480px 안)에 오게 */
+.sec { padding-top: 4px; }
+.sech { min-height: 56px; }
+.sech b, .cardh { font-size: 18px; font-weight: 800; color: var(--l1); }
+.cardh { display: block; margin-bottom: 10px; }
+/* 지금 자리: 같은 폭 세 칸 고르개(회색 판 위 흰 칸), 색 점은 글 위로 올려 360px 폰에서도 「빈자리 많음」이 한 줄 */
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #F2F4F6; border-radius: 16px; }
+.seg button { height: 64px; flex-direction: column; gap: 6px; border: 0; border-radius: 12px; background: transparent; font-size: 17px; font-weight: 700; color: var(--l2); padding: 0 2px; white-space: nowrap; }
+.seg i { width: 10px; height: 10px; }
+.seg .sel { background: #fff; border: 0; color: var(--l1); font-weight: 800; box-shadow: 0 1px 3px rgba(17,19,24,.12), inset 0 0 0 2px var(--ink); }
+@media (max-width: 380px) { .seg button { flex: initial; font-size: 16px; gap: 6px; padding: 0 2px; } }
+.aiband { background: var(--inkbg); border-color: #D5DAFA; padding: 12px 16px; }
+.coming { background: #fff; }
+.coming:not(.none) { background: var(--inkbg); border-color: #D5DAFA; }
+.coming .c1 b { font-size: 18px; }
+.seatl { font-size: 17px; }
+/* 오늘 쿠폰 손님: 숫자 세 칸은 카드 안 칸 나눔(테두리 상자 안 상자 없앰) */
+.stats { border: 0; border-radius: 0; background: none; }
+.stats > div { padding: 2px 8px 2px 12px; }
+.stats > div:first-child { padding-left: 0; }
+.stats > div + div { border-left: 1px solid #E8EBEF; }
+.stats .l { font-size: 15px; }
+.cpl { margin-top: 12px; padding-top: 12px; border-top: 1px solid #E8EBEF; font-size: 17px; }
+.more { border: 0; background: #F2F4F6; }
+.paid { border-color: #E8EBEF; }
+.offnow { gap: 12px; }
+.offnow p { font-size: 17px; }
+.offnow button { border: 0; background: #F2F4F6; }
+.propdone { font-size: 17px; }
+.fcnow { border-top: 1px solid #E8EBEF; }
+.fcnow p { font-size: 17px; }
+.terms { margin: 14px 24px 24px; font-size: 15px; }
+/* 18시 준비: 제안 카드(지금 할 일)는 파랑 테두리로 맨 위, 예보·행사·사흘 예보도 같은 카드 */
+.prop.offer.wh { margin: 12px 16px 0; border-radius: 20px; }
+.fc { border-top: 1px solid #E8EBEF; border-bottom: 1px solid #E8EBEF; }
+.evs, .ahd { margin-top: 12px; border-top: 1px solid #E8EBEF; }
+.plandone, .nooffer { border-bottom: 1px solid #E8EBEF; padding-bottom: 16px; }
+.redo { border: 0; background: #F2F4F6; }
+.fct { margin-left: -12px; margin-right: -12px; } /* 시간표 줄 글자가 카드 제목과 같은 왼쪽 선에(줄 바탕 칠 여백 12px만큼 밖으로) */
+/* 12/17 밤 화면 다시 짬(사장님 탭 지적: 오늘 예보 없음, 「AI 방금 한 일」·「오는 중」 뜻 모름, 수수료 글자 잘림, 카드 줄바꿈, 기능 적음)
+   머리줄 영업 상태 → 바로 가기 칩(따라옴) → 오늘 밤 예보 → 계산대 QR → 지금 자리 → 방문 예정 → 오늘 실적 네 칸 → 할인·쿠폰 → 손님 문의 */
+.tt0 { min-width: 0; }
+.tt0 h1 { overflow-wrap: anywhere; }
+.opn { display: flex; align-items: center; gap: 6px; margin-top: 2px; font-size: 15px; font-weight: 700; color: #146E69; white-space: nowrap; }
+.opn i { width: 8px; height: 8px; border-radius: 50%; background: var(--k1); }
+.jump { position: sticky; top: 0; z-index: 5; display: flex; overflow-x: auto; margin-top: 12px; padding: 0 8px; background: #fff; border-top: 1px solid #E8EBEF; border-bottom: 1px solid #E8EBEF; scrollbar-width: none; }
+.jump::-webkit-scrollbar { display: none; }
+.jump button { flex: none; height: 56px; padding: 0 12px; border: 0; border-radius: 0; background: none; font-size: 16px; font-weight: 700; color: var(--l2); white-space: nowrap; }
+.jump button:hover { color: var(--l1); }
+.fband, .fband0 { display: flex; align-items: center; gap: 8px; width: 100%; height: 56px; padding: 0 16px 0 20px; border: 0; border-radius: 0; background: #EEF1FE; border-bottom: 1px solid #D5DAFA; text-align: left; color: var(--l1); }
+.fband0 { background: none; border: 0; height: 0; }
+.fband .ft { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fband .ft b { font-weight: 800; }
+.fband .fa { flex: none; font-size: 22px; color: var(--l2); }
+.jump button em { font-style: normal; display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 6px; margin-left: 4px; border-radius: 11px; background: #E5484D; color: #fff; font-size: 15px; font-weight: 800; }
+#s-fc, #s-qr, #s-seat, #s-come, #s-today, #s-off, #s-dm { scroll-margin-top: 68px; }
+.tn, .inbox { margin: 12px 16px 0; padding: 16px; background: #fff; border: 1px solid #E8EBEF; border-radius: 20px; }
+.tn { border-color: #D5DAFA; }
+.tnk { font-size: 15px; font-weight: 700; color: var(--l2); }
+.tnh { margin-top: 4px; font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.35; color: var(--l1); word-break: keep-all; }
+.tn .fcnow { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid #E8EBEF; border-radius: 0; }
+.tn .fcnow p { word-break: keep-all; line-height: 1.45; }
+.tn .fcnow p + p { margin-top: 4px; }
+.aim { display: inline-block; padding: 0 6px; margin-right: 2px; border: 1.5px solid #3A4BD6; border-radius: 6px; color: #3A4BD6; font-size: 15px; font-weight: 800; line-height: 20px; vertical-align: 1px; }
+.ttb { margin-top: 12px; width: 100%; min-height: 56px; padding: 8px 12px; border-radius: 14px; border: 0; background: #F2F4F6; font-size: 16px; font-weight: 800; color: var(--l1); }
+.tn .fct { margin: 8px -12px 0; }
+.tn .fcl { font-size: 15px; word-break: keep-all; }
+.cardh span { margin-left: 6px; font-size: 15px; font-weight: 700; color: var(--l2); }
+/* 오늘 실적: 두 줄 두 칸, 숫자는 한 줄(잘리지 않게 칸 폭 반) */
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 0; }
+.stats > div, .stats > div:first-child { padding: 0 8px 0 12px; }
+.stats > div:nth-child(odd) { padding-left: 0; border-left: 0; }
+.stats > div + div { border-left: 1px solid #E8EBEF; }
+.stats > div:nth-child(odd) { border-left: 0; }
+.stats .l { font-size: 15px; white-space: nowrap; }
+.stats .v { font-size: 22px; white-space: nowrap; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+.stats .v small { font-size: 16px; margin-left: 1px; }
+/* 할인·쿠폰 카드 */
+.offnow { display: block; }
+.ost { display: inline-block; margin-left: 6px; padding: 0 10px; border-radius: 999px; font-size: 15px; font-weight: 800; line-height: 26px; vertical-align: 2px; }
+.cardh .ost.on { color: #146E69; background: #E6F6F5; }
+.cardh .ost.off { color: #9A3412; background: #FFF1E6; }
+.cardh .ost.no { color: var(--l2); background: #F2F4F6; }
+.offnow .ow { font-size: 17px; line-height: 1.5; color: var(--l1); }
+.offnow .cpl { margin-top: 10px; padding-top: 10px; font-size: 16px; font-weight: 700; word-break: keep-all; }
+.cbar { display: block; height: 8px; margin-top: 8px; border-radius: 4px; background: #E8EBEF; overflow: hidden; }
+.cbar i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
+.offnow .obtn { margin-top: 12px; width: 100%; height: 56px; border-radius: 14px; border: 0; background: #F2F4F6; font-size: 17px; font-weight: 800; color: var(--l1); }
+.ohold { display: flex; align-items: center; gap: 12px; margin-top: 12px; }
+.ohold p { flex: 1; font-size: 17px; }
+.ohold button { flex: none; height: 56px; padding: 0 16px; border-radius: 14px; border: 0; background: #F2F4F6; color: var(--l1); font-size: 17px; font-weight: 800; }
+/* 손님 문의 목록 */
+.inbox ul { list-style: none; margin: 0; padding: 0; }
+.inbox li { padding: 12px 0; border-top: 1px solid #E8EBEF; }
+.inbox .ih { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.inbox .ih b { font-size: 17px; font-weight: 800; }
+.ist { flex: none; padding: 0 10px; border-radius: 999px; font-size: 15px; font-weight: 800; line-height: 26px; color: var(--l2); background: #F2F4F6; }
+.ist.w { color: #fff; background: #E5484D; }
+.inbox .ib { margin-top: 4px; font-size: 17px; color: var(--l1); line-height: 1.45; word-break: keep-all; }
+.inbox .ia { margin-top: 2px; font-size: 16px; color: var(--l2); line-height: 1.45; word-break: keep-all; }
+.inbox .it { margin-top: 2px; font-size: 15px; color: var(--l2); }
+.inbox .iz { font-size: 17px; color: var(--l2); }
+.coming b { word-break: keep-all; }
+.seatl, .terms { word-break: keep-all; }
+/* 화면 맨 아래 한 줄 「가게 이름은 실제, …시연용 예시」(칸마다 붙이던 표지를 한 번으로 모음, 12/17 남의 눈 심사) */
+.demo { margin: -12px 24px 28px; font-size: 15px; color: var(--l2); line-height: 1.5; word-break: keep-all; }
+.today .iz { font-size: 17px; color: var(--l2); word-break: keep-all; }
+/* 함께 둘러보기(/tour)는 단계마다 그 칸만 보이게 body에 data-tf를 붙임(12/15 기획자 지시), 사장님 앱을 따로 열면 다 보임 */
+body[data-tf]:not([data-tf="dm"]) #dock { display: none !important; }
+body[data-tf="dm"] #dock { position: static; padding-bottom: 12px; } /* 12/17 둘러보기 5단계: 문의 칸이 폰 맨 아래에 붙어 가운데가 비었음 → 「오는 중」 칸 바로 밑에 이어 붙임 */
+body[data-tf="dm"] #app { min-height: 0; padding-bottom: 0 !important; } /* 위 줄과 짝: 본문 칸이 화면 높이(.wrap 100vh)와 문의 칸 높이만큼 여백(owner.js)을 가져 문의 칸이 그 아래로 밀렸음 */
+body[data-tf="dm"] #app > :not(header.top, .coming) { display: none !important; }
+body[data-tf="fc"] #app > :not(header.top, section.fc:not(.evs, .ahd)) { display: none !important; }
+body[data-tf="offer"] #app > :not(header.top, section.offer, .plandone, .pv, .nooffer) { display: none !important; }
+body[data-tf="qr"] #app > :not(header.top, section.qr, .coming, .lockno) { display: none !important; }
 </style>
 </head>
 <body class="light">

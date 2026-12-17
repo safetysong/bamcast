@@ -1,0 +1,786 @@
+{
+ "t": "2026-12-14 23:09",
+ "by": "Claude Code 웹 검색 도구",
+ "from": "2026-12-15",
+ "to": "2026-12-19",
+ "events": [
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-15",
+   "start": "18:00",
+   "name": "서울빛초롱축제 2026",
+   "venue": "청계천(청계광장 분수대~삼일교)",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-16",
+   "start": "18:00",
+   "name": "서울빛초롱축제 2026",
+   "venue": "청계천(청계광장 분수대~삼일교)",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-17",
+   "start": "18:00",
+   "name": "서울빛초롱축제 2026",
+   "venue": "청계천(청계광장 분수대~삼일교)",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-18",
+   "start": "18:00",
+   "name": "서울빛초롱축제 2026",
+   "venue": "청계천(청계광장 분수대~삼일교)",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-19",
+   "start": "18:00",
+   "name": "서울빛초롱축제 2026",
+   "venue": "청계천(청계광장 분수대~삼일교)",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-15",
+   "start": "17:30",
+   "name": "광화문 마켓·서울라이트 광화문",
+   "venue": "광화문광장·세종로공원",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-16",
+   "start": "17:30",
+   "name": "광화문 마켓·서울라이트 광화문",
+   "venue": "광화문광장·세종로공원",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-17",
+   "start": "17:30",
+   "name": "광화문 마켓·서울라이트 광화문",
+   "venue": "광화문광장·세종로공원",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-18",
+   "start": "17:30",
+   "name": "광화문 마켓·서울라이트 광화문",
+   "venue": "광화문광장·세종로공원",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-19",
+   "start": "17:30",
+   "name": "광화문 마켓·서울라이트 광화문",
+   "venue": "광화문광장·세종로공원",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-15",
+   "start": "18:00",
+   "name": "서울라이트 DDP 2026 겨울",
+   "venue": "동대문디자인플라자(DDP) 전면부",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-16",
+   "start": "18:00",
+   "name": "서울라이트 DDP 2026 겨울",
+   "venue": "동대문디자인플라자(DDP) 전면부",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-17",
+   "start": "18:00",
+   "name": "서울라이트 DDP 2026 겨울 메인 미디어파사드",
+   "venue": "동대문디자인플라자(DDP) 전면부",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-18",
+   "start": "18:00",
+   "name": "서울라이트 DDP 2026 겨울 메인 미디어파사드",
+   "venue": "동대문디자인플라자(DDP) 전면부",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-19",
+   "start": "18:00",
+   "name": "서울라이트 DDP 2026 겨울 메인 미디어파사드",
+   "venue": "동대문디자인플라자(DDP) 전면부",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-18",
+   "start": "10:00",
+   "name": "서울광장 스케이트장(금·토 00:30까지)",
+   "venue": "서울광장",
+   "kind": "스포츠",
+   "size": "작은",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "종로·을지로",
+   "date": "2026-12-19",
+   "start": "10:00",
+   "name": "서울광장 스케이트장(금·토 00:30까지)",
+   "venue": "서울광장",
+   "kind": "스포츠",
+   "size": "작은",
+   "url": "https://news.seoul.go.kr/culture/archives/535603"
+  },
+  {
+   "area": "잠실",
+   "date": "2026-12-15",
+   "start": "18:00",
+   "name": "2026 롯데타운 크리스마스 마켓(야간 조명 쇼 18시부터)",
+   "venue": "잠실 롯데월드타워 월드파크 야외 잔디광장",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://viva100.com/article/20261108500109"
+  },
+  {
+   "area": "잠실",
+   "date": "2026-12-16",
+   "start": "18:00",
+   "name": "2026 롯데타운 크리스마스 마켓(야간 조명 쇼 18시부터)",
+   "venue": "잠실 롯데월드타워 월드파크 야외 잔디광장",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://viva100.com/article/20261108500109"
+  },
+  {
+   "area": "잠실",
+   "date": "2026-12-17",
+   "start": "18:00",
+   "name": "2026 롯데타운 크리스마스 마켓(야간 조명 쇼 18시부터)",
+   "venue": "잠실 롯데월드타워 월드파크 야외 잔디광장",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://viva100.com/article/20261108500109"
+  },
+  {
+   "area": "잠실",
+   "date": "2026-12-18",
+   "start": "18:00",
+   "name": "2026 롯데타운 크리스마스 마켓(야간 조명 쇼 18시부터)",
+   "venue": "잠실 롯데월드타워 월드파크 야외 잔디광장",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://viva100.com/article/20261108500109"
+  },
+  {
+   "area": "잠실",
+   "date": "2026-12-19",
+   "start": "18:00",
+   "name": "2026 롯데타운 크리스마스 마켓(야간 조명 쇼 18시부터)",
+   "venue": "잠실 롯데월드타워 월드파크 야외 잔디광장",
+   "kind": "축제",
+   "size": "중간",
+   "url": "https://viva100.com/article/20261108500109"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "15:00",
+   "name": "2026 서울 야간경제 활성화 해커톤 본선(무박, 12/19 12:30까지)",
+   "venue": "KT&G 상상플래닛",
+   "kind": "모임",
+   "size": "작은",
+   "url": "https://mediahub.seoul.go.kr/archives/2020094"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "11:00",
+   "name": "베리시 X 헬로키티 팝업",
+   "venue": "베리시 성수 플래그십(연무장길 36)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "11:00",
+   "name": "베리시 X 헬로키티 팝업",
+   "venue": "베리시 성수 플래그십(연무장길 36)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "11:00",
+   "name": "베리시 X 헬로키티 팝업",
+   "venue": "베리시 성수 플래그십(연무장길 36)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "11:00",
+   "name": "베리시 X 헬로키티 팝업",
+   "venue": "베리시 성수 플래그십(연무장길 36)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-19",
+   "start": "11:00",
+   "name": "베리시 X 헬로키티 팝업",
+   "venue": "베리시 성수 플래그십(연무장길 36)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "10:00",
+   "name": "쿠에른 홀리데이 팝업",
+   "venue": "태너리(성수이로 71)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "10:00",
+   "name": "쿠에른 홀리데이 팝업",
+   "venue": "태너리(성수이로 71)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "10:00",
+   "name": "쿠에른 홀리데이 팝업",
+   "venue": "태너리(성수이로 71)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "10:00",
+   "name": "쿠에른 홀리데이 팝업",
+   "venue": "태너리(성수이로 71)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-19",
+   "start": "10:00",
+   "name": "쿠에른 홀리데이 팝업",
+   "venue": "태너리(성수이로 71)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "10:00",
+   "name": "2026 올리브영 어워즈 팝업",
+   "venue": "올리브영N 성수(연무장7길 13)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "10:00",
+   "name": "2026 올리브영 어워즈 팝업",
+   "venue": "올리브영N 성수(연무장7길 13)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "10:00",
+   "name": "2026 올리브영 어워즈 팝업",
+   "venue": "올리브영N 성수(연무장7길 13)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "10:00",
+   "name": "2026 올리브영 어워즈 팝업",
+   "venue": "올리브영N 성수(연무장7길 13)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-19",
+   "start": "10:00",
+   "name": "2026 올리브영 어워즈 팝업",
+   "venue": "올리브영N 성수(연무장7길 13)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "10:00",
+   "name": "토리든 팝업",
+   "venue": "올리브영 뷰티 맨션 성수(성수이로 108)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "10:00",
+   "name": "토리든 팝업",
+   "venue": "올리브영 뷰티 맨션 성수(성수이로 108)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "10:00",
+   "name": "토리든 팝업",
+   "venue": "올리브영 뷰티 맨션 성수(성수이로 108)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "10:00",
+   "name": "토리든 팝업",
+   "venue": "올리브영 뷰티 맨션 성수(성수이로 108)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-19",
+   "start": "10:00",
+   "name": "토리든 팝업",
+   "venue": "올리브영 뷰티 맨션 성수(성수이로 108)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "12:00",
+   "name": "리버뉴스 팝업",
+   "venue": "연무장길 37-21",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "12:00",
+   "name": "리버뉴스 팝업",
+   "venue": "연무장길 37-21",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "12:00",
+   "name": "리버뉴스 팝업",
+   "venue": "연무장길 37-21",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "12:00",
+   "name": "리버뉴스 팝업",
+   "venue": "연무장길 37-21",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-19",
+   "start": "12:00",
+   "name": "리버뉴스 팝업",
+   "venue": "연무장길 37-21",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "10:00",
+   "name": "도레도레 팝업",
+   "venue": "카페 파벤(성수이로 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "10:00",
+   "name": "도레도레 팝업",
+   "venue": "카페 파벤(성수이로 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "10:00",
+   "name": "도레도레 팝업",
+   "venue": "카페 파벤(성수이로 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "10:00",
+   "name": "도레도레 팝업",
+   "venue": "카페 파벤(성수이로 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-19",
+   "start": "10:00",
+   "name": "도레도레 팝업",
+   "venue": "카페 파벤(성수이로 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "12:00",
+   "name": "온그리디언츠 팝업",
+   "venue": "LECT 성수(연무장길 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "12:00",
+   "name": "온그리디언츠 팝업",
+   "venue": "LECT 성수(연무장길 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "12:00",
+   "name": "온그리디언츠 팝업",
+   "venue": "LECT 성수(연무장길 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "12:00",
+   "name": "온그리디언츠 팝업",
+   "venue": "LECT 성수(연무장길 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-19",
+   "start": "12:00",
+   "name": "온그리디언츠 팝업",
+   "venue": "LECT 성수(연무장길 65)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "11:30",
+   "name": "오에프알 서울 X 더바넷 홀리데이 팝업",
+   "venue": "더바넷 성수(연무장길 29-1)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "11:30",
+   "name": "오에프알 서울 X 더바넷 홀리데이 팝업",
+   "venue": "더바넷 성수(연무장길 29-1)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "11:30",
+   "name": "오에프알 서울 X 더바넷 홀리데이 팝업",
+   "venue": "더바넷 성수(연무장길 29-1)",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://letter.wepick.kr/post/26916"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-15",
+   "start": "11:00",
+   "name": "샤넬 홀리데이 팝업(마지막 입장 19:30)",
+   "venue": "성수이로7가길 9",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://www.wkorea.com/2026/11/03/성수에-펼쳐지는-샤넬의-겨울-샤넬-홀리데이-팝업/"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-16",
+   "start": "11:00",
+   "name": "샤넬 홀리데이 팝업(마지막 입장 19:30)",
+   "venue": "성수이로7가길 9",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://www.wkorea.com/2026/11/03/성수에-펼쳐지는-샤넬의-겨울-샤넬-홀리데이-팝업/"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-17",
+   "start": "11:00",
+   "name": "샤넬 홀리데이 팝업(마지막 입장 19:30)",
+   "venue": "성수이로7가길 9",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://www.wkorea.com/2026/11/03/성수에-펼쳐지는-샤넬의-겨울-샤넬-홀리데이-팝업/"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-18",
+   "start": "11:00",
+   "name": "샤넬 홀리데이 팝업(마지막 입장 19:30)",
+   "venue": "성수이로7가길 9",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://www.wkorea.com/2026/11/03/성수에-펼쳐지는-샤넬의-겨울-샤넬-홀리데이-팝업/"
+  },
+  {
+   "area": "성수",
+   "date": "2026-12-19",
+   "start": "11:00",
+   "name": "샤넬 홀리데이 팝업(마지막 입장 19:30)",
+   "venue": "성수이로7가길 9",
+   "kind": "전시",
+   "size": "작은",
+   "url": "https://www.wkorea.com/2026/11/03/성수에-펼쳐지는-샤넬의-겨울-샤넬-홀리데이-팝업/"
+  },
+  {
+   "area": "홍대·합정",
+   "date": "2026-12-15",
+   "start": "",
+   "name": "2026 마포구 겨울 일루미네이션(홍대 빛의 거리, 2월까지)",
+   "venue": "홍대 어울마당로·솔내길",
+   "kind": "기타",
+   "size": "작은",
+   "url": "https://biz.heraldcorp.com/article/10960114"
+  },
+  {
+   "area": "홍대·합정",
+   "date": "2026-12-16",
+   "start": "",
+   "name": "2026 마포구 겨울 일루미네이션(홍대 빛의 거리, 2월까지)",
+   "venue": "홍대 어울마당로·솔내길",
+   "kind": "기타",
+   "size": "작은",
+   "url": "https://biz.heraldcorp.com/article/10960114"
+  },
+  {
+   "area": "홍대·합정",
+   "date": "2026-12-17",
+   "start": "",
+   "name": "2026 마포구 겨울 일루미네이션(홍대 빛의 거리, 2월까지)",
+   "venue": "홍대 어울마당로·솔내길",
+   "kind": "기타",
+   "size": "작은",
+   "url": "https://biz.heraldcorp.com/article/10960114"
+  },
+  {
+   "area": "홍대·합정",
+   "date": "2026-12-18",
+   "start": "",
+   "name": "2026 마포구 겨울 일루미네이션(홍대 빛의 거리, 2월까지)",
+   "venue": "홍대 어울마당로·솔내길",
+   "kind": "기타",
+   "size": "작은",
+   "url": "https://biz.heraldcorp.com/article/10960114"
+  },
+  {
+   "area": "홍대·합정",
+   "date": "2026-12-19",
+   "start": "",
+   "name": "2026 마포구 겨울 일루미네이션(홍대 빛의 거리, 2월까지)",
+   "venue": "홍대 어울마당로·솔내길",
+   "kind": "기타",
+   "size": "작은",
+   "url": "https://biz.heraldcorp.com/article/10960114"
+  },
+  {
+   "area": "이태원",
+   "date": "2026-12-15",
+   "start": "19:00",
+   "name": "2026 용산 크리스마스 아틀리에(성인 프로그램 19~21시, 사전 신청)",
+   "venue": "용산문화재단 복합문화공간(이태원로 274, 한강진역 근처)",
+   "kind": "축제",
+   "size": "작은",
+   "url": "https://mom-mom.net/travel/places/6b162d4bf34f09420aa4446e"
+  },
+  {
+   "area": "이태원",
+   "date": "2026-12-16",
+   "start": "19:00",
+   "name": "2026 용산 크리스마스 아틀리에(성인 프로그램 19~21시, 사전 신청)",
+   "venue": "용산문화재단 복합문화공간(이태원로 274, 한강진역 근처)",
+   "kind": "축제",
+   "size": "작은",
+   "url": "https://mom-mom.net/travel/places/6b162d4bf34f09420aa4446e"
+  },
+  {
+   "area": "이태원",
+   "date": "2026-12-17",
+   "start": "19:00",
+   "name": "2026 용산 크리스마스 아틀리에(성인 프로그램 19~21시, 사전 신청)",
+   "venue": "용산문화재단 복합문화공간(이태원로 274, 한강진역 근처)",
+   "kind": "축제",
+   "size": "작은",
+   "url": "https://mom-mom.net/travel/places/6b162d4bf34f09420aa4446e"
+  },
+  {
+   "area": "이태원",
+   "date": "2026-12-18",
+   "start": "13:00",
+   "name": "2026 용산 크리스마스 아틀리에(19시까지)",
+   "venue": "용산문화재단 복합문화공간(이태원로 274, 한강진역 근처)",
+   "kind": "축제",
+   "size": "작은",
+   "url": "https://mom-mom.net/travel/places/6b162d4bf34f09420aa4446e"
+  },
+  {
+   "area": "이태원",
+   "date": "2026-12-19",
+   "start": "13:00",
+   "name": "2026 용산 크리스마스 아틀리에(19시까지)",
+   "venue": "용산문화재단 복합문화공간(이태원로 274, 한강진역 근처)",
+   "kind": "축제",
+   "size": "작은",
+   "url": "https://mom-mom.net/travel/places/6b162d4bf34f09420aa4446e"
+  }
+ ],
+ "effect": {
+  "큰": {
+   "chg": 9.9,
+   "n": 36,
+   "how": "지난 47개월 생활인구, 큰 행사(불꽃축제·제야의 종·핼러윈 금토·잠실 큰 공연·신촌 거리축제) 36밤 76개 동에서 저녁 6시~새벽 3시 인구가 같은 요일 지난 4주 평균의 몇 배인지를 같은 동·같은 요일·앞뒤 8주 행사 없는 밤과 견줌, 붐빈 시간 비율 30.5% 대 4.4%"
+  },
+  "중간": {
+   "chg": 0.9,
+   "n": 139,
+   "how": "같은 방법, 중간 행사(대학 축제·빛초롱) 139밤 252개 동, 붐빈 시간 비율 16.7% 대 10.0%, 크기는 원문 인원이 없어 종류로 나눔(추정)"
+  },
+  "작은": {
+   "chg": null,
+   "n": 0,
+   "how": "잴 수 없음: 지난 자료에 작은 행사(팝업·작은 공연) 목록이 없음, 서비스가 모은 날부터 쌓아 잼"
+  }
+ },
+ "effect_note": "잠실 야구(홈 631밤)는 경기 일정표로 따로 넣으므로 위에서 뺌, 같은 방법으로 +3.0%, 붐빈 시간 비율 13.9% 대 4.1%"
+}

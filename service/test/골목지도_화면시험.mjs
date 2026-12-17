@@ -57,7 +57,10 @@ for (const W of [390, 360]) {
     const p = await ctx.newPage();
     p.on("console", (m) => { if (m.type() === "error") errors.push(`${lang}: ${m.text()}`); });
     p.on("pageerror", (e) => errors.push(`${lang}: ${e.message}`));
+    // 12/16 22시 23분 기획자 지시로 손님 앱 첫 화면이 서울 전체 동네 예보 → 시범 동네(종로·을지로)를 눌러 골목 코스로 들어감
     await p.goto(`${BASE}/?lang=${lang}`);
+    await p.waitForSelector('.arow[data-a="종로·을지로"]', { timeout: 15000 });
+    await p.click('.arow[data-a="종로·을지로"]');
     await p.waitForSelector(".amap svg", { timeout: 15000 });
     await p.evaluate("document.fonts.ready");
     // 메뉴 칩은 「메뉴」 아래 판 안에 있음(12/10 #63), 칩을 누르면 판이 닫히고 코스가 바뀜
