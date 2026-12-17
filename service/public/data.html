@@ -61,6 +61,27 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .jb span { display: block; font-size: 15px; color: var(--t2); margin-top: 4px; line-height: 1.45; }
 .jb.hi { background: var(--r3); box-shadow: inset 0 0 0 1px rgba(157,178,255,.45); }
 .back { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr) 28px minmax(0, 1fr); margin-top: 16px; }
+.sum { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; margin-top: 22px; }
+.sum div { background: var(--r1); border-radius: 14px; padding: 14px 16px; }
+.sum div:first-child { background: var(--r3); box-shadow: inset 0 0 0 1px rgba(157,178,255,.45); }
+.sum b { display: block; font-size: 28px; font-weight: 800; letter-spacing: -0.02em; white-space: nowrap; }
+.sum span { display: block; font-size: 15px; color: var(--t2); margin-top: 2px; line-height: 1.4; }
+.h2a { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; margin-top: 36px; }
+.h2a + .flow { margin-top: 12px; }
+.h3a { font-size: 18px; font-weight: 800; color: var(--t2); margin-top: 18px; }
+.ten { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 10px; }
+.ten.four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dk { display: flex; flex-direction: column; background: var(--r1); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+.dk .dn { font-size: 17px; }
+.dk .dc { align-self: flex-start; }
+.tgs { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.tg.svc { background: rgba(157,178,255,.2); color: #DCE3FF; }
+.tg.tst { background: rgba(45,212,191,.16); color: #5EEAD4; }
+.dk .hw { font-size: 15px; color: var(--t2); }
+.kb { font-size: 28px; font-weight: 800; letter-spacing: -0.02em; margin-top: 10px; white-space: nowrap; }
+.dk .go { margin-top: auto; padding-top: 12px; font-size: 15px; font-weight: 800; color: var(--moon2); text-decoration: none; min-height: 44px; display: flex; align-items: flex-end; }
+.dk .go::after { content: " ›"; white-space: pre; }
+.dk .go:hover { text-decoration: underline; }
 .src { font-size: 15px; color: var(--t3); margin-top: 40px; line-height: 1.55; border-top: 1px solid var(--ln); padding-top: 14px; }
 
 @media (max-width: 1060px) {
@@ -70,7 +91,8 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
   .join, .back { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .join .ar, .back .ar { height: 18px; transform: rotate(90deg); }
 }
-@media (max-width: 600px) { .fr { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 1060px) { .sum { grid-template-columns: repeat(3, minmax(0, 1fr)); } .ten, .ten.four { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .fr { grid-template-columns: minmax(0, 1fr); } .sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sum div:last-child { grid-column: 1 / -1; } .ten, .ten.four { grid-template-columns: minmax(0, 1fr); } }
 </style>
 </head>
 <body>
@@ -89,14 +111,31 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
   <div class="ssub"><div class="in"><nav class="tabs2" aria-label="AI·데이터 안 화면"><a href="/now">실시간 예보 현황</a><a href="/ai">AI 검증 결과</a><a href="/data" aria-current="page">데이터 활용</a></nav></div></div>
 </header>
 <main>
-  <p class="eb">서울시 데이터 활용</p>
-  <h1>서울시 데이터 넷으로 AI를 학습시키고, 실시간으로 받아 예보해요</h1>
+  <p class="eb">서울시 데이터 활용 · 14종</p>
+  <h1>서울시 데이터 14종을 모아 AI를 학습시키고, 실시간으로 받아 예보해요</h1>
   <p class="how">서울 열린데이터광장 자료를 <b>상권 × 날짜 × 1시간</b> 칸에 맞춰 붙여 AI가 배우고, 그 예보로 붐비는 밤 손님을 <b>골목 가게 빈자리만큼</b> 나눠 보내요</p>
 
+  <div class="sum" aria-label="14종 쓰임 요약">
+    <div><b>14종</b><span>서울 열린데이터광장에서 받음</span></div>
+    <div><b>9종</b><span>서비스 화면에 들어감</span></div>
+    <div><b>5종</b><span>AI 학습·시험</span></div>
+    <div><b>약 10년</b><span>생활인구 2017~2026</span></div>
+    <div><b>10분마다</b><span>실시간 도시데이터</span></div>
+  </div>
+
+  <h2 class="h2a">AI가 배우고 예보하는 핵심 4종</h2>
   <div class="flow" role="table" aria-label="서울시 데이터마다 쓰는 곳">
     <div class="fh" role="row"><span>서울시 데이터</span><span></span><span>어떻게 썼나</span><span></span><span>AI가 한 일 · 성적</span><span></span><span>보이는 화면</span></div>
     <div id="rows"></div>
   </div>
+
+  <section class="sec" aria-labelledby="tH">
+    <h2 id="tH">나머지 10종도 서비스와 분석에 썼어요</h2>
+    <h3 class="h3a">서비스 화면에 들어간 6종</h3>
+    <div class="ten" id="tenS"></div>
+    <h3 class="h3a">문제를 찾고 AI를 시험한 4종</h3>
+    <div class="ten four" id="tenA"></div>
+  </section>
 
   <section class="sec" aria-labelledby="jH">
     <h2 id="jH">서로 다른 자료를 한 칸에 맞춰 붙였어요</h2>
@@ -117,7 +156,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
     </div>
   </section>
 
-  <p class="src">자료: 서울 열린데이터광장 서울 생활인구(OA-23016, 2017~2022년은 옛 생활인구 OA-14991), 서울 생활이동(OA-22300), 서울 실시간 도시데이터(OA-21285), 서울시 상권분석서비스 추정매출(2025년 4개 분기, 상권 자료 OA-15572), 생활인구 · 생활이동 출처 서울특별시 · KT · 성적은 <a href="/ai" style="color:var(--moon2)">AI 검증 결과</a>와 같은 값</p>
+  <p class="src">자료(서울 열린데이터광장 14종): 서울 생활인구(OA-23016, 2017~2022년은 옛 생활인구 OA-14991), 단기체류 외국인(OA-23018), 수도권 생활이동(OA-22300), 지하철 시간대 승하차(OA-12252), 지하철 첫차·막차(OA-15492), 지하철 역 위치(OA-21232), 버스 정류장별 승하차(OA-12913), 버스 정류소 위치(OA-15067), 상권분석서비스 추정매출 행정동(OA-22175)·상권(OA-15572), 상권 영역 행정동(OA-22160), S-DoT 소음(OA-15969), 서울 실시간 도시데이터(OA-21285), 문화행사 정보(OA-15486) · 생활인구·생활이동 출처 서울특별시·KT · 성적은 <a href="/ai" style="color:var(--moon2)">AI 검증 결과</a>와 같은 값</p>
 </main>
 <script type="module" src="/app/datause.js"></script>
 <script type="module" src="/app/nwdate.js"></script>
