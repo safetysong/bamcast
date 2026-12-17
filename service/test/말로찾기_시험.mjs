@@ -54,42 +54,42 @@ const ask = (b, e = env, room = "") => W.fetch(new Request("https://x/api/ask" +
 let fail = 0, pass = 0;
 const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log("실패 " + n + " → " + JSON.stringify(d).slice(0, 400)); } };
 
-// 1) 태국어, AI가 4명·한식·1인 2만 원을 뽑음 → 규칙 코스 → 까닭(사실 칸 숫자만)
-fakeIn = { people: 4, menu: "한식", budget: 20000 };
+// 1) 태국어, AI가 4명·한식·1인 3만 원을 뽑음 → 규칙 코스 → 까닭(사실 칸 숫자만)
+fakeIn = { people: 4, menu: "한식", budget: 30000 };
 fakeWhy = (f) => `ร้านที่ 1 มีส่วนลด ${f.코스[0].지금_할인.match(/\d+/g)[2]} วอน เดิน ${parseInt(f.코스[0].역에서_걸어서)} นาที`;
-let r = await ask({ q: "4 คน อาหารเกาหลี ไม่เกินคนละ 20,000 วอน", lang: "th", people: 2 });
-ok("태국어: 4명·한식·2만 원", r.status === 200 && r.people === 4 && r.menu === "한식" && r.budget === 20000 && r.ai === true && !r.fallback, r);
-ok("태국어: 코스 1차 한식·빈자리 4 이상·2만 원 안, 2차 다른 메뉴", r.pick.length === 2 && ["na", "da", "ra"].includes(r.pick[0]) && !["na", "da", "ra", "ka"].includes(r.pick[1]), r.pick);
-ok("태국어: 1차는 여유·할인 중·가까운 솥밥 골목집(na)", r.pick[0] === "na", r.pick);
-ok("태국어: 까닭이 그대로 옴(숫자 2000·4는 사실 칸에 있음)", r.why === "ร้านที่ 1 มีส่วนลด 2000 วอน เดิน 4 นาที", r.why);
+let r = await ask({ q: "4 คน อาหารเกาหลี ไม่เกินคนละ 30,000 วอน", lang: "th", people: 2 });
+ok("태국어: 4명·한식·3만 원", r.status === 200 && r.people === 4 && r.menu === "한식" && r.budget === 30000 && r.ai === true && !r.fallback, r);
+ok("태국어: 코스 1차 한식·빈자리 4 이상·3만 원 안, 2차 다른 메뉴", r.pick.length === 2 && ["da", "ra", "ba"].includes(r.pick[0]) && !["da", "ra", "ba", "ka"].includes(r.pick[1]), r.pick);
+ok("태국어: 1차는 여유·할인 중·가까운 우기식당(ba)", r.pick[0] === "ba", r.pick);
+ok("태국어: 까닭이 그대로 옴(숫자 2000·3은 사실 칸에 있음)", r.why === "ร้านที่ 1 มีส่วนลด 2000 วอน เดิน 3 นาที", r.why);
 const req0 = log[0], tool = req0.tools[0];
 ok("부름: 도구 strict·여섯 칸 필수·추가 칸 없음", tool.name === "find_course" && tool.strict === true && tool.input_schema.required.join() === "people,menu,budget,quiet,soup,mild" && tool.input_schema.additionalProperties === false, tool.input_schema);
-ok("부름: 메뉴 목록은 골목 가게 메뉴만(치킨·호프 없음)", tool.input_schema.properties.menu.enum.join() === ",한식,고기·구이,이자카야,분식,카페", tool.input_schema.properties.menu.enum);
+ok("부름: 메뉴 목록은 골목 가게 메뉴만(큰길에만 있는 중식 없음)", tool.input_schema.properties.menu.enum.join() === ",고기·구이,한식,이자카야,치킨·호프,카페", tool.input_schema.properties.menu.enum);
 ok("부름: 시스템 글에 손님 언어 태국어·지금 22:00·인원 칸 2명", /손님 언어: ภาษาไทย/.test(req0.system) && /지금 22:00, 손님 앱 인원 칸 2명/.test(req0.system), req0.system.slice(-120));
 ok("부름: 모델·노력 설정 그대로", req0.model === "claude-opus-5-5" && req0.output_config.effort === "low", req0.model);
 const res1 = JSON.parse(log[1].messages[2].content[0].content);
-// 대표 메뉴(전복 솥밥 등)는 넣되 가게 이름(솥밥 골목집 등)은 없음
+// 대표 메뉴(숙성회 모둠 등)는 넣되 가게 이름(우기식당 을지로점 등)은 없음
 const NAMES = JSON.parse(fs.readFileSync(path.join(dir, "../public/shops.json"), "utf8")).shops.map((s) => s.name);
 ok("사실 칸: 가게 이름 없음", !NAMES.some((n) => JSON.stringify(res1).includes(n)), res1.코스);
-ok("사실 칸: 대표 메뉴·국물·매운 정도", res1.코스[0].대표_메뉴 === "전복 솥밥" && res1.코스[0].국물 === "없음" && res1.코스[0].매운_정도 === "안 매움", res1.코스[0]);
+ok("사실 칸: 대표 메뉴·국물·매운 정도", res1.코스[0].대표_메뉴 === "숙성회 모둠" && res1.코스[0].국물 === "없음" && res1.코스[0].매운_정도 === "안 매움", res1.코스[0]);
 ok("알아들은 것: AI가 뽑은 인원·메뉴·예산", JSON.stringify(r.heard) === JSON.stringify(["people", "menu", "budget"]), r.heard);
 ok("사실 칸: 다음 시각 23:00 동네 예보·맞는 가게 수", /^23:00 평소보다 [+-]?\d+%/.test(res1.다음_시각_동네_예보) && res1.조건에_맞는_가게 === "3곳", res1);
 ok("사실 칸: 1차 할인 「결제 금액의 20% 할인(1인 최대 2000원)」", res1.코스[0].지금_할인 === "결제 금액의 20% 할인(1인 최대 2000원)", res1.코스[0]);
 
 // 2) 같은 말·같은 상태는 저장해 둔 답(모델을 다시 안 부름)
 let n0 = log.length;
-r = await ask({ q: "4 คน อาหารเกาหลี ไม่เกินคนละ 20,000 วอน", lang: "th", people: 2 });
-ok("저장: 같은 말은 모델을 안 부르고 같은 답", log.length === n0 && r.cached === true && r.why && r.pick[0] === "na", r);
-r = await ask({ q: "4 คน อาหารเกาหลี ไม่เกินคนละ 20,000 วอน", lang: "en", people: 2 });
+r = await ask({ q: "4 คน อาหารเกาหลี ไม่เกินคนละ 30,000 วอน", lang: "th", people: 2 });
+ok("저장: 같은 말은 모델을 안 부르고 같은 답", log.length === n0 && r.cached === true && r.why && r.pick[0] === "ba", r);
+r = await ask({ q: "4 คน อาหารเกาหลี ไม่เกินคนละ 30,000 วอน", lang: "en", people: 2 });
 ok("저장: 언어가 다르면 새로 부름", log.length === n0 + 2 && !r.cached, r);
 
 // 3) 숫자 지킴이: 사실 칸에 없는 숫자(대기 7분)가 있으면 까닭을 버림
 fakeWhy = () => "1차는 대기 7분이라 빨리 앉아요";
 r = await ask({ q: "한식 넷이서 숫자시험", lang: "ko", people: 2 });
-ok("지킴이: 없는 숫자면 까닭 null, 조건·코스는 그대로", r.why === null && r.ai === true && r.people === 4 && r.pick[0] === "na", r);
-fakeWhy = () => "「1차는 사장님이 여유를 눌렀고 지금 1인 2,000원 할인 — 걸어서 4분이에요」";
+ok("지킴이: 없는 숫자면 까닭 null, 조건·코스는 그대로", r.why === null && r.ai === true && r.people === 4 && r.pick[0] === "ba", r);
+fakeWhy = () => "「1차는 사장님이 여유를 눌렀고 지금 1인 2,000원 할인 — 걸어서 3분이에요」";
 r = await ask({ q: "한식 넷이서 쉼표시험", lang: "ko", people: 2 });
-ok("지킴이: 2,000은 2000으로 봄, 따옴표 떼고 대시는 쉼표로", r.why === "1차는 사장님이 여유를 눌렀고 지금 1인 2,000원 할인, 걸어서 4분이에요", r.why);
+ok("지킴이: 2,000은 2000으로 봄, 따옴표 떼고 대시는 쉼표로", r.why === "1차는 사장님이 여유를 눌렀고 지금 1인 2,000원 할인, 걸어서 3분이에요", r.why);
 fakeWhy = () => "다음 시각 11시에도 동네가 평소 수준이고 1차는 1인 2천 원 할인이에요";
 r = await ask({ q: "한식 넷이서 시각시험", lang: "ko", people: 2 });
 ok("지킴이: 23시를 11시로, 2000을 2천으로 쓴 것은 통과", typeof r.why === "string" && r.why.startsWith("다음 시각 11시"), r.why);
@@ -101,22 +101,22 @@ ok("지킴이: 첫 줄만 씀", r.why === "첫째 줄", r.why);
 fakeIn = { people: 0, menu: "카페", budget: 500 }; fakeWhy = () => "카페 시험";
 r = await ask({ q: "커피 한잔 다듬기", lang: "ko", people: 3 });
 ok("다듬기: 인원 0이면 폰 인원 칸(3), 예산 500은 없음", r.people === 3 && r.menu === "카페" && r.budget === 0 && r.pick[0] === "ta", r);
-fakeIn = { people: 30, menu: "치킨·호프", budget: 20000 };
-r = await ask({ q: "치킨 30명 다듬기", lang: "ko", people: 2 });
+fakeIn = { people: 30, menu: "중식", budget: 20000 };
+r = await ask({ q: "짜장면 30명 다듬기", lang: "ko", people: 2 });
 ok("다듬기: 인원 30은 10, 목록 밖 메뉴는 아무거나", r.people === 10 && r.menu === "" && r.budget === 20000, r);
-ok("다듬기: 10명 앉을 곳은 카페(빈자리 10)뿐", r.pick.join() === "ta", r.pick);
+ok("다듬기: 10명 앉을 곳은 만선호프·섹터커피(빈자리 10)뿐", r.pick.join() === "cha,ta", r.pick);
 
 // 5) 예산 때문에 빈 코스: 사실 칸에 「예산을 올리면」
 fakeIn = { people: 2, menu: "한식", budget: 10000 }; fakeWhy = (f) => f.예산을_올리면 || "없음";
 r = await ask({ q: "한식 1인 1만 원 힌트", lang: "ko", people: 2 });
-ok("빈 코스: 코스 없음·예산 올리면 1인 20000원이면 3곳", r.pick.length === 0 && r.why === "1인 20000원이면 3곳", r);
+ok("빈 코스: 코스 없음·예산 올리면 1인 20000원이면 2곳", r.pick.length === 0 && r.why === "1인 20000원이면 2곳", r);
 
 // 6) 거절·오류·도구 안 부름 → 규칙으로 뽑기, 까닭 null, 저장 안 함
-fakeIn = { people: 4, menu: "한식", budget: 20000 };
+fakeIn = { people: 4, menu: "한식", budget: 30000 };
 for (const m of ["refusal", "error", "notool"]) {
   mode = m;
   r = await ask({ q: "2 คน อาหารเกาหลี " + m, lang: "th", people: 4 });
-  ok(m + ": 규칙으로 2명·한식, 까닭 null, ai false", r.fallback === true && r.ai === false && r.people === 2 && r.menu === "한식" && r.why === null && r.pick[0] === "na", r);
+  ok(m + ": 규칙으로 2명·한식, 까닭 null, ai false", r.fallback === true && r.ai === false && r.people === 2 && r.menu === "한식" && r.why === null && r.pick[0] === "ba", r);
 }
 mode = "ok";
 
@@ -129,10 +129,10 @@ const G = [
   ["两个人 想吃烤肉 人均3万韩元", 2, "고기·구이", 30000],
   ["넷이서 모두 8만 원 한식", 4, "한식", 20000],
   ["1인 2만 원 한식", 3, "한식", 20000],
-  ["혼자 떡볶이", 1, "분식", 0],
+  ["혼자 치킨", 1, "치킨·호프", 0],
   ["coffee for two", 2, "카페", 0],
   ["이자카야 세 명 20000원", 3, "이자카야", 20000],
-  ["치킨 먹을래", 3, "", 0],
+  ["떡볶이 먹을래", 3, "", 0], // 분식은 골목 가게 메뉴에 없어 아무거나
   ["4个人吃韩餐，人均2万", 4, "한식", 20000],
   ["3 個人 韓餐", 3, "한식", 0],
   // #64 직접 눌러 본 시험: 「만·천」 금액(1만5천원 → 1만, 8천원·만원 → 못 알아듣던 것), 술집은 이자카야
@@ -173,7 +173,7 @@ const H = [
   ["table for 5 please", { people: 5 }, "people"],
   ["for 20,000 won each, korean", { people: 3, budget: 20000, menu: "한식" }, "menu,budget"],
   ["매운 거 좋아", { mild: false, soup: false, quiet: false }, ""],
-  ["치킨 먹을래", { menu: "" }, ""],
+  ["떡볶이 먹을래", { menu: "" }, ""],
 ];
 for (const [q, want, hw] of H) {
   r = await ask({ q, lang: "ko", people: 3 }, off);
@@ -185,9 +185,9 @@ for (const [q, want, hw] of H) {
   if (r.mild) ok(`안 매운 「${q}」: 고른 곳 모두 안 매움`, r.pick.every((id) => !sh(id).spicy), r.pick);
 }
 r = await ask({ q: "2 people hot soup not spicy", lang: "en", people: 2 }, off);
-ok("태국 손님 목표: 국물·안 매운 2명 → 1차 서교 국밥(da), 2차에 떡볶이(매움) 없음", r.pick[0] === "da" && !r.pick.includes("cha"), r.pick);
+ok("태국 손님 목표: 국물·안 매운 2명 → 1차 명품 을지순대국(da), 조금 매운 충무로뚝배기 없음", r.pick[0] === "da" && !r.pick.includes("ra"), r.pick);
 r = await ask({ q: "둘이 안 붐비는 한식집", lang: "ko", people: 2 }, off);
-ok("민지 목표: 안 붐비는 한식 2명 → 1차 여유 한식(보통인 합정 백반 아님)", ["na", "da"].includes(r.pick[0]) && r.pick[0] !== "ra", r.pick);
+ok("민지 목표: 안 붐비는 한식 2명 → 1차 여유 한식(보통인 충무로뚝배기 아님)", ["ba", "da"].includes(r.pick[0]) && r.pick[0] !== "ra", r.pick);
 
 // 9) AI가 quiet·soup·mild를 뽑으면 그대로, 옛 모양(세 칸만)이면 false
 fakeIn = { people: 2, menu: "", budget: 0, quiet: true, soup: true, mild: true }; fakeWhy = (f) => JSON.stringify(f.조건);
@@ -204,13 +204,13 @@ ok("빈 말은 400", (await ask({ q: "  " })).status === 400);
 ok("배열 몸은 400", (await W.fetch(new Request("https://x/api/ask", { method: "POST", body: "[1]" }), env)).status === 400);
 ok("안 연 방은 404", (await ask({ q: "한식" }, off, "4321")).status === 404);
 const room = cores.live && (await LIVE.getByName("r5555").call("claim", "a", { rm: true }));
-const keyNa = room.keys.na;
-const st5 = await LIVE.getByName("r5555").call("shop", "a", { rm: true, id: "na", key: keyNa, status: "만석", seats: 0, offer: 2000, hours: [21, 22, 23] });
-ok("방: 솥밥 만석으로 바꿈", !st5.error, st5);
+const keyBa = room.keys.ba;
+const st5 = await LIVE.getByName("r5555").call("shop", "a", { rm: true, id: "ba", key: keyBa, status: "만석", seats: 0, offer: 2000, hours: [21, 22, 23] });
+ok("방: 우기식당 만석으로 바꿈", !st5.error, st5);
 r = await ask({ q: "한식 둘이", lang: "ko", people: 2 }, off, "5555");
-ok("방: 그 방에서 솥밥이 만석이면 1차는 서교 국밥(da)", r.status === 200 && r.pick[0] === "da", r);
+ok("방: 그 방에서 우기식당이 만석이면 1차는 명품 을지순대국(da)", r.status === 200 && r.pick[0] === "da", r);
 r = await ask({ q: "한식 둘이", lang: "ko", people: 2 }, off);
-ok("기본 판은 그대로 솥밥(na)", r.pick[0] === "na", r);
+ok("기본 판은 그대로 우기식당(ba)", r.pick[0] === "ba", r);
 
 // 9) 언어: 모르는 lang이면 말에서 짐작
 fakeIn = { people: 2, menu: "", budget: 0 }; fakeWhy = () => "x";

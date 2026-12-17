@@ -64,7 +64,7 @@ const ROOM = R.room, SHOP = "na";
 console.log("방", ROOM);
 const own = (q = "") => snap(ROOM, `&s=${SHOP}&k=${R.keys[SHOP]}${q}`);
 const s0 = (await own()).myShop;
-ok(s0 && s0.offer > 0 && s0.status !== "만석", "솥밥 골목집 할인 있음", s0 && { offer: s0.offer, status: s0.status });
+ok(s0 && s0.offer > 0 && s0.status !== "만석", "을지정육 할인 있음", s0 && { offer: s0.offer, status: s0.status });
 const per = s0.offer, rate = s0.rate;
 
 const ctx = await browser.newContext(PHONE);

@@ -25,7 +25,7 @@ ok("4명 78,000원 → 8,000원", discount(4, 2000, 78000) === 8000, discount(4,
 ok("4명 2만 원 → 4,000원(20%까지)", discount(4, 2000, 20000) === 4000, discount(4, 2000, 20000));
 ok("7명 30만 원 → 14,000원(한 팀 최대 없음)", discount(7, 2000, 300000) === 14000);
 ok("2명 9,999원 → 1,990원(10원 아래 버림)", discount(2, 2000, 9999) === 1990, discount(2, 2000, 9999));
-ok("1명 1,000원 떡볶이 1인 1,000원 → 200원", discount(1, 1000, 1000) === 200);
+ok("1명 1,000원 결제, 1인 1,000원 가게 → 200원", discount(1, 1000, 1000) === 200);
 
 // 2 기본 공용 판과 방
 const L = new LiveCore(mk(), () => t);
@@ -63,7 +63,7 @@ let r = R.call("ticket", "v", { rm: true, people: 4, stops: ["na", "aa"], lang: 
 const T = r.ticket;
 ok("티켓: 4명, 영어, 두 곳, 둘 다 쿠폰(22시 혜택)", T.people === 4 && T.lang === "en" && T.stops.length === 2 && T.stops.every((x) => x.coupon && x.coupon.per === 2000 && x.coupon.rate === 20), T);
 ok("칼국수(만석·혜택 없음)는 쿠폰 없음", R.call("ticket", "v", { rm: true, people: 2, stops: ["ka"] }).ticket.stops[0].coupon === null);
-ok("오는 중: 솥밥 1팀 4명(아직 1차), 이자카야는 0팀", R.ownerView("na", K.na).coming.teams === 1 && R.ownerView("na", K.na).coming.people === 4 && R.ownerView("aa", K.aa).coming.teams === 0, R.ownerView("na", K.na).coming);
+ok("오는 중: 을지정육 1팀 4명(아직 1차), 이자카야는 0팀", R.ownerView("na", K.na).coming.teams === 1 && R.ownerView("na", K.na).coming.people === 4 && R.ownerView("aa", K.aa).coming.teams === 0, R.ownerView("na", K.na).coming);
 ok("티켓을 다시 읽으면 같은 값", R.call("snapshot", "v", { rm: true, ticket: T.id }).myTicket.stops[0].id === "na");
 ok("없는 티켓 gone", R.ticketView("ZZZZZZZZ").gone === true);
 
@@ -73,7 +73,7 @@ r = R.call("check", "v", { rm: true, ticket: T.id, code: "na." + String((+o.code
 ok("틀린 번호: bad", r.ok === false && r.kind === "bad", r);
 const oT = R.ownerView("ta", K.ta);
 r = R.call("check", "v", { rm: true, ticket: T.id, code: "ta." + oT.code });
-ok("다른 가게(카페) 계산대: other, 내 쿠폰 솥밥", r.kind === "other" && r.shop === "골목 카페" && r.mine[0] === "솥밥 골목집", r);
+ok("다른 가게(카페) 계산대: other, 내 쿠폰 을지정육", r.kind === "other" && r.shop === "섹터커피 을지로점" && r.mine[0] === "을지정육", r);
 ok("카페 사장님 폰에 다른 가게 쿠폰 뜸", R.ownerView("ta", K.ta).scan.kind === "other" && R.ownerView("ta", K.ta).scan.n === 1);
 r = R.call("check", "v", { rm: true, ticket: T.id, code: o.code });
 ok("가게 이름 없이 6자리만 넣어도 찾음", r.ok === true && r.kind === "ready" && r.shop.id === "na" && r.people === 4 && r.per === 2000, r);
@@ -156,7 +156,8 @@ t += 11 * 60e3;
 R.call("status", "o", { rm: true, shop: "aa", key: K.aa, status: "보통" });
 t += 11 * 60e3;
 ok("10분 지나면 되돌리기 없음", R.ownerView("aa", K.aa).undo === null && R.call("undo", "o", { rm: true, shop: "aa", key: K.aa }).status === 409);
-ok("만석 가게는 새 티켓에 쿠폰 안 붙음", (R.call("status", "o", { rm: true, shop: "da", key: K.da, status: "만석" }), R.call("ticket", "v", { rm: true, people: 2, stops: ["da"] }).ticket.stops[0].coupon === null));
+ok("만석 전 우기식당(22시 혜택)은 쿠폰 붙음", R.call("ticket", "v", { rm: true, people: 2, stops: ["ba"] }).ticket.stops[0].coupon !== null);
+ok("만석 가게는 새 티켓에 쿠폰 안 붙음", (R.call("status", "o", { rm: true, shop: "ba", key: K.ba, status: "만석" }), R.call("ticket", "v", { rm: true, people: 2, stops: ["ba"] }).ticket.stops[0].coupon === null));
 
 // 9 틀린 번호 12번이면 그 티켓은 막힘
 const T3 = R.call("ticket", "v", { rm: true, people: 2, stops: ["cha"] }).ticket;
@@ -168,12 +169,12 @@ ok("번호 모양 틀림(글자)도 bad", R.call("check", "v", { rm: true, ticke
 const Q = new LiveCore(mk(), () => t);
 Q.call("claim", "a", { rm: true });
 Q.set("clock", 22);
-for (let i = 0; i < QUOTA; i++) Q.call("ticket", "q" + i, { rm: true, people: 2, stops: ["ta"] });
-ok("11번째 팀은 쿠폰 없음", Q.call("ticket", "q", { rm: true, people: 2, stops: ["ta"] }).ticket.stops[0].coupon === null);
-ok("남은 0장", Q.cpStats().ta.left === 0 && Q.cpStats().ta.issued === QUOTA);
+for (let i = 0; i < QUOTA; i++) Q.call("ticket", "q" + i, { rm: true, people: 2, stops: ["cha"] }); // 만선호프(21~23시 혜택)
+ok("11번째 팀은 쿠폰 없음", Q.call("ticket", "q", { rm: true, people: 2, stops: ["cha"] }).ticket.stops[0].coupon === null);
+ok("남은 0장", Q.cpStats().cha.left === 0 && Q.cpStats().cha.issued === QUOTA, Q.cpStats().cha);
 // 혜택 시간 밖(19시)이면 쿠폰 없음, 다음 시각에 혜택이 있으면 붙음(20시 → 21시)
 Q.set("clock", 19);
-ok("19시: 솥밥(21~23시) 쿠폰 없음", Q.call("ticket", "q", { rm: true, people: 2, stops: ["na"] }).ticket.stops[0].coupon === null);
+ok("19시: 을지정육(21·22시) 쿠폰 없음", Q.call("ticket", "q", { rm: true, people: 2, stops: ["na"] }).ticket.stops[0].coupon === null);
 Q.set("clock", 20);
 ok("20시: 다음 시각 21시 혜택이라 붙음", Q.call("ticket", "q", { rm: true, people: 2, stops: ["na"] }).ticket.stops[0].coupon !== null);
 
@@ -276,19 +277,19 @@ ok("20시: 다음 시각 21시 혜택이라 붙음", Q.call("ticket", "q", { rm:
 {
   const G = new LiveCore(mk(), () => t), gk = G.call("claim", "a", { rm: true });
   G.call("clock", "a", { rm: true, h: 22, admin: gk.admin });
-  const gt = G.call("ticket", "v", { rm: true, people: 3, stops: ["na", "da"] }).ticket;
+  const gt = G.call("ticket", "v", { rm: true, people: 3, stops: ["na", "ba"] }).ticket;
   ok("#63 검토: 두 가게 모두 쿠폰", gt.stops.length === 2 && gt.stops.every((x) => x.coupon), gt.stops);
   let per = G.call("snapshot", "c", { rm: true }).cp.per;
-  ok("#63 검토: 계산 전 1차 오는 중 1팀·2차는 2차 예정", per.na.coming.teams === 1 && per.da.coming.teams === 0 && per.da.later.teams === 1, { na: per.na.coming, da: [per.da.coming, per.da.later] });
+  ok("#63 검토: 계산 전 1차 오는 중 1팀·2차는 2차 예정", per.na.coming.teams === 1 && per.ba.coming.teams === 0 && per.ba.later.teams === 1, { na: per.na.coming, da: [per.ba.coming, per.ba.later] });
   const gh = G.call("check", "v", { rm: true, ticket: gt.id, code: "na." + G.ownerView("na", gk.keys.na).code }).hold;
   const gp = G.call("pay", "v", { rm: true, ticket: gt.id, hold: gh, amount: 50000 });
   ok("#63 검토: 계산 답에 서버 시각 ms(늦게 온 판이 성공 화면을 닫지 않게)", gp.ms === t, gp.ms);
   per = G.call("snapshot", "c", { rm: true }).cp.per;
-  ok("#63 검토: 1차 계산 뒤 1차 오는 중 0, 2차 오는 중 1팀", per.na.coming.teams === 0 && per.da.coming.teams === 1 && per.da.later.teams === 0, { na: per.na.coming, da: [per.da.coming, per.da.later] });
+  ok("#63 검토: 1차 계산 뒤 1차 오는 중 0, 2차 오는 중 1팀", per.na.coming.teams === 0 && per.ba.coming.teams === 1 && per.ba.later.teams === 0, { na: per.na.coming, da: [per.ba.coming, per.ba.later] });
   t += 60e3;
   G.call("unpay", "o", { rm: true, shop: "na", key: gk.keys.na, code: G.ownerView("na", gk.keys.na).paid[0].code });
   per = G.call("snapshot", "c", { rm: true }).cp.per;
-  ok("#63 검토: 1차 계산 취소 뒤에도 1차 오는 중 0, 2차는 계속 오는 중(2차 예정으로 안 바뀜)", per.na.coming.teams === 0 && per.na.coming.people === 0 && per.da.coming.teams === 1 && per.da.later.teams === 0, { na: per.na.coming, da: [per.da.coming, per.da.later] });
+  ok("#63 검토: 1차 계산 취소 뒤에도 1차 오는 중 0, 2차는 계속 오는 중(2차 예정으로 안 바뀜)", per.na.coming.teams === 0 && per.na.coming.people === 0 && per.ba.coming.teams === 1 && per.ba.later.teams === 0, { na: per.na.coming, da: [per.ba.coming, per.ba.later] });
   const vm = G.call("snapshot", "v", { rm: true, ticket: gt.id }).myTicket.stops[0].coupon.voided;
   ok("#63 검토: 취소 시각 ms가 계산 ms보다 뒤(진짜 취소면 손님 폰이 알림)", vm && vm.ms > gp.ms, { vm, pay: gp.ms });
 }
@@ -304,10 +305,10 @@ ok("기본 판 되돌리기는 열쇠 안 봄(입구가 운영 비밀번호 확�
 
 // 12 기본 판도 새 기능이 돎(열쇠는 keys로만)
 const LK = L.call("keys", "x", {}).keys;
-r = L.call("ticket", "v", { people: 3, stops: ["ra"] });
-ok("기본 판 티켓: 합정 백반 쿠폰(22시)", r.ticket.stops[0].coupon?.per === 2000, r.ticket);
-const lc = L.ownerView("ra", LK.ra).code;
-const lh = L.call("check", "v", { ticket: r.ticket.id, code: "ra." + lc }).hold;
+r = L.call("ticket", "v", { people: 3, stops: ["ba"] });
+ok("기본 판 티켓: 우기식당 쿠폰(22시)", r.ticket.stops[0].coupon?.per === 2000, r.ticket);
+const lc = L.ownerView("ba", LK.ba).code;
+const lh = L.call("check", "v", { ticket: r.ticket.id, code: "ba." + lc }).hold;
 ok("기본 판 결제 3명 4만 원 → 6,000원", L.call("pay", "v", { ticket: r.ticket.id, hold: lh, amount: 40000 }).off === 6000);
 
 console.log(`쿠폰 고리 시험: 통과 ${pass}, 실패 ${fail}`);

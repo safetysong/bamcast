@@ -24,7 +24,7 @@ const ok = (name, c, got) => { if (c) { pass++; } else { fail++; console.log("�
 // 1 처음 상태
 let s = L.call("snapshot", "a", {});
 ok("처음: 골목 가게 8곳, 시각 22시", s.shops.length === 8 && s.clock === 22, s.clock);
-ok("처음: 솥밥 골목집 여유 6자리", s.shops.find((x) => x.id === "na").seats === 6, s.shops[0]);
+ok("처음: 을지정육 여유 6자리", s.shops.find((x) => x.id === "na").seats === 6, s.shops[0]);
 const G = DIRS[0].gu; // 첫 방향: 새벽 1시대 AI 예보가 가장 큰 구
 ok("귀가 방향 4곳(새벽 1시대 AI 예보 큰 순), 거리 있음", DIRS.length === 4 && DIRS.every((d, i) => i === 0 || DIRS[i - 1].fc >= d.fc) && DIRS[0].km > 5, DIRS);
 ok("같은 판 번호면 짧게", L.call("snapshot", "a", { v: String(s.v) }).same === true);
@@ -44,7 +44,7 @@ ok("쿠폰 발급: 글자 6개, 2,000원, 4명", /^[A-Z2-9]{6}$/.test(code) && r
 ok("쿠폰 받자마자 빈자리 5 → 1", L.shopRow("na").seats === 1, L.shopRow("na"));
 ok("빈자리 모자라면 막음(1자리에 2명)", L.call("coupon", "v2", { shop: "na", people: 2 }).status === 409);
 ok("만석 가게 쿠폰 막음", L.call("coupon", "v2", { shop: "aa", people: 1 }).status === 409);
-ok("혜택 없는 가게 쿠폰 막음(골목 칼국수)", L.call("coupon", "v2", { shop: "ka", people: 1 }).status === 409);
+ok("혜택 없는 가게 쿠폰 막음(사랑방칼국수)", L.call("coupon", "v2", { shop: "ka", people: 1 }).status === 409);
 ok("큰길 가게 쿠폰 막음", L.call("coupon", "v2", { shop: "ga", people: 1 }).status === 400);
 r = L.call("coupon", "v2", { shop: "na", people: 1 });
 ok("마지막 1자리 쿠폰 → 만석으로 바뀜", r.coupon && L.shopRow("na").status === "만석" && L.shopRow("na").seats === 0, L.shopRow("na"));
@@ -89,7 +89,7 @@ ok("6시간 지난 귀가 신청은 지움", L.rideView(a1.id).gone);
 // 6 시연 시각·지킴이·처음으로
 ok("시각 1시로", L.call("clock", "s", { h: 1 }).clock === 1 && L.call("snapshot", "a", {}).clock === 1);
 ok("없는 시각 막음", L.call("clock", "s", { h: 15 }).status === 400);
-ok("1시엔 솥밥 골목집 혜택 시간 아님", L.call("shop", "o", { id: "na", status: "여유", seats: 3, offer: 2000, hours: [21] }).shop && L.call("coupon", "v9", { shop: "na", people: 1 }).status === 409);
+ok("1시엔 을지정육 혜택 시간 아님", L.call("shop", "o", { id: "na", status: "여유", seats: 3, offer: 2000, hours: [21] }).shop && L.call("coupon", "v9", { shop: "na", people: 1 }).status === 409);
 let blocked = 0; for (let i = 0; i < 305; i++) if (L.call("clock", "spam", { h: 22 }).status === 429) blocked++;
 ok("한 곳(IP)에서 5분 300번 넘으면 막음", blocked === 5, blocked);
 ok("읽기는 막지 않음", !L.call("snapshot", "spam", {}).error);

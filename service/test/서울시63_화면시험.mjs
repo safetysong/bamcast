@@ -1,5 +1,5 @@
 // #63 서울시 판·진행판 시험: 진행판 손님 QR 자리와 발표 화면(F 키, 1920×1080), 서울시 판 숫자 ▲와 빛남, 방금 일어난 일 시각,
-//   연결 끊김 띠, 받은 시각, 붐빔 단계 글자 색과 범례 한 줄, 아침 보고서(건의 세 줄·번화가 10곳·A4 한 장), 아침엔 보고서 탭부터
+//   연결 끊김 띠, 받은 시각, 붐빔 단계 글자 색과 범례 한 줄, 아침 보고서(건의 세 줄·번화가 10곳·A4 한 장), 오늘 밤과 보고서 한 장(12/17)
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev, 열쇠 없음)를 띄운 뒤 node test/서울시63_화면시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
 // 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
 import { createRequire } from "node:module";
@@ -138,8 +138,12 @@ ok(await until(other, () => !document.querySelector(".down"), null, 25000), "다
 await other.context().close();
 
 // 5) 아침 보고서: 판단 한 줄·숫자 3칸·잘된 곳|걱정되는 곳, 할 일 누가, 건의 셋(출처), 번화가 10곳, A4 한 장
-await city.click('[data-act="tab"][data-t="report"]');
+// 12/17 기획자 지시: 탭 대신 한 장, 둘째 줄 「일일 보고서」 단추는 같은 장 안 보고서 자리로 내려감
+ok(await city.evaluate(() => !document.querySelector('[role="tab"]') && !!document.querySelector("#top1 .band") && !!document.querySelector("#top1 + .rep")), "한 장: 위 오늘 밤(다시 보는 밤), 바로 아래 일일 보고서, 탭 없음");
+ok(await city.evaluate(() => [...document.querySelectorAll(".tabs2 [data-act=jump]")].map((b) => b.dataset.t).join() === "today,report" && /^예보 정확도는 AI 검증 결과에서$/.test(document.querySelector('.tabs2 a[href="/ai#seoul"]')?.innerText.trim() || "")), `둘째 줄: 자리 단추 둘 + 예보 정확도는 AI 검증 결과로 ${await txt(city, ".tabs2")}`);
+await city.click('[data-act="jump"][data-t="report"]');
 await city.waitForSelector(".rep .adv li");
+ok(await until(city, () => { const r = document.getElementById("rep").getBoundingClientRect(); return r.top >= 0 && r.top < innerHeight / 2; }), "「일일 보고서」 단추 → 보고서 자리가 화면 위쪽으로");
 // #64: AI 꺼짐(내 컴퓨터 서버)이면 「AI 문장은 AI 표시」 대신 「문장은 정해진 틀」
 ok(/숫자는 AI 예보와 그 밤 실제로 계산, 문장은 정해진 틀/.test(await txt(city, ".rep .meta")) && !/AI 문장은/.test(await txt(city, ".rep .meta")), `보고서 머리줄: AI 꺼짐이면 정해진 틀 ${await txt(city, ".rep .meta")}`);
 ok(/^종로·을지로 22시 실제 인구 평소 금요일보다 \+\d+%\(약간 붐빔, 이 밤 가장 높음\), 코스를 받은 5팀 중 2팀\(40%\)이 골목 가게에서 계산, 22시 1시간 전 예보는 실제와 \d+%p 차이\(예보 \+\d+%, 실제 \+\d+%\)$/.test(await txt(city, "#b3 .lead")), `보고서 첫 줄 ${await txt(city, "#b3 .lead")}`);
@@ -164,13 +168,19 @@ ok(pages === 1, `인쇄하면 A4 한 장(${pages}장)`);
 if (OUT) fs.writeFileSync(`${OUT}/c_보고서_A4.pdf`, pdf);
 await city.emulateMedia({ media: "screen" });
 
-// 6) 주소에 #탭이 없으면 실제 시각으로: 아침(6~18시)엔 보고서부터, 밤엔 오늘 밤부터
-for (const [at, want] of [["2026-12-11T09:00:00+09:00", "report"], ["2026-12-11T21:30:00+09:00", "today"]]) {
+// 6) 한 장이 된 뒤(12/17): 주소 #report면 처음부터 보고서 자리, # 없으면 맨 위(오늘 밤), 옛 주소 #acc(예보 정확도 탭)는 AI 검증 결과로
+for (const [hash, want] of [["#report", "report"], ["", "top"]]) {
   const p = await page({ viewport: { width: 1440, height: 900 } }, "서울시 판 " + want);
-  await p.clock.setFixedTime(new Date(at));
-  await p.goto(`${BASE}/city?r=${ROOM}`);
-  await p.waitForSelector('[data-act="tab"][aria-selected="true"]');
-  ok((await p.getAttribute('[data-act="tab"][aria-selected="true"]', "data-t")) === want && (want === "report" ? !!(await p.$(".rep")) : !!(await p.$(".band"))), `주소에 탭 없음 · 한국 시각 ${at.slice(11, 16)} → ${want}`);
+  await p.goto(`${BASE}/city?r=${ROOM}${hash}`);
+  await p.waitForSelector("#rep .adv li, #rep");
+  const at = await until(p, (w) => { const r = document.getElementById("rep").getBoundingClientRect(); return w === "report" ? r.top >= 0 && r.top < innerHeight / 2 : scrollY === 0 && !!document.querySelector("#top1 .band"); }, want);
+  ok(at, `주소 ${hash || "(# 없음)"} → ${want === "report" ? "보고서 자리" : "맨 위 오늘 밤"}`);
+  await p.context().close();
+}
+{
+  const p = await page({ viewport: { width: 1440, height: 900 } }, "서울시 판 옛 주소");
+  await p.goto(`${BASE}/city?r=${ROOM}#acc`);
+  ok(await p.waitForURL(/\/ai#seoul$/, { timeout: 10000 }).then(() => true).catch(() => false), `옛 주소 #acc → AI 검증 결과(/ai#seoul) ${p.url()}`);
   await p.context().close();
 }
 
