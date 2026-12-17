@@ -212,8 +212,8 @@ const CH = [
 ];
 const END = 60;
 const STARTS = CH.map((c) => c[0]);
-// 보이는 영상의 시작: 장면 0이 다 그려진 때(T0 + 4.4), 그 앞 그려지는 모습은 영상에 넣지 않음(새로고침하면 0:00에서 깔끔한 장면으로 시작)
-const T0V = T0 + 4.4;
+// 보이는 영상의 시작: 장면 0 막대가 그려지기 시작하는 때(0:00), 12/17 밤 그려지는 모습을 다시 넣음
+const T0V = T0;
 STARTS[0] = T0V;
 const LEN = END - T0V;
 const chAt = (t) => { let i = 0; for (let k = 0; k < STARTS.length; k++) if (t >= STARTS[k]) i = k; return i; };
@@ -577,5 +577,5 @@ const q = new URLSearchParams(location.search), qs0 = q.get("s"), qs = +qs0, qt 
 if (qs0 != null && qs0 !== "" && qs >= 0 && qs < CH.length) seek((CH[qs + 1] ? CH[qs + 1][0] : END) - 0.6, false);
 else if (qt != null && qt !== "" && Number.isFinite(+qt)) seek(+qt, false);
 // 12/17 15:48 기획자 지시: 빈 상자에서 그려지는 중간 모습 대신 다 그려진 장면 0(해결하려는 문제)으로 열고 2.5초 보여 준 뒤 흐름
-else { t = T0V; hold = 2.5; render(t); setPlay(true); }
+else { t = T0V; hold = 0.6; render(t); setPlay(true); }   // 12/17 22시 42분: 그래프 그려지는 모습부터, 첫 0.6초는 제목만
 paintPlay(); wake(3500);
