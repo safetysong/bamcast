@@ -466,7 +466,7 @@ ok(/\d+% 붐빔 예보 적중률\(「붐빔」 경보가 실제로 맞은 비율
 const accSt = acc.locator("table.st");
 ok(await accSt.count() >= 2 && await accSt.first().locator("tbody tr").count() === 4 && await accSt.nth(1).locator("tbody tr").count() === VJ.한눈.철때.length && await accSt.first().locator("td.win").count() === await accSt.first().locator("td").count() && await accSt.nth(1).locator("td.win").count() === await accSt.nth(1).locator("td").count(), "정확도 표 둘: 예보한 때마다 지표 넷, 철마다 경보 맞은 비율, 모든 칸 AI 앞섬");
 ok(!/헛경보|오보|임계성공지수|지속성|기상청|흐름 따라가기|지금 그대로/.test(await acc.innerText("body")), "정확도 화면에 어려운 이름(오보·임계성공지수·지속성·헛경보·흐름 따라가기) 없음");
-ok(!/뒤진|뒤짐|AI 몫이 작|더 많이 잡지만|지난주 그대로/.test(await acc.innerText("body")) && await acc.locator("table.st td.lose").count() === 0, "정확도 화면에 대표 비교만");
+ok(!/뒤진|뒤짐|AI 몫이 작|더 많이 잡지만|지난주 그대로/.test(await acc.innerText("body")) && await acc.locator("table.st td.lose").count() === 0, "정확도 화면은 대표 비교만(옛 비교 말 없음)");
 await look(acc, "AI 검증 결과 정확도");
 await shot(acc, "26_AI검증_정확도");
 await acc.context().close();

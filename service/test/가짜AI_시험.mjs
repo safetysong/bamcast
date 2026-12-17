@@ -143,11 +143,11 @@ r = await post("/api/report", { night: "2026-10-30" }, noKey); ok("보고서: �
 r = await post("/api/report", { night: "2026-10-31" }); ok("보고서: 옛 시연 밤 10/31도 그대로 열림", r.input?.상권별?.[0]?.상권 === "홍대·합정", r.input?.상권별?.[0]);
 r = await post("/api/report", { night: "fri" }); ok("보고서: 없는 밤은 막음", r.error === "그 밤 자료가 없어요", r);
 // 지킴이
-// 12/16 기획자 지시: 기본은 한도 없음, AI_LIMITS="1"일 때만 옛 한도
+// 코드 기본은 한도 없음, AI_LIMITS="1"이면 한도(12/17부터 배포 설정에서 켬)
 let lim = null; for (let i = 0; i < 14; i++) { const x = await post("/api/plan", { q: "홍대 11시 " + i }, env, "9.9.9.8"); if (x.fallback) { lim = i; break; } }
 ok("지킴이: 기본은 횟수 한도 없음(14번 모두 AI)", lim === null, lim);
-lim = null; for (let i = 0; i < 14; i++) { const x = await post("/api/plan", { q: "홍대 10시 " + i }, { ...env, AI_LIMITS: "1" }, "9.9.9.9"); if (x.fallback) { lim = i; break; } }
-ok("지킴이: AI_LIMITS=1이면 한 사람 10분 12번 넘으면 예시 답", lim === 12, lim);
+lim = null; for (let i = 0; i < 64; i++) { const x = await post("/api/plan", { q: "홍대 10시 " + i }, { ...env, AI_LIMITS: "1" }, "9.9.9.9"); if (x.fallback) { lim = i; break; } }
+ok("지킴이: AI_LIMITS=1이면 한 사람 10분 60번 넘으면 예시 답", lim === 60, lim);
 r = await W.fetch(new Request("https://x/api/plan", { method: "POST", body: "{x" }), env); ok("지킴이: 깨진 요청은 400", r.status === 400);
 fs.unlinkSync(tmp);
 console.log(fail ? `실패 ${fail}건` : "모두 통과(실제 API 부름 0번)"); process.exit(fail ? 1 : 0);

@@ -54,7 +54,7 @@ function row(z, i, home, pin) {
     <p class="nw c1"><span class="lab">지금 실제</span><b class="cu" data-v="${Math.round(z.now)}">${num(z.now)}</b>명<small>${lv(z.lvl)}</small></p>${dv}${se}${ai}</div>`;
 }
 
-// 아래 카드 셋(숫자는 verify.json, 못 읽으면 숫자 없이), 12/14 22시 기획자 화면은 대표 비교만 간추려 보임
+// 아래 카드 셋(숫자는 verify.json, 못 읽으면 숫자 없이)
 function cards(V) {
   const S = V && V.서울시예측, Dd = S && S.단계;
   const c3 = Dd ? `<p class="n">잘못된 경보 ${Dd.서울시표시.헛경보}번 → ${Dd.AI.헛경보}번</p><p>정확도 ${r1(Dd.서울시표시.같음)}% → ${r1(Dd.AI.같음)}%(12월 둘째 주 시험 ${Dd.시험밤 || 5}밤) · 종합 점수 ${r1(Dd.서울시표시.F1)} → ${r1(Dd.AI.F1)} · 앞 밤들로만 배우고 학습하지 않은 다음 밤 ${num(Dd.AI.건수)}번 판단으로 검증, 「약간 붐빔 이상」 기준</p>` : `<p>시험 결과는 AI 검증 결과에 있어요</p>`;

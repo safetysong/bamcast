@@ -20,7 +20,7 @@ export const part = (a, b) => { if (!(b > 0)) return "–"; const r = a / b; for
 export const cut = (e) => Math.round((1 - e.ai.틀린예보 / e.지속성.틀린예보) * 100);
 export const times = (a, b) => (b > 0 ? (Math.round((a / b) * 10) / 10).toFixed(1) : "–");
 export const pct = (x) => `${Math.round(x)}%`;
-// 12/16 20:31·20:36 기획자 지시, 기존 방식(지난주 같은 시각 인원 그대로)의 뜻은 AI 검증 화면(/ai)에 적음
+// 12/16 기획자 지시, 기존 방식(지난주 같은 시각 인원 그대로)의 뜻은 AI 검증 화면(/ai)에 적음
 //   첫 화면·진행판 큰 숫자: 1시간 앞 붐빔 예보의 경보 정확도(경보맞음)와 잘못된 경보 비율(오보율) 배수, 견줄 상대는 verify.json 「한눈.때[].지난주」(기존 방식)
 //   값이 모자라거나 배수가 1.5배 아래면 null(옛 판 숫자로 돌아감)
 export const OLD = "기존 방식";

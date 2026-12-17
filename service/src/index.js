@@ -30,7 +30,7 @@ const EVENT_END = 22; // 「불꽃쇼·행사 끝나고」를 물으면 볼 시�
 const WALK_KM = 3; // 「근처」는 길 거리(직선 × 1.3) 3km 안, 걸어서 옮겨 갈 만한 거리
 const TRANSIT_KM = 8; // 지하철로 옮겨 갈 만한 다른 상권은 길 거리 8km 안
 const DAY_LIMIT = 400; // 한 서버 조각(isolate)이 하루에 부르는 AI 횟수 상한
-const IP_LIMIT = 12; // 한 사람(IP)이 10분에 부르는 횟수 상한(방 없이)
+const IP_LIMIT = 60; // 한 사람(IP)이 10분에 부르는 횟수 상한(방 없이, 12/17 12→60: 본선 행사장은 여럿이 한 와이파이 IP라 12면 금방 막힘)
 const ROOM_AI_LIMIT = 40; // 방 안에서는 방마다 10분에(본선 행사장은 심사위원이 한 와이파이 IP라 IP로 세면 금방 막힘)
 // 하루 전체 상한(공용 저장소 하나에서 셈, 서버 조각·IP를 바꿔도 못 넘음, #62): 전체 300번, 방마다 150번, 넘으면 예시 답
 //   Opus 5.5 한 번이 많아야 약 0.15달러(말로 찾기) → 하루 많아야 약 45달러, 정말 막는 것은 Anthropic 콘솔 쓰기 한도(기획자가 정함)
@@ -868,7 +868,7 @@ async function cachedObj(keyText, make) {
 // AI를 부르거나(열쇠·한도·오류를 살펴) 예시 답으로 감, room은 4자리 참여 코드(없으면 기본 판)
 async function run(env, ip, call, fallback, room = null) {
   if (!apiKey(env)) return fallback("AI 연결 전");
-  // 횟수 한도는 두지 않음(12/16 11시 34분 기획자 지시), 같은 판은 저장한 답을 다시 씀, AI_LIMITS="1"이면 옛 한도(시험용)
+  // 횟수 한도: wrangler.toml AI_LIMITS="1"이면 켬(12/17 17시 07분 기획자 지시), 같은 판은 저장한 답을 다시 씀
   if (env.AI_LIMITS === "1") {
     const stop = allow(ip, room);
     if (stop) return fallback(stop);
