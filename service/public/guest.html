@@ -79,24 +79,36 @@ const ph = document.getElementById("ph");
 const f = document.createElement("iframe");
 f.title = "손님 앱";
 f.src = "/?app=1&lang=ko"; // 둘레 페이지가 한국어라 폰 안도 한국어로 시작(앱 안 언어 단추로 바꿀 수 있음)
-f.addEventListener("load", () => ph.querySelector(".wait")?.remove());
+f.addEventListener("load", () => { ph.querySelector(".wait")?.remove(); noBar(); });
 ph.append(f);
-// 폰 그림: 폭 390 그대로(줄이면 글씨가 15px 아래로 작아짐), 높이는 화면에 맞춰 560~844(앱은 폰 안에서 내려 봄)
-// 12/17 새벽: 낮은 PC 화면(1280×720·1366×768, 윈도우 배율 150·125%에서 흔함)에서 390×565처럼 납작했음(기획자가 영상에서 짚은 「찌그러진」 폰과 같은 문제)
-//   → 높이/폭이 1.9보다 작으면 폭 360(앱이 받치는 가장 좁은 폰), 위 여백을 줄여 높이를 화면 끝까지(적어도 폭의 1.75배), 글씨 크기는 그대로
+// 폰 그림: 앱 안 화면은 갤럭시 S25 크기(360×780 CSS px) 그대로 두고, 폰 틀 전체를 PC 화면 높이에 맞춰 키움(사장님 화면과 같은 규칙)
+// 12/17 22:42 기획자 지시
+//   배율 = 남는 높이 / 780(1~1.25, 줄이지 않음), 1366×768은 1(360×780, 페이지를 내리면 폰 아래 끝까지 보임), 1920×1080은 1.25(450×975)
 //   폰이 화면보다 길면 따라오는 자리(sticky)를 올려 폰 아래 끝까지 보이게
+const PW = 360, PH = 780;
 function phoneBox() {
   const top = document.querySelector(".snav").offsetHeight, pv = document.querySelector(".pv"), pvr = document.querySelector(".pvr");
-  let w = 390, h = Math.min(844, Math.max(560, innerHeight - top - 24 - 40 - 30)), pad = 24;
-  if (h / w < 1.9) { w = 360; pad = 14; h = Math.min(844, Math.max(Math.round(w * 1.75), innerHeight - top - pad - 16)); }
+  const pad = innerHeight < 900 ? 14 : 24;
+  const k = Math.min(1.25, Math.max(1, (innerHeight - top - pad - 16) / PH));
+  const w = Math.round(PW * k), h = Math.round(PH * k);
   pv.style.paddingTop = pad + "px";
   pvr.style.top = Math.min(top + pad, innerHeight - h - 16) + "px";
-  return { w, h };
+  return { w, h, k };
 }
 function fit() {
   if (innerWidth <= 760) { location.replace("/?app=1"); return; }
-  const { w, h } = phoneBox();
-  ph.style.width = w + "px"; ph.style.height = h + "px"; f.style.width = w + "px"; f.style.height = h + "px";
+  const { w, h, k } = phoneBox();
+  ph.style.width = w + "px"; ph.style.height = h + "px";
+  f.style.width = PW + "px"; f.style.height = PH + "px"; f.style.transform = `scale(${k})`;
+}
+// 폰 안 화면 오른쪽 스크롤 막대(윈도우 크롬에서 보임)는 감추고 스크롤은 그대로(같은 주소라 안 문서에 직접 넣음, 앱 쪽 html.framed와 겹쳐 둠)
+function noBar() {
+  try {
+    const d = f.contentDocument; if (!d || d.getElementById("nobar")) return;
+    const st = d.createElement("style"); st.id = "nobar";
+    st.textContent = "html, body, * { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }";
+    d.head.append(st);
+  } catch {}
 }
 addEventListener("resize", fit); fit();
 try { document.getElementById("qr").innerHTML = qrSvg(location.origin + "/?app=1", 120, "손님 앱 QR"); } catch { document.querySelector(".qrw").hidden = true; }

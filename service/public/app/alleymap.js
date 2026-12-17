@@ -232,6 +232,44 @@ const NV = { box: null, map: null, key: "", ov: [] };
 // 인증이 안 되면 손님 지도도 그림 지도로 되돌림(불러오기는 nvbase.js가 진행판·소개 영상 지도와 함께 맡음)
 onNvBad(() => { document.querySelectorAll(".amap.nv").forEach((f) => f.classList.remove("nv")); NV.box?.remove(); });
 const STA_LL = [37.5665156, 126.9926181];
+// 네이버 지도 걷기 길찾기(12/17 PC에서 앱 주소는 길이 안 그려짐): 역 → (1차) → 2차
+//   웹: map.naver.com/p/directions/{경도,위도,이름,,}/{도착}/{경유 또는 -}/walk, 12/17 실제로 열어 출발·경유·도착과 걷는 길이 그려지는 것을 확인(폰 웹은 네이버 빠른길찾기 도보로 넘어감)
+//   앱: nmap://route/walk(네이버 지도 URL Scheme, appname 필수), 안드로이드는 intent 주소 + 앱이 없으면 웹(browser_fallback_url), 아이폰은 앱을 열어 보고 1.5초 안에 안 넘어가면 웹
+export function nvRoute(stops) {
+  const ps = (stops || []).filter((s) => Array.isArray(s.ll) && s.ll.length === 2).map((s) => ({ lat: s.ll[0], lng: s.ll[1], name: s.name || "" }));
+  if (!ps.length) return null;
+  const st = { lat: STA_LL[0], lng: STA_LL[1], name: "을지로3가역" }, goal = ps[ps.length - 1], via = ps.length > 1 ? ps[0] : null;
+  const seg = (x) => `${x.lng},${x.lat},${encodeURIComponent(x.name)},,`;
+  const web = `https://map.naver.com/p/directions/${seg(st)}/${seg(goal)}/${via ? seg(via) : "-"}/walk`;
+  const q = new URLSearchParams({ slat: st.lat, slng: st.lng, sname: st.name, dlat: goal.lat, dlng: goal.lng, dname: goal.name });
+  if (via) { q.set("v1lat", via.lat); q.set("v1lng", via.lng); q.set("v1name", via.name); }
+  q.set("appname", location.origin);
+  const intent = `intent://route/walk?${q}#Intent;scheme=nmap;action=android.intent.action.VIEW;category=android.intent.category.BROWSABLE;package=com.nhn.android.nmap;S.browser_fallback_url=${encodeURIComponent(web)};end`;
+  return { web, app: "nmap://route/walk?" + q, intent };
+}
+const nvPhone = () => /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+export function nvOpen(r) {
+  if (!r) return;
+  const ua = navigator.userAgent;
+  if (/Android/i.test(ua)) { location.href = r.intent; return; }
+  if (/iPhone|iPad|iPod/i.test(ua)) {
+    const tm = setTimeout(() => { if (!document.hidden) location.href = r.web; }, 1500);
+    const stop = () => { if (document.hidden) clearTimeout(tm); };
+    document.addEventListener("visibilitychange", stop, { once: true });
+    addEventListener("pagehide", () => clearTimeout(tm), { once: true });
+    location.href = r.app;
+    return;
+  }
+  open(r.web, "_blank", "noopener");
+}
+// 길찾기 단추(<a data-nvweb>)는 웹 주소를 걸어 두고(PC는 그대로 새 창), 폰에서만 앱 먼저 열기로 바꿈
+document.addEventListener("click", (e) => {
+  const a = e.target.closest?.("a[data-nvweb]");
+  if (!a || !nvPhone()) return;
+  e.preventDefault();
+  nvOpen({ web: a.href, app: a.dataset.nvapp, intent: a.dataset.nvint });
+}, true);
+export const nvAttrs = (r) => (r ? `href="${r.web.replace(/"/g, "&quot;")}" target="_blank" rel="noopener" data-nvweb="1" data-nvapp="${r.app.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}" data-nvint="${r.intent.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"` : "");
 // 이름표 HTML(꾸밈은 index.html .nvp 등): 크기를 모르는 글씨 이름표는 점 하나 크기로 두고 CSS로 점 위에 세움
 const tag = (cls, inner) => ({ content: `<div class="${cls}">${inner}</div>`, size: new window.naver.maps.Size(1, 1), anchor: new window.naver.maps.Point(0, 0) });
 function nvDraw(nm, d) {
@@ -272,9 +310,9 @@ function nvDraw(nm, d) {
   if (NV.app) {
     const c = d.c, last = c[c.length - 1];
     if (!last) { NV.app.hidden = true; return; }
-    const q = new URLSearchParams({ slat: STA_LL[0], slng: STA_LL[1], sname: d.tx.sta, dlat: last[0], dlng: last[1], dname: last[4] || "", appname: location.origin });
-    if (c.length > 1) { q.set("v1lat", c[0][0]); q.set("v1lng", c[0][1]); q.set("v1name", c[0][4] || ""); }
-    NV.app.href = "nmap://route/walk?" + q; NV.app.textContent = d.tx.app; NV.app.hidden = false;
+    const r = nvRoute(c.map((x) => ({ ll: [x[0], x[1]], name: x[4] || "" })));
+    NV.app.href = r.web; NV.app.target = "_blank"; NV.app.rel = "noopener"; NV.app.dataset.nvweb = "1"; NV.app.dataset.nvapp = r.app; NV.app.dataset.nvint = r.intent;
+    NV.app.textContent = d.tx.app; NV.app.hidden = false;
   }
 }
 // 가게 정보 카드: 지도 칸 안에 점 위로(위가 좁으면 아래로) 띄움, 누르면 고정(지도 빈 곳을 누르거나 옮기면 닫힘), 커서만 올렸으면 떼면 닫힘
@@ -288,8 +326,12 @@ function nvInfo(nm, p, f, pin, i) {
   const act = !f.id ? "" : f.m ? (f.w ? `<p class="nva"><button type="button" class="pri" data-act="wjoin" data-id="${id}">${esc(t("wJoin"))}</button></p>` : "")
     : f.c ? `<p class="nin">${esc(t("nvIn", f.c))}</p>` : NV.d?.pick && !full ? `<p class="nva">${add(1)}${add(2)}</p>` : "";
   const more = f.id && !f.m ? `<button type="button" class="nvm2" data-act="shop" data-id="${id}">${esc(t("nvMore"))} ›</button>` : "";
-  e.innerHTML = `<b>${esc(f.n)}</b>${f.a ? `<p>${esc(f.a)}</p>` : ""}${f.b ? `<p class="nst ${f.k}">${esc(f.b)}</p>` : ""}${act}<p class="nvl">${more}<a href="${url}" target="_blank" rel="noopener">${esc(t(more ? "nvMap" : "nvOpen"))} ›</a></p>`;
-  e.hidden = false; NV.infoPin = pin || NV.infoPin && e.dataset.q === f.q; e.dataset.q = f.q; e.dataset.at = i ?? "";
+  // PC 커서만 올렸을 때(12/17 22:42 지적 「안내 창이 너무 커서 지도를 다 가림」): 이름과 빈자리·웨이팅 한 줄만 작게, 누르면(pin) 설명·단추가 있는 큰 카드
+  const keep = pin || (NV.infoPin && e.dataset.q === f.q);
+  e.innerHTML = keep ? `<b>${esc(f.n)}</b>${f.a ? `<p>${esc(f.a)}</p>` : ""}${f.b ? `<p class="nst ${f.k}">${esc(f.b)}</p>` : ""}${act}<p class="nvl">${more}<a href="${url}" target="_blank" rel="noopener">${esc(t(more ? "nvMap" : "nvOpen"))} ›</a></p>`
+    : `<b>${esc(f.n)}</b>${f.b ? `<p class="nst ${f.k}">${esc(f.b)}</p>` : ""}`;
+  e.classList.toggle("sm", !keep);
+  e.hidden = false; NV.infoPin = keep; e.dataset.q = f.q; e.dataset.at = i ?? "";
   // 자리: 화면에 그려진 핀 점(번호 동그라미·색 점)에서 재고, 없으면 지도 좌표로 셈. 카드는 점을 덮지 않게 위(모자라면 아래)에 둠
   const B = box.getBoundingClientRect(), pe = i == null ? null : box.querySelector(`[data-i="${i}"]`), dr = pe && (pe.querySelector("b, i") || pe).getBoundingClientRect();
   let x, top, bot;
@@ -297,7 +339,8 @@ function nvInfo(nm, p, f, pin, i) {
   else { const pj = NV.map.getProjection(), oc = pj.fromCoordToOffset(NV.map.getCenter()), o = pj.fromCoordToOffset(new nm.LatLng(p[0], p[1])); x = B.width / 2 + o.x - oc.x; top = bot = B.height / 2 + o.y - oc.y; }
   const w = e.offsetWidth, h = e.offsetHeight;
   e.style.left = Math.max(8, Math.min(B.width - w - 8, x - w / 2)) + "px";
-  e.style.top = (top - h - 10 > 8 ? top - h - 10 : Math.min(B.height - h - 8, bot + 10)) + "px";
+  const gap = keep ? 10 : 6; // 작은 카드는 핀에 더 붙임
+  e.style.top = (top - h - gap > 8 ? top - h - gap : Math.min(B.height - h - 8, bot + gap)) + "px";
 }
 // 이름표가 겹치면 덜 중요한 것을 줄임: 코스 핀·출발 > 웨이팅 예상(겹치면 글씨 없이 주황 네모) > 붐빔 예상(빈 자리를 찾아 옮기고, 없으면 숨김)
 function nvTidy() {

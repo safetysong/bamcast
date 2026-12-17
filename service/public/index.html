@@ -7,11 +7,14 @@
 <script>(function () { var q = new URLSearchParams(location.search); if (!/^\d{4}$/.test(q.get("r") || "") && !q.has("app") && !q.has("lang") && !location.hash) location.replace("/"); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
+<!-- PC 손님·사장님 화면의 폰 그림 안(iframe)에서는 스크롤 막대를 숨김(폰처럼, 스크롤은 그대로), 12/17 22:42 「오른쪽에 드래그 창?」 -->
+<script>try { if (self !== top) document.documentElement.classList.add("framed"); } catch (e) { document.documentElement.classList.add("framed"); }</script>
 <title>밤예보 AI · 오늘 밤 코스</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
+html.framed, html.framed * { scrollbar-width: none; } html.framed ::-webkit-scrollbar { display: none; }
 /* ---------- ① 갈 곳 ---------- */
 /* 첫 화면 위는 짧게(제목 한 줄 + 예보 줄 + 낮은 시간 띠), 코스 카드가 첫 화면에 보이게(#63 1, 설계 7-2) */
 .hero { padding: 0 20px 6px; }
@@ -21,8 +24,6 @@
 .fcrow { display: flex; align-items: center; gap: 4px 10px; margin-top: 6px; font-size: 16px; color: var(--t2); flex-wrap: wrap; }
 .stripw { margin-top: 10px; padding: 8px 8px 6px; border-radius: 14px; background: var(--r1); }
 .stripw .sh { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 10px; margin: 0 4px 4px; font-size: 15px; font-weight: 600; color: var(--t3); }
-.stripw .sleg { display: inline-flex; align-items: center; gap: 6px; color: var(--t2); }
-.stripw .sleg i { width: 10px; height: 14px; border: 1.5px dashed var(--t2); border-radius: 3px; }
 .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; }
 .strip div { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 15px; padding: 4px 0 2px; }
 .strip .col { width: 100%; height: 22px; display: flex; align-items: flex-end; justify-content: center; }
@@ -30,11 +31,9 @@
 .strip .lv1 i { background: var(--c1); } .strip .lv3 i { background: var(--c3); } .strip .lv4 i { background: var(--c4); }
 .strip .h { color: var(--t2); font-weight: 600; }
 .strip .v { font-weight: 700; }
+/* 지금 칸: 테두리 대신 바탕을 칠하고 시각 자리에 「지금」(날씨 앱 시간별 예보의 「지금」 칸과 같은 꼴) */
+.strip .now { background: rgba(157,178,255,.16); border-radius: 8px; }
 .strip .now .h { color: var(--moon); font-weight: 800; }
-/* 낮 12시 예보 막대: 흐리게 대신 속 빈 점선 막대(값 글씨는 같은 굵기, 날씨 앱 「예상」 막대와 같은 꼴) */
-.strip .old .col i { background: transparent; border: 2px dashed var(--c2); }
-.strip .old .lv1 i { background: transparent; border-color: var(--c1); } .strip .old .lv3 i { background: transparent; border-color: var(--c3); } .strip .old .lv4 i { background: transparent; border-color: var(--c4); }
-.strip .nx { box-shadow: inset 0 0 0 2px var(--moon); border-radius: 8px; }
 /* 붐빔 단계 이름은 글자 색(색은 막대에만, 앱 제작 지침 「상태 색은 막대·점에만」) */
 .cw .t { color: var(--t1); }
 .fcrow .chg { padding: 2px 10px; border-radius: 999px; background: var(--r2, rgba(140,160,255,.16)); color: var(--t1); font-weight: 700; }
@@ -122,17 +121,16 @@
 .stop.pc .cph { height: 132px; } .hero ~ .sect .course li:first-child .stop.pc .cph { height: 92px; } /* 시안 A: 지도가 위로 와 첫 코스 사진을 줄여 사진·이름·사장님 한마디가 390×844 첫 화면에 */
 .stop.pc .ord { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 20px); padding: 3px 10px; border-radius: 10px; background: rgba(11,16,32,.86); color: var(--t1); }
 .stop.pc .b { display: block; padding: 12px 14px 14px; }
-.one, .one1 { display: block; margin-top: 6px; font-size: 16px; line-height: 1.45; color: var(--t1); font-weight: 500; }
+/* 이름(크고 굵게, 밝게) 아래 소개(보통 굵기, 흐린 색, 두 줄까지): 네이버 지도·카카오맵·캐치테이블 목록 카드처럼 이름표 없이 굵기와 색으로 나눔 */
+.one, .one1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 4px; font-size: 16px; line-height: 1.45; color: var(--t2); font-weight: 400; }
 .one1 { margin-top: 3px; font-size: 15px; }
-.olab { display: inline-block; margin-right: 6px; padding: 0 5px; border: 1px solid var(--moon); border-radius: 6px; font-size: 15px; font-weight: 800; line-height: 1.45; color: var(--moon); }
-.one1 .olab { display: none; }
 .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .tags > span { padding: 3px 9px; border-radius: 8px; background: var(--r2); font-size: 15px; line-height: 1.4; color: var(--t2); }
 .list .lph { width: 76px; height: 76px; border-radius: 14px; flex: none; align-self: flex-start; margin-top: 2px; }
 .hph { height: 210px; margin-top: 12px; border-radius: 16px; }
 /* #129 자료 줄 끝 「사진 출처」: 글줄은 그대로 두고 누르는 높이만 44px */
 .src .psrc { display: inline-block; padding: 12px 0; margin: -12px 0; color: var(--t2); text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
-.sone .one { margin-top: 12px; font-size: 17px; }
+.sone .one { margin-top: 12px; font-size: 17px; display: block; -webkit-line-clamp: unset; }
 .sgh { margin-top: 16px; font-size: 17px; font-weight: 800; }
 .mns { list-style: none; margin-top: 6px; }
 .mns li { display: grid; grid-template-columns: 56px 1fr auto; gap: 2px 12px; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--ln); }
@@ -199,6 +197,9 @@
 .nvb .nvd, .nvb .nvw, .nvb .nvp b { pointer-events: auto; cursor: pointer; }
 .nvb .nvd::after, .nvb .nvw::after { content: ""; position: absolute; inset: -12px; border-radius: 50%; }
 .nvb .nvi { text-align: left; white-space: normal; position: absolute; z-index: 20; max-width: min(280px, calc(100% - 16px)); padding: 11px 14px 10px; background: #fff; color: #111827; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.45); font: 500 15px/1.35 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
+/* 커서만 올렸을 때: 이름 + 빈자리·웨이팅 한 줄 작은 카드(지도를 덜 가림, 누르지 않음) */
+.nvb .nvi.sm { max-width: min(210px, calc(100% - 16px)); padding: 6px 10px; border-radius: 10px; pointer-events: none; }
+.nvb .nvi.sm b { font-size: 15px; } .nvb .nvi.sm p.nst { margin-top: 1px; font-size: 15px; }
 .nvb .nvi b { display: block; font-size: 17px; font-weight: 800; } .nvb .nvi p { margin: 3px 0 0; color: #374151; line-height: 1.35; }
 .nvb .nvi p.nst { font-weight: 800; color: #B45309; } .nvb .nvi p.nst.k1 { color: #0F766E; } .nvb .nvi p.nst.k4, .nvb .nvi p.nst.x, .nvb .nvi p.nst.ring, .nvb .nvi p.nst.j { color: #BE185D; }
 .nvb .nvi a { display: inline-block; color: #03A94D; font-weight: 800; text-decoration: none; }
@@ -255,6 +256,27 @@ html.nvlock, html.nvlock body { overflow: hidden; }
 .amap .mlg .kln { width: 18px; height: 0; border-radius: 0; border-top: 4px dotted var(--moon); }
 .why { margin-top: 14px; font-size: 16px; color: var(--t2); line-height: 1.5; }
 .why b { color: var(--t1); }
+/* 고른 순서: 한 줄 요약만 보이고 눌러야 펼침 */
+.whyd { margin-top: 12px; font-size: 16px; color: var(--t2); line-height: 1.5; }
+.whyd summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; list-style: none; }
+.whyd summary::-webkit-details-marker { display: none; }
+.whyd summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-left: 2px; border: solid var(--t2); border-width: 0 2px 2px 0; transform: rotate(45deg) translateY(-2px); }
+.whyd[open] summary::after { transform: rotate(-135deg); }
+.whyd p { margin: 2px 0 4px; }
+/* 코스 카드 아래 작은 단추 둘(문의·예약, 근처 가게) */
+.course .cmin { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.cmin .mini, .sbtn .dmb { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 44px; padding: 0 14px; border-radius: 22px; background: var(--r3); color: var(--moon2); font-size: 16px; font-weight: 700; }
+.cmin .mini { margin: 0; }
+.cmin .mini.dmb { position: relative; background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(76,111,255,.28)); color: #E4DDFF; }
+.cmin .mini.dmb .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #FF5C8A; box-shadow: 0 0 0 2px var(--r1); }
+.cmin .mini svg, .sbtn svg { width: 18px; height: 18px; }
+/* 가게 판: 길 보기 + 문의·예약 나란히 */
+.sbtn { margin-top: 14px; }
+.sbtn button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 52px; border-radius: 14px; font-size: 17px; font-weight: 800; }
+.sbtn .dmb { height: 52px; border-radius: 14px; background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(76,111,255,.28)); color: #E4DDFF; font-size: 17px; font-weight: 800; }
+/* 근처 가게(실제 위경도로 잰 거리순) */
+.near { margin-top: 8px; }
+.near .list { margin-top: 8px; }
 .more { margin-top: 6px; }
 .empty { margin-top: 14px; padding: 18px; border-radius: 18px; background: var(--r1); font-size: 17px; color: var(--t2); }
 .empty .chip { margin-top: 12px; background: var(--moon); color: #0B1020; font-weight: 800; }
@@ -354,8 +376,8 @@ html.nvlock, html.nvlock body { overflow: hidden; }
 .st .minis { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .st .mini { display: inline-flex; align-items: center; gap: 6px; height: 44px; margin-top: 0; padding: 0 14px; border-radius: 22px; background: var(--r3); color: var(--moon2); font-size: 16px; font-weight: 700; }
 /* 묻기·방문 예약(A안 12/15): 인스타 DM 모양(내 말풍선 오른쪽 보라·파랑 그라데이션, 사장님 왼쪽 회색과 얼굴, 이어 말하면 묶음, 받는 중 점 셋) */
-.st .mini.ask { position: relative; background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(76,111,255,.28)); color: #E4DDFF; }
-.st .mini.ask .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #FF5C8A; box-shadow: 0 0 0 2px var(--r1); }
+.st .mini.dmb { position: relative; background: linear-gradient(135deg, rgba(139,92,246,.28), rgba(76,111,255,.28)); color: #E4DDFF; }
+.st .mini.dmb .dot { position: absolute; top: 6px; right: 6px; width: 10px; height: 10px; border-radius: 50%; background: #FF5C8A; box-shadow: 0 0 0 2px var(--r1); }
 .dmhp { display: inline-block; margin-top: 8px; padding: 4px 12px; border-radius: 999px; font-size: 15px; font-weight: 800; }
 .dmhp.ok { background: rgba(52,199,89,.18); color: #7BE495; } .dmhp.later { background: rgba(255,184,0,.16); color: #FFD36B; } .dmhp.no { background: rgba(255,107,107,.14); color: #FFB4B4; } .dmhp.wait { background: var(--r3); color: var(--t2); }
 .sheet.dm { display: flex; flex-direction: column; padding-left: 0; padding-right: 0; height: 88vh; height: 88dvh; overflow: hidden; background: #0E1426; }
@@ -486,6 +508,7 @@ html.nvlock, html.nvlock body { overflow: hidden; }
 .band .bt { flex: 1; min-width: 0; }
 .band b { display: block; font-size: 16px; font-weight: 800; }
 .band .bt span { display: block; font-size: 15px; color: var(--t2); margin-top: 1px; }
+.band .bt span.nw { display: inline; margin: 0; } /* 「놓쳐도 택시 합승 1인」 「8,410~11,110원」 두 덩어리: 자리가 되면 한 줄, 모자라면 덩어리 사이에서만 줄바꿈 */
 .band.warn b, .band.on b { color: var(--moon); }
 .hero .band { margin: 12px 0 0; background: var(--r1); border: 1px solid var(--ln); }
 .chev { flex: none; color: var(--t3); font-size: 24px; font-weight: 700; line-height: 1; }

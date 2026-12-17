@@ -36,7 +36,7 @@ ok("티켓에 대화 칸(가게마다 빈 목록)", T.dm && Array.isArray(T.dm.n
 
 // 3 손님 묻기
 ok("티켓 없으면 404", R.call("dm", "v", { rm: true, ticket: "ZZZZZZZZ", shop: "na", q: "seat" }).status === 404);
-ok("티켓에 없는 가게 막음", R.call("dm", "v", { rm: true, ticket: T.id, shop: "da", q: "seat" }).status === 400);
+ok("골목 참여 가게가 아니면 막음", R.call("dm", "v", { rm: true, ticket: T.id, shop: "zz", q: "seat" }).status === 400);
 ok("없는 질문 막음", R.call("dm", "v", { rm: true, ticket: T.id, shop: "na", q: "hello" }).status === 400);
 ok("자유 글 못 넣음(q에 글)", R.call("dm", "v", { rm: true, ticket: T.id, shop: "na", q: "<b>hi</b>" }).status === 400);
 ok("자리 잡기 분 틀림 막음", R.call("dm", "v", { rm: true, ticket: T.id, shop: "na", q: "hold", m: 7 }).status === 400);
@@ -77,6 +77,19 @@ R.call("status", "o", { rm: true, shop: "aa", key: K.aa, status: "만석" });
 R.call("dm", "v", { rm: true, ticket: T.id, shop: "aa", q: "seat" });
 o = R.ownerView("aa", K.aa);
 ok("만석이면 첫 추천은 「지금은 자리 없음」 쪽", o.dm[0].sug[0].k === "seatNo" || o.dm[0].sug[0].k === "seatSoon", o.dm[0].sug);
+
+// 6-2 쿠폰 없이 문의·방문 예약(12/17): 쿠폰 없는 티켓(nocp)으로 아무 골목 가게에나 묻고, 나중에 쿠폰을 받으면 대화가 새 티켓으로 옮겨감
+{
+  const cp0 = R.call("snapshot", "a", { rm: true }).coupons?.issued;
+  const N = R.call("ticket", "v", { rm: true, people: 3, stops: ["da"], lang: "ko", nocp: true }).ticket;
+  ok("쿠폰 없는 티켓: 쿠폰 없음", N && N.stops.every((x) => !x.coupon), N?.stops);
+  ok("쿠폰 없는 티켓: 쿠폰 받은 수 그대로", R.call("snapshot", "a", { rm: true }).coupons?.issued === cp0, [cp0, R.call("snapshot", "a", { rm: true }).coupons?.issued]);
+  const d1 = R.call("dm", "v", { rm: true, ticket: N.id, shop: "ka", q: "seat" });
+  ok("코스에 없는 골목 가게에도 문의", !d1.error && d1.ticket.dm.ka?.length === 1, d1);
+  ok("그 가게 사장님 질문함에 보임", R.ownerView("ka", K.ka).dm.some((x) => x.ticket === N.id || x.people === 3), R.ownerView("ka", K.ka).dm);
+  const N2 = R.call("ticket", "v", { rm: true, people: 3, stops: ["na", "aa"], lang: "ko", prev: N.id }).ticket;
+  ok("쿠폰을 받으면 문의 대화가 새 티켓으로 옮겨감", R.ticketView(N2.id).dm.ka?.length === 1, R.ticketView(N2.id).dm);
+}
 
 // 7 처음 상태로 → 대화 지움
 R.call("reset", "a", { rm: true, admin: R.get("admin") });

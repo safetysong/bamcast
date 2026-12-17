@@ -273,8 +273,8 @@ await r1.goto(`${BASE}/?r=${ROOM}`);
 // 시안 A(12/14): 골목 지도가 맨 위로 와 지도 그림 안 큰길 띠(path.band)가 막차 띠보다 앞에 있어 div.band로 찾음
 await r1.waitForSelector("button.band");
 ok(/막차까지 40분/.test(await r1.innerText("button.band")), "첫 화면 띠: 막차까지 40분(0시, 종로3가 0:40)");
-ok(/택시 합승 1인 [\d,]+원~[\d,]+원/.test(await r1.innerText("button.band")), "첫 화면 띠: 같이 타기 1인 얼마~얼마");
-const band0 = (await r1.innerText("button.band")).match(/1인 ([\d,]+)원~/)?.[1], band1 = (await r1.innerText("button.band")).match(/원~([\d,]+)원/)?.[1];
+ok(/택시 합승 1인\s+[\d,]+~[\d,]+원/.test(await r1.innerText("button.band")), "첫 화면 띠: 같이 타기 1인 얼마~얼마원(앞 「원」 뺌, 12/17 뜻 단위 줄바꿈)");
+const band0 = (await r1.innerText("button.band")).match(/1인\s+([\d,]+)~/)?.[1], band1 = (await r1.innerText("button.band")).match(/~([\d,]+)원/)?.[1];
 await shot(r1, "16_손님_첫화면_막차띠");
 await look(r1, "손님 첫 화면 막차 띠");
 await tap(r1, '[data-act="take"]');
@@ -368,13 +368,13 @@ ok(/종로·을지로, 23시 약간 붐빔 예상\s*[\d.]+만 명 · 평소 금�
 // 띠 둘째 줄 「왜」: 흰 알약 대신 얇은 선으로 나눈 근거 한 줄(#63 점검 20), 띠 안에서 단추처럼 보이는 것은 제안 단추 하나
 ok(/AI\s*밤에 다시 예보 · 낮 12시 \+\d+% → \+17%/.test(await city.innerText(".band .why")) && /22시 실제 \+\d+%/.test(await city.innerText(".band .why")), `띠 왜: 낮 12시 → 1시간 전 +17% · 22시 실제 ${await city.innerText(".band .why")}`);
 ok(await city.evaluate(() => [...document.querySelectorAll(".band .why span")].every((e) => getComputedStyle(e).backgroundColor === "rgba(0, 0, 0, 0)")), "띠 근거 칩은 바탕 없음(단추처럼 안 보임)");
-{ // 손님 폰도 같은 시각: 낮 12시 예보에서 올림 + 1시간 뒤 칸 테두리
+{ // 손님 폰도 같은 시각: 낮 12시 예보에서 올림 + 띠는 「지금」 칸 하나만 칠함(12/17: 23시 테두리·점선이 무슨 뜻인지 모르겠다는 지적으로 뺌)
   const vv = await page(PHONE, "22시 손님");
   await vv.goto(`${BASE}/?r=${ROOM}`);
   await vv.waitForSelector(".fcrow");
-  ok(/낮 12시 AI 예보 \+\d+%에서 올림/.test(await vv.innerText(".fcrow").catch(() => "")) && await vv.locator(".strip .nx").count() === 1, `손님 폰: 예보 올림 줄(시안 A)·1시간 뒤 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
-  // 22시: 22·23시는 1시간 전 예보, 0~3시는 낮 12시 예보라 점선 막대 넷 + 띠 머리줄 오른쪽 범례(3회차 심사 「23시 +17% → 0시 +6% 뚝」, #63: 흐린 칸 → 점선 막대, 띠 아래 줄 → 범례)
-  ok(await vv.locator(".strip .old").count() === 4 && (await vv.innerText(".stripw .sleg").catch(() => "")).trim() === "점선은 낮 12시 예보", `손님 폰: 낮 12시 예보 칸 점선 ${await vv.locator(".strip .old").count()} · ${await vv.innerText(".stripw .sleg").catch(() => "")}`);
+  ok(/낮 12시 AI 예보 \+\d+%에서 올림/.test(await vv.innerText(".fcrow").catch(() => "")) && await vv.locator(".strip .now").count() === 1 && /지금/.test(await vv.innerText(".strip .now .h").catch(() => "")), `손님 폰: 예보 올림 줄(시안 A)·지금 칸 ${await vv.innerText(".fcrow").catch(() => "")}`);
+  // 칸 모양은 하나(점선 막대·범례·테두리 없음), 어느 예보인지는 「예보 설명」 펼침에
+  ok(await vv.locator(".strip .old, .strip .nx, .stripw .sleg").count() === 0, `손님 폰: 점선·테두리·범례 없음 ${await vv.locator(".strip .old, .strip .nx, .stripw .sleg").count()}`);
   await vv.context().close();
 }
 ok(await city.locator(".rank li").count() === 10, "번화가 10곳 순위");
@@ -842,14 +842,14 @@ const cs0 = await condsOf(kask);
 ok(cs0.ppl === "4명" && cs0.menu === "한식" && /20,000/.test(cs0.bud) && /조건은 그대로예요/.test(await kask.innerText(".askst.heard.none").catch(() => "")), `못 알아들으면 조건 그대로 ${JSON.stringify(cs0)}`);
 // 코스가 있으니 바로 이유 문장을 봄(빈 코스일 때만 예산 올리기 단추를 누름)
 if (await kask.$('[data-act="braise"]')) await tap(kask, '[data-act="braise"]');
-await kask.waitForSelector(".why", { timeout: 5000 }).catch(() => {});
-ok(/<b>고른 이유<\/b>/.test(await kask.innerHTML(".why")) && !(await kask.$(".aim")), "AI 꺼짐: 정해진 이유 문장, AI 표시 없음");
+await kask.waitForSelector(".whyd", { timeout: 5000 }).catch(() => {});
+ok(/^고른 순서: 빈자리 → 할인 → 가까운 곳 · 광고비 없음/.test(await kask.innerText(".whyd summary")) && /광고비로 순서를 바꾸지 않아요/.test(await kask.textContent(".whyd p")) && !(await kask.$(".why")) && !(await kask.$(".aim")), "AI 꺼짐: 고른 순서 한 줄(눌러 펼침), AI 표시 없음");
 await shot(kask, "47_손님_말로찾기_한국어");
 // AI가 켜졌을 때 모양: 서버 답을 브라우저 안에서 가짜로 바꿔 끼움(실제 AI·배포한 곳 안 부름) → 「고른 까닭」 옆 AI 표시 + 광고 아님 한 줄, 조건을 바꾸면 정해진 문장으로
 const AIWHY = "자리가 넉넉하고 지금 1인 2,000원 할인되는 한식집을 먼저, 역에서 걸어서 3분인 치킨·호프집을 2차로 넣었어요.";
 await kask.route("**/api/ask*", (rt) => rt.fulfill({ json: { people: 4, menu: "한식", budget: 0, heard: ["people", "menu"], pick: ["ba", "cha"], why: AIWHY, ai: true } }));
 ok(await ask(kask, "넷이 한식"), "가짜 AI 답 받음"); // 4명: 심사 그림에서 바로 다음 티켓(4명)과 맞게(4회차 심사 「2명인데 티켓 4명」)
-const aiw = await kask.evaluate(() => ({ why: document.querySelector(".why")?.innerText.replace(/\s+/g, " "), aim: document.querySelector(".why .aim")?.textContent, note: document.querySelector(".course + .note")?.innerText, above: !!document.querySelector(".why + .course") }));
+const aiw = await kask.evaluate(() => ({ why: document.querySelector(".why")?.innerText.replace(/\s+/g, " "), aim: document.querySelector(".why .aim")?.textContent, note: document.querySelector(".course + .whyd summary")?.innerText, above: !!document.querySelector(".why + .course") }));
 ok(aiw.aim === "AI" && aiw.why.includes(AIWHY) && /광고비/.test(aiw.note || "") && aiw.above, `AI 까닭 줄(코스 위)·AI 표시·광고 아님 ${JSON.stringify(aiw)}`);
 // 「알아들은 것」도 AI가 알아들었을 때만 AI 표시(꺼져 있을 때 규칙이 읽은 줄에는 없음, 위 「AI 꺼짐」 확인)
 const aih = await kask.evaluate(() => ({ aim: document.querySelector(".askst.heard .aim")?.textContent, txt: document.querySelector(".askst.heard")?.textContent.replace(/\s+/g, " ").trim() }));
@@ -860,7 +860,7 @@ await kask.evaluate(() => document.querySelector(".secth").scrollIntoView({ bloc
 await shot(kask, "48_손님_AI까닭");
 await look(kask, "AI 까닭");
 await tap(kask, '[data-act="ppl"][data-d="1"]');
-ok(!(await kask.$(".why .aim")) && /광고비로 순서를 바꾸지 않아요/.test(await kask.innerText(".why")), "인원을 바꾸면 AI 까닭 대신 정해진 문장");
+ok(!(await kask.$(".why")) && /광고비로 순서를 바꾸지 않아요/.test(await kask.textContent(".whyd p")), "인원을 바꾸면 AI 까닭 대신 정해진 문장(고른 순서 펼침)");
 await kask.unroute("**/api/ask*");
 await look(kask, "말로 찾기 한국어");
 await kask.context().close();

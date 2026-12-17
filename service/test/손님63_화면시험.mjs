@@ -62,7 +62,7 @@ for (const [w, h] of [[360, 640], [375, 667]]) {
   await shot(s, `1_첫화면_${w}`);
   await s.context().close();
 }
-ok((await v.locator(".strip .old").count()) >= 1 && /낮 12시 예보/.test(await v.innerText(".stripw .sleg").catch(() => "")), "시간 띠: 낮 예보 칸 점선 + 머리줄 범례");
+ok((await v.locator(".strip .now").count()) === 1 && (await v.locator(".strip .old, .strip .nx, .stripw .sleg").count()) === 0, "시간 띠: 「지금」 칸 하나만 칠함, 점선·테두리·범례 없음(12/17)");
 
 // ② 메뉴·예산 아래 판
 await v.locator('[data-act="menus"]').click();
@@ -105,7 +105,8 @@ await v.waitForSelector('[data-act="scan"]');
 await v.locator('.st.now [data-act="route"]').click();
 await v.waitForSelector(".sheet .amap");
 const href = await v.getAttribute(".sheet a.cta", "href").catch(() => "");
-ok(/^https:\/\/map\.naver\.com\/p\/search\//.test(href || ""), "길 보기: 골목 지도 + 네이버 지도에서 가게 찾기(12/17 전 지도 네이버)", href);
+const nvd = await v.evaluate(() => { const a = document.querySelector(".sheet a.cta"); return a ? { app: a.dataset.nvapp || "", int: a.dataset.nvint || "" } : null; });
+ok(/^https:\/\/map\.naver\.com\/p\/directions\/126\.\d+,37\.\d+,[^/]+,,\/126\.\d+,37\.\d+,[^/]+,,\/[^/]+\/walk$/.test(href || "") && /^nmap:\/\/route\/walk\?slat=/.test(nvd?.app || "") && /appname=/.test(nvd?.app || "") && /browser_fallback_url=/.test(nvd?.int || ""), "길 보기: 네이버 지도 길찾기(PC는 웹 길찾기, 폰은 앱 먼저·없으면 웹)", { href, nvd });
 const rh = await v.evaluate(() => ({ mh: document.querySelector(".sheet .amap .mh")?.innerText.replace(/\s+/g, " ").trim(), nt: document.querySelector(".sheet .amap + .note")?.innerText }));
 ok(/^역 앞 큰길 · \d+시 .+ 예상$/.test(rh.mh || "") && /^길과 가게 자리는 실제 을지로 지도\(오픈스트리트맵\)예요$/.test(rh.nt || ""), "#64 길 보기: 분홍 띠 줄은 큰길 붐빔, 실제 을지로 지도(길·가게 자리) 줄은 지도 아래", rh);
 ok(await v.evaluate(() => { const e = document.querySelector(".st .s.capl"); return !!e && /^1인 최대 [\d,]+원 · \d+명이면 최대 [\d,]+원$/.test(e.textContent); }), "#64 티켓 할인 줄: 「1인 최대 2,000원」 따로 한 줄");
