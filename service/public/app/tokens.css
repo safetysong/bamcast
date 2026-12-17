@@ -130,14 +130,14 @@ html { scroll-padding-bottom: 140px; }
 
 /* ---------- PC 손님·사장님 화면(12/16 22:23 기획자 지시) ----------
    서비스 머리줄 아래 폭 1240: 왼쪽 설명·고르기, 오른쪽 폰 그림(안은 실제 앱, 폭 390 그대로라 글씨가 줄지 않음, 화면이 낮으면 조금 줄임) */
-.pv { max-width: 1240px; margin: 0 auto; padding: 24px max(4vw, 16px) 40px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px 56px; align-items: start; color: var(--t1); }
-.pv .pvl { min-width: 0; padding-top: 8px; }
-.pv .pvr { position: sticky; top: 84px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
-.pv .phone { position: relative; overflow: hidden; border-radius: 36px; background: var(--bg); box-shadow: 0 0 0 9px #1B2240, 0 0 0 10px #3A4570, 0 28px 70px rgba(0, 0, 0, .55); }
-.pv .phone iframe { position: absolute; left: 0; top: 0; border: 0; width: 100%; height: 100%; transform-origin: 0 0; background: var(--bg); }
-.pv .phone .wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; color: var(--t2); }
-.pv .pcap { font-size: 15px; color: var(--t2); text-align: center; }
-.pv .eb { font-size: 19px; font-weight: 700; color: var(--moon); }
-.pv h1 { font-size: clamp(32px, 3.4vw, 46px); line-height: 1.18; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; text-wrap: balance; }
-.pv .sub { font-size: 19px; line-height: 1.55; color: var(--t2); margin-top: 12px; }
-@media (max-width: 900px) { .pv { grid-template-columns: minmax(0, 1fr); } .pv .pvr { position: static; } }
+main.pv { max-width: 1240px; margin: 0 auto; padding: 24px max(4vw, 16px) 40px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 28px 56px; align-items: start; color: var(--t1); }
+main.pv .pvl { min-width: 0; padding-top: 8px; }
+main.pv .pvr { position: sticky; top: 84px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+main.pv .phone { position: relative; overflow: hidden; border-radius: 36px; background: var(--bg); box-shadow: 0 0 0 9px #1B2240, 0 0 0 10px #3A4570, 0 28px 70px rgba(0, 0, 0, .55); }
+main.pv .phone iframe { position: absolute; left: 0; top: 0; border: 0; width: 100%; height: 100%; transform-origin: 0 0; background: var(--bg); }
+main.pv .phone .wait { position: absolute; inset: 0; display: grid; place-items: center; font-size: 17px; color: var(--t2); }
+main.pv .pcap { font-size: 15px; color: var(--t2); text-align: center; }
+main.pv .eb { font-size: 19px; font-weight: 700; color: var(--moon); }
+main.pv h1 { font-size: clamp(32px, 3.4vw, 46px); line-height: 1.18; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; text-wrap: balance; }
+main.pv .sub { font-size: 19px; line-height: 1.55; color: var(--t2); margin-top: 12px; }
+@media (max-width: 900px) { main.pv { grid-template-columns: minmax(0, 1fr); } main.pv .pvr { position: static; } }

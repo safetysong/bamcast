@@ -95,7 +95,7 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .clk { position: absolute; right: 64px; top: 46px; display: inline-flex; align-items: center; gap: 10px; height: 52px; padding: 0 20px 0 14px; border-radius: 26px; background: var(--r2); border: 1px solid var(--ln); font-size: 22px; font-weight: 800; }
 .clk i { width: 26px; height: 26px; border-radius: 50%; background: #FDE68A; box-shadow: 0 0 14px rgba(253,230,138,.5); transition: background .3s, box-shadow .3s; }
 .clk.nt i { background: transparent; box-shadow: inset -8px -3px 0 0 var(--moon); }
-.exm { position: absolute; right: 66px; top: 110px; font-size: 18px; color: var(--t3); }
+.exm { position: absolute; right: 66px; top: 12px; font-size: 18px; color: var(--t3); }
 
 /* 장면 1: 자료 넷 → AI */
 .src { position: absolute; left: 64px; top: 176px; width: 450px; display: grid; gap: 14px; list-style: none; }
@@ -104,15 +104,30 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .src li b { font-size: 23px; font-weight: 800; }
 .src li span { grid-column: 1; font-size: 19px; color: var(--t2); }
 .src li em { grid-row: 1 / span 2; grid-column: 2; font-style: normal; font-size: 18px; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: rgba(157,178,255,.14); color: var(--moon2); }
-.core { position: absolute; left: 760px; top: 196px; width: 456px; height: 360px; border-radius: 30px; background: linear-gradient(160deg, #24306A, #151C38 70%); border: 1px solid rgba(157,178,255,.35);
-  display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 12px; padding: 0 36px; }
-.core > i { width: 92px; height: 92px; background: url(/icon.svg) center/cover no-repeat; border-radius: 24px; }
-.core > b { font-size: 40px; font-weight: 800; letter-spacing: -0.02em; }
-.core > span { font-size: 22px; color: var(--t2); line-height: 1.4; min-height: 31px; }
-.core .dots3 { display: inline-flex; gap: 6px; margin-left: 6px; vertical-align: middle; } .core .dots3 i { width: 7px; height: 7px; border-radius: 50%; background: var(--moon2); }
-.meter { width: 100%; height: 10px; border-radius: 5px; background: rgba(255,255,255,.1); overflow: hidden; margin-top: 6px; }
-.meter b { display: block; height: 100%; width: 0; background: var(--moon); border-radius: 5px; }
-.core small { font-size: 19px; color: var(--t3); }
+/* #117(12/17 기획자 지시): 실제 서비스 화면을 찍은 그림(tools/영상화면_찍기.mjs)을 겹쳐 두고 시각마다 바꿈 */
+.nowp { position: absolute; left: 676px; top: 176px; width: 540px; height: 464px; }
+.nwv { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #0A1020; border: 1px solid rgba(157,178,255,.35); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
+.nwv img { position: absolute; left: 0; top: 0; width: 540px; height: 464px; display: block; }
+.nowp .lbl, .rph .lbl { position: absolute; top: -40px; left: 8px; font-size: 21px; font-weight: 800; white-space: nowrap; }
+.nowp .lbl em, .rph .lbl em { font-style: normal; color: var(--moon); margin-right: 8px; }
+.nowp .lbl span { font-weight: 700; color: var(--t2); }
+.rph { position: absolute; top: 166px; width: 342px; padding: 9px; border-radius: 44px; background: #05070F; border: 2px solid #2A3358; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.rph .rsc { position: relative; border-radius: 34px; overflow: hidden; background: #F5F6F8; color: #111318; }
+.rph.dk .rsc { background: #0A1020; color: #F2F3F7; }
+.rph .sb { position: relative; height: 28px; margin: 0; }
+.rph .sb::before { content: ""; position: absolute; left: 50%; top: 5px; width: 92px; height: 22px; margin-left: -46px; border-radius: 11px; background: #05070F; }
+.rph .sb::after { content: attr(data-t); position: absolute; left: 26px; top: 5px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
+.rph .vw { position: relative; height: 500px; overflow: hidden; }
+.rph .pan, .cityv .pan { position: absolute; left: 0; top: 0; width: 100%; }
+.rph .pan img, .cityv .pan img { position: absolute; left: 0; top: 0; width: 100%; height: auto; display: block; }
+.rph .dock { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; }
+.hot { position: absolute; display: block; pointer-events: none; }
+.o3 { left: 150px; } .gp { left: 763px; } .q1 { left: 110px; } .q2 { left: 828px; }
+.cityv { position: absolute; left: 64px; top: 150px; width: 1152px; height: 600px; border-radius: 22px 22px 0 0; overflow: hidden; background: #141932; border: 1px solid rgba(157,178,255,.3); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.endg { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: linear-gradient(to bottom, rgba(11,16,32,0), rgba(11,16,32,.95) 58%); pointer-events: none; }
+.cityv .chd { position: absolute; left: 0; right: 0; top: 0; height: 54px; overflow: hidden; z-index: 1; border-bottom: 1px solid rgba(157,178,255,.25); }
+.cityv .chd img { width: 100%; height: auto; display: block; }
+.cityv .vw { position: absolute; left: 0; right: 0; top: 54px; bottom: 0; overflow: hidden; }
 .tok { position: absolute; left: 0; top: 0; z-index: 6; padding: 9px 16px; border-radius: 999px; background: var(--moon); color: #0B1020; font-size: 20px; font-weight: 800; white-space: nowrap; opacity: 0; box-shadow: 0 6px 20px rgba(0,0,0,.35); pointer-events: none; }
 .tok.w { background: #fff; color: #111318; }
 
@@ -163,29 +178,7 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .num.hi { background: linear-gradient(160deg, #24306A, #172042); border-color: rgba(157,178,255,.4); }
 .num.hi b { color: var(--moon2); }
 
-/* 휴대폰 틀(장면 3~5) */
-/* 12/16 23:21 기획자 지시: 폭 330·높이 700(세로 2.12:1, 실제 폰 약 2.06~2.17), 아래쪽은 무대 밖으로 잘려 나가게(노하우 C-N1216클라우10) */
-.ph { position: absolute; border-radius: 46px; padding: 11px; background: #05070F; border: 2px solid #2A3358; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
-.ph .scr { position: relative; width: 100%; height: 100%; border-radius: 36px; overflow: hidden; padding: 54px 18px 22px; display: flex; flex-direction: column; gap: 12px; }
-.ph .lbl { position: absolute; top: -40px; left: 8px; font-size: 21px; font-weight: 800; white-space: nowrap; }
-.ph .lbl em { font-style: normal; color: var(--moon); margin-right: 6px; }
-.ph .scr::before { content: ""; position: absolute; left: 50%; top: 11px; width: 104px; height: 30px; margin-left: -52px; border-radius: 15px; background: #05070F; }
-.ph .scr::after { content: attr(data-t); position: absolute; left: 30px; top: 14px; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
-.ph.lt .scr { background: #F1F3F9; color: #111318; }
-.ph.dk .scr { background: var(--bg); }
-.k { font-size: 18px; font-weight: 700; color: var(--t3); }
-.lt .k { color: #4A4F5C; }
-.h { font-size: 24px; font-weight: 800; line-height: 1.3; letter-spacing: -0.02em; }
-
-/* 장면 3: 사장님 시간표·할인 켜기 */
-.o3 { left: 170px; top: 172px; width: 330px; height: 700px; }
-.tt { display: grid; border-radius: 16px; background: #fff; overflow: hidden; }
-.tt div { display: grid; gap: 2px; padding: 11px 14px; border-top: 1px solid #E3E5EA; }
-.tt div:first-child { border-top: 0; }
-.tt b { font-size: 19px; } .tt span { font-size: 17px; color: #3D424D; }
-.tt .on2 { background: var(--inkbg); } .tt .on2 b { color: var(--ink); }
-.big1 { text-align: center; padding: 15px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 20px; font-weight: 800; transition: background .2s; }
-.big1.done { background: #137A55; }
+/* 장면 3: 사장님 앱 옆 설명 칸 */
 .say { position: absolute; left: 600px; width: 616px; padding: 20px 26px; border-radius: 22px; background: var(--r1); border: 1px solid var(--ln); }
 .say p { font-size: 19px; font-weight: 700; color: var(--moon); }
 .say b { display: block; font-size: 27px; font-weight: 800; line-height: 1.35; letter-spacing: -0.02em; margin-top: 4px; }
@@ -197,17 +190,7 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .prev b { font-size: 21px; } .prev span { font-size: 19px; color: var(--t2); }
 .cp { display: inline-block; font-size: 18px; font-weight: 800; padding: 3px 10px; border-radius: 8px; background: rgba(45,212,191,.16); color: #8FF0E2; }
 
-/* 장면 4: 손님 앱 + 골목 그림(빈자리만큼 나눠 보냄) */
-.g4p { left: 64px; top: 170px; width: 340px; height: 470px; }
-.noti { border-radius: 16px; padding: 12px 14px; background: #1E2850; border: 1px solid rgba(157,178,255,.45); }
-.noti small { display: block; font-size: 16px; font-weight: 700; color: var(--moon2); }
-.noti b { font-size: 20px; line-height: 1.35; }
-.crd { border-radius: 16px; padding: 12px 14px; background: var(--r2); display: grid; gap: 4px; }
-.crd b { font-size: 20px; } .crd span { font-size: 17px; color: var(--t2); }
-.map { position: absolute; left: 448px; top: 170px; width: 768px; height: 470px; border-radius: 24px; background: var(--r1); border: 1px solid var(--ln); overflow: hidden; }
-.road { position: absolute; left: 0; right: 0; top: 0; height: 128px; background: linear-gradient(180deg, rgba(214,31,105,.20), rgba(214,31,105,.08)); border-bottom: 2px dashed rgba(244,114,182,.5); padding: 18px 24px; }
-.road b { font-size: 24px; font-weight: 800; } .road span { margin-left: 10px; font-size: 20px; font-weight: 800; color: #FF9CC8; }
-.alley { position: absolute; left: 24px; top: 152px; font-size: 19px; font-weight: 700; color: var(--t2); }
+/* 장면 4: 지도 옆 가게 칸(숨김, 자리 셈만) */
 .shops { position: absolute; left: 24px; right: 24px; top: 190px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
 .shp { border-radius: 18px; padding: 14px 16px 16px; background: var(--r2); border: 1px solid var(--ln); }
 .shp b { display: block; font-size: 21px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -216,9 +199,6 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .shp .seat i.in { background: var(--c1); border-color: var(--c1); }
 .shp span { font-size: 19px; font-weight: 700; color: var(--t2); }
 .shp span em { font-style: normal; color: #8FF0E2; }
-.mnote { position: absolute; left: 24px; right: 24px; bottom: 22px; font-size: 21px; font-weight: 700; }
-.map.wide { left: 64px; width: 1152px; }
-.map.wide .noti { position: absolute; right: 24px; top: 16px; width: 480px; z-index: 2; box-shadow: 0 10px 28px rgba(0,0,0,.45); }
 .ph4 { position: absolute; left: 24px; top: 146px; display: inline-flex; align-items: center; gap: 10px; height: 42px; padding: 0 18px 0 12px; border-radius: 21px; font-size: 22px; font-weight: 800; white-space: nowrap; }
 .ph4::before { content: ""; width: 20px; height: 20px; border-radius: 50%; flex: none; }
 .ph4.bad { background: rgba(214,31,105,.2); color: #FFB3D3; } .ph4.bad::before { background: var(--c4); }
@@ -234,33 +214,14 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .shp span .wt { color: #FFB3D3; margin-left: 6px; }
 .shp span .wt:empty { display: none; }
 .shp.jam { border-color: rgba(244,114,182,.8); box-shadow: 0 0 0 2px rgba(214,31,105,.35); }
-.mnote em { font-style: normal; color: #8FF0E2; }
 .dotL { position: absolute; inset: 0; pointer-events: none; }
 .dotL i { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: #F472B6; opacity: .8; }
 .dotL i.gs { background: var(--c1); opacity: 1; width: 16px; height: 16px; margin: -8px 0 0 -8px; box-shadow: 0 0 0 3px rgba(45,212,191,.25); }
 
-/* 장면 5: 묻고 방문 예약 */
-.q1 { left: 120px; top: 172px; width: 330px; height: 700px; }
-.q2 { left: 830px; top: 172px; width: 330px; height: 700px; }
-/* 폰은 실제 비율(330×700) 그대로 두고 무대 아래로 들어가는 부분은 흐리게(12/17 새벽, 뚝 잘려 보임) */
-.o3, .q1, .q2 { -webkit-mask-image: linear-gradient(180deg, #000 0, #000 470px, transparent 546px); mask-image: linear-gradient(180deg, #000 0, #000 470px, transparent 546px); }
-.hd { display: flex; align-items: center; gap: 10px; padding-bottom: 10px; border-bottom: 1px solid var(--ln); }
-.lt .hd { border-color: #E3E5EA; }
-.av { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; font-size: 19px; background: #2A3358; color: var(--moon); flex: none; }
-.hd b { font-size: 19px; } .hd div span { display: block; font-size: 16px; color: var(--t3); } .lt .hd div span { color: #4A4F5C; }
-.bb { max-width: 88%; padding: 10px 14px; font-size: 18px; line-height: 1.4; border-radius: 18px; }
+/* 장면 5: 묻고 방문 예약(.me .op .okb는 폰 화면 칸 .pflow 대화도 씀) */
 .me { align-self: flex-end; background: var(--moon); color: #0B1020; border-top-right-radius: 6px; }
 .op { align-self: flex-start; background: var(--r2); box-shadow: inset 0 0 0 1px var(--ln); border-top-left-radius: 6px; }
 .lt .op { background: #fff; box-shadow: none; }
-.lt .op small { display: block; font-size: 16px; color: #4A4F5C; margin-top: 2px; }
-.okb { background: rgba(45,212,191,.16); box-shadow: inset 0 0 0 1px rgba(45,212,191,.6); color: #CFFAF3; }
-.lt .okb { background: #E3F6EE; box-shadow: none; color: #0E5A3E; font-weight: 700; }
-.q2 .okb { max-width: 100%; }
-.aiR { display: grid; gap: 8px; }
-.aiR p { font-size: 16px; font-weight: 800; color: #3A4BD6; }
-.aiR span { padding: 10px 12px; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 1px #B9C6F5; font-size: 18px; font-weight: 700; transition: background .2s; }
-.aiR span.pick { background: #9DB2FF; box-shadow: none; }
-.aiR span small { display: block; font-size: 16px; font-weight: 600; color: #3D424D; }
 .mid { position: absolute; left: 500px; top: 300px; width: 280px; display: grid; gap: 16px; justify-items: center; text-align: center; }
 .mid .ar { font-size: 22px; color: var(--t2); line-height: 1.45; }
 .mid .ar b { color: var(--t1); }
@@ -268,28 +229,6 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .mid .sec small { font-size: 26px; color: var(--t2); margin-left: 4px; }
 
 /* 장면 6: 서울시 */
-.city { position: absolute; left: 64px; top: 170px; width: 720px; height: 470px; padding: 24px 28px; border-radius: 24px; background: #10172B; border: 1px solid var(--ln); }
-.city .ch b { font-size: 25px; font-weight: 800; }
-.vs { display: grid; gap: 14px; margin-top: 16px; }
-.vs > div { display: grid; grid-template-columns: 84px 1fr; gap: 6px 14px; align-items: center; }
-.vs > div > span { grid-row: 1 / span 2; font-size: 20px; font-weight: 800; }
-.vs .bx { position: relative; height: 18px; }
-.vs .bx i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 9px; width: 0; }
-.vs .bx.f i { background: rgba(157,178,255,.35); box-shadow: inset 0 0 0 2px var(--moon); }
-.vs .bx.a i { background: var(--c3); }
-.vs .bx em { position: absolute; top: 50%; transform: translateY(-50%); font-style: normal; font-size: 18px; font-weight: 800; white-space: nowrap; }
-.vlg { display: flex; gap: 20px; font-size: 18px; color: var(--t2); margin-top: 8px; }
-.vlg span { display: inline-flex; align-items: center; gap: 8px; } .vlg i { width: 22px; height: 12px; border-radius: 6px; }
-.tiles { position: absolute; left: 28px; right: 28px; bottom: 24px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.tiles div { padding: 14px 18px; border-radius: 16px; background: var(--r1); }
-.tiles span { font-size: 18px; color: var(--t2); } .tiles b { display: block; font-size: 34px; font-weight: 800; } .tiles b small { font-size: 20px; color: var(--t2); margin-left: 4px; }
-.rep { position: absolute; left: 820px; top: 170px; width: 396px; padding: 22px 24px; border-radius: 24px; background: #F7F8FB; color: #111318; box-shadow: 0 20px 50px rgba(0,0,0,.4); }
-.rep p { font-size: 18px; font-weight: 800; color: #3A4BD6; }
-.rep h3 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; margin-top: 2px; }
-.rep ul { list-style: none; display: grid; gap: 10px; margin-top: 14px; }
-.rep li { font-size: 19px; line-height: 1.4; padding-top: 10px; border-top: 1px solid #E3E5EA; color: #2A2E38; }
-.rep li b { color: #111318; display: block; }
-.rep li span { color: #4A5060; }
 .goS { position: absolute; left: 820px; top: 548px; width: 396px; height: 72px; border-radius: 36px; display: flex; align-items: center; justify-content: center; gap: 10px; background: var(--moon); color: #0B1020; font-size: 25px; font-weight: 800; text-decoration: none; }
 .goS:hover { background: var(--moon2); }
 
@@ -448,21 +387,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .mapc .pin .bd { fill: #2DD4BF; } .mapc .pin.jam .bd { fill: #F0529C; } .mapc .pin .bt { font-size: 5.6px; font-weight: 800; fill: #0B1020; }
 .mapc .ppl g { transition: none; } .mapc .ppl .cr { fill: #FFC2DD; } .mapc .ppl g { stroke: #0F1528; stroke-width: .7px; } .mapc .ppl .gs { fill: #5EEAD4; } .mapc .ppl .gw { fill: #FF7AB6; }
 .mapc .roadT { position: absolute; left: 18px; bottom: 16px; margin: 0; padding: 6px 12px; border-radius: 12px; background: rgba(214,31,105,.22); color: #FFB3D3; font-size: 18px; font-weight: 800; border: 1px solid rgba(244,114,182,.45); }
-.mapc .noti { position: absolute; left: 18px; right: 18px; top: 16px; z-index: 2; box-shadow: 0 10px 28px rgba(0,0,0,.5); }
-.side { position: absolute; left: 652px; top: 150px; width: 564px; height: 490px; }
-.side .ph4 { position: absolute; left: 0; top: 0; }
-.side .shops { position: absolute; left: 0; right: 0; top: 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
-.side .shp { position: relative; display: grid; grid-template-columns: 76px 1fr; column-gap: 16px; align-items: center; padding: 12px 16px; border-radius: 18px; background: var(--r2); border: 1px solid var(--ln); }
-.side .shp img { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 14px; object-fit: cover; }
-.side .shp .nopic { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 14px; background: #1A2238; }
-.side .shp b { font-size: 20px; }
-.side .shp .seat { display: flex; gap: 6px; margin: 8px 0 6px; grid-template-columns: none; }
-.side .shp .seat i { width: 22px; height: 22px; border-radius: 6px; }
-.side .shp .que { position: absolute; right: 16px; top: 16px; margin: 0; height: auto; gap: 5px; }
-.side .shp .que i { width: 16px; height: 16px; }
-.side .shp > span { font-size: 17px; }
-.side .mnote { position: absolute; left: 0; right: 0; bottom: 0; top: auto; font-size: 20px; }
-.shp u.fr { text-decoration: none; }
+.mapc .ph4 { left: 18px; top: 16px; z-index: 2; box-shadow: 0 8px 22px rgba(0,0,0,.45); }
+.mapc .ph4.bad { background: #3A1630; } .mapc .ph4.good { background: #0E3A3A; }
 .mapc .trl path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; transition: none; }
 .mapc .trl .t1 { stroke: #FF7AB6; } .mapc .trl .t2 { stroke: #5EEAD4; stroke-width: 2.6; }
 </style>
@@ -519,7 +445,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
           <p class="src0 o" id="src0">자료: 서울시 상권분석서비스 추정매출(2025년 4개 분기), 상권 영역(OA-15572)</p>
         </div>
 
-        <!-- 장면 1 (낮 12시): 서울시 데이터 넷을 AI가 읽음 -->
+        <!-- 장면 1: 서울시 데이터 넷을 AI가 읽음 -->
         <div class="g" id="g1">
           <ul class="src">
             <li class="o" id="s1"><b>서울 생활인구</b><span>동마다 시간마다 사람 수</span><em>약 10년치</em></li>
@@ -527,7 +453,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
             <li class="o" id="s3"><b>생활이동</b><span>어디서 와서 어디로 가는지</span><em>귀가 방향</em></li>
             <li class="o" id="s4"><b>행사 일정</b><span>축제·공연이 있는 밤</span><em>예보에 반영</em></li>
           </ul>
-          <div class="core o" id="core"><i aria-hidden="true"></i><b>밤예보 AI</b><span id="coreS">서울시 데이터를 읽는 중</span><div class="meter"><b id="coreM"></b></div><small id="coreN">읽은 자료 0 / 4</small></div>
+          <!-- #117 실제 서비스 화면: 실시간 예보 현황 「AI가 방금 한 일」 칸을 찍은 그림이 차례로 바뀜(tools/영상화면_찍기.mjs) -->
+          <div class="nowp o" id="core"><p class="lbl"><em>실시간 예보 현황</em><span id="nowAt"></span></p><div class="nwv" id="nwv"></div></div>
           <span class="tok" id="k1">2017년부터 금요일 밤</span><span class="tok" id="k2">지금 인구·서울시 예측</span><span class="tok" id="k3">귀가 방향</span><span class="tok" id="k4">오늘 밤 행사</span>
         </div>
 
@@ -546,61 +473,46 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
           </div>
         </div>
 
-        <!-- 장면 3 (낮 12시 10분): 사장님 시간표, 큰길이 붐빌 때 가게 한산한 시간대에 할인 켜기 -->
+        <!-- 장면 3 (저녁 6시): 사장님 앱 「오늘 밤 제안」, 할인 등록 단추를 누름 -->
         <div class="g" id="g3">
-          <div class="ph lt o3 o" id="o3"><p class="lbl"><em>사장님 앱</em>오늘 밤 시간표</p><div class="scr" data-t="12:10">
-            <p class="k" id="oK">낮 12시 AI 예보</p><p class="h">오늘 밤 시간표</p>
-            <div class="tt" id="oT"></div>
-            <span class="big1" id="oB">한산한 시간대에 할인 켜기</span>
-          </div></div>
+          <div class="rph lt o3 o" id="o3"><p class="lbl"><em>사장님 앱</em><span class="vn" data-s="o"></span></p><div class="rsc"><p class="sb" data-t="18:00"></p><div class="vw">
+            <div class="pan" id="o3p"><img alt="" data-v="o1"><img alt="" data-v="o2" id="o3b"><i class="hot" id="o3h"></i></div>
+          </div></div></div>
           <div class="say s3a o" id="s3a"><p>AI 예보 → 시간표</p><b>낮 12시에 미리 보는 오늘 밤</b><span>붐빌 때는 재료와 일손을 넉넉히, 한산한 시간대엔 할인</span></div>
           <div class="say s3b o" id="s3b"><p id="s3bK">할인 켜짐</p><b>골목 가게에도 손님이 찾아와요</b><span>우리 가게가 근처 손님 앱에 할인과 함께 떠요</span></div>
           <div class="prev o" id="prev"><i>손님 앱</i><b id="pvN">골목 가게</b><span class="cp" id="pvC">할인</span></div>
         </div>
 
-        <!-- 장면 4 (밤 9시 40분): 손님 앱 알림 + 큰길 손님을 골목 빈자리만큼 나눠 보냄 -->
+        <!-- 장면 4 (밤 10시): 실제 을지로 지도 위 큰길 손님을 골목 빈자리만큼 나눠 보냄 + 실제 손님 앱 -->
         <div class="g" id="g4">
           <div class="mapc o" id="map">
             <svg id="msv" viewBox="116 4 266 252" preserveAspectRatio="xMidYMid slice"></svg>
             <p class="roadT" id="roadT">붐빔</p>
-            <div class="noti o" id="noti"><small>밤예보 AI · 지금</small><b id="gH">곧 큰길이 붐벼요, 골목 가게로 가요</b></div>
-          </div>
-          <div class="side">
             <p class="ph4 bad o" id="ph1">한 집에만 몰려 대기 4명</p>
             <p class="ph4 good o" id="ph2">옆 골목 두 집으로, 대기 0명</p>
-            <div class="shops" id="mapS"></div>
-            <p class="mnote o" id="mnote">빈자리 <em>비율대로</em> 나눠 보내요, 한 집에 몰리지 않게</p>
           </div>
+          <div class="shops" id="mapS" hidden></div>
+          <div class="rph dk gp o" id="gp"><p class="lbl"><em>손님 앱</em>한국어</p><div class="rsc"><p class="sb" data-t="22:00"></p><div class="vw">
+            <div class="pan" id="gpp"><img alt="" data-v="g1"></div><img class="dock" alt="" data-v="gd">
+          </div></div></div>
         </div>
 
-        <!-- 장면 5 (밤 9시 50분): 외국인 손님이 묻고, 사장님은 AI 추천 답변을 누름 -->
+        <!-- 장면 5 (밤 10시): 외국인 손님이 묻고, 사장님은 AI 추천 답변을 누름, 방문 예약까지(실제 손님·사장님 앱) -->
         <div class="g" id="g5">
-          <div class="ph dk q1 o" id="q1"><p class="lbl"><em>손님 앱</em>영어</p><div class="scr" data-t="21:50">
-            <div class="hd"><span class="av">A</span><div><b id="qN">Alley shop</b><span>Replies in your language</span></div></div>
-            <p class="bb me o" id="b1">How long is the wait right now?</p>
-            <p class="bb op o" id="b2">Come now and you can sit right away.</p>
-            <p class="bb me o" id="b3">Please hold a table for 4. We'll be there in 10 min.</p>
-            <p class="bb op okb o" id="b4">Table for 4 held. Please come within 10 min.</p>
-          </div></div>
+          <div class="rph dk q1 o" id="q1"><p class="lbl"><em>손님 앱</em>영어</p><div class="rsc"><p class="sb" data-t="22:06"></p><div class="vw">
+            <div class="pan" id="q1p"><img alt="" data-v="e1"><img alt="" data-v="e2"><img alt="" data-v="e3"><img alt="" data-v="e4"><img alt="" data-v="e5"><i class="hot" id="hq"></i><i class="hot" id="hqb"></i><i class="hot" id="hab"></i><i class="hot" id="hhb"></i><i class="hot" id="hok"></i></div>
+          </div></div></div>
           <div class="mid"><p class="ar o" id="ar"><b>AI가 질문과 답변을 추천해줘요</b></p><p class="sec o" id="sec">4<small>초 만에 답</small></p></div>
-          <div class="ph lt q2 o" id="q2"><p class="lbl"><em>사장님 앱</em>한국어</p><div class="scr" data-t="21:50">
-            <div class="hd"><span class="av">손</span><div><b>손님 4명 · 영어</b><span>방금 할인 쿠폰 받음</span></div></div>
-            <p class="bb op o" id="oq">지금 가면 얼마나 기다려요?<small>영어로 온 질문을 옮김</small></p>
-            <div class="aiR o" id="aiR"><p>AI 추천 답변 · 누르면 영어로 가요</p><span id="r1">지금 오시면 바로 앉으실 수 있어요<small id="qS">빈자리 있음</small></span><span id="qA">23시 전에 오시면 안 기다려요<small>AI 예보</small></span></div>
-            <p class="bb op okb o" id="oo">4명 방문 예약 · 10분 안에 도착</p>
-          </div></div>
-          <span class="tok w" id="kq">How long is the wait?</span><span class="tok" id="ka">Come now and you can sit</span>
+          <div class="rph lt q2 o" id="q2"><p class="lbl"><em>사장님 앱</em><span class="vn" data-s="dm"></span></p><div class="rsc"><p class="sb" data-t="22:06"></p><div class="vw">
+            <div class="pan" id="q2p"><img alt="" data-v="w0"><img alt="" data-v="w1"><img alt="" data-v="w2"><img alt="" data-v="w3"><img alt="" data-v="w4"><i class="hot" id="hoq"></i><i class="hot" id="hr1"></i><i class="hot" id="hrq"></i><i class="hot" id="hr2"></i></div>
+          </div></div></div>
+          <span class="tok w" id="kq">How long is the wait?</span><span class="tok" id="ka">Come now and you can sit</span><span class="tok w" id="kh">Hold a table for 4</span><span class="tok" id="ko">Table for 4 held</span>
         </div>
 
-        <!-- 장면 6 (다음 날 아침 7시): 서울시 예보와 실제, 일일 보고서 -->
+        <!-- 장면 6 (다음 날 아침 7시): 실제 서울시 화면(다시 보는 밤·일일 보고서)을 내려 봄 -->
         <div class="g" id="g6">
-          <div class="city o" id="city">
-            <div class="ch"><b id="cK">종로·을지로 · AI 예보와 실제</b></div>
-            <div class="vlg"><span><i style="background:rgba(157,178,255,.35);box-shadow:inset 0 0 0 2px var(--moon)"></i>AI 예보(낮 12시 뒤 다시 올림)</span><span><i style="background:var(--c3)"></i>실제(서울 생활인구)</span></div>
-            <div class="vs" id="vs"></div>
-            <div class="tiles"><div class="o" id="t1"><span>골목 가게 빈자리</span><b id="cS">–</b></div><div class="o" id="t2"><span>막차(평일)</span><b id="cL">–</b></div></div>
-          </div>
-          <div class="rep o" id="rep"><p>아침 7시 일일 보고서</p><h3 id="rT">어젯밤 종로·을지로</h3><ul id="rL"></ul></div>
+          <div class="cityv o" id="city"><div class="chd"><img alt="" data-v="c1"></div><div class="vw"><div class="pan" id="cityp"><img alt="" data-v="c1"></div></div></div>
+          <i class="endg" id="endg" aria-hidden="true"></i>
           <a class="goS o" id="goS" href="/tour" tabindex="-1">서비스 둘러보기 →</a>
         </div>
 
