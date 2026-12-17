@@ -534,7 +534,7 @@ html:not([lang="ko"]) .thumb b { font-size: 16px; line-height: 1.15; text-align:
 /* 시안 A(12/14): 골목 지도를 맨 위 제목 아래로(머리줄은 코스 아래 한 줄로 옮겨 숨김), 코스 제목 옆 「말로 찾기」, 「N명 자리 남은 곳만」 줄 */
 .mtop .amap { margin-top: 10px; }
 .mtop .amap .mh { display: none; }
-.mtop .amap .mw { height: 146px; overflow: hidden; } .mtop .amap .nvb { height: 100%; } .mtop .amap.nv .mw { height: 250px; } /* 네이버 지도는 길·가게 이름이 보이게 조금 높게(12/16) */
+.mtop .amap .mw { height: 146px; overflow: hidden; } .mtop .amap .mw > svg { margin-top: calc(-1 * var(--fy, 0%)); } /* 역·코스 가게가 보이게 그림을 올림(alleymap.js --fy, 여백 %는 폭 기준이라 그림 칸과 같은 비율) */ .mtop .amap .nvb { height: 100%; } .mtop .amap.nv .mw { height: 250px; } /* 네이버 지도는 길·가게 이름이 보이게 조금 높게(12/16) */
 .mtop .amap .mlg { padding: 6px 12px 8px; gap: 2px 10px; }
 @media (max-width: 430px) { .mtop .amap .mw { height: 122px; } } /* 폰 폭에서는 범례가 두 줄(빈자리 많음·빈자리 조금)이라 지도를 24px 낮춰 1차 사진·이름이 첫 화면에 */
 .sect .split { margin: 6px 0 2px; font-size: 15px; line-height: 1.4; color: var(--t2); } .sect .split b { color: #1d8a84; font-weight: 800; }

@@ -155,8 +155,10 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
     lv: lv || 0,
     tx: { sta: t("mapSta"), st: t("mapStart"), wait: t("mapWait"), crowd: t("mapCrowd"), me: t("mapMe"), far: t("mapFar", "\u0000"), noloc: t("mapNoLoc"), app: t("mapApp"), big: t("mapZoom"), close: t("mapZoomX") },
   };
+  // 손님 첫 화면 위 작은 지도(.mtop, 높이 122~146px로 위만 보임)는 역·코스 가게 가장 위에서 18 위부터 보이게 그림을 올림(실제 가게는 역 아래 남쪽이라 번호가 잘렸음, 12/17)
+  const fy = Math.max(0, Math.min(M.sta[1], ...course.map((s) => M.shops[s.id]).filter((q) => q && !q.out).map((q) => q.y)) - 18);
   return `<figure class="amap" data-nv="${esc(JSON.stringify(nv))}"><p class="${mainCls ? mainCls + " " : ""}mh"><i class="sw b${lv || 0}" aria-hidden="true"></i><span>${head}</span></p>
-    <div class="mw"><svg viewBox="0 0 ${W} ${VH}" role="img" aria-label="${esc(aria)}">${o.join("")}</svg><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+    <div class="mw" style="--fy:${f1((fy / W) * 100)}%"><svg viewBox="0 0 ${W} ${VH}" role="img" aria-label="${esc(aria)}">${o.join("")}</svg><a class="osm" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
     <figcaption class="mlg">${lg}</figcaption></figure>`;
 }
 
