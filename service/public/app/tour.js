@@ -231,7 +231,7 @@ const pct = (x) => Math.round(x);
 const B = {
   ai1: ["ai1", "붐빔 예보 AI"], ai2: ["ai2", "귀가 예보 AI"], cl: ["cl", "밤 비서 AI"], rule: ["rule", "규칙 기반"],
 };
-const offAI = () => (T.ai ? "" : " · 본선 전까지 꺼 둬서 지금은 정해진 틀로 보여요");
+const offAI = () => (T.ai ? "" : " · 지금은 AI 대신 정해진 문장으로 보여요");
 const ownerUrl = (id) => `/shop?r=${ROOM}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(mine.keys[id])}`;
 // 사장님 앱 가게: 18시 할인 제안이 있는 첫 가게(제안은 서버가 낮 12시 예보로 셈)
 async function pickShop() {
@@ -273,8 +273,8 @@ const ALL = [
   { c: "낮 12시 예보", who: "사장님 앱",
     t: "낮 12시, 사장님이 오늘 밤을 미리 봐요",
     see: "사장님 앱 「낮 12시 AI 예보」 띠, 오늘 밤 시각마다 이 동네 사람이 평소보다 몇 % 많을지와 재료·일손 한마디",
-    ai: () => [[B.ai1, "서울 생활인구(서울 열린데이터광장)로 배운 AI가 낮 12시에 그 밤 19시~3시를 시각마다 예보해요"], [B.ai1, "AI가 웹에서 찾은 오늘 밤 큰 행사를 낮 12시 예보에 반영해요"], [null, "이 예보에서 「우리 가게 한산한 시간대」을 찾아 18시 할인 제안을 만들어요"]],
-    good: () => { const h = SC.pick(T.V, /낮 12시/); if (h && h.지속성) return { n: SC.pct(SC.hit(h.ai)), u: "적중률", cap: `낮 12시에 낸 「오늘 밤 붐빔」 예보 적중률 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE} ${SC.pct(SC.hit(h.지속성))}`, short: `붐빔 예보 적중률 ${SC.pct(SC.hit(h.ai))}, ${SC.BASE_SHORT} ${SC.pct(SC.hit(h.지속성))}`, sub: `잘못된 경보는 ${SC.BASE}의 ${SC.part(h.ai.오보, h.지속성.오보)}(${num(h.ai.오보)}번 대 ${num(h.지속성.오보)}번) · AI가 학습하지 않은 ${T.V.가을.이름}로 검증` };
+    ai: () => [[B.ai1, "서울 생활인구(서울 열린데이터광장)로 배운 AI가 낮 12시에 그 밤 19시~3시를 시각마다 예보해요"], [B.ai1, "AI가 웹에서 찾은 오늘 밤 큰 행사를 낮 12시 예보에 반영해요"], [null, "이 예보에서 「우리 가게 한산한 시간대」를 찾아 18시 할인 제안을 만들어요"]],
+    good: () => { const h = SC.pick(T.V, /낮 12시/); if (h && h.지난주) return { n: SC.pct(SC.hit(h.ai)), u: "경보 정확도", cap: `낮 12시에 낸 「오늘 밤 붐빔」 예보 경보 정확도 ${SC.pct(SC.hit(h.ai))}, ${SC.OLD} ${SC.pct(SC.hit(h.지난주))}`, short: `경보 정확도 ${SC.pct(SC.hit(h.ai))}, ${SC.OLD} ${SC.pct(SC.hit(h.지난주))}`, sub: `밤 10시를 10시간 앞서 보는 예보, 사장님은 이걸로 재료·일손을 미리 준비 · AI가 학습하지 않은 ${T.V.가을.이름}로 검증` };
       return null; },
     enter: async () => {
       await setClock(18);
@@ -310,7 +310,7 @@ const ALL = [
     see: "서울 지도에 23시 번화가 10곳 붐빔 예보, 붐빌 동네를 누르면 그 동네 1시간 뒤 예보와 골목 가게 빈자리 수, 평소보다 몇 %",
     ai: () => [[B.ai1, "저녁 6시에 그 밤을 다시 예보하고, 밤에는 1시간마다 지금 인구를 넣어 고쳐요"], [null, "시연은 서울 생활인구로 지난 9월 11일(금) 밤을 다시 보는 것"]],
     // 12/16 23시 심사 넷 중 셋: 「63% 틀린 예보 적음」이 「63%가 틀림」으로 읽히고 첫 화면(경보 정확도·잘못된 경보 비율 배수)과 숫자가 다름 → 이 단계가 보이는 1시간 뒤 예보의 첫 화면 숫자 그대로(SC.top)
-    good: () => { const k = SC.top(T.V); if (k) return { n: `${k.acc}%`, u: "경보 정확도", cap: `1시간 뒤 붐빔 예보, 잘못된 경보 비율은 ${SC.OLD}보다 약 ${k.k}배 낮음(${SC.OLD} 경보 정확도 ${k.accOld}%)`, short: `경보 정확도 ${k.acc}%, 잘못된 경보 비율 약 ${k.k}배 낮음` };
+    good: () => { const k = SC.top(T.V); if (k) return { n: `${k.acc}%`, u: "경보 정확도", cap: `1시간 전 붐빔 예보, 잘못된 경보 비율은 ${SC.OLD}보다 약 ${k.k}배 낮음(${SC.OLD} 경보 정확도 ${k.accOld}%)`, short: `경보 정확도 ${k.acc}%, 잘못된 경보 비율 약 ${k.k}배 낮음` };
       const h = SC.pick(T.V); if (h && h.지속성) return { n: `${SC.cut(h)}%`, u: "틀린 예보 적음", cap: `${SC.BASE}와 비교, ${SC.line(h)}`, short: `틀린 예보 ${SC.cut(h)}% 적음` };
       const a = VR().find((r) => r.종류 === "ai"), f = VR().find((r) => r.이름 === "흐름 따라가기"); return a && f ? { n: `10번 중 ${Math.round(a.맞음 / 10)}`, u: "번 맞음", cap: `저녁 6시 「오늘 밤 붐빔」 예보가 맞은 비율 ${a.맞음}%, AI 없이 흐름만 따라가면 ${f.맞음}%`, short: `「붐빔」 예보 맞은 비율 ${a.맞음}%, 흐름만은 ${f.맞음}%`, sub: `잘못된 경보 ${a.헛경보}번 대 ${f.헛경보}번 · 처음 보는 ${T.V.가을.이름}` } : null; },
     enter: async () => {
@@ -337,7 +337,7 @@ const ALL = [
       if (!t.length) return { n: "3팀", u: "먼저", cap: "큰 단추로 다른 손님 3팀(4·3·2명)을 먼저 보내 봐요", sub: "자리가 찬 가게는 다음 팀 코스에서 빠져요" };
       // 가상 손님 팀의 stops는 가게 이름, full은 자리가 차서 그 팀 코스에서 빠진 가게
       const shops = new Set(t.map((x) => x.stops[0])), moved = t.find((x) => x.full?.length);
-      return { n: `${t.length}팀 → ${shops.size}곳`, u: "", cap: moved ? `${moved.people}명 팀은 자리가 찬 ${moved.full[0]} 대신 ${moved.stops[0]}로` : `다른 손님 ${t.length}팀(${t.map((x) => x.people + "명").join("·")})이 빈자리만큼 골목 가게로`, sub: "가게마다 빈자리 수를 넘지 않게 보내요, 광고비로 순서를 바꾸지 않음" };
+      return { n: `${t.length}팀 → ${shops.size}곳`, u: "", cap: moved ? `${moved.people}명 팀은 자리가 찬 ${moved.full[0]} 대신 ${moved.stops[0]}에 보냄` : `다른 손님 ${t.length}팀(${t.map((x) => x.people + "명").join("·")})이 빈자리만큼 골목 가게로`, sub: "가게마다 빈자리 수를 넘지 않게 보내요, 광고비로 순서를 바꾸지 않음" };
     },
     enter: async () => {
       await setClock(22);
@@ -408,7 +408,7 @@ const ALL = [
   { c: "계산대 할인", who: "손님 앱 + 사장님 앱",
     t: "계산대 QR을 찍으면 할인이 바로",
     see: "손님이 계산대 QR을 찍고 결제 금액을 넣으면 할인이 바로 계산되고, 두 폰이 함께 파랑으로 바뀜",
-    ai: () => [[B.rule, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`], [null, "사장님 앱에는 손님이 오기 전부터 「오는 중」 인원이 떠요"]],
+    ai: () => [[B.rule, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`], [null, "사장님 앱에는 손님이 오기 전부터 「방문 예정」 인원이 떠요"]],
     good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, short: `${c.people}명이 ${c.name}에서 68,000원 낼 때`, sub: "사장님은 쓰인 쿠폰 1장에 중개 수수료 1,000원, 서울시 화면에 계산 1건이 바로 쌓임" }; },
     enter: async () => {
       const c1 = await firstStop();
@@ -418,7 +418,7 @@ const ALL = [
       show(["guest", "owner"]);
       await Promise.all([setSrc("guest", `/?r=${ROOM}`), setSrc("owner", ownerUrl(c1.id))]);
       focus("owner", "qr");
-      await mark("owner", ".qrbox", `계산대 QR(30초마다 바뀜) · 오는 중 ${T.cshop.people}명`);
+      await mark("owner", ".qrbox", `계산대 QR(30초마다 바뀜) · 방문 예정 ${T.cshop.people}명`);
       await mark("guest", '[data-act="scan"], .res', "계산할 때 찍기");
     },
     acts: [
@@ -469,7 +469,7 @@ const ALL = [
     t: "막차 즈음엔 같은 방향끼리 택시 합승",
     see: "집 방향과 성별을 고르면 같은 방향·같은 성별 2~3명을 묶고 1인 요금을 보여 줌",
     ai: () => [[B.ai2, `서울 생활이동(서울 열린데이터광장)으로 배운 AI가 오늘 밤 1시쯤 이 동네에서 구마다 갈 사람 수를 예보해, 많은 방향부터 보여 줘요`], [B.rule, "묶기는 같은 방향·같은 성별·같은 시각, 동의한 뒤에만, 타면 지움"]],
-    good: () => { const x = T.dir; return x?.fc ? { n: `${num(x.fc)}명`, u: "", cap: `오늘 밤 1시쯤 종로·을지로에서 ${x.gu}로 갈 사람 AI 예보`, sub: `택시 같이 타면 1인 ${won(x.three)}(혼자 ${won(x.alone)}) · 배차·요금은 택시 앱과 이을 예정` } : null; },
+    good: () => { const x = T.dir; return x?.fc ? { n: `${num(x.fc)}명`, u: "", cap: `오늘 밤 1시쯤 종로·을지로에서 ${x.gu}로 갈 사람 AI 예보`, sub: `택시 합승하면 1인 ${won(x.three)}(혼자 ${won(x.alone)}) · 택시 호출은 택시 앱과 연결 예정` } : null; },
     enter: async () => {
       const d = await setClock(0);
       T.dir = d?.dirs?.[0] || null;

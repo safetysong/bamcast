@@ -458,9 +458,9 @@ await acc.goto(`${BASE}/ai#seoul`);
 await acc.waitForSelector("#seoul");
 // 12/17 승인 표 B20: 맨 위는 첫 화면과 같은 1시간 뒤 예보 숫자, 서울시 생활인구와 견준 줄은 그 아래 제목(h1)
 const accTk = (await acc.innerText(".topk")).replace(/\s+/g, " ");
-ok(/^1시간 뒤 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && (await acc.innerText("h1")) === `밤 붐빔 예보, 서울시 생활인구만 볼 때보다 틀린 예보 ${cut6}% 적음`, `정확도 결론: 1시간 뒤 경보 정확도·잘못된 경보 배수, 서울시 생활인구와 견준 제목 ${accTk} | ${await acc.innerText("h1")}`);
+ok(/^1시간 전 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && (await acc.innerText("h1")) === `저녁 6시에 낸 그날 밤 예보, 더 까다로운 상대 「서울시 생활인구만 볼 때」와 견줘도 틀린 예보 ${cut6}% 적음`, `정확도 결론: 1시간 뒤 경보 정확도·잘못된 경보 배수, 서울시 생활인구와 견준 제목 ${accTk} | ${await acc.innerText("h1")}`);
 const b3 = (await acc.locator(".big3").nth(1).innerText()).replace(/\s+/g, " ");
-ok(/\d+% 붐빔 예보 적중률\(「붐빔」 경보가 실제로 맞은 비율\)/.test(b3) && /\d+분의 1 잘못된 경보\(붐빈다 했는데 붐비지 않음\)/.test(b3) && b3.includes(`${Math.round(HN.ai.인원정확도)}% 밤 인원 예보 정확도`) && b3.includes(`서울시 생활인구만 볼 때 ${HN.지속성.오보.toLocaleString("en-US")}번`), `정확도 큰 숫자 셋(붐빔 예보 적중률·잘못된 경보·인원 정확도) ${b3}`);
+ok(/\d+% 경보 정확도\(「붐빔」 경보가 실제로 맞은 비율\)/.test(b3) && /\d+분의 1 잘못된 경보\(붐빈다 했는데 붐비지 않음\)/.test(b3) && b3.includes(`${Math.round(HN.ai.인원정확도)}% 밤 인원 예보 정확도`) && b3.includes(`서울시 생활인구만 볼 때 ${HN.지속성.오보.toLocaleString("en-US")}번`), `정확도 큰 숫자 셋(붐빔 예보 적중률·잘못된 경보·인원 정확도) ${b3}`);
 const accSt = acc.locator("table.st");
 ok(await accSt.count() >= 2 && await accSt.first().locator("tbody tr").count() === 4 && await accSt.nth(1).locator("tbody tr").count() === VJ.한눈.철때.length && await accSt.first().locator("td.win").count() === await accSt.first().locator("td").count() && await accSt.nth(1).locator("td.win").count() === await accSt.nth(1).locator("td").count(), "정확도 표 둘: 예보한 때마다 지표 넷, 철마다 경보 맞은 비율, 모든 칸 AI 앞섬");
 ok(!/헛경보|오보|임계성공지수|지속성|기상청|흐름 따라가기|지금 그대로/.test(await acc.innerText("body")), "정확도 화면에 어려운 이름(오보·임계성공지수·지속성·헛경보·흐름 따라가기) 없음");

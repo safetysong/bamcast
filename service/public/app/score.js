@@ -29,18 +29,20 @@ export const top = (V) => { const e = pick(V, /1시간/), a = e && e.ai, b = e &
   if (!a || !b || !(a.오보율 > 0) || !(b.오보율 >= a.오보율 * 1.5) || !(hit(a) > hit(b))) return null;
   return { acc: Math.round(hit(a)), accOld: Math.round(hit(b)), far: Math.round(a.오보율), farOld: Math.round(b.오보율), k: Math.round(b.오보율 / a.오보율), how: (V.한눈.뜻 && V.한눈.뜻.지난주) || "" }; };
 // 맨 위 한 줄(첫 화면·검증·서울시 화면)
-export const title = (e) => `밤 붐빔 예보, ${BASE}보다 틀린 예보 ${cut(e)}% 적음`;
+export const title = (e) => `저녁 6시에 낸 그날 밤 예보, 더 까다로운 상대 「${BASE}」와 견줘도 틀린 예보 ${cut(e)}% 적음`;
+// 대표 숫자 한 줄(첫 화면·서울시·둘러보기·시연 관리자 화면이 같은 말): 1시간 전 붐빔 예보, 지난주 그대로 예측과 견줌
+export const topLine = (V) => { const T = top(V); return T ? `1시간 전 붐빔 예보 경보 정확도 ${T.acc}%(${OLD} ${T.accOld}%) · 잘못된 경보 비율 약 ${T.k}배 낮음` : ""; };
 // 한 줄 요약(첫 화면·시연 관리자 화면·둘러보기)
-export const line = (e) => `붐빔 예보 적중률 ${pct(hit(e.ai))}(${BASE} ${pct(hit(e.지속성))}) · 잘못된 경보 ${part(e.ai.오보, e.지속성.오보)}`;
+export const line = (e) => `경보 정확도 ${pct(hit(e.ai))}(${BASE} ${pct(hit(e.지속성))}) · 잘못된 경보 ${part(e.ai.오보, e.지속성.오보)}`;
 // 큰 숫자 셋(서울시 화면·AI 검증 같은 칸): [큰 글, 작은 단위, 이름표, 아래 비교 줄]
 export const big3 = (e, num) => [
-  [String(Math.round(hit(e.ai))), "%", "붐빔 예보 적중률(「붐빔」 경보가 실제로 맞은 비율)", `${BASE} ${pct(hit(e.지속성))} · ${times(hit(e.ai), hit(e.지속성))}배`],
+  [String(Math.round(hit(e.ai))), "%", "경보 정확도(「붐빔」 경보가 실제로 맞은 비율)", `${BASE} ${pct(hit(e.지속성))} · ${times(hit(e.ai), hit(e.지속성))}배`],
   [part(e.ai.오보, e.지속성.오보), "", "잘못된 경보(붐빈다 했는데 붐비지 않음)", `${num(e.ai.오보)}번, ${BASE} ${num(e.지속성.오보)}번`],
   [String(Math.round(e.ai.인원정확도)), "%", "밤 인원 예보 정확도(실제 인원과 맞은 정도)", `${BASE} ${Math.round(e.지속성.인원정확도)}%`],
 ];
 // 때마다 표의 줄: [이름, 작은 설명, 값 꼴, 값, 낮을수록 좋음]
 export const ROWS = (num) => [
-  ["붐빔 예보 적중률", "높을수록 좋음", (x) => pct(hit(x)), hit, false],
+  ["경보 정확도", "높을수록 좋음", (x) => pct(hit(x)), hit, false],
   ["잘못된 경보", "붐빈다 했는데 붐비지 않음", (x) => `${num(x.오보)}번`, (x) => x.오보, true],
   ["틀린 예보", "잘못된 경보 + 놓친 붐빔", (x) => `${num(x.틀린예보)}번`, (x) => x.틀린예보, true],
   ["밤 인원 예보 정확도", "실제 인원과 맞은 정도", (x) => `${(Math.round(x.인원정확도 * 10) / 10).toFixed(1)}%`, (x) => x.인원정확도, false],

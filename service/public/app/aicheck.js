@@ -18,8 +18,8 @@ function head(V) {
   const row = H.때.map((x) => `<span>${esc(x.이름)} <b>${SC.pct(SC.hit(x.ai))}</b> 대 ${SC.pct(SC.hit(x.지속성))}</span>`).join("");
   // 12/17 새벽 화면 점검: 첫 화면 89% 카드의 「자세히 보기」로 오면 맨 위가 76%라 다른 숫자로 읽힘 → 첫 화면과 같은 숫자 셋을 맨 위에(같은 기준·같은 말)
   const e1 = SC.pick(V, /1시간/), o1 = e1 && e1.지난주;
-  const tk = T && o1 ? `<section class="topk" id="topdef" aria-label="1시간 뒤 붐빔 예보">
-      <p class="tkh">1시간 뒤 붐빔 예보 · ${esc(SC.TESTED)}</p>
+  const tk = T && o1 ? `<section class="topk" id="topdef" aria-label="1시간 전 붐빔 예보">
+      <p class="tkh">1시간 전 붐빔 예보 · ${esc(SC.TESTED)}</p>
       <div class="big3">
         <div><p class="l">경보 정확도</p><p class="v">${T.acc}<small>%</small></p><p class="c">${SC.OLD} ${T.accOld}%</p></div>
         <div><p class="l">잘못된 경보 비율</p><p class="v">약 ${T.k}배<small>낮음</small></p><p class="c">밤예보 AI ${T.far}% · ${SC.OLD} ${T.farOld}%</p></div>
@@ -32,8 +32,8 @@ function head(V) {
     <h1>${esc(SC.title(e))}</h1>
     <p class="how">비교 대상: ${SC.BASE}(${SC.BASE_HOW}) · AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${dotd(V.가을.첫밤)}~${dotd(V.가을.끝밤)}) ${num(H.칸)}개(동·시간), 저녁 6시에 그날 밤 예보</p>
     <div class="big3">${SC.big3(e, num).map(([v, u, l, c]) => `<div><p class="v">${esc(v)}${u ? `<small>${u}</small>` : ""}</p><p class="l">${esc(l)}</p><p class="c">${esc(c)}</p></div>`).join("")}</div>
-    <p class="row3">붐빔 예보 적중률 ${row}</p>
-    <p class="def">붐빔 예보 적중률: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 밤 인원 예보 정확도: ${esc(H.뜻.인원정확도)}</p>
+    <p class="row3">경보 정확도 ${row}</p>
+    <p class="def">경보 정확도: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 밤 인원 예보 정확도: ${esc(H.뜻.인원정확도)}</p>
 `;
 }
 function headOld(V) {
@@ -67,7 +67,7 @@ function compareHN(V) {
 }
 function seasonsHN(V) {
   const H = V.한눈, all = H.철.every((c) => c.칸.every(([a, b]) => a > b));
-  return `<section class="sec"><div class="sh"><h2>${all ? "다른 계절에서도 밤예보 AI가 앞섬" : "계절마다 비교"}</h2><p>붐빔 예보 적중률 · 밤예보 AI 대 ${SC.BASE} · 방법은 고치지 않고 측정</p></div>
+  return `<section class="sec"><div class="sh"><h2>${all ? "다른 계절에서도 밤예보 AI가 앞섬" : "계절마다 비교"}</h2><p>경보 정확도 · 밤예보 AI 대 ${SC.BASE} · 방법은 고치지 않고 측정</p></div>
     <div class="stw"><table class="st"><thead><tr><th></th>${H.철.map((c) => `<th>${esc(c.이름)}</th>`).join("")}</tr></thead>
       <tbody>${H.철때.map((n, j) => `<tr><th>${esc(n)}</th>${H.철.map((c) => `<td class="${c.칸[j][0] > c.칸[j][1] ? "win" : ""}"><b>${SC.pct(c.칸[j][0])}</b><span>${SC.pct(c.칸[j][1])}</span></td>`).join("")}</tr>`).join("")}</tbody></table></div>
   </section>`;
@@ -100,9 +100,9 @@ function seoul(V) {
   return `<section class="sec" id="seoul"><div class="sh"><h2>실시간 밤: 서울시 실시간 인구 예측을 받아 AI가 1~3시간 뒤 혼잡 단계를 다시 판단</h2><p>서울 실시간 도시데이터 ${S.장소수}곳 · ${dotd(S.밤[0])}~${dotd(S.밤[1])} · 그 시각 서울시가 실제로 낸 단계와 비교</p></div>
     <div class="cmp" role="table" aria-label="1~3시간 뒤 혼잡 단계 세 방법 비교">
       <div class="hd" role="row"><span>방법</span><span>정확도</span><span>잘못된 경보(적을수록 좋음)</span><span style="text-align:right">종합 점수</span></div>
-      ${R.map(([n, d, x, c]) => `<div class="rw ${c}" role="row"><p class="nm">${n}<small>${d}</small></p>${bar(r1(x.같음), x.같음, "%", "정확도")}${bar(x.헛경보, (x.헛경보 / mx) * 100, "번", "잘못된 경보")}<p class="f1">${r1(x.F1)}</p></div>`).join("")}
+      ${R.map(([n, d, x, c]) => `<div class="rw ${c}" role="row"><p class="nm">${n}<small>${d}</small></p>${bar(r1(x.같음), x.같음, "%", "단계 맞힘")}${bar(x.헛경보, (x.헛경보 / mx) * 100, "번", "잘못된 경보")}<p class="f1">${r1(x.F1)}</p></div>`).join("")}
     </div>
-    <p class="note"><b>AI는 잘못된 경보를 ${D.서울시표시.헛경보}번에서 ${D.AI.헛경보}번으로 줄이고, 정확도는 ${r1(D.서울시표시.같음)}%에서 ${r1(D.AI.같음)}%로 올림(12월 둘째 주 시험 ${D.시험밤 || 5}밤)</b>${byK} · 앞 밤들로만 배우고 학습하지 않은 다음 밤으로 검증(${num(D.AI.건수)}번 판단, 「약간 붐빔 이상」 기준) · 서울시 실시간 인구 예측(1~12시간 뒤)는 10분마다 받아 그대로 씀</p>
+    <p class="note"><b>AI는 잘못된 경보를 ${D.서울시표시.헛경보}번에서 ${D.AI.헛경보}번으로 줄이고, 혼잡 단계 맞힘 비율은 ${r1(D.서울시표시.같음)}%에서 ${r1(D.AI.같음)}%로 올림(12월 둘째 주 시험 ${D.시험밤 || 5}밤)</b>${byK} · 앞 밤들로만 배우고 학습하지 않은 다음 밤으로 검증(${num(D.AI.건수)}번 판단, 「약간 붐빔 이상」 기준) · 서울시 실시간 인구 예측(1~12시간 뒤)은 10분마다 받아 그대로 씀</p>
     ${H ? `<p class="note"><b>1시간 전 인구 예보도 서울시 예측을 받아 오차 ${r1(H.전)}% → ${r1(H.후)}%, 붐빔 맞힘 종합 점수 ${r1(H.F1전)} → ${r1(H.F1후)}</b> · 서울시 예측의 그 시각·다음 시각 칸을 3:1로 이음, 지난 4주 같은 요일 흐름으로 셀 때와 비교, 시험 밤 ${H.밤.length}개 ${num(H.칸)}개</p>` : ""}
   </section>`;
 }
@@ -174,7 +174,7 @@ function period(V) {
     <div class="tlk"><span><b style="background:#2A3560"></b>AI가 배운 자료</span><span><b style="background:#6F7FC8"></b>방법을 고른 밤</span><span><b style="background:var(--moon)"></b>점수를 잰 밤(고를 때 안 씀)</span></div></div>
     <ul class="rules">
       <li><b>미래 자료 안 씀</b>: 매주 그 주 앞 밤 자료로만 다시 배우고 그다음 주를 예보함</li>
-      <li><b>고르는 밤과 재는 밤을 나눔</b>: 방법은 고르기 기간(${esc(G || `${dotd(P.고르기[0])}~${dotd(P.고르기[1])}`)}) 숫자로만 고르고, ${esc(V.가을.이름)}(${dotd(P.잰[0])}~${dotd(P.잰[1])})은 다 고른 뒤 한 번 측정</li>
+      <li><b>고르는 밤과 재는 밤을 나눔</b>: 방법은 고르기 기간(${esc(G || `${dotd(P.고르기[0])}~${dotd(P.고르기[1])}`)}) 숫자로만 고르고, ${esc(V.가을.이름)}(${dotd(P.잰[0])}~${dotd(P.잰[1])})에는 방법을 다 고른 뒤 한 번만 측정 고른 뒤 한 번 측정</li>
       <li><b>같은 잣대</b>: 비교한 방법 모두 같은 시간·같은 곳·같은 「붐빔」 뜻(${esc(V.붐빔뜻)})</li>
       <li><b>실시간 밤도 앞으로만</b>: 혼잡 단계 AI도 그 앞 밤들로만 배우고 학습하지 않은 다음 밤으로 검증${V.서울시예측 && V.서울시예측.단계 ? `(${num(V.서울시예측.단계.AI.건수)}번 판단)` : ""}</li>
     </ul>
@@ -196,7 +196,7 @@ function homeSec(V) {
       <div class="hmc"><p class="hk">어떻게 만들었나</p><ul>
         <li>자료: ${esc(G.자료)}</li>
         <li>배운 것: 같은 요일 지난 네 밤, 최근 1년 평균, 1년 전 같은 무렵, 다음 날 쉬는 날인지, 비·기온</li>
-        <li>모델: 결정 나무를 여러 개 이어 붙여 배우는 기울기 부스팅(Gradient Boosting)</li></ul></div>
+        <li>모델: 결정 트리를 여러 개 이어 붙여 배우는 그래디언트 부스팅(Gradient Boosting)</li></ul></div>
       <div class="hmc"><p class="hk">어떻게 쟀나</p><ul>
         <li>${esc(G.시험)}</li>
         <li>${esc(G.가정)}</li>
@@ -215,13 +215,13 @@ function three(V) {
   return `<section class="sec"><div class="sh"><h2>이 서비스의 AI 셋</h2><p>서울 데이터로 배운 예보 AI 둘, 행사를 찾고 안내 글을 쓰는 AI 하나</p></div>
     <div class="ai3">
       <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 서울시 실시간 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울 실시간 도시데이터로 배움)</p>
-        <p class="n">${V.저녁6시.줄[0].맞음}%<small>적중률</small></p><p class="c">위 표 · 저녁 6시 붐빔 예보 적중률, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p></div>
-      <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}로 배움, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
+        ${(() => { const T = SC.top(V); return T ? `<p class="n">${T.acc}%<small>경보 정확도</small></p><p class="c">1시간 전 붐빔 예보, ${SC.OLD} ${T.accOld}% · 잘못된 경보 비율 약 ${T.k}배 낮음 · ${esc(SC.TESTED)}</p>` : `<p class="n">${V.저녁6시.줄[0].맞음}%<small>경보 정확도</small></p><p class="c">저녁 6시 붐빔 예보, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p>`; })()}</div>
+      <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}으로 학습, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
         <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 연 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · <a class="inl" href="#home">어떻게 만들었나 ↓</a></p></div>
       <div class="card"><span class="badge cl">밤 비서 AI</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유를 씀</p>
         <p class="n">찾고 씀<small>숫자는 안 만듦</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 모델·값은 아래 표</p></div>
     </div>
-    <p class="rulebox">AI가 맡지 않은 기능(손님을 빈자리만큼 골목 가게로 나눠 보내기, 할인 계산, 쿠폰 중개 수수료)은 정해진 규칙대로 셈하는 규칙 기반 프로그램이에요</p>
+    <p class="rulebox">AI가 맡지 않은 기능(손님을 빈자리 있는 골목 가게로 안내, 할인 계산, 쿠폰 중개 수수료)은 정해진 규칙대로 셈하는 규칙 기반 프로그램이에요</p>
   </section>`;
 }
 
@@ -230,7 +230,7 @@ function three(V) {
 const usd = (x) => (x >= 0.1 ? x.toFixed(2) : x >= 0.01 ? x.toFixed(3) : x.toFixed(4)) + "달러";
 function aiCost(M, U) {
   if (!M) return "";
-  const G = M.고름, cl = `Claude ${esc(G.모델)} · 노력도 ${esc(G.노력도)}`, R = Object.fromEntries(M.실측.줄.map((u) => [u.kind, u]));
+  const G = M.고름, cl = `Claude ${esc(G.모델)} · effort ${esc(G.노력도)}`, R = Object.fromEntries(M.실측.줄.map((u) => [u.kind, u]));
   const one = (k, est) => (R[k] ? `<b>${usd(R[k].한번)}</b><span>실측 ${R[k].n}번${R[k].n > 1 ? " 평균" : ""}${R[k].web ? `, 웹 검색 ${Math.round(R[k].web / R[k].n)}번씩` : ""}</span>` : `<b>${est}</b><span>추정</span>`);
   const free = `<b>0달러</b><span>서버에서 바로 계산</span>`;
   const rows = [
@@ -239,7 +239,7 @@ function aiCost(M, U) {
     ["귀가 예보", "새벽 1시쯤, 구마다", "귀가 예보 AI", "서울 생활이동으로 학습", "택시 합승 출발편을 열 곳을 고름", free],
     ["손님 말로 찾기·코스 이유", "다국어 5개", "밤 비서 AI", cl, "아래 6조합 중 모든 검사를 통과한 가장 싼 조합", one("말로 찾기", "약 0.02달러")],
     ["사장님 혜택 문구", "가게마다", "밤 비서 AI", cl, "같은 비교", one("혜택 문구", "약 0.01달러")],
-    ["오늘 밤 행사 조사", "하루 두 번(12시·17시), 웹 검색", "밤 비서 AI", `Claude ${esc(G.모델)} · 노력도 medium`, "검색 결과에 실제로 있던 주소만 남기도록 깊게 찾음", one("오늘 밤 조사", "약 0.9달러")],
+    ["오늘 밤 행사 조사", "하루 두 번(12시·17시), 웹 검색", "밤 비서 AI", `Claude ${esc(G.모델)} · effort medium`, "검색 결과에 실제로 있던 주소만 남기도록 깊게 찾음", one("오늘 밤 조사", "약 0.9달러")],
   ];
   const scan = R["오늘 밤 조사"];
   const week = U && Array.isArray(U.days) ? U.days.flatMap((d) => d.kinds || []) : [];
@@ -253,7 +253,7 @@ function aiCost(M, U) {
     </tbody></table></div>
     <p class="note">늘 드는 값은 하루 두 번 도는 오늘 밤 조사뿐, ${scan ? `하루 약 <b>${usd(scan.한번 * 2)}</b>(한 달 약 ${Math.round(scan.한번 * 2 * 30)}달러, 추정)` : "하루 약 1.8달러(추정)"} · 손님·사장님 화면은 누를 때만 한 번에 2센트 아래 · 같은 판은 저장해 둔 답을 다시 씀${wn ? ` · 서버 기록 지난 7일 <b>${num(wn)}번, ${usd(wu)}</b>` : ""}</p>
   </section>${yearCost(R)}
-  <section class="sec" id="models"><div class="sh"><h2>밤 비서 AI: Claude 모델·노력도 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · 같은 시험 문제를 모델마다 개발 도구 안에서 풀게 해 채점(서비스 API 값은 안 씀)</p></div>
+  <section class="sec" id="models"><div class="sh"><h2>밤 비서 AI: Claude 모델·effort(추론 노력) 6가지를 같은 시험으로 비교</h2><p>${esc(M.만든날.slice(5).replace("-", "/"))} · 같은 시험 문제를 모델마다 개발 도구 안에서 풀게 해 채점(서비스 API 값은 안 씀)</p></div>
     <p class="note">${esc(M.방법)}</p>
     <div class="stw"><table class="st mt"><thead><tr><th>조합</th><th>말로 찾기<br>조건 모두 맞음</th><th>어려운 말<br>(지시 무시·달러 등)</th><th>까닭 문장<br>서버 검사 통과</th><th>혜택 문구<br>길이 지킴</th><th>값(입력/출력)<br>100만 토큰당</th></tr></thead><tbody>
     ${M.조합.map((r) => `<tr class="${r.고름 ? "on" : ""}"><th>${esc(r.모델)} · ${esc(r.노력도)}${r.고름 ? `<span class="pk">지금 씀</span>` : ""}</th><td>${chk(r.조건)}</td><td>${chk(r.어려운말)}</td><td>${chk(r.까닭)}</td><td>${pc(r.혜택길이)}</td><td><b>${r.값[0]} / ${r.값[1]}달러</b></td></tr>`).join("")}
@@ -289,7 +289,7 @@ function yearCost(R) {
     <div class="stw"><table class="st yt"><thead><tr><th>규모</th><th>오늘 밤 조사</th><th>혜택 문구</th><th>말로 찾기</th><th>1년 합계</th><th>매출 대비</th></tr></thead><tbody>
     ${rows.map((r) => `<tr class="${r === y28 ? "on" : ""}"><th>${esc(r.s.이름)}<span class="w">${esc(r.s.설명)}</span></th>${r.p.map((w) => `<td>${man(w)}</td>`).join("")}<td><b>${aboutMan(r.tot)}</b></td><td>${r.pct == null ? "–" : `<b>${r1(r.pct)}%</b>`}</td></tr>`).join("")}
     </tbody></table></div>
-    <p class="note">가게 한 곳에 드는 AI 값 연 약 <b>${cheon(shop)}</b> · 가정: 손님은 기획안 7장대로 가게마다 주 8팀 × 50주, 모든 팀이 말로 찾기를 한 번씩 쓴다고 크게 잡음, 혜택 문구는 가게마다 하루 한 번 · 한 번 값은 위 표 · 1달러 ${num(FX)}원(12월 14일 서울 외환시장 마감)</p>
+    <p class="note">가게 한 곳에 드는 AI 값 연 약 <b>${cheon(shop)}</b> · 가정: 손님은 사업화 계획대로 가게마다 주 8팀 × 50주, 모든 팀이 말로 찾기를 한 번씩 쓴다고 크게 잡음, 혜택 문구는 가게마다 하루 한 번 · 한 번 값은 위 표 · 1달러 ${num(FX)}원(12월 14일 서울 외환시장 마감)</p>
   </section>`;
 }
 
@@ -304,7 +304,7 @@ async function main() {
     S = await sp;
     const HN = SC.pick(V) && SC.pick(V).지속성;
     $("app").innerHTML = head(V) + (HN ? compareHN(V) : compare(V)) + fresh(V) + seoul(V) + scanSec(S) + (HN ? seasonsHN(V) : seasons(V)) + period(V) + three(V) + homeSec(V) + aiCost(await mp, await up)
-      + `<p class="src">판: ${esc(V.판)} · 만든 날 ${esc(V.만든날)} · 방법: ${esc(V.방법)} · 근거: ${V.근거.map(esc).join(", ")}</p>`;
+      + `<p class="src">판: ${esc(V.판)} · 만든 날 ${esc(V.만든날)} · 방법: ${esc(V.방법)} · 근거: 코드 저장소 「분석」 폴더의 검증 기록 ${V.근거.length}건</p>`;
   } catch (e) { $("app").insertAdjacentHTML("beforeend", `<p class="err">일부 숫자가 비어 있어요 (${esc(String(e.message || e))})</p>`); }
   // #118: 내용을 불러온 뒤 그려서 브라우저가 처음에 #seoul 같은 자리로 못 내려감(서울시 화면 「예보 정확도는 AI 검증 결과에서」 단추), 그린 뒤 그 자리로 내림
   const go = () => { const id = decodeURIComponent(location.hash.slice(1)), el = id && document.getElementById(id); if (el) el.scrollIntoView({ block: "start" }); };
