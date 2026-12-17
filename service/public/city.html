@@ -296,6 +296,12 @@ body.dark .sel2 select { color-scheme: dark; }
 .cl .b.old { background: color-mix(in srgb, var(--ink) 45%, var(--lc)); }
 .cl .b.sel { box-shadow: 0 0 0 2px var(--lc), 0 0 0 4px var(--l1); }
 .cl.pk::before { content: ""; position: absolute; left: 50%; bottom: -11px; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: var(--l1); }
+/* 자료 없는 밤: 0처럼 빈 칸이 아니라 점선 칸 「자료 없음」, 까닭은 막대 아래 한 줄(.nanote) */
+/*   막대는 그리지 않고 바닥에 작은 점선 칸 「–」만(세로 글은 칸 밖으로 넘쳐 아래 글을 덮었음) */
+.cl.na { overflow: hidden; }
+.cl.na .nab { display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 92%; max-width: 52px; height: 28px; border: 1.5px dashed var(--l3); border-bottom: 0; border-radius: 4px 4px 0 0; font-size: 15px; font-weight: 700; line-height: 1; color: var(--l2); }
+.nanote { margin-top: 10px; font-size: 15px; line-height: 1.5; color: var(--l2); }
+.nanote b { margin-right: 8px; color: var(--l1); }
 .bv { position: absolute; left: 50%; transform: translateX(-50%); padding-bottom: 4px; font-size: 15px; font-weight: 700; color: var(--l1); white-space: nowrap; pointer-events: none; }
 .xs { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); margin: 14px 0 0 44px; }
 .x { text-align: center; font-size: 15px; font-weight: 600; line-height: 1.35; color: var(--l2); white-space: nowrap; }
@@ -304,7 +310,8 @@ body.dark .sel2 select { color-scheme: dark; }
 .x small.pl, .s10 td.pl { color: var(--c1); }
 .x small.mn, .s10 td.mn { color: var(--l2); }
 .sts .leg { margin-top: 14px; gap: 6px 16px; color: var(--l2); }
-.pkl i, .ob i { display: inline-block; margin-right: 6px; }
+.pkl i, .ob i, .nb i { display: inline-block; margin-right: 6px; }
+.nb i { width: 14px; height: 14px; border-radius: 3px; background: var(--ink); vertical-align: -2px; }
 .pkl i { width: 8px; height: 8px; border-radius: 50%; background: var(--l1); vertical-align: 2px; }
 .ob i { width: 14px; height: 14px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 45%, var(--lc)); vertical-align: -2px; }
 .nums2 { margin-top: 6px; }

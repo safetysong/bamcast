@@ -72,14 +72,14 @@ ok("3팀 2명 → 우기식당 을지로점 → 만선호프, 2차 참프루 빈
 await pc.waitForFunction(() => /가상 3팀 포함/.test(document.querySelector(".nums")?.innerText || ""), null, { timeout: 8000 }).catch(() => {});
 ok("진행판 숫자: 티켓 3팀 · 가상 3팀 포함", /쿠폰 받은 팀\s*3팀 · 가상 3팀 포함/.test(await text(pc, ".nums")), await text(pc, ".nums"));
 const cmOf = (name) => pc.$$eval(".shop", (xs, n) => (xs.find((x) => x.querySelector("b")?.innerText === n)?.querySelector(".cm")?.innerText || ""), name);
-ok("진행판 가게 줄: 우기식당 오는 중 6명 · 빈자리 6석 참", (await cmOf("우기식당 을지로점")) === "오는 중 6명 · 빈자리 6석 참", await cmOf("우기식당 을지로점"));
-ok("진행판 가게 줄: 대동옥 8석 중 5석 남음", (await cmOf("대동옥 을지로본점")) === "오는 중 3명 · 빈자리 8석 중 5석 남음", await cmOf("대동옥 을지로본점"));
-ok("진행판 가게 줄: 둘째 가게(참프루)는 오는 중 아님, 2차로 올 예정 7명(1·2팀)", (await cmOf("참프루")) === "2차로 올 예정 7명", await cmOf("참프루"));
-ok("진행판 가게 줄: 만선호프 2차로 올 예정 2명(3팀)", (await cmOf("만선호프")) === "2차로 올 예정 2명", await cmOf("만선호프"));
+ok("진행판 가게 줄: 우기식당 방문 예정 6명 · 빈자리 6석 만석", (await cmOf("우기식당 을지로점")) === "방문 예정 6명 · 빈자리 6석 만석", await cmOf("우기식당 을지로점"));
+ok("진행판 가게 줄: 대동옥 8석 중 5석 남음", (await cmOf("대동옥 을지로본점")) === "방문 예정 3명 · 빈자리 8석 중 5석 남음", await cmOf("대동옥 을지로본점"));
+ok("진행판 가게 줄: 둘째 가게(참프루)는 방문 예정 아님, 2차 방문 예정 7명(1·2팀)", (await cmOf("참프루")) === "2차 방문 예정 7명", await cmOf("참프루"));
+ok("진행판 가게 줄: 만선호프 2차 방문 예정 2명(3팀)", (await cmOf("만선호프")) === "2차 방문 예정 2명", await cmOf("만선호프"));
 // #43 오는 손님으로 빈자리가 다 찬 가게는 상태보다 앞에 「오는 손님으로 빈자리 참」, 사장님이 누른 상태는 뒤에
 const stOf = (name) => pc.$$eval(".shop", (xs, n) => (xs.find((x) => x.querySelector("b")?.innerText === n)?.querySelector(".st")?.innerText || ""), name);
-ok("진행판 상태 줄: 우기식당 「오는 손님으로 빈자리 참 · 사장님이 누른 것 여유」 먼저", (await stOf("우기식당 을지로점")).startsWith("오는 손님으로 곧 만석 · 사장님이 누른 것 빈자리 많음 · "), await stOf("우기식당 을지로점"));
-ok("진행판 상태 줄: 대동옥(자리 남음)은 그대로 상태만", !(await stOf("대동옥 을지로본점")).includes("오는 손님으로"), await stOf("대동옥 을지로본점"));
+ok("진행판 상태 줄: 우기식당 「방문 예정 손님으로 곧 만석 · 사장님이 누른 것 여유」 먼저", (await stOf("우기식당 을지로점")).startsWith("방문 예정 손님으로 곧 만석 · 사장님이 누른 것 빈자리 많음 · "), await stOf("우기식당 을지로점"));
+ok("진행판 상태 줄: 대동옥(자리 남음)은 그대로 상태만", !(await stOf("대동옥 을지로본점")).includes("손님으로 곧 만석"), await stOf("대동옥 을지로본점"));
 ok("진행판 가게 줄: 22:00에 닫는 명품 을지순대국엔 가상 손님이 안 감", (await cmOf("명품 을지순대국")) === "", await cmOf("명품 을지순대국"));
 ok("진행판 가로 넘침 없음(1280)", (await wide(pc)) <= 0);
 await shot(pc, "1_진행판_가상손님");
@@ -148,14 +148,14 @@ ok("아무도 안 오는 가게: 방문 예정 없음 · 빈자리 전부", (awa
 const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판");
 await city.goto(`${BASE}/city?r=${ROOM}#today`);
 await city.waitForSelector(".nums");
-ok("서울시 판: 코스 받은 3팀(9명) · 가상 3팀 포함", /코스 받은 3팀\(9명\) 중 0팀 계산/.test(await text(city, ".nums")) && (await text(city, ".now .tag")) === "가상 손님 3팀 포함", `${await text(city, ".nums")} / ${await text(city, ".now .tag")}`);
+ok("서울시 판: 코스 받은 3팀(9명) · 가상 3팀 포함", /코스 받은 3팀\(9명\) 중 0팀 계산/.test(await text(city, ".nums")) && (await text(city, ".now .tag")) === "시연용 예시 손님 3팀 포함", `${await text(city, ".nums")} / ${await text(city, ".now .tag")}`);
 // 구청 주무관 대역(12/10): 지난 밤인지 분명히, 열쇠 없는 화면에도 구청 할 일, 동마다(중구·종로구) 따로
 // 한 장(오늘 밤 + 일·월·년 통계): 둘째 줄 자리 단추, 이름 「서울 야간경제 데이터」
 ok("서울시 판: 자리 단추 「서울 야간경제 데이터」", (await text(city, '[data-act="jump"][data-t="today"]')) === "서울 야간경제 데이터", await text(city, '[data-act="jump"][data-t="today"]'));
 ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "시연 밤 9월 11일(금) 22시 · 손님·사장님 화면과 같은 밤 · 시범 운영 동네", await text(city, ".band .k"));
 // 띠 셋째 칸 「무엇을」(#63 점검 6): 다른 PC는 「지금 사람이 할 일 없음」과 규칙대로 자동인 일, 시연 말은 한 마디로
 // 23시 제안 대상은 23시에 문 연 골목 가게만(#118), 가게 수는 #121 가게 넓히기로 늘어 숫자만 봄
-ok("열쇠 없는 서울시 판: 지금 직접 할 일은 없어요 · 규칙대로 자동, 단추는 없음", /^지금 직접 할 일은 없어요 골목 가게 \d+곳 23시 할인 제안은 규칙대로 자동 시연: 발표 PC에서 보냄$/.test(await text(city, ".band .sent")) && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
+ok("열쇠 없는 서울시 판: 지금 직접 할 일은 없어요 · 규칙대로 자동, 단추는 없음", /^지금 직접 할 일은 없어요 23시 할인 없는 골목 가게 \d+곳에 구청 할인 제안, 낮에 정한 규칙대로 자동$/.test(await text(city, ".band .sent")) && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
 ok("동마다 22시 실제(중구·종로구 따로)", (await text(city, ".dong")) === "동마다 22시 실제 종로1·2·3·4가동(종로구) +20% 을지로동(중구) +14% 광희동(중구) +14%", await text(city, ".dong"));
 // 자리만큼 나눠 보냄(외부 전문가 12/10 「공고 예시와 같은 앱으로 읽힘」): 가게마다 빈자리 칸에 오는 손님이 차고, 다 차면 다음 가게로
 // 접힌 「더보기」 안 줄은 innerText가 비므로 이름·글은 textContent로(#121 골목 가게 47곳: 위 8곳만 펴 둠)
@@ -164,16 +164,16 @@ const NALLEY = (await (await fetch(`${BASE}/shops.json`)).json()).shops.filter((
 ok(`빈자리 칸: 골목 가게 ${NALLEY}곳, 펴 둔 것은 위 8곳`, seatRows.length === NALLEY && seatRows.filter((r) => r.vis).length === 8, `${seatRows.length} / ${seatRows.filter((r) => r.vis).length}`);
 ok("빈자리 칸: 손님 오는 가게(우기식당·대동옥)는 펴 둔 위 8곳 안", ["우기식당 을지로점", "대동옥 을지로본점"].every((n) => seatRows.find((r) => r.t.startsWith(n + " "))?.vis), seatRows.filter((r) => r.vis).map((r) => r.t));
 const seatOf = (n) => seatRows.find((r) => r.t.startsWith(n + " ")) || null;
-ok("빈자리 칸: 우기식당 6석이 4+2명으로 다 참 · 다음 팀은 다른 가게로", seatOf("우기식당 을지로점")?.c === "f" && seatOf("우기식당 을지로점").t === "우기식당 을지로점 6석 다 참 · 다음 팀은 다른 가게로" && seatOf("우기식당 을지로점").on === 6 && seatOf("우기식당 을지로점").all === 6, seatOf("우기식당 을지로점"));
-ok("빈자리 칸: 대동옥 8석 중 3석 · 1팀 오는 중", seatOf("대동옥 을지로본점")?.t === "대동옥 을지로본점 8석 중 3석 · 1팀 오는 중" && seatOf("대동옥 을지로본점").on === 3 && seatOf("대동옥 을지로본점").all === 8, seatOf("대동옥 을지로본점"));
+ok("빈자리 칸: 우기식당 6석이 4+2명으로 만석 · 다음 팀은 다른 가게로", seatOf("우기식당 을지로점")?.c === "f" && seatOf("우기식당 을지로점").t === "우기식당 을지로점 6석 만석 · 다음 팀은 다른 가게로" && seatOf("우기식당 을지로점").on === 6 && seatOf("우기식당 을지로점").all === 6, seatOf("우기식당 을지로점"));
+ok("빈자리 칸: 대동옥 8석 중 3석 · 방문 예정 1팀", seatOf("대동옥 을지로본점")?.t === "대동옥 을지로본점 8석 중 3석 · 방문 예정 1팀" && seatOf("대동옥 을지로본점").on === 3 && seatOf("대동옥 을지로본점").all === 8, seatOf("대동옥 을지로본점"));
 // #118 닫는 시각이 지난 가게(칼국수 21:40 닫음·만석, 명품 을지순대국 22:00)는 칸 없이 「영업 종료」(#119 문구 검증: 「안 보냄」은 쓰는 곳 못 찾음)
 ok("빈자리 칸: 닫은 칼국수·명품 을지순대국은 칸 없이 영업 종료", ["사랑방칼국수", "명품 을지순대국"].every((n) => seatRows.some((r) => r.c === "x" && r.t === n + " 영업 종료" && r.all === 0)), seatRows.filter((r) => r.c === "x"));
-ok("빈자리 칸: 큰길 8곳은 코스에 안 넣음", /^역 앞 큰길 8곳은 웨이팅이 예상돼 코스에 안 넣음 · 23시 .+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
+ok("빈자리 칸: 큰길 8곳은 코스에 안 넣음", /^역 앞 큰길 웨이팅 가게 8곳은 코스에 안 넣음 · 23시 .+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
 // #45·#63 점검 2: 넓은 화면(1440×900)은 띠 → 오늘 밤 지금까지 숫자 넷·방금 일어난 일 → 지도(왼쪽) | 빈자리 칸(오른쪽), 지도·빈자리 칸 위쪽이 첫 화면 안
 const lay = await city.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r(".band"), nw = r(".now"), se = r(".grid > .seats"), mp = r(".grid > .mapc .map svg"); return { b: b && Math.round(b.bottom), nt: nw && Math.round(nw.top), nb: nw && Math.round(nw.bottom), st: se && Math.round(se.top), sl: se && Math.round(se.left), mt: mp && Math.round(mp.top), ml: mp && Math.round(mp.left), h: innerHeight }; });
 ok("띠 바로 아래 숫자 칸, 그 아래 지도(왼쪽)·빈자리 칸(오른쪽), 모두 첫 화면 안에서 시작", lay.nt >= lay.b && lay.nt - lay.b < 40 && lay.nb <= lay.h && lay.st > lay.nb && lay.st - lay.nb < 60 && lay.sl > lay.ml && lay.st < lay.h - 200 && lay.mt < lay.h - 200, lay);
 const whyAll = await city.$$eval(".why", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ")).join(" | "));
-ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /빈자리 많은 골목 가게 \d+곳 · 다 참 1곳/.test(whyAll), whyAll);
+ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /참여 골목 가게 \d+곳 중 빈자리 많음 \d+곳 · 만석 1곳/.test(whyAll), whyAll);
 // 통계 자리(일·월·년)는 방 기록과 따로, 시연 방 숫자는 위 오늘 밤 칸에만
 await city.click('[data-act="jump"][data-t="stats"]');
 ok("통계 자리: 일·월·년 통계와 서울시 건의", await city.waitForSelector("#stats .stiles", { timeout: 8000 }).then(() => true).catch(() => false) && /일·월·년 통계/.test(await text(city, "#stats .sth")), await text(city, "#stats .sth"));

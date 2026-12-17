@@ -105,7 +105,7 @@ const before = await txt(city, ".nums");
 ok(await payOne(), "계산 하나");
 ok(await until(city, () => document.querySelectorAll(".nums .up").length >= 2), `계산 뒤 서울시 판 숫자에 ▲ ${before} → ${await txt(city, ".nums")}`);
 const up = await city.evaluate(() => [...document.querySelectorAll(".nums > div")].map((d) => ({ l: d.querySelector(".l")?.textContent, up: d.querySelector(".up")?.textContent || "", hot: d.classList.contains("hot"), anim: getComputedStyle(d).animationName })));
-ok(up.find((x) => x.l === "골목 가게로 간 비율")?.up === "▲1팀" && up.find((x) => x.l === "골목 쿠폰 계산")?.up === "▲1장" && up.find((x) => x.l === "할인 금액")?.up.startsWith("▲"), `▲1팀 · ▲1장 · 할인 ▲ ${JSON.stringify(up)}`);
+ok(up.find((x) => x.l === "골목 가게로 간 비율")?.up === "▲1팀" && up.find((x) => x.l === "골목 쿠폰 사용")?.up === "▲1장" && up.find((x) => x.l === "할인 금액")?.up.startsWith("▲"), `▲1팀 · ▲1장 · 할인 ▲ ${JSON.stringify(up)}`);
 ok(await city.evaluate(() => [...document.querySelectorAll(".nums > div")].every((d) => { const c = d.getBoundingClientRect(), u = d.querySelector(".up")?.getBoundingClientRect(); return !u || u.right <= c.right + 0.5; })), "▲가 옆 칸으로 넘치지 않음(1440)");
 ok(up.filter((x) => x.hot).every((x) => x.anim === "hot") && up.some((x) => x.hot) && !up.find((x) => x.l === "택시 합승")?.hot, `오른 칸만 0.3초 빛남 ${JSON.stringify(up)}`);
 ok(/골목 가게로 간 비율 100 ?% ?▲1팀 코스 받은 1팀\(2명\) 중 1팀 계산/.test(await txt(city, ".nums")), `골목으로 간 비율 100% · 코스 받은 1팀 중 1팀 ${await txt(city, ".nums")}`);
@@ -153,19 +153,23 @@ const last = Math.min(ix(ty, tm + 1, 1) - 1, SJ.areas["종로·을지로"].n.len
 ok(Object.keys(SJ.areas).length === 10 && SJ.from === "2017-01-01", `통계 자료: 10곳, 2017-01-01부터 ${SJ.from}~${SJ.to}`);
 ok(await city.locator('select[data-ch="sta"] option').count() === 10 && await city.$eval('select[data-ch="sta"]', (e) => e.value) === "종로·을지로", "동네 고르기 10곳, 처음은 시범 동네");
 ok(await city.locator('select[data-ch="stym"] option').count() === (ty - 2017) * 12 + tm, `달 고르기: 2017년 1월부터 ${ty}년 ${tm}월까지`);
+// 첫 화면 달(stats.js firstYm): 마지막 달(자료 덜 참)이 아니라 시범 동네 자료가 다 찼고 붐빈 밤이 있는 가장 최근 달
+const [dy, dm] = (await city.$eval('select[data-ch="stym"]', (e) => e.value)).split("-").map(Number), dLast = ix(dy, dm + 1, 1) - 1;
+ok(SJ.areas["종로·을지로"].n.slice(ix(dy, dm, 1), dLast + 1).every((v) => v != null) && !/^0/.test(await txt(city, "#stats .stiles > div:nth-child(3) .v")), `첫 화면 달 ${dy}년 ${dm}월: 자료 다 참·붐빈 밤 있음 ${await txt(city, "#stats .stiles > div:nth-child(3)")}`);
 const t1 = await txt(city, "#stats .stiles > div:first-child .v");
-ok(t1 === manOf(avgOf("종로·을지로", ix(ty, tm, 1), last)) + "명", `일별 첫 칸 밤 평균 인구 = stats.json 셈 ${t1} / ${manOf(avgOf("종로·을지로", ix(ty, tm, 1), last))}명`);
-ok(await city.locator("#stats .cols .cl").count() === last - ix(ty, tm, 1) + 1, `일별 막대 = 그 달 밤 수 ${await city.locator("#stats .cols .cl").count()}`);
+ok(t1 === manOf(avgOf("종로·을지로", ix(dy, dm, 1), dLast)) + "명", `일별 첫 칸 밤 평균 인구 = stats.json 셈 ${t1} / ${manOf(avgOf("종로·을지로", ix(dy, dm, 1), dLast))}명`);
+ok(await city.locator("#stats .cols .cl").count() === dLast - ix(dy, dm, 1) + 1, `일별 막대 = 그 달 밤 수 ${await city.locator("#stats .cols .cl").count()}`);
 ok(await city.locator("#stats .stiles > div").count() === 4 && /전년 같은 기간 대비/.test(await txt(city, "#stats .stiles")) && /붐빈 밤/.test(await txt(city, "#stats .stiles")), "숫자 칸 넷(밤 평균·전년 대비·붐빈 밤·가장 붐빈 밤)");
 ok(await city.locator("#stats .s10 tbody tr").count() === 10 && (await txt(city, "#stats .s10 tr.me td:first-child")) === "종로·을지로", "10곳 표, 고른 동네 줄 강조");
 const pol = await city.$$eval("#stats .pol li", (xs) => xs.map((x) => x.querySelector("b").textContent));
 ok(pol.join() === "붐빈 밤 · 가장 붐빈 밤,늦은 밤(0~3시) 인구,전년 같은 기간 대비", `정책에 쓰는 곳 세 줄 ${pol.join()}`);
 // 월별: 다 찬 마지막 해 12달, 2017~2022년 고르면 옅은 막대
 await city.click('[data-act="stm"][data-m="month"]');
-ok(await until(city, () => document.querySelectorAll("#stats .cols .cl").length === 12), "월별: 12달 막대");
-const y0 = tm === 12 ? ty : ty - 1;
+// 월별 첫 해 = 일별 첫 화면 달의 해(마지막 해면 자료 있는 달까지)
+const y0 = dy, nM = y0 === ty ? tm : 12;
+ok(await until(city, (n) => document.querySelectorAll("#stats .cols .cl").length === n, nM), `월별: ${nM}달 막대`);
 const m1 = await txt(city, "#stats .stiles > div:first-child .v");
-ok(m1 === manOf(avgOf("종로·을지로", ix(y0, 1, 1), ix(y0 + 1, 1, 1) - 1)) + "명", `월별 첫 칸 = ${y0}년 밤 평균 ${m1}`);
+ok(m1 === manOf(avgOf("종로·을지로", ix(y0, 1, 1), Math.min(ix(y0 + 1, 1, 1) - 1, SJ.areas["종로·을지로"].n.length - 1))) + "명", `월별 첫 칸 = ${y0}년 밤 평균 ${m1}`);
 await city.selectOption('select[data-ch="sty"]', "2019");
 ok(await until(city, () => document.querySelectorAll("#stats .cols .b.old").length === 12), "2019년 월별 막대는 옛 자료라 옅게");
 // 연도별: 2017~마지막 해, 막대를 누르면 그해 표
@@ -181,8 +185,8 @@ await shot(city, "c_서울시판_통계");
 const adv = await city.$$eval("#stats .adv li", (xs) => xs.map((x) => ({ tg: x.querySelector(".tg")?.textContent, src: x.querySelector("small")?.textContent || "", t: x.querySelector("p")?.firstChild?.textContent || "" })));
 ok(adv.length === 3 && adv.map((x) => x.tg).join() === "올빼미버스(심야버스),행사 분산,소음", `건의 세 줄 ${JSON.stringify(adv.map((x) => x.tg))}`);
 ok(/^새벽 1시대 종로·을지로에서 은평구 약 130명, 동대문구 약 120명 귀가 예보 → /.test(adv[0]?.t) && /^택시 합승 신청 \d+명\(시연용\) · 서울 생활이동\(OA-22300\)/.test(adv[0]?.src), `건의 ① 심야버스 ${JSON.stringify(adv[0])}`);
-ok(/^다음 금요일 .+ 대비: 지난밤 이 시각 평소보다 최대 \+\d+%, 가장 붐빈 .+ \d+시 \+\d+%일 때 같은 시각 .+은 [+-]\d+% → 그 시각 골목 가게 \d+곳에 미리 할인 제안$/.test(adv[1]?.t) && /OA-23016/.test(adv[1]?.src), `건의 ② 행사 분산 ${JSON.stringify(adv[1])}`);
-ok(/^0~2시 평소보다 10% 넘게 붐빈 (동·시간 \d+개\(.+\) → 그 동 골목상권에는 늦은 밤 보내는 인원 줄임|동 없음 → 늦은 밤 보내는 인원 그대로)$/.test(adv[2]?.t) && /OA-23016/.test(adv[2]?.src), `건의 ③ 소음 ${JSON.stringify(adv[2])}`);
+ok(/^다음 금요일 .+ 대비: 지난밤 이 시각 평소보다 최대 \+\d+%, 가장 붐빈 .+ \d+시 \+\d+%일 때 같은 시각 .+은 [+-]\d+% → 그 시각 참여 골목 가게 \d+곳에 미리 할인 제안$/.test(adv[1]?.t) && /OA-23016/.test(adv[1]?.src), `건의 ② 행사 분산 ${JSON.stringify(adv[1])}`);
+ok(/^0~2시 평소보다 10% 넘게 붐빈 (「동 하나 × 1시간」 \d+칸\(.+\) → 그 동 골목상권에는 늦은 밤 보내는 인원 줄임|동 없음 → 늦은 밤 보내는 인원 그대로)$/.test(adv[2]?.t) && /OA-23016/.test(adv[2]?.src), `건의 ③ 소음 ${JSON.stringify(adv[2])}`);
 const api = await (await fetch(`${BASE}/api/advice?night=2026-09-11`)).json();
 ok(adv[0]?.t.includes(`${api.bus.list[0].도착} 약 ${Math.round(api.bus.list[0].예보 / 10) * 10}명`), "건의 ① 숫자 = 서버 /api/advice 귀가 예보");
 ok(!/심사위원|기획안|이 시연|배점|이 방 지금까지/.test(await txt(city, "#stats")), "통계에 대회 말 없음");
@@ -199,7 +203,7 @@ ok(/^서울 야간경제 데이터 · \d+월 \d+일\(.\) 밤/.test(await txt(cit
 ok(await city.locator(".hrs button").count() === 9 && await city.locator('.hrs button[aria-pressed="true"]').count() === 1 && await city.locator("#chart svg").count() === 1, "시각 칩 9개(하나 눌림), 그 밤 그래프");
 await city.click('.hrs button[data-i="0"]');
 ok(await until(city, () => /^19시 실제 붐빔/.test(document.querySelector(".mapc .sh h3")?.innerText || "")), "시각 칩 19시 → 지도 19시 실제");
-ok(/쿠폰·택시 합승·구청 제안 기록은 시연 밤/.test(await txt(city, ".pnote")), "지난 밤엔 쿠폰 기록이 시연 밤 화면에 있다는 줄");
+ok(/쿠폰·택시 합승·구청 할인 제안 기록은 시연 밤/.test(await txt(city, ".pnote")), "지난 밤엔 쿠폰 기록이 시연 밤 화면에 있다는 줄");
 await shot(city, "c_서울시판_지난밤");
 await city.click('[data-act="unpick"]');
 ok(await until(city, () => !document.querySelector(".band.past") && !!document.querySelector("#top1 .band")), "「시연 밤으로」 → 시연 밤 화면");
@@ -246,7 +250,7 @@ await look(pc, "발표 화면 1920");
 await shot(pc, "d_발표화면_1920");
 await pc.keyboard.press("2");
 ok(await until(pc, () => /직접 써 보기/.test(document.querySelector(".sct")?.textContent || "")), "발표 화면 2 키 → 장면 2");
-ok(/^76,000원$/.test(await txt(pc, ".say .big")) && /쿠폰 계산 2건/.test(await txt(pc, ".say .gt")), `장면 2 좋은 점 숫자 = 방 기록 매출(38,000원 두 번) ${await txt(pc, ".say .good")}`);
+ok(/^76,000원$/.test(await txt(pc, ".say .big")) && /쿠폰 사용 2건/.test(await txt(pc, ".say .gt")), `장면 2 좋은 점 숫자 = 방 기록 매출(38,000원 두 번) ${await txt(pc, ".say .good")}`);
 // 입력 칸·단축키 조합에서는 안 바뀜
 await pc.keyboard.press("Control+f").catch(() => {});
 ok(await pc.evaluate(() => document.body.classList.contains("pres")), "Ctrl+F는 발표 화면을 끄지 않음");

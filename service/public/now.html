@@ -30,6 +30,10 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .lst { margin-top: 22px; display: grid; gap: 4px; }
 .hd, .rw { display: grid; grid-template-columns: minmax(120px, 1fr) 140px minmax(0, 1.3fr) 200px 230px; gap: 18px; align-items: center; padding: 12px 16px; }
 .hd { font-size: 15px; font-weight: 700; color: var(--t3); padding-bottom: 4px; }
+/* 서울시 예측·AI 단계가 한 곳도 없을 때 그 칸을 숨김(now.js NOFC·NOAI) */
+.lst.nofc.noai .hd, .lst.nofc.noai .rw { grid-template-columns: minmax(120px, 1fr) 140px minmax(0, 2.4fr); }
+.lst.nofc:not(.noai) .hd, .lst.nofc:not(.noai) .rw { grid-template-columns: minmax(120px, 1fr) 140px minmax(0, 1.6fr) 230px; }
+.lst.noai:not(.nofc) .hd, .lst.noai:not(.nofc) .rw { grid-template-columns: minmax(120px, 1fr) 140px minmax(0, 1.6fr) 200px; }
 .hd span:nth-child(n+4) { line-height: 1.35; }
 .rw { background: var(--r1); border-radius: 12px; }
 .rw.home { background: var(--r3); box-shadow: inset 0 0 0 1px rgba(157,178,255,.45); }
@@ -90,6 +94,9 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .scan .sef { font-size: 15px; font-weight: 700; color: var(--t1); margin-top: 10px; }
 .src { margin-top: 26px; font-size: 15px; color: var(--t3); line-height: 1.6; border-top: 1px solid var(--ln); padding-top: 14px; }
 .err { margin-top: 24px; font-size: 17px; color: #F9A8D4; }
+/* 서울시 자료가 늦을 때: 빨간 경고 대신 회색 안내 한 줄 */
+.wait { margin-top: 14px; font-size: 16px; font-weight: 600; color: var(--t2); }
+.fc.old b { color: var(--t2); }
 .cta { width: fit-content; display: inline-flex; align-items: center; height: 44px; padding: 0 16px; margin-top: 12px; border-radius: 22px; background: var(--r2); color: var(--t1); font-size: 16px; font-weight: 700; text-decoration: none; }
 
 @media (max-width: 900px) {
@@ -99,6 +106,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
   .rw .an { grid-column: 1 / -1; }
   .rw .dv { grid-column: 1 / -1; order: 2; }
   .rw .ai { grid-column: 1 / -1; order: 3; }
+  .lst.nofc .rw .nw { grid-column: 1 / -1; }
   .lab { display: block; font-size: 15px; font-weight: 700; color: var(--t3); margin-bottom: 2px; white-space: normal; }
   .k3 { grid-template-columns: minmax(0, 1fr); }
   .scan .sl li { grid-template-columns: minmax(0, 1fr) auto; }

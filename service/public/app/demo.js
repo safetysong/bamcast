@@ -20,7 +20,7 @@ const $app = document.getElementById("app"), $layer = document.getElementById("l
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
 // 18시 = 사장님 준비 때(사장님 앱에 12시 예보·18시 할인 제안, 시계는 19시), 22시로 넘기면 영업 중
 const CLOCKS = [[18, "18시 · 사장님 준비"], [22, "22시"], [0, "0시 · 막차 전"], [1, "1시 · 막차 뒤"]];
-const PLAN = { y: "할인 올림", n: "오늘 안 함" };
+const PLAN = { y: "할인 등록", n: "오늘은 안 함" };
 const S = { snap: null, busy: false, err: "", V: null, rec: false, ai: false, crowd: null, set: false, own: false, pres: false };
 const mine = ROOM ? store.get("demo." + ROOM) : null;
 const recent = (store.get("demo.list") || []).filter((r) => Date.now() - r.at < 24 * 3600e3);
@@ -31,38 +31,37 @@ const NB = (V) => V && V.새붐빔 && (V.새붐빔.전체 || V.새붐빔.겨울�
 // 장면 셋: 좋은 점은 숫자 하나(n)와 그 뜻(t), 덧붙임(s), 숫자는 검증 숫자(verify.json)와 오늘 밤 방 기록에서만
 const SCENES = [
   // 시안 B(12/14 기획자 지시): 제목·세 칸으로 「큰길 붐빔 → 골목 빈자리 → 나눠 보냄」이 3초에 읽히게, 좋은 점 숫자는 검증 숫자 파일(verify.json)에서
-  //   붐빔 예보가 붐빔(+10% 넘게)이 아니면 제목이 거짓이 되므로 그때는 「예보와 골목 빈자리」로
-  { t: (d) => { const { lvl } = nextFc(d); return `${md(d.fc.night)} 밤, ${lvl.lv >= 3 ? "큰길은 붐비고 골목엔 빈자리" : "붐빔 예보와 골목 빈자리"}`; },
+  //   제목은 기능을 말함(1시간 뒤 큰길 붐빔 예보와 골목 가게 빈자리), 예보가 붐빔(+10% 넘게)이 아니면 「큰길 붐빔」이 거짓이 되므로 「붐빔 예보」로
+  { t: (d) => { const { lvl } = nextFc(d); return `${md(d.fc.night)} 밤, 1시간 뒤 ${lvl.lv >= 3 ? "큰길 붐빔 예보" : "붐빔 예보"}와 골목 가게 빈자리`; },
     see: "서울시 화면 「오늘 밤」: 큰길 붐빔 예보와 골목 가게 빈자리",
     // 실시간 밤(지금 실제·어젯밤) 예보는 AI 모델이 아님(1시간 뒤 = 서울시 실시간 인구 예측, 12/15 결과16 · 낮 12시 = 지난 4주 같은 요일 변화), 발표자가 「AI가 한 일」로 잘못 말하지 않게(#38)
-    ai: (d) => rt(d) ? "실시간 밤 1시간 뒤 예보는 서울시 실시간 인구 예측을 받아 씀(낮 12시 예보는 지난 4주 같은 요일 변화로 계산) · AI 모델 예보와 맞힘 성적은 9월 11일 다시 보기" : "낮 12시·저녁 6시에 오늘 밤 붐빌 시간을 미리 예보, 밤에는 1시간마다 다시",
+    ai: (d) => rt(d) ? "실시간 밤 1시간 뒤 예보는 서울시 실시간 인구 예측을 받아 씀(낮 12시 예보는 지난 4주 같은 요일 변화로 계산) · AI 모델 예보와 경보 정확도는 9월 11일 다시 보기" : "낮 12시·저녁 6시에 오늘 밤 붐빌 시간을 미리 예보, 밤에는 1시간마다 다시",
     // 큰 숫자는 AI와 같은 크기의 비교 상대(AI 없이 흐름만 따라가기)를 나란히(시안 심사: 「10번 중 7번」만 두면 「70%면 보통」으로 읽힘)
     good: () => { const V = S.V, R = V && V.저녁6시 && V.저녁6시.줄, a = R && R.find((r) => r.종류 === "ai"), fl = R && R.find((r) => r.이름 === "흐름 따라가기");
-      const h = SC.pick(V); // 12/15 기획자 지시
       // 12/16 기획자 지시(④): 큰 숫자는 서울시 혼잡도 예측과 비교한 잘못된 경보(실시간 다섯 밤), 63%는 받침 줄로
       const D = V?.서울시예측?.단계, A = D?.AI, Sx = D?.서울시표시;
-      // 12/16 20:31·20:36 기획자 지시, 기존 방식 뜻은 /ai에만
+      // 대표 성적 한 벌(score.js top, 첫 화면·서울시 화면과 같은 말): 1시간 전 붐빔 예보 경보 정확도(지난주 그대로 예측) · 잘못된 경보 비율 배수, 지난주 그대로 예측의 뜻은 /ai에만
+      //   「서울시 생활인구만 볼 때」와 견주던 옛 분기는 뺌(같은 AI를 화면마다 다른 상대와 견주면 36%냐 79%냐 헷갈림)
       const T = SC.top(V);
-      if (T) return { n: `경보 정확도 ${T.acc}%`, t: `잘못된 경보 비율 약 ${T.k}배 낮음 · ${SC.OLD} 대비 · ${SC.TESTED}`, bars: [["밤예보 AI", T.far, `${T.far}%`], [SC.OLD, T.farOld, `${T.farOld}%`]], bt: "잘못된 경보 비율(붐빈다 했는데 붐비지 않은 비율) · 1시간 앞 붐빔 예보" };
+      if (T) return { n: `경보 정확도 ${T.acc}%`, t: `1시간 전 붐빔 예보 · ${SC.OLD} ${T.accOld}% · 잘못된 경보 비율 약 ${T.k}배 낮음`, bars: [["밤예보 AI", T.far, `${T.far}%`], [SC.OLD, T.farOld, `${T.farOld}%`]], bt: `잘못된 경보 비율(붐빈다 했는데 붐비지 않은 비율) · ${SC.TESTED}` };
       if (A && Sx && Sx.헛경보 > A.헛경보) return { n: `잘못된 경보 ${num(Sx.헛경보)} : ${num(A.헛경보)}`, t: `서울시 혼잡도 예측 ${num(Sx.헛경보)}번, 밤예보 AI ${num(A.헛경보)}번 · 실시간 ${D.시험밤}밤 · 혼잡 단계 맞힘 서울시 ${Math.round(Sx.같음)}%, 밤예보 AI ${Math.round(A.같음)}%`, bars: [["밤예보 AI", A.헛경보, `${num(A.헛경보)}번`], ["서울시 혼잡도 예측", Sx.헛경보, `${num(Sx.헛경보)}번`]], bt: `잘못된 경보(붐빈다 했는데 붐비지 않음) · 서울 실시간 도시데이터 ${D.시험밤}밤` }; // 받침 근거(48주 검증 틀린 예보 63% 적음)는 AI 검증 결과 페이지에
-      if (h && h.지속성) return { n: `틀린 예보 ${SC.cut(h)}% 적음`, t: `밤 붐빔 예보, 밤예보 AI 대 ${SC.BASE}`, s: SC.line(h), bars: [["밤예보 AI", h.ai.틀린예보, `${num(h.ai.틀린예보)}번`], [SC.BASE, h.지속성.틀린예보, `${num(h.지속성.틀린예보)}번`]], bt: `틀린 예보(잘못된 경보 + 놓친 붐빔) · ${SC.TESTED}` };
       return a && fl ? { n: `${Math.round(a.맞음 / 10)}번 대 ${Math.round(fl.맞음 / 10)}번`, t: "저녁 6시 「오늘 밤 붐빔」 예보 10번 중 맞은 수, AI 대 AI 없이 흐름만 따라가기", s: `잘못된 경보 ${num(a.헛경보)}번 대 ${num(fl.헛경보)}번${NB(V) ? ` · 새로 붐빌 곳을 저녁 6시에 미리 잡음 ${num(NB(V).ai)}개 대 ${num(NB(V).흐름)}개(${NB(V).이름 || "겨울·봄 24주"})` : ""} · 학습에 안 쓴 ${V.가을.이름}` } : null; },
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 화면 「오늘 밤」 열기</a>`, scanBox()] },
   // 장면 2(#63 점검 13): 볼 것은 한 줄, 좋은 점은 할인 규칙이 아니라 「자리만큼 나눔」과 방 기록의 매출·중개 수수료(할인 규칙은 발표자 말로)
   { t: () => "직접 써 보기", see: "내 폰으로 코스 받고 계산대 QR 찍기 → 사장님 앱·서울시 화면이 바로 바뀜",
     ai: (d) => rt(d) ? "외국어 손님 앱은 AI 번역(태국어로 바꾸기), 첫 화면 1시간 뒤 예보는 실시간 밤이라 서울시 실시간 인구 예측을 받아 씀" : "첫 화면 맨 위에 1시간 뒤 붐빔 예보, 외국어 손님 앱은 AI 번역(태국어로 바꾸기)",
     // #64: 큰 숫자 옆 제목이 숫자 이름이 아니라 방법 문장이라 따로 놂 → 장면 1·3처럼 제목은 숫자 이름, 방법은 아래 작은 줄
-    good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 계산 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 중개 수수료 ${won(d.cp.fee)}` }),
+    good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 사용 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 중개 수수료 ${won(d.cp.fee)}` }),
     acts: (d) => [crowdBox(d), `<p class="act tx">오른쪽 QR을 내 폰으로 찍기 → 코스 받고 계산대 QR</p>`,
       `<button class="act" data-act="sclock" data-h="0" aria-pressed="${!d.prep && d.clock === 0}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>0시로 · 막차 전 택시 합승</button>`] },
   // 장면 3: 서울시 화면 「일·월·년 통계」(발달상권 10곳 밤 인구 2017~2026년), 점 있는 밤은 눌러서 그 밤 AI 예보와 실제
   { t: () => "일·월·년 통계", see: "서울시 화면 「일·월·년 통계」: 발달상권 10곳 밤 인구를 일별·월별·연도별로, 아래 서울시 건의",
-    ai: () => "점 있는 밤을 누르면 그 밤 시각마다 AI 예보와 실제를 견줌, 서울시 건의 심야버스 줄은 AI 귀가 예보로 씀",
+    ai: () => "점 있는 밤을 누르면 그 밤 시각마다 AI 예보와 실제를 견줌, 서울시 건의 칸의 올빼미버스 제안은 귀가 예보 AI로 만듦",
     good: (d) => { const w = wentOf(d.cp); return { n: w == null ? "–" : `${w}%`, t: "골목 가게로 간 비율", s: d.cp.tickets ? `코스 받은 ${d.cp.tickets}팀 중 ${d.cp.went}팀이 골목 가게에서 계산` : "코스 받은 팀 없음" }; },
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#stats" target="_blank" rel="noopener">서울시 화면 「일·월·년 통계」 열기</a>`] },
 ];
 
-const head = () => `<header class="dh"><h1><a class="hm" href="/" target="_top" title="처음 화면"><i aria-hidden="true"></i>밤예보 AI</a> · 시연 관리자 화면</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;
+const head = () => `<header class="dh"><h1><a class="hm" href="/" target="_top" title="처음 화면"><i aria-hidden="true"></i>밤예보 AI</a> · 시연 관리자 화면</h1><p>방마다 따로 판 · 24시간 뒤 자동 삭제</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;
 const visitorUrl = () => `${location.origin}/?r=${ROOM}`;
 const ownerUrl = (id, k) => `${location.origin}/shop?r=${ROOM}&s=${id}&k=${k}`;
 
@@ -101,7 +100,7 @@ function roomPage() {
       <div class="nums">
         <div><p class="l">쿠폰 받은 팀</p><p class="v">${n("tickets")}<small>팀${n("fake") ? ` · 가상 ${n("fake")}팀 포함` : ""}</small></p></div>
         <div><p class="l">손님</p><p class="v">${n("people")}<small>명</small></p></div>
-        <div><p class="l">계산에 쓴 쿠폰</p><p class="v">${n("used")}<small>장 · 받아 간 ${n("issued")}장</small></p></div>
+        <div><p class="l">사용한 쿠폰</p><p class="v">${n("used")}<small>장 · 받아 간 ${n("issued")}장</small></p></div>
         <div><p class="l">할인</p><p class="v">${num(n("off"))}<small>원</small></p></div>
         <div><p class="l">중개 수수료</p><p class="v">${num(n("fee"))}<small>원</small></p></div>
       </div>
@@ -241,9 +240,12 @@ const SAK = { "홍대·합정": ["홍대", "합정", "마포", "상수"], 신촌
 const areasOf = (q) => Object.keys(SAK).filter((a) => SAK[a].some((k) => String(q || "").includes(k)));
 const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 // 조사한 날(서버 기록 시각, 없으면 지금 한국 날짜): 「오늘(12월 16일) 밤」, 위 장면(9월 11일 다시 보기)과 헷갈리지 않게
-const scanDay = (t) => { let m = /^\d{4}-(\d\d)-(\d\d)/.exec(String(t || "")); if (!m) { const k = new Date(Date.now() + 9 * 3600e3).toISOString(); m = /^\d{4}-(\d\d)-(\d\d)/.exec(k); } return `오늘(${+m[1]}월 ${+m[2]}일) 밤`; };
+//   조사한 날이 오늘이 아니면 「오늘」을 붙이지 않음(이틀 전 조사가 「오늘(12월 16일) 밤」으로 읽히던 것)
+const scanDay = (t) => { const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); const m = /^(\d{4}-(\d\d)-(\d\d))/.exec(String(t || "")) || /^(\d{4}-(\d\d)-(\d\d))/.exec(today); return m[1] === today ? `오늘(${+m[2]}월 ${+m[3]}일) 밤` : `${+m[2]}월 ${+m[3]}일 밤 조사`; };
 const hm10 = (t) => { const m = /(\d\d):(\d\d)$/.exec(String(t || "")); if (!m) return ""; const x = (+m[1] * 60 + +m[2] + 10) % 1440; return `${String(Math.floor(x / 60)).padStart(2, "0")}:${String(x % 60).padStart(2, "0")}`; };
 const SM = { w: 440, h: 300 };
+// 행사 크기(서버 src/scan.js 큰·중간·작은)는 화면에 대규모·중규모·소규모로(「중간 행사」는 진행 중으로 읽힘)
+const SZN = { 큰: "대규모", 중간: "중규모", 작은: "소규모" };
 function scanGeo() {
   if (S.sgeo || S.sgeoGet) return S.sgeo;
   S.sgeoGet = true;
@@ -307,8 +309,8 @@ function scanBox() {
   const num = (v, t, cls = "") => `<div class="${cls}"><b>${v}</b><span>${t}</span></div>`;
   const tm = R.replay ? (D && D.ms ? `${sec}초` : "다시 보기") : mmss(sec);
   const nums = num(nq, "웹 검색") + num(ns, "출처") + num(D ? (D.today || []).length : "–", "오늘 밤 행사") + num(tm, R.replay ? "실제 걸린 시간" : "걸린 시간", "tmw");
-  const cards = D ? ((D.today || []).length ? `<ul class="cx-ev">${D.today.map((e, i) => `<li class="${e.size === "큰" ? "big" : ""}"><p class="sa"><i aria-hidden="true">${i + 1}</i><b>${esc(e.area)}</b>${e.start ? ` · ${esc(e.start)}` : ""} · ${esc(e.size)} 행사</p><p class="sn">${esc(e.name)}</p>
-      <p class="ss">출처 ${esc(e.host || "검색 결과")}</p>${e.size === "큰" && D.chg ? `<p class="se"><span class="bar"><span${R.pins2 ? "" : ' class="nw"'}></span></span>오늘 밤 예보 +${D.chg}% 반영</p><p class="sw">지난 큰 행사 밤에 잰 값</p>` : `<p class="sx">큰 행사만 예보에 반영</p>`}</li>`).join("")}</ul>`
+  const cards = D ? ((D.today || []).length ? `<ul class="cx-ev">${D.today.map((e, i) => `<li class="${e.size === "큰" ? "big" : ""}"><p class="sa"><i aria-hidden="true">${i + 1}</i><b>${esc(e.area)}</b>${e.start ? ` · ${esc(e.start)}` : ""} · ${esc(SZN[e.size] || e.size)} 행사</p><p class="sn">${esc(e.name)}</p>
+      <p class="ss">출처 ${esc(e.host || "검색 결과")}</p>${e.size === "큰" && D.chg ? `<p class="se"><span class="bar"><span${R.pins2 ? "" : ' class="nw"'}></span></span>오늘 밤 예보 +${D.chg}% 반영</p><p class="sw">지난 대규모 행사 밤에 잰 값</p>` : `<p class="sx">대규모 행사만 예보에 반영</p>`}</li>`).join("")}</ul>`
       : `<p class="cx-no">오늘 밤 행사 없음, 예보는 그대로</p>`) + (D.n > (D.today || []).length ? `<p class="cx-more">사흘 동안 찾은 행사 ${D.n}건은 사장님 준비 화면 내일·모레 예보에 씀</p>` : "") : "";
   if (D) R.pins2 = true;
   const err = R.done && R.done.why ? `찾지 못했어요(${esc(R.done.why)})` : R.err ? esc(R.err) : "";
@@ -356,8 +358,8 @@ function shopRow(s, cp) {
   if (!k) return "";
   const u = ownerUrl(s.id, k), p = cp && cp.per[s.id], fb = !("plan" in s) && cp && fullBy({ cp }, s); // 오는 손님으로 빈자리 다 참(#43)
   return `<div class="shop"><div class="qrb">${qrSvg(u, 96, s.name + " 사장님 주소 QR")}</div>
-    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `오는 손님으로 곧 만석 · 사장님이 누른 것 ${esc(stName(s.status))}` : esc(stName(s.status))}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 받은 쿠폰 ${p.issued}장 중 ${p.used}장 씀 · 남은 ${p.left}장` : ""}</p>
-    ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">오는 중 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 참` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}${p && p.later && p.later.people && !("plan" in s) ? `<p class="cm">2차로 올 예정 ${p.later.people}명</p>` : ""}
+    <div><b>${esc(s.name)}</b><p class="st"><i style="background:${fb ? DOT.만석 : DOT[s.status] || "var(--l3)"}"></i>${fb ? `방문 예정 손님으로 곧 만석 · 사장님이 누른 것 ${esc(stName(s.status))}` : esc(stName(s.status))}${"plan" in s ? ` · ${s.plan ? PLAN[s.plan] : "아직 안 고름"}` : p ? ` · 받은 쿠폰 ${p.issued}장 중 ${p.used}장 씀 · 남은 ${p.left}장` : ""}</p>
+    ${p && p.coming.people && !("plan" in s) ? `<p class="cm ${p.coming.people >= (s.seats || 0) ? "full" : ""}">방문 예정 ${p.coming.people}명 · ${p.coming.people >= (s.seats || 0) ? `빈자리 ${s.seats || 0}석 만석` : `빈자리 ${s.seats}석 중 ${s.seats - p.coming.people}석 남음`}</p>` : ""}${p && p.later && p.later.people && !("plan" in s) ? `<p class="cm">2차 방문 예정 ${p.later.people}명</p>` : ""}
     <a href="${esc(u)}" target="_blank" rel="noopener">사장님 앱 열기</a></div></div>`;
 }
 
