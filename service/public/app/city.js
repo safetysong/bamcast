@@ -277,14 +277,14 @@ function navR() {
   return `<span>${nightLabel(d.fc)} · ${d.modes && d.modes.lock ? "지금" : "시연 시각"} <b>${d.clock}시</b></span><span class="lk">${d.modes && d.modes.lock ? "받은 시각" : "받은 실제 시각"} ${hms(S.got)} · ${st}</span>`;
 }
 // 12/16 22:23 기획자 지시: 머리줄은 모든 화면과 같은 것(tokens.css .snav), 서울시 칸은 둘째 줄
-//   실시간 보기(/now)는 서울시 화면의 넷째 칸 「실시간 현황」으로(기획자 지시)
+//   실시간 보기(/now)는 12/17 기획자 지시로 머리줄 메뉴 「실시간 예보 현황」(서울시 둘째 줄에서 뺌)
 try { if (window.top !== window) document.body.classList.add("inframe"); } catch { document.body.classList.add("inframe"); }
-const SNAV = [["/guest", "손님"], ["/owner", "사장님"], ["/city", "서울시"], ["/ai", "AI 검증 결과"]];
+const SNAV = [["/guest", "손님"], ["/owner", "사장님"], ["/city", "서울시"], ["/now", "실시간 예보 현황"], ["/ai", "AI 검증 결과"]];
 function nav() {
   const d = S.snap;
   return `<header class="snav"><div class="in"><a class="sb" href="/" target="_top" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
     <nav aria-label="화면"><ul>${SNAV.map(([h, t]) => `<li><a class="sl" href="${h}" target="_top"${h === "/city" ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}<li><a class="sl go2" href="/tour" target="_top">서비스 둘러보기</a></li></ul></nav></div></header>
-    <div class="ssub"><div class="in"><nav class="tabs2" role="tablist" aria-label="서울시 화면">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}<a href="/now" target="_top">실시간 혼잡도</a></nav>
+    <div class="ssub"><div class="in"><nav class="tabs2" role="tablist" aria-label="서울시 화면">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}</nav>
     <p class="navr">${navR()}</p></div></div>`;
 }
 

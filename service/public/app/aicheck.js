@@ -118,7 +118,7 @@ function scanSec(S) {
   const E = S.effect && S.effect.큰 && Number.isFinite(S.effect.큰.chg) && S.effect.큰.chg > 0 ? S.effect.큰 : null;
   const src = S.src === "server" ? "서버가 Claude 웹 검색으로 찾은 판" : "Claude 웹 검색으로 미리 찾아 둔 판";
   const c2 = big ? [num(big), "개", "큰 행사(축제·큰 공연·경기)", "출처 주소는 검색 결과에 실제로 있던 것만 남김"]
-    : today ? [num(today), "개", "오늘 밤 열리는 행사", "실시간 혼잡도의 발달상권 줄에 「오늘 밤 행사」로 붙음"]
+    : today ? [num(today), "개", "오늘 밤 열리는 행사", "실시간 예보 현황의 발달상권 줄에 「오늘 밤 행사」로 붙음"]
     : [num(new Set(S.events.map((e) => e.url)).size), "곳", "행사마다 붙인 출처 주소", "검색 결과에 실제로 있던 주소만 남김"];
   return `<section class="sec" id="scan"><div class="sh"><h2>실시간 밤: AI가 웹을 뒤져 오늘 밤 행사를 찾아 예보 곁에 둠</h2><p>${dotd(S.day)}~${dotd(S.to)} 밤 · ${src}${S.t ? ` · ${esc(S.t)}` : ""}</p></div>
     <div class="big3${E ? "" : " k2"}">
