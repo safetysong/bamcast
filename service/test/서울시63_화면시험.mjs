@@ -1,5 +1,5 @@
 // #63 서울시 판·진행판 시험: 진행판 손님 QR 자리와 발표 화면(F 키, 1920×1080), 서울시 판 숫자 ▲와 빛남, 방금 일어난 일 시각,
-//   연결 끊김 띠, 받은 시각, 붐빔 단계 글자 색과 범례 한 줄, 오늘 밤과 일·월·년 통계 한 장(통계 숫자 = stats.json, 정책에 쓰는 곳, 건의 세 줄), 지난 밤 데이터 고르기
+//   연결 끊김 띠, 받은 시각, 붐빔 단계 글자 색과 범례 한 줄, 오늘 밤과 일·월·년 통계 한 장(통계 숫자 = stats.json, 정책에 쓰는 곳, 건의 세 줄), 서울 야간경제 데이터 날짜 고르기
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev, 열쇠 없음)를 띄운 뒤 node test/서울시63_화면시험.mjs [주소=http://127.0.0.1:8787] [그림 폴더]
 // 배포된 주소에는 돌리지 않음(쓰기 요청을 보냄)
 import { createRequire } from "node:module";
@@ -105,10 +105,10 @@ const before = await txt(city, ".nums");
 ok(await payOne(), "계산 하나");
 ok(await until(city, () => document.querySelectorAll(".nums .up").length >= 2), `계산 뒤 서울시 판 숫자에 ▲ ${before} → ${await txt(city, ".nums")}`);
 const up = await city.evaluate(() => [...document.querySelectorAll(".nums > div")].map((d) => ({ l: d.querySelector(".l")?.textContent, up: d.querySelector(".up")?.textContent || "", hot: d.classList.contains("hot"), anim: getComputedStyle(d).animationName })));
-ok(up.find((x) => x.l === "골목상권 가게로 간 비율")?.up === "▲1팀" && up.find((x) => x.l === "골목상권 가게 쿠폰 계산")?.up === "▲1장" && up.find((x) => x.l === "할인 금액")?.up.startsWith("▲"), `▲1팀 · ▲1장 · 할인 ▲ ${JSON.stringify(up)}`);
+ok(up.find((x) => x.l === "골목 가게로 간 비율")?.up === "▲1팀" && up.find((x) => x.l === "골목 쿠폰 계산")?.up === "▲1장" && up.find((x) => x.l === "할인 금액")?.up.startsWith("▲"), `▲1팀 · ▲1장 · 할인 ▲ ${JSON.stringify(up)}`);
 ok(await city.evaluate(() => [...document.querySelectorAll(".nums > div")].every((d) => { const c = d.getBoundingClientRect(), u = d.querySelector(".up")?.getBoundingClientRect(); return !u || u.right <= c.right + 0.5; })), "▲가 옆 칸으로 넘치지 않음(1440)");
 ok(up.filter((x) => x.hot).every((x) => x.anim === "hot") && up.some((x) => x.hot) && !up.find((x) => x.l === "택시 합승")?.hot, `오른 칸만 0.3초 빛남 ${JSON.stringify(up)}`);
-ok(/골목상권 가게로 간 비율 100 ?% ?▲1팀 코스 받은 1팀\(2명\) 중 1팀 계산/.test(await txt(city, ".nums")), `골목으로 간 비율 100% · 코스 받은 1팀 중 1팀 ${await txt(city, ".nums")}`);
+ok(/골목 가게로 간 비율 100 ?% ?▲1팀 코스 받은 1팀\(2명\) 중 1팀 계산/.test(await txt(city, ".nums")), `골목으로 간 비율 100% · 코스 받은 1팀 중 1팀 ${await txt(city, ".nums")}`);
 const ev = await city.$$eval(".evs li", (xs) => xs.map((x) => ({ t: x.querySelector("b")?.textContent, ag: x.querySelector(".ag")?.textContent })));
 ok(ev.length >= 1 && ev.length <= 3 && ev.every((e) => /^22:\d\d$/.test(e.t) && /전$|방금/.test(e.ag)), `방금 일어난 일: 시연 시계 시각 22:MM + 「N분 전」, 3줄 안 ${JSON.stringify(ev)}`);
 ok(await city.evaluate(() => { const n = document.querySelector(".now").getBoundingClientRect(); return n.bottom <= innerHeight; }), "숫자 칸과 방금 일어난 일이 1440×900 첫 화면 안");
@@ -186,7 +186,7 @@ ok(/^0~2시 평소보다 10% 넘게 붐빈 (동·시간 \d+개\(.+\) → 그 동
 const api = await (await fetch(`${BASE}/api/advice?night=2026-09-11`)).json();
 ok(adv[0]?.t.includes(`${api.bus.list[0].도착} 약 ${Math.round(api.bus.list[0].예보 / 10) * 10}명`), "건의 ① 숫자 = 서버 /api/advice 귀가 예보");
 ok(!/심사위원|기획안|이 시연|배점|이 방 지금까지/.test(await txt(city, "#stats")), "통계에 대회 말 없음");
-// 지난 밤 데이터: 일별 막대의 점 있는 밤을 누르면 그 밤 시각마다 예보와 실제, 「시연 밤으로」 단추로 돌아감
+// 서울 야간경제 데이터: 일별 막대의 점 있는 밤을 누르면 그 밤 시각마다 예보와 실제, 「시연 밤으로」 단추로 돌아감
 await city.click('[data-act="stm"][data-m="day"]');
 await city.selectOption('select[data-ch="stym"]', "2026-10");
 await city.selectOption('select[data-ch="sta"]', "종로·을지로");
@@ -195,7 +195,7 @@ ok(await pk.count() >= 4, `10월 일별: 점 있는 밤(예보·실제 있는 �
 const pn = await pk.first().getAttribute("data-n");
 await pk.first().click();
 ok(await until(city, () => !!document.querySelector(".band.past") && scrollY < 200), `점 있는 밤 누름 → 맨 위 지난 밤 데이터(${pn})`);
-ok(/^지난 밤 데이터 · \d+월 \d+일\(.\) 밤/.test(await txt(city, ".band.past .k")) && await city.$eval('select[data-ch="night"]', (e) => e.value) === pn, `지난 밤 띠 ${await txt(city, ".band.past .k")}`);
+ok(/^서울 야간경제 데이터 · \d+월 \d+일\(.\) 밤/.test(await txt(city, ".band.past .k")) && (await txt(city, ".npb")).includes(`${+pn.slice(5, 7)}월 ${+pn.slice(8)}일`), `지난 밤 띠 ${await txt(city, ".band.past .k")} / 날짜 단추 ${await txt(city, ".npb")}`);
 ok(await city.locator(".hrs button").count() === 9 && await city.locator('.hrs button[aria-pressed="true"]').count() === 1 && await city.locator("#chart svg").count() === 1, "시각 칩 9개(하나 눌림), 그 밤 그래프");
 await city.click('.hrs button[data-i="0"]');
 ok(await until(city, () => /^19시 실제 붐빔/.test(document.querySelector(".mapc .sh h3")?.innerText || "")), "시각 칩 19시 → 지도 19시 실제");
@@ -203,10 +203,13 @@ ok(/쿠폰·택시 합승·구청 제안 기록은 시연 밤/.test(await txt(ci
 await shot(city, "c_서울시판_지난밤");
 await city.click('[data-act="unpick"]');
 ok(await until(city, () => !document.querySelector(".band.past") && !!document.querySelector("#top1 .band")), "「시연 밤으로」 → 시연 밤 화면");
-await city.selectOption('select[data-ch="night"]', "2026-08-14");
-ok(await until(city, () => /8월 14일/.test(document.querySelector(".band.past .k")?.innerText || "")), "띠의 「다른 밤 보기」로 8월 14일");
-await city.selectOption('select[data-ch="night"]', "2026-09-11");
-ok(await until(city, () => !document.querySelector(".band.past")), "시연 밤을 다시 고르면 시연 밤 화면");
+await city.click('[data-act="cal"]');
+await city.click('[data-act="calm"][data-m="2026-08"]');
+await city.click('.cal [data-n="2026-08-14"]');
+ok(await until(city, () => /8월 14일/.test(document.querySelector(".band.past .k")?.innerText || "") && !document.querySelector(".cal")), "날짜 고르기 달력에서 8월 14일(달력 닫힘)");
+await city.click('[data-act="cal"]');
+await city.click('.cal .qk[data-act="unpick"]');
+ok(await until(city, () => !document.querySelector(".band.past")), "달력의 「시연 밤」 단추로 시연 밤 화면");
 
 // 6) 주소 #stats(옛 #report)면 처음부터 통계 자리, # 없으면 맨 위(오늘 밤), 옛 주소 #acc(예보 정확도 탭)는 AI 검증 결과로
 for (const [hash, want] of [["#stats", "stats"], ["#report", "stats"], ["", "top"]]) {

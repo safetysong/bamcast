@@ -224,7 +224,7 @@ if (hNow >= 6 && hNow < 19) {
   await city.waitForFunction(() => document.querySelector(".navr")?.innerText.includes("지금 실제"), null, { timeout: 8000 }).catch(() => {});
   ok("서울시 판: 지금 실제 머리", (await city.$eval(".navr", (e) => e.innerText)).includes(`지금 실제 · ${tm}월 ${td}일(${tw}) 밤 실시간 인구 12:30 받음`), await city.$eval(".navr", (e) => e.innerText));
   ok("서울시 판: 실제 없으면 그림 아래 안내", (await city.$eval(".acc", (e) => e.innerText)).includes("19시부터"), await city.$eval(".acc", (e) => e.innerText));
-  ok("서울시 판: 지금 실제면 자리 단추 「오늘 밤」·띠 「지금 할 일」", (await city.$eval('[data-act="jump"][data-t="today"]', (e) => e.innerText)) === "오늘 밤" && (await city.$eval(".band .k", (e) => e.innerText)).startsWith("지금 할 일"), await city.$eval(".band .k", (e) => e.innerText));
+  ok("서울시 판: 지금 실제면 자리 단추 「서울 야간경제 데이터」·띠 「지금 할 일」", (await city.$eval('[data-act="jump"][data-t="today"]', (e) => e.innerText)) === "서울 야간경제 데이터" && (await city.$eval(".band .k", (e) => e.innerText)).startsWith("지금 할 일"), await city.$eval(".band .k", (e) => e.innerText));
   ok("서울시 판: 실시간 밤은 동마다 못 나눔을 밝힘", (await city.$eval(".dong", (e) => e.innerText).catch(() => "")).includes("장소 하나"), await city.$eval(".dong", (e) => e.innerText).catch(() => "없음"));
   ok("서울시 판: 지금 실제면 범례 끝에 서울시 단계 참고(12/11)", (await city.$eval(".lnote", (e) => e.innerText)).includes("참고 서울시 지금 종로·을지로 보통("), await city.$eval(".lnote", (e) => e.innerText));
   const lb = await city.$$eval("svg[aria-label*='사람 수'] text", (ts) => ts.map((t) => t.textContent));
@@ -238,7 +238,7 @@ await pick("replay", "서울 생활인구");
 await city.waitForFunction(() => document.querySelector(".navr")?.innerText.includes("지난 9월 11일"), null, { timeout: 8000 }).catch(() => {});
 ok("되돌림: 서울시 판 지난 9월 11일(금)", (await city.$eval(".navr", (e) => e.innerText)).includes("지난 9월 11일(금) 밤 자료"));
 ok("되돌림: 9월 11일 밤엔 서울시 지금 단계 안 붙임", !(await city.$eval(".lnote", (e) => e.innerText)).includes("참고 서울시"));
-ok("되돌림: 서울시 판 자리 단추 「지난 밤 데이터」", (await city.$eval('[data-act="jump"][data-t="today"]', (e) => e.innerText)) === "지난 밤 데이터");
+ok("되돌림: 서울시 판 자리 단추 「서울 야간경제 데이터」", (await city.$eval('[data-act="jump"][data-t="today"]', (e) => e.innerText)) === "서울 야간경제 데이터");
 ok("되돌림: 손님 시연 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)).startsWith("시연 · 지난 9월 11일"));
 ok("되돌림: 9월 11일은 저장된 AI 모델 예보라 손님 「AI 예보」", (await vis.$eval(".hero .fcrow", (e) => e.innerText)).includes("AI 예보"), await vis.$eval(".hero .fcrow", (e) => e.innerText));
 ok("되돌림: 서울시 판 범례 「AI 1시간 전 예보」", (await city.$eval(".chleg", (e) => e.innerText).catch(() => "")).includes("AI 1시간 전 예보"), await city.$eval(".chleg", (e) => e.innerText).catch(() => "없음"));

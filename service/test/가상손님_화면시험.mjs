@@ -148,11 +148,11 @@ ok("아무도 안 오는 가게: 오는 중 없음 · 빈자리 전부", (await 
 const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판");
 await city.goto(`${BASE}/city?r=${ROOM}#today`);
 await city.waitForSelector(".nums");
-ok("서울시 판: 코스 받은 3팀(9명) · 가상 3팀 포함", /코스 받은 3팀\(9명\) 중 0팀 계산 · 가상 3팀 포함/.test(await text(city, ".nums")), await text(city, ".nums"));
+ok("서울시 판: 코스 받은 3팀(9명) · 가상 3팀 포함", /코스 받은 3팀\(9명\) 중 0팀 계산/.test(await text(city, ".nums")) && (await text(city, ".now .tag")) === "가상 손님 3팀 포함", `${await text(city, ".nums")} / ${await text(city, ".now .tag")}`);
 // 구청 주무관 대역(12/10): 지난 밤인지 분명히, 열쇠 없는 화면에도 구청 할 일, 동마다(중구·종로구) 따로
-// 한 장(오늘 밤 + 일·월·년 통계): 둘째 줄 자리 단추, 지난 밤을 보는 중이면 「지난 밤 데이터」
-ok("서울시 판: 자리 단추 「지난 밤 데이터」", (await text(city, '[data-act="jump"][data-t="today"]')) === "지난 밤 데이터", await text(city, '[data-act="jump"][data-t="today"]'));
-ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "9월 11일(금) 밤 22시로 다시 봄 · 시범 운영 동네", await text(city, ".band .k"));
+// 한 장(오늘 밤 + 일·월·년 통계): 둘째 줄 자리 단추, 이름 「서울 야간경제 데이터」
+ok("서울시 판: 자리 단추 「서울 야간경제 데이터」", (await text(city, '[data-act="jump"][data-t="today"]')) === "서울 야간경제 데이터", await text(city, '[data-act="jump"][data-t="today"]'));
+ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "시연 밤 9월 11일(금) 22시 · 손님·사장님 화면과 같은 밤 · 시범 운영 동네", await text(city, ".band .k"));
 // 띠 셋째 칸 「무엇을」(#63 점검 6): 다른 PC는 「지금 사람이 할 일 없음」과 규칙대로 자동인 일, 시연 말은 한 마디로
 // 23시 제안 대상은 23시에 문 연 골목 가게만(#118), 가게 수는 #121 가게 넓히기로 늘어 숫자만 봄
 ok("열쇠 없는 서울시 판: 지금 직접 할 일은 없어요 · 규칙대로 자동, 단추는 없음", /^지금 직접 할 일은 없어요 골목 가게 \d+곳 23시 할인 제안은 규칙대로 자동 시연: 발표 PC에서 보냄$/.test(await text(city, ".band .sent")) && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
