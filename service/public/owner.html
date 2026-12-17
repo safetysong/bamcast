@@ -34,6 +34,9 @@ body { background: var(--bg); color: var(--t1); }
 .shops .st.s2 { color: var(--c2); background: rgba(253,224,71,.12); }
 .shops .st.s4 { color: #FFB3CF; background: rgba(244,114,182,.14); }
 .shops .off { font-size: 15px; color: var(--t2); }
+.shops .cnt { font-size: 15px; color: var(--t2); }
+.shops .cnt b { color: var(--t1); font-weight: 800; }
+.nw { white-space: nowrap; }
 .err { margin-top: 14px; font-size: 16px; color: #FFB3CF; }
 @media (max-width: 1100px) { .shops { grid-template-columns: minmax(0, 1fr); } }
 </style>
@@ -59,7 +62,7 @@ body { background: var(--bg); color: var(--t1); }
   <section class="pvl">
     <p class="eb">사장님 앱</p>
     <h1>오늘 밤 시간표·빈자리</h1>
-    <p class="sub">낮 12시 예보, 시간대 할인, 손님 질문에 추천 답변, 큰길 맛집 웨이팅 관리</p>
+    <p class="sub">오늘 밤 예보, 계산대 QR, 방문 예정, 오늘 실적, 할인·쿠폰, 손님 문의 추천 답변, 큰길 맛집은 웨이팅 관리</p>
     <div class="kinds" id="kinds" role="group" aria-label="가게 종류"></div>
     <ul class="shops" id="shops" aria-label="골목 가게"></ul>
     <p class="err" id="err" hidden></p>
@@ -75,7 +78,7 @@ import { store, api, won, stName, STATUS_LV, esc } from "/app/ui.js";
 const $ = (id) => document.getElementById(id);
 const WK = "큰길 웨이팅"; // 큰길 참여 가게 묶음(웨이팅 관리판)
 const KINDS = ["한식", "고기·구이", "치킨·호프", "이자카야", "분식", "양식", "중식", "카페"];
-const S = { room: null, keys: null, shops: [], waits: [], kind: "", sel: new URLSearchParams(location.search).get("s") || "" };
+const S = { room: null, keys: null, shops: [], waits: [], per: {}, kind: "", sel: new URLSearchParams(location.search).get("s") || "" };
 
 // 가게 열쇠: 24시간 안에 이 브라우저가 연 방이 있으면 다시 씀, 없으면 새 방(첫 화면 「사장님 앱」 단추와 같은 저장 자리)
 async function room() {
@@ -98,6 +101,8 @@ const isWait = (id) => S.waits.some((w) => w.id === id);
 // 큰길 참여 가게(웨이팅 받음, 12/17)는 웨이팅 관리판, 골목 가게는 사장님 앱
 const shopUrl = (id) => `/${isWait(id) ? "wait" : "shop"}?r=${S.room}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(S.keys[id])}`;
 
+// 가게마다 오늘 숫자 한 줄(사장님 앱 「오늘 실적」·「방문 예정」과 같은 값, 12/17): 쿠폰 쓴 손님·방문 예정, 둘 다 0이면 줄 없음
+const cnt = (p) => (p && (p.used || p.coming?.teams) ? `<span class="cnt">${[p.used ? `쿠폰 쓴 손님 <b>${p.used}팀</b>` : "", p.coming?.teams ? `방문 예정 <b>${p.coming.teams}팀</b>` : ""].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(" · ")}</span>` : "");
 function paint() {
   const n = (k) => (k === WK ? S.waits.length : S.shops.filter((s) => !k || s.menu === k).length + (k ? 0 : S.waits.length));
   $("kinds").innerHTML = [["", "전체"], [WK, WK], ...KINDS.map((k) => [k, k])].filter(([k]) => n(k)).map(([k, nm]) => `<button type="button" data-k="${esc(k)}" aria-pressed="${S.kind === k}">${esc(nm)} <small>${n(k)}</small></button>`).join("");
@@ -106,7 +111,7 @@ function paint() {
     <span class="row"><span class="st s4">웨이팅 ${w.n}팀</span><span class="off">약 ${w.min}분</span></span></button></li>`).join("") : "";
   $("shops").innerHTML = wcards + S.shops.filter((s) => S.kind !== WK && (!S.kind || s.menu === S.kind)).map((s) => `<li><button type="button" data-s="${esc(s.id)}" aria-current="${s.id === S.sel}">
     <span class="k">${esc(s.menu)}</span><span class="n">${esc(s.name)}</span><span class="m">${esc(s.sig)} · ${won(s.price)}</span>
-    <span class="row"><span class="st s${STATUS_LV[s.status] || 2}">${esc(stName(s.status))}</span>${s.offer > 0 && s.hours?.length ? `<span class="off">${s.hours.map((h) => h + "시").join("·")} 할인</span>` : ""}</span></button></li>`).join("");
+    <span class="row"><span class="st s${STATUS_LV[s.status] || 2}">${esc(stName(s.status))}</span>${s.offer > 0 && s.hours?.length ? `<span class="off">${s.hours.map((h) => h + "시").join("·")} 할인</span>` : ""}</span>${cnt(S.per[s.id])}</button></li>`).join("");
 }
 let ifr = null;
 function show(id) {
@@ -145,7 +150,7 @@ document.addEventListener("click", (e) => {
 // 지금 자리·할인은 방 상태 그대로(사장님 앱에서 바꾸면 20초 안에 목록에도)
 async function load() {
   const r = await fetch(`/api/live?r=${S.room}`).then((x) => x.json()).catch(() => null);
-  if (r && Array.isArray(r.shops)) { S.shops = r.shops.filter((s) => S.keys[s.id]); S.waits = Object.entries(r.wait || {}).filter(([id]) => S.keys[id]).map(([id, w]) => ({ id, ...w })); paint(); }
+  if (r && Array.isArray(r.shops)) { S.per = r.cp?.per || {}; S.shops = r.shops.filter((s) => S.keys[s.id]); S.waits = Object.entries(r.wait || {}).filter(([id]) => S.keys[id]).map(([id, w]) => ({ id, ...w })); paint(); }
 }
 (async () => {
   try {

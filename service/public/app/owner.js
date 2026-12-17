@@ -26,7 +26,7 @@ const I = {
   back: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 4.5L4 9l4.5 4.5"/><path d="M4.5 9H14a5.5 5.5 0 0 1 0 11H9"/></svg>',
 };
 const S = { me: null, link: "", lastMs: null, off: 0, err: "", busy: false, lock: null, res: null, resLeft: 0, gone: null,
-  hold: null, edit: null, redo: false, pl: "ko", asked: false, wait: false, pitch: null, list: false, cx: null, snd: false, noLock: false, codeAt: 0 };
+  hold: null, edit: null, redo: false, pl: "ko", asked: false, wait: false, pitch: null, list: false, tt: false, cx: null, snd: false, noLock: false, codeAt: 0 };
 const PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30];
 // 되돌리기 3초, 둘러보기(/tour) 안에서는 0.6초(12/16 #101 기획자 지시, 큰 단추가 누르니 되돌릴 사람이 없음)
 const IN_TOUR = (() => { try { return window.top !== window && window.top.location.pathname === "/tour"; } catch { return false; } })();
@@ -70,13 +70,17 @@ function render() {
   if (!P || S.prepAt !== P.at) Object.assign(S, { prepAt: P ? P.at : 0, asked: false, pitch: null, edit: null, redo: false });
   if (P) ask(m);
   if (!P && qrFor !== m.code) { if (qrFor) S.codeAt = Date.now(); qrFor = m.code; qrHtml = qrSvg(payUrl(SHOP, m.code), 220, `손님이 찍는 계산대 QR, 번호 ${m.code}`); }
+  // 12/17 밤(영업 중) 다시 짬: 사장님 앱(배민사장님·캐치테이블 웨이팅)처럼 머리줄에 영업 상태, 그 아래 한 줄 예보 띠(누르면 오늘 밤 예보 칸으로),
+  //   계산대 QR · 지금 자리는 첫 화면 위쪽 그대로(계산대에서 바로 누름, #63 점검 3), 그 아래 바로 가기 탭(따라옴) → 오늘 밤 예보(AI가 한 일을 숫자로)
+  //   → 방문 예정 → 오늘 실적(여섯 칸, 숫자가 잘리지 않게 두 칸씩) → 할인·쿠폰(남은 쿠폰 막대) → 손님 문의 목록
   $app.innerHTML = `
-  <header class="top"><h1>${esc(m.name)}</h1>${P ? `<span class="when">18:00 준비</span>` : awakeBtn()}</header>
+  <header class="top"><div class="tt0"><h1>${esc(m.name)}</h1>${P ? "" : `<p class="opn"><i aria-hidden="true"></i>${hrT(m.clock)} 영업 중</p>`}</div>${P ? `<span class="when">18:00 준비</span>` : awakeBtn()}</header>
+  ${P ? "" : fcStrip(m)}
   ${!P && S.noLock ? `<p class="lockno">폰 설정에서 자동 잠금을 꺼 주세요</p>` : ""}
   ${P ? aiNow(m) : ""}
   ${P ? offerBlock(m) + fcBlock(P) + evBlock(P) + aheadBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
-  ${P ? "" : aiNow(m) + comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + fcNow(m)
+  ${P ? "" : jumpBar(m) + tonight(m) + comingBlock(m) + todayBlock(m) + offNow(m) + propDone(m) + inbox(m)
     + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 중개 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}`;
   paintDock(); paintHold(); tick();
 }
@@ -86,7 +90,7 @@ function awakeBtn() {
   return `<button class="awake${on ? " on" : ""}" data-act="wake" id="awake" aria-pressed="${on}"><i></i>${S.snd && S.lock ? "화면·소리 켜 둠" : S.snd && S.noLock ? "소리 켜 둠" : "화면·소리 켜기"}</button>`;
 }
 // QR은 가운데 크게, 번호는 바로 아래(손님 앱 「QR 아래 번호 6자리」와 같은 자리), 남은 초 막대·글은 뺌(앞 두 번호까지 받으니 서두를 까닭 없음, #63 점검 11), 번호가 바뀔 때만 0.3초 빛남
-const qrBlock = (m) => `<section class="qr" aria-label="계산대 QR">
+const qrBlock = (m) => `<section class="qr" id="s-qr" aria-label="계산대 QR">
     <div class="qrbox">${qrHtml}</div>
     <p class="code${Date.now() - S.codeAt < 400 ? " flash" : ""}" aria-label="번호 ${m.code}">${m.code.slice(0, 3)} ${m.code.slice(3)}</p>
     <p class="qrk">계산대 QR · 손님이 찍거나 이 번호를 넣어요</p>
@@ -95,7 +99,7 @@ const qrBlock = (m) => `<section class="qr" aria-label="계산대 QR">
 //   #49의 「가게 안 지금 · 사장님이 누름」 이름표와 「오늘 기본값」은 뺌: 빈자리 줄이 「오는 중」 칸으로 옮겨 가 단추 묶음은 「내가 누르는 것」 하나로 읽힘(#63 점검 13)
 function seatBlock(m) {
   const dis = S.busy ? "disabled" : "";
-  return `<section class="sec seat">
+  return `<section class="sec seat" id="s-seat">
     <div class="sech"><b>지금 자리</b>${m.undo ? `<button class="undo" data-act="undo" ${dis}>되돌리기 → ${esc(stName(m.undo))}</button>` : `<span id="stt">${stLabel(m)}</span>`}</div>
     <div class="seg" role="group" aria-label="지금 자리">${STATUS.map(([s, col]) => `<button class="${m.status === s ? "sel" : ""}" aria-pressed="${m.status === s}" data-act="status" data-s="${s}" ${dis}><i style="background:${col}"></i>${stName(s)}</button>`).join("")}</div>
   </section>`;
@@ -106,11 +110,12 @@ const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "");
 // 오는 중 칸은 늘 두 줄(높이 고정): 위 오는 팀, 아래 새 손님에게 남은 빈자리(#43 오는 손님 몫을 뺌, #63 점검 13), 만석이면 다시 물을 때
 function comingBlock(m) {
   const c = m.coming, f = m.full, full = m.status === "만석", fill = !full && m.seats > 0 && c.people >= m.seats;
-  const l1 = c.teams ? `<b>오는 중 ${c.teams}팀 · ${c.people}명${c.fake ? `<small>가상 ${c.fake}팀</small>` : ""}</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 쿠폰 받음</span>` : `<b>오는 중 없음</b>`;
+  // 「오는 중」은 사장님 앱에서 안 쓰는 말이라 「방문 예정」(캐치테이블·네이버 예약 사장님 화면의 말)으로, 쿠폰 받고 2시간 안 쓴 팀
+  const l1 = c.teams ? `<b>방문 예정 <span class="nw">${c.teams}팀 · ${c.people}명</span>${c.fake ? `<small>가상 ${c.fake}팀</small>` : ""}</b><span>${c.at ? agoOf(c.at) : esc(c.t)} 쿠폰 받음</span>` : `<b>방문 예정 없음</b>`;
   const l2 = full ? `만석이라 추천에서 빠져 있어요${f ? (f.due ? `, ${esc(f.at)}부터` : `, ${esc(f.ask)}에 다시 문의해요`) : ""}`
     : fill ? "오는 손님으로 곧 만석, 새 손님은 다른 가게로 안내해요"
     : `새 손님 받을 빈자리 ${Math.max(0, m.seats - c.people)}석(${m.seats}석 중)`;
-  return `<div class="coming${c.teams ? "" : " none"}"><p class="c1">${l1}</p><p class="seatl${full || fill ? " full" : ""}">${l2}</p></div>`;
+  return `<div class="coming${c.teams ? "" : " none"}" id="s-come"><p class="c1">${l1}</p><p class="seatl${full || fill ? " full" : ""}">${l2}</p></div>`;
 }
 // 오늘: 사장님이 돈으로 따지는 세 칸, 쿠폰 10장이 어디 갔는지 한 줄(「오는 중」 칸은 2시간 안 첫 가게만 세서 숫자가 다를 수 있어 「받고 안 씀」으로 씀), 「오늘 계산 보기」를 펴면 계산마다 한 줄(#63 점검 4)
 const fixOk = (m, p) => p.fix && Date.now() + S.off - p.ms <= (m.fixMs || 6e5);
@@ -122,24 +127,33 @@ function todayBlock(m) {
     : `<li><div><p><b>${esc(r.at)}</b> ${r.people}명</p><p><span class="nw">${won(r.amount)}에서</span> <span class="nw">${won(r.off)} 할인</span></p></div>${fixOk(m, r) ? `<button class="fix" data-act="void" data-code="${esc(r.code)}" data-fixms="${r.ms}">금액이 달라요</button>` : ""}</li>`;
   const list = S.list && rows.length ? `<ul class="paid" aria-label="오늘 계산">${rows.map(li).join("")}</ul>
     <p class="psum">합계 결제 <b>${won(t.amount)}</b>, 할인 <b>${won(t.off)}</b>, 받은 금액 <b>${won(t.amount - t.off)}</b></p>` : "";
-  return `<section class="today" aria-label="오늘 쿠폰 손님">
-    <p class="cardh">오늘 쿠폰 손님</p>
+  // 여섯 칸(세 줄 두 칸, 사장님이 보는 보낸 손님·온 손님·돈): 세 칸 한 줄은 360px 폰에서 「중개 수수료」·큰 금액이 잘렸음(12/17), 칸마다 이름 위·숫자 아래, 숫자는 줄바꿈 없이
+  return `<section class="today" id="s-today" aria-label="오늘 실적">
+    <p class="cardh">오늘 실적 <span>쿠폰 손님 기준</span></p>
     <div class="stats">
-      <div><p class="l">쿠폰 손님</p><p class="v">${t.used}<small>팀</small></p></div>
-      <div><p class="l">할인</p><p class="v">${num(t.off)}<small>원</small></p></div>
+      <div><p class="l">쿠폰 받은 손님</p><p class="v">${t.issued}<small>팀</small></p></div>
+      <div><p class="l">쿠폰 쓴 손님</p><p class="v">${t.used}<small>팀</small></p></div>
+      <div><p class="l">결제 금액</p><p class="v">${num(t.amount || 0)}<small>원</small></p></div>
+      <div><p class="l">쿠폰 할인</p><p class="v">${num(t.off)}<small>원</small></p></div>
+      <div><p class="l">받은 금액</p><p class="v">${num((t.amount || 0) - t.off)}<small>원</small></p></div>
       <div><p class="l">중개 수수료</p><p class="v">${num(t.fee)}<small>원</small></p></div>
     </div>
-    <p class="cpl">쿠폰 ${m.quota}장 중 사용 ${t.used} · 오는 중 ${Math.max(0, t.issued - t.used)} · 남음 ${t.left}</p>
     ${rows.length ? `<button class="more" data-act="list" aria-expanded="${S.list}">${S.list ? "오늘 계산 접기" : `오늘 계산 보기 · ${paid.length}건`}</button>` : ""}
     ${list}
   </section>`;
 }
 // 할인 줄: 멈추기도 누른 뒤 3초 되돌리기(18시 단추·구청 제안과 같게, #63 점검 16), 다시 열기는 바로
 function offNow(m) {
-  const H = S.hold && S.hold.kind === "pause" ? S.hold : null, dis = S.busy || S.hold ? "disabled" : "";
-  if (H) return `<div class="offnow" role="status"><p><b>${esc(H.label)}</b> · <span id="holdt"></span><i class="hb" aria-hidden="true"><i id="holdbar"></i></i></p><button data-act="unhold">되돌리기</button></div>`;
-  const txt = m.paused ? "<b>할인 잠시 중지</b> · 이미 받은 쿠폰은 그대로 쓸 수 있어요" : m.offer ? `<b>할인</b> 결제 금액의 ${m.rate}% <span class="nw">(1인 최대 ${won(m.offer)}),</span> <span class="nw">${hrsT(m.hours)}</span>` : "<b>할인</b> 오늘 없음";
-  return `<div class="offnow"><p>${txt}</p>${m.paused || m.offer ? `<button data-act="pause" data-on="${m.paused ? 0 : 1}" ${dis}>${m.paused ? "할인 다시 시작" : "할인 잠시 중지"}</button>` : ""}</div>`;
+  const H = S.hold && S.hold.kind === "pause" ? S.hold : null, dis = S.busy || S.hold ? "disabled" : "", t = m.today;
+  const st = m.paused ? ["off", "잠시 중지"] : m.offer ? ["on", "할인 중"] : ["no", "오늘 없음"];
+  // 할인 조건은 뜻 단위(「결제 금액의 20%」「1인 최대 2,000원」「21시~23시」)로 묶어 줄이 그 사이에서만 바뀜(12/17 글자 잘림·줄바꿈)
+  const cond = m.paused ? `<p class="ow"><b>할인 잠시 중지</b> · <span class="nw">이미 받은 쿠폰은</span> <span class="nw">그대로 쓸 수 있어요</span></p>`
+    : m.offer ? `<p class="ow"><b>할인</b> <span class="nw">결제 금액의 ${m.rate}%</span> · <span class="nw">1인 최대 ${won(m.offer)}</span> · <span class="nw">${hrsT(m.hours)}</span></p>` : `<p class="ow"><b>할인</b> 오늘 없음</p>`;
+  const pct = m.quota ? Math.round((t.left / m.quota) * 100) : 0;
+  const cp = `<p class="cpl">쿠폰 ${m.quota}장 중 사용 ${t.used} · 방문 예정 ${Math.max(0, t.issued - t.used)} · 남음 ${t.left}</p><i class="cbar" aria-hidden="true"><i style="width:${pct}%"></i></i>`;
+  const act = H ? `<div class="ohold" role="status"><p><b>${esc(H.label)}</b> · <span id="holdt"></span><i class="hb" aria-hidden="true"><i id="holdbar"></i></i></p><button data-act="unhold">되돌리기</button></div>`
+    : m.paused || m.offer ? `<button class="obtn" data-act="pause" data-on="${m.paused ? 0 : 1}" ${dis}>${m.paused ? "할인 다시 시작" : "할인 잠시 중지"}</button>` : "";
+  return `<section class="offnow" id="s-off" aria-label="할인·쿠폰"><p class="cardh">할인·쿠폰 <span class="ost ${st[0]}">${st[1]}</span></p>${cond}${cp}${act}</section>`;
 }
 const propDone = (m) => (m.prop && m.prop.ans ? `<p class="propdone">구청 제안 ${m.prop.ans === "y" ? `받음 · ${m.prop.h}시 할인 시작` : "안 받음"}</p>` : "");
 // 밤(영업 중): 다음 시각 동네 예보 한 줄은 오늘 합계 아래(지금 할 일이 아니라서, #63 점검 10), 밤에 1시간마다 다시 예보한 값이 낮 12시 예보와 3%p 넘게 다르면 바뀐 것을 함께(손님 첫 화면·서울시 화면과 같은 규칙)
@@ -163,13 +177,71 @@ function aiNow(m) {
   }
   return aiStrip(xs);
 }
+// 머리줄 아래 한 줄 예보 띠(높이 고정, 시각이 바뀌어도 아래 세 단추 자리가 안 움직임): 1시간 뒤 예보, 누르면 오늘 밤 예보 칸으로
+function fcStrip(m) {
+  const F = S.fc, i = F ? F.h.indexOf(m.clock) + 1 : 0;
+  if (!F || i < 1 || i >= F.h.length) return `<div class="fband0" aria-hidden="true"></div>`;
+  const p = F.r?.[i] ?? F.n?.[i];
+  if (p == null) return `<div class="fband0" aria-hidden="true"></div>`;
+  return `<button class="fband" data-act="go" data-to="s-fc">${F.src === "rt" ? "" : `<span class="aim">AI</span>`}<span class="ft">${hr(F.h[i])} 예보 <b>평소보다 ${sign(p)}</b> · ${level(p).name}</span><span class="fa" aria-hidden="true">›</span></button>`;
+}
+// 바로 가기 탭(배민사장님 앱 위 탭처럼): 폰 한 화면에 다 안 들어가 눌러서 그 칸으로, 문의는 답 기다리는 수
+function jumpBar(m) {
+  const w = (m.dm || []).filter((x) => x.wait).length;
+  const L = [["s-fc", "오늘 예보"], ["s-qr", "계산대 QR"], ["s-come", "방문 예정"], ["s-today", "오늘 실적"], ["s-off", "할인·쿠폰"], ["s-dm", w ? `문의 <em>${w}</em>` : "문의"]];
+  return `<nav class="jump" aria-label="바로 가기">${L.map(([id, t]) => `<button data-act="go" data-to="${id}">${t}</button>`).join("")}</nav>`;
+}
+// 오늘 밤 예보(맨 위, 12/17 「오늘 예보에 대한 정보가 없는데?」): 지금 이 동네 붐빔 한 문장 → 1시간 뒤 예보와 AI가 다시 예보한 것 → 남은 시간 시간표(펼치기)
+//   숫자는 서버 예보 그대로(지금 시각은 실제 a, 1시간 뒤는 AI가 지금 다시 낸 예보 r, 그 뒤는 낮 12시 예보 n), 지어낸 값 없음
+function tonight(m) {
+  const F = S.fc, i = F ? F.h.indexOf(m.clock) : -1;
+  if (!F || i < 0) return "";
+  const now = F.a?.[i] ?? F.r?.[i] ?? F.n?.[i];
+  const L = now == null ? null : level(now);
+  const head = !L ? `지금 ${hrT(m.clock)}, 이 동네 예보를 받는 중이에요`
+    : L.lv >= 3 ? `지금 ${hrT(m.clock)}, 이 동네는 <span class="nw">평소보다 ${now}%</span> <span class="nw">붐벼요</span>`
+    : L.lv === 2 ? `지금 ${hrT(m.clock)}, 이 동네는 <span class="nw">평소와 비슷해요</span>` : `지금 ${hrT(m.clock)}, 이 동네는 <span class="nw">평소보다 ${-now}%</span> <span class="nw">한산해요</span>`;
+  const rest = F.h.slice(i + 1).map((h, k) => { const j = i + 1 + k; return { h, p: k === 0 ? (F.r?.[j] ?? F.n?.[j]) : F.n?.[j] }; });
+  const rows = [];
+  for (const x of rest) {
+    const lv = x.p == null ? 0 : level(x.p).lv, last = rows[rows.length - 1];
+    if (last && (last.lv === lv || lv === 0)) { last.hs.push(x.h); if (x.p != null) last.ps.push(x.p); }
+    else rows.push({ lv, hs: [x.h], ps: x.p == null ? [] : [x.p] });
+  }
+  const pc = (ps) => { if (!ps.length) return ""; const a = Math.min(...ps), b = Math.max(...ps); return `평소보다 ${a === b ? sign(a) : `${sign(a)}~${sign(b)}`}`; };
+  const ai = F.src === "rt" ? "" : "AI ";
+  const tt = rows.length ? `<button class="ttb" data-act="tt" aria-expanded="${S.tt}">${S.tt ? "남은 시간 예보 접기" : `남은 시간 예보 보기 · ${hrsT(rest.map((x) => x.h))}`}</button>
+    ${S.tt ? `<ol class="fct">${rows.map((r) => `<li class="lv${r.lv}"><span class="tr1"><span class="tt">${hrsT(r.hs)}</span><b class="tw">${TT_W[r.lv]}</b></span><span class="td">${TT_DO[r.lv]}</span>${r.ps.length ? `<small class="tp">${pc(r.ps)}</small>` : ""}</li>`).join("")}</ol>
+    <p class="fcl">${hrT(rest[0].h)}는 ${hrT(m.clock)}에 다시 낸 ${ai}예보, 그 뒤는 낮 12시 ${ai}예보 · 자료: 서울 생활인구</p>` : ""}` : "";
+  return `<section class="tn" id="s-fc" aria-label="오늘 밤 예보">
+    <p class="tnk">오늘 밤 예보 · ${esc(dayOf(F.night, F.w))}</p>
+    <p class="tnh">${head}</p>
+    ${fcNow(m)}
+    ${tt}
+  </section>`;
+}
+// 손님 문의함(캐치테이블 웨이팅·네이버 톡톡 사장님 화면처럼 목록): 아래 판은 답 기다리는 하나만 보여 줘 지난 문의를 볼 곳이 없었음
+function inbox(m) {
+  const last = (c) => c.msgs[c.msgs.length - 1]?.ms || 0;
+  const L = (m.dm || []).filter((x) => x.msgs?.length).sort((a, b) => last(b) - last(a)), w = L.filter((x) => x.wait).length;
+  const li = (c) => {
+    const g = [...c.msgs].reverse().find((x) => x.who !== "o"), o = [...c.msgs].reverse().find((x) => x.who === "o");
+    return `<li><p class="ih"><b>손님 ${c.people}명${c.lang !== "ko" ? ` · ${LANG_KO[c.lang]}` : ""}</b><span class="ist${c.wait ? " w" : ""}">${c.wait ? "답 기다림" : "답함"}</span></p>
+      ${g ? `<p class="ib">${esc(dmText("ko", g.k, g.p))}</p>` : ""}${o && !c.wait ? `<p class="ia">내 답: ${esc(dmText("ko", o.k, o.p))}</p>` : ""}
+      <p class="it">${g && g.k === "hold" ? "방문 예약 요청" : "문의"} · ${agoT(m.now - last(c))}</p></li>`;
+  };
+  return `<section class="inbox" id="s-dm" aria-label="손님 문의"><p class="cardh">손님 문의 <span>${L.length}건${w ? ` · 답 기다림 ${w}` : ""}</span></p>
+    ${L.length ? `<ul>${L.slice(0, 5).map(li).join("")}</ul>` : `<p class="iz">받은 문의 0건</p>`}</section>`;
+}
 function fcNow(m) {
   const F = S.fc, i = F ? F.h.indexOf(m.clock) + 1 : 0;
   if (!F || i < 1 || i >= F.h.length) return "";
   const r = F.r[i], n = F.n[i], p = r ?? n;
   if (p == null) return "";
   const chg = r != null && n != null && Math.abs(r - n) >= 3, ai = F.src === "rt" ? "" : "AI "; // 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 계산(#38)
-  return `<div class="fcnow"><p><b>1시간 뒤 ${F.h[i]}시 이 동네 생활인구 평소보다 ${sign(p)}</b></p><p>${chg ? `낮 12시 ${ai}예보(${sign(n)})보다 ${r > n ? "늘었어요" : "줄었어요"}` : r != null ? `1시간 전 ${ai}예보` : `낮 12시 ${ai}예보`}</p></div>`;
+  // 「AI 방금 한 일」 띠는 뜻이 안 읽혀(12/17) 이 줄 하나로: 무엇을(1시간 뒤 몇 %) · 누가 언제(AI가 지금 시각에 다시 예보) · 무엇이 바뀜(낮 12시 예보보다 늘어남)
+  const who = F.src === "rt" ? "" : `<span class="aim">AI</span> `;
+  return `<div class="fcnow"><p><b>1시간 뒤 ${F.h[i]}시 이 동네 생활인구 <span class="nw">평소보다 ${sign(p)}</span></b></p><p>${who}${r != null ? `<span class="nw">${hr(m.clock)}에 다시 예보,</span> ` : ""}${chg ? `<span class="nw">낮 12시 ${ai}예보(${sign(n)})보다</span> <span class="nw">${r > n ? "늘었어요" : "줄었어요"}</span>` : r != null ? `<span class="nw">낮 12시 예보와</span> <span class="nw">비슷해요</span>` : `낮 12시 ${ai}예보`}</p></div>`;
 }
 
 // ---------- 아래에서 올라오는 판(가끔 오는 물음 하나, 위 칸 자리를 밀지 않음) ----------
@@ -625,6 +697,8 @@ document.addEventListener("click", (e) => {
   else if (a === "redo") { S.redo = true; render(); }
   else if (a === "pl") { S.pl = b.dataset.l; render(); }
   else if (a === "list") { S.list = !S.list; render(); }
+  else if (a === "tt") { S.tt = !S.tt; render(); }
+  else if (a === "go") document.getElementById(b.dataset.to)?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
   else if (a === "void") { const x = cxOf(b.dataset.code); if (x) { S.cx = x; paintCx(); } }
   else if (a === "cxok") unpay();
   else if (a === "cxno") { S.cx = null; paintCx(); }

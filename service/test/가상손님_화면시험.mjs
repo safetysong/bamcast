@@ -128,7 +128,7 @@ ok("영어: 자리 찬 줄", /^Skipped places already filled by incoming guests:
 const own = async (id) => { const p = await page(PHONE, "사장님 " + id); await p.goto(`${BASE}/shop?r=${ROOM}&s=${id}&k=${keys[id]}`); await p.waitForSelector(".coming"); return p; };
 const na = await own("ba"); // 오는 손님으로 자리 찬 가게(우기식당 을지로점, 6석에 4+2명)
 await na.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
-ok("우기식당 사장님: 오는 중 2팀 · 6명 가상 2팀", /^오는 중 2팀 · 6명\s*가상 2팀/.test(await text(na, ".coming b")), await text(na, ".coming b"));
+ok("우기식당 사장님: 방문 예정 2팀 · 6명 가상 2팀", /^방문 예정 2팀 · 6명\s*가상 2팀/.test(await text(na, ".coming b")), await text(na, ".coming b"));
 // #63 점검 13: 빈자리 줄은 「오는 중」 칸 둘째 줄로(세 단추 위에 아무것도 생기거나 없어지지 않게, 점검 3), 「가게 안 지금 · 사장님이 누름」 이름표는 뺌
 ok("우기식당 사장님: 오는 손님으로 자리 참(#43)", (await text(na, ".coming .seatl.full")) === "오는 손님으로 곧 만석, 새 손님은 다른 가게로 안내해요", await text(na, ".seatl"));
 ok("우기식당 사장님: 이름표 「가게 안 지금」 없음, 세 단추는 오는 중 칸보다 위", (await na.$$(".segl")).length === 0 && await na.evaluate(() => !!(document.querySelector(".seg").compareDocumentPosition(document.querySelector(".coming")) & Node.DOCUMENT_POSITION_FOLLOWING)));
@@ -142,7 +142,7 @@ ok("대동옥 사장님: 새 손님 받을 빈자리 5석(8석 중, 오는 3명 
 if (OUT) { await jy.evaluate(() => document.querySelector(".seatl")?.scrollIntoView({ block: "center" })); await jy.screenshot({ path: `${OUT}/3b_사장님_자리남음.png` }); }
 const ra = await own("ra");
 // 오는 중 칸은 늘 두 줄(높이 고정, 점검 3), 아무도 안 오면 위 줄 「오는 중 없음」·아래 줄 빈자리 전부
-ok("아무도 안 오는 가게: 오는 중 없음 · 빈자리 전부", (await text(ra, ".coming b")) === "오는 중 없음" && /^새 손님 받을 빈자리 (\d+)석\(\1석 중\)$/.test(await text(ra, ".seatl")) && (await ra.$$(".segl")).length === 0, `${await text(ra, ".coming b")} / ${await text(ra, ".seatl")}`);
+ok("아무도 안 오는 가게: 방문 예정 없음 · 빈자리 전부", (await text(ra, ".coming b")) === "방문 예정 없음" && /^새 손님 받을 빈자리 (\d+)석\(\1석 중\)$/.test(await text(ra, ".seatl")) && (await ra.$$(".segl")).length === 0, `${await text(ra, ".coming b")} / ${await text(ra, ".seatl")}`);
 
 // 서울시 판 숫자·빈자리 칸
 const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판");

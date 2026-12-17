@@ -107,7 +107,7 @@ const o = await page(PHONE, "사장님");
 await o.goto(`${BASE}/shop?r=${ROOM}&s=${c1.id}&k=${keys[c1.id]}`);
 await o.waitForSelector(".qrbox svg");
 await o.waitForFunction(() => /오는 중 1팀/.test(document.body.innerText), null, { timeout: 15000 }).catch(() => {});
-ok(/오는 중 1팀 · 4명/.test(await o.innerText("body")), "사장님 화면 오는 중 1팀 · 4명");
+ok(/방문 예정 1팀 · 4명/.test(await o.innerText("body")), "사장님 화면 방문 예정 1팀 · 4명");
 await shot(o, "3_사장님_계산대");
 await look(o, "사장님 계산대");
 
@@ -144,8 +144,8 @@ ok(/^22:\d\d:\d\d$/.test(clk2[0].trim()) && /^22:\d\d$/.test(clk2[1].trim()) && 
 await shot(o, "7_사장님_할인확인");
 await look(o, "사장님 할인 확인");
 await tap(o, '[data-act="rclose"]');
-ok(/쿠폰 손님\s*1\s*팀/.test(await o.innerText(".stats")), "사장님 쿠폰 손님 1팀");
-ok(/쿠폰 10장 중 사용 1 · 오는 중 0 · 남음 \d/.test(await o.innerText(".cpl")), "사장님 쿠폰 10장 줄");
+ok(/쿠폰 쓴 손님\s*1\s*팀/.test(await o.innerText(".stats")), "사장님 쿠폰 손님 1팀");
+ok(/쿠폰 10장 중 사용 1 · 방문 예정 0 · 남음 \d/.test(await o.innerText(".cpl")), "사장님 쿠폰 10장 줄");
 
 // 5) 같은 가게 다시 → ✕
 await tap(v, '[data-act="done"]');
@@ -999,7 +999,7 @@ await pk2.context().close();
 // 22시: 준비 끝 → 사장님 폰은 계산대 QR, 손님 화면은 고른 값(안 고른 가게는 기본값, 안 함은 할인 없음)
 await tap(pc, '[data-act="clock"][data-h="22"]');
 ok(await waitText(pc, /시연 시각 22시/), "진행판 22시");
-ok(await pw.waitForSelector(".qr", { timeout: 8000 }).then(() => true).catch(() => false) && /결제 금액의 30% \(1인 최대 3,000원\), 21시~23시/.test((await pw.innerText(".offnow")).replace(/\s+/g, " ")), "22시: 사장님 폰 계산대 QR·고른 할인");
+ok(await pw.waitForSelector(".qr", { timeout: 8000 }).then(() => true).catch(() => false) && /결제 금액의 30% · 1인 최대 3,000원 · 21시~23시/.test((await pw.innerText(".offnow")).replace(/\s+/g, " ")), "22시: 사장님 폰 계산대 QR·고른 할인");
 ok(!/할인 올림|아직 안 고름/.test(await shopSt("을지정육")), "진행판 가게 줄: 준비 표시 사라짐");
 await pw.context().close();
 // 손님: 서버에 AI 문구가 있을 때 모양은 판 답에 문구만 끼움(로컬 서버는 AI 꺼짐)
