@@ -461,11 +461,12 @@ function build(V) {
   inn($("t7b"), B(7) + 4.4, { dx: -30, dy: 0 });
   FN.push((t) => { rI.forEach((im, j) => { im.style.opacity = j ? P(t, RT[j], 0.2) : 1; }); });
 
-  /* 장면 8 (60~66.5초): 실제 서울시 화면, 머리줄은 그대로 두고 어젯밤 예보와 실제 칸 한 장(12/17 밤: 일·월·년 통계로 내려 보기는 뺌), 둘러보기 단추 */
+  /* 장면 8 (60~66.5초): 실제 서울시 화면, 머리줄은 그대로 두고 「오늘 밤 지금까지」 결과 칸(골목 가게로 간 비율·쿠폰·할인·택시 합승)부터 한 장, 둘러보기 단추
+     (그림에 y0가 없던 옛 v.json이면 예보와 실제 그래프 칸 y1) */
   inn($("city"), B(8) + 0.3, { dy: 20 });
   const city = $("city"), cityp = $("cityp"), KC = (city.offsetWidth || 1152) / (V.c?.w || 1280);
   const vis = 720 - city.offsetTop - (city.querySelector(".vw")?.offsetTop ?? 54), yEnd = Math.max(0, (V.c?.h || 2400) - vis / KC);
-  base(cityp, { y: -Math.min(V.c?.y1 ?? 1130, yEnd) * KC });
+  base(cityp, { y: -Math.min(V.c?.y0 ?? V.c?.y1 ?? 1130, yEnd) * KC });
   base($("endg"), { o: 0 }); T($("endg"), B(8) + 2.6, 0.6, { o: 1 });   // 끝 단추 밑은 어둡게 가려 서울시 화면 글과 겹쳐 보이지 않게
   inn($("goS"), B(8) + 3.0, { s: 0.9, dy: 0, b: 0 });
 

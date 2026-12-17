@@ -5,7 +5,7 @@
 //   장면 5 웨이팅: 손님 앱 가게 목록 → 큰길 맛집 원격 줄서기 → 첫 화면 맨 위 내 웨이팅 카드(12/17 밤 영상 계획)
 //   장면 6 질문하기: 쿠폰을 받지 않은 영어 손님이 가게에 묻고 사장님이 AI 추천 답변을 누름, 방문 예약
 //   장면 7 택시 합승: 밤 12시 손님 첫 화면 막차 띠 → 방향·성별 고르기 → 합승 매칭 완료
-//   장면 8: 서울시 화면(어젯밤 예보와 실제) 한 장
+//   장면 8: 서울시 화면(오늘 밤 결과 칸) 한 장
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev --var LOCAL_SEED:1)를 띄우고
 //   배포판 자료를 GET으로 받아 둔 폴더(live.json = GET /api/live, scan.json = GET /api/live/scan)를 줌
 //   node tools/영상화면_찍기.mjs <배포 자료 폴더> [주소=http://127.0.0.1:8788]
@@ -218,7 +218,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await ctx.close();
 }
 
-// 장면 8: 서울시 화면, 가상 손님을 먼저 보내 기록을 채움(0%·0장이 안 나오게), 영상은 어젯밤 예보와 실제 칸 한 장만 보임
+// 장면 8: 서울시 화면, 가상 손님을 먼저 보내 기록을 채움(0%·0장이 안 나오게), 영상은 오늘 밤 결과 칸부터 한 장만 보임
 {
   for (const n of ["crowd", "crowd", "crowdPay"]) { await post(n, room, { admin }); await sleep(300); }
   const ctx = await ctxOf({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }), p = await pageOf(ctx, "city");
@@ -227,8 +227,9 @@ const room = R.room, admin = R.admin, keys = R.keys;
   const H = Math.min(full, 2400);
   await jpg(p, "c1", { fullPage: true, clip: { x: 0, y: 0, width: 1280, height: H }, quality: 70 });
   // 영상이 내려 보는 자리: 예보와 실제 그래프 칸 위(y1)와 일·월·년 통계 칸 위(y2), 문서 맨 위 기준 CSS px
-  const at = await p.evaluate(() => { const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }; return { chart: y("#chart"), rep: y("#stats") }; });
-  M.c = { w: 1280, h: H, y1: at.chart != null ? Math.max(0, at.chart - 60) : null, y2: at.rep != null ? Math.max(0, at.rep - 16) : null };
+  // y0: 「오늘 밤 지금까지」 결과 칸 위(골목 가게로 간 비율·쿠폰·할인·택시 합승), 장면 8은 여기부터 보임
+  const at = await p.evaluate(() => { const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }; return { now: y('section[aria-label="오늘 밤 지금까지"]'), chart: y("#chart"), rep: y("#stats") }; });
+  M.c = { w: 1280, h: H, y0: at.now != null ? Math.max(0, at.now - 16) : null, y1: at.chart != null ? Math.max(0, at.chart - 60) : null, y2: at.rep != null ? Math.max(0, at.rep - 16) : null };
   await ctx.close();
 }
 
