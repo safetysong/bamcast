@@ -8,7 +8,7 @@
 import M from "./alleymap_data.js";
 import { esc } from "./ui.js";
 import { L, LANGS, t, v } from "./i18n.js";
-import { nvLoad, onNvBad, NVS } from "./nvbase.js";
+import { nvLoad, onNvBad, NVS, NV_STYLE, nvDarkCheck } from "./nvbase.js";
 
 const W = M.w, H = M.h, H0 = M.h0 || M.h, FS = 16;
 let VH = H0; // 이번에 그리는 보기 높이(alleyMap이 코스에 맞춰 정함)
@@ -334,7 +334,8 @@ export function nvMount() {
       NV.box.innerHTML = `<div class="nvm"></div><button type="button" class="nvloc"><span aria-hidden="true"></span></button><a class="nvapp" hidden></a><button type="button" class="nvbig" aria-expanded="false"><span aria-hidden="true"></span><b></b></button><p class="nvt" role="status" hidden></p>`;
       mw.appendChild(NV.box);
       NV.msg = NV.box.querySelector(".nvt"); NV.app = /Android|iPhone|iPad/i.test(navigator.userAgent) ? NV.box.querySelector(".nvapp") : null;
-      NV.map = new nm.Map(NV.box.querySelector(".nvm"), { center: new nm.LatLng(STA_LL[0], STA_LL[1]), zoom: 17, scaleControl: false, mapDataControl: false, zoomControl: false, scrollWheel: false, keyboardShortcuts: false, disableDoubleClickZoom: true, maxZoom: 19, minZoom: 12 });
+      NV.map = new nm.Map(NV.box.querySelector(".nvm"), { gl: true, customStyleId: NV_STYLE, center: new nm.LatLng(STA_LL[0], STA_LL[1]), zoom: 17, scaleControl: false, mapDataControl: false, zoomControl: false, scrollWheel: false, keyboardShortcuts: false, disableDoubleClickZoom: true, maxZoom: 19, minZoom: 12 });
+      nvDarkCheck(NV.map, NV.box.querySelector(".nvm"));
       NV.box.querySelector(".nvloc").addEventListener("click", () => nvLocate(nm));
       NV.box.querySelector(".nvbig").addEventListener("click", () => nvBig(nm, !NV.big));
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && NV.big) nvBig(nm, false); });
