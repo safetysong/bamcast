@@ -513,7 +513,13 @@ function calView() {
     <div class="cg"><div class="ch1">${nav(-1, "앞 달")}<b>${y}년 ${mo}월</b>${nav(1, "다음 달")}</div>
     <div class="cw7">${[..."월화수목금토일"].map((w) => `<span class="cwd">${w}</span>`).join("")}${cells.join("")}</div></div>
     <div class="cr"><div class="cq">${qk}</div>
-    <p class="cn">실제 ${esc(dayOf(first, wOf(first)))} ~ ${esc(dayOf(al, wOf(al)))}: 서울 생활인구 시각마다${al > "2026-11-29" ? "(11월 29일까지는 AI 예보도)" : " 실제와 AI 예보"} · 오늘: 서울 실시간 인구${fcs.length ? ` · <i class="fcx"></i>AI 예보만 있는 밤(${esc(mdOf(fcs[0]))}~${esc(mdOf(fcs.at(-1)))})` : ""} · 흐린 날: ${esc(DAYS?.lag || "서울 생활인구는 4~5일 늦게 공개돼요")} · <i class="m rm"></i>시연 밤 <i class="m ev"></i>명절·행사</p></div>
+    <ul class="cn">
+      <li><i class="sw"></i>실제 생활인구 ${esc(mdOf(first))}~${esc(mdOf(al))}</li>
+      <li><i class="sw td"></i>오늘 실시간 인구</li>${fcs.length ? `
+      <li><i class="fcx"></i>AI 예보 ${esc(mdOf(fcs[0]))}~${esc(mdOf(fcs.at(-1)))}</li>` : ""}
+      <li><b class="gx">흐린 날</b>생활인구 공개 전(4~5일 늦게 공개)</li>
+      <li><i class="m rm"></i>시연 밤<i class="m ev"></i>명절·행사</li>
+    </ul></div>
   </div>`;
 }
 // 동네 고르기: 서울 전체(발달상권 10곳 합)와 10곳
