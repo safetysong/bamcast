@@ -387,7 +387,7 @@ function homeView() {
   const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name), S.menu ? v(S.menu) : "") : t("mapMain", t("heroHr", nx), v(lvl.name)), mk = mtx.lastIndexOf(" · ");
   const head = mk < 0 ? esc(mtx) : `${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span>`;
   // 골목 지도(기획자 12/10 지시): 시안 A(12/14)로 맨 위 제목 바로 아래(큰길 붐빔과 골목 빈자리를 한 번에), 지도 머리줄(큰길 가게를 뺀 까닭)은 코스 아래 한 줄로
-  const map = alleyMap({ shops: d.shops, course: cs, mains, lv: lvl.lv, head, mainCls: mains.length ? "mainout" : "", isFull: (s) => fullBy(d, s), waits: d.wait || {} });
+  const map = alleyMap({ shops: d.shops, course: cs, mains, lv: lvl.lv, head, mainCls: mains.length ? "mainout" : "", isFull: (s) => fullBy(d, s), waits: d.wait || {}, pick: true });
   // 오는 손님(티켓을 받고 오는 중인 인원)으로 자리가 찬 골목 가게: 이름을 밝혀 「자리만큼 나눠 보냄」이 보이게
   const full = S.pick ? [] : filledBy(d, cond());
   const fullLine = full.length ? `<p class="mainout full">${esc(t("fullOut", "\u0000")).replace("\u0000", full.map((s) => `<b>${esc(v(s.name))}</b>`).join(" · "))}</p>` : "";
@@ -454,6 +454,8 @@ function areaRows(hi) {
   return Object.keys(D.org).map((a) => { const p = areaFc(a, hi); return { a, p, l: lvOf(p) }; })
     .sort((x, y) => (y.p ?? -999) - (x.p ?? -999) || x.a.localeCompare(y.a));
 }
+// 시범 서비스 설명(#127): 예보는 10곳 모두 실제 자료로 분석, 가게 정보(빈자리·할인·웨이팅)는 시연 동네 골목 가게만 등록
+const pilotBox = () => `<div class="pilot"><p class="ph">${t("pilotH")}</p><dl><div><dt>${t("pilotL1")}</dt><dd>${t("pilotV1")}</dd></div><div><dt>${t("pilotL2")}</dt><dd>${esc(t("pilotV2", v(AREA)))}</dd></div></dl></div>`;
 function seoulView() {
   const fc = S.snap.fc, [, mo, da] = fc.night.split("-").map(Number), eb = `<p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}</p>`;
   if (!D) { loadD(); return top(t("seoulT"), linkPill()) + `<section class="hero">${eb}</section><div class="gone"><p>${t("loading")}</p></div>`; }
@@ -469,6 +471,7 @@ function seoulView() {
   </section>
   <section class="sect">
     <div class="secth"><b>${t("areaList")}</b></div>
+    ${pilotBox()}
     <ul class="alist">${rows.map((r) => `<li><button class="arow${r.a === AREA ? " pilot" : ""}" data-act="area" data-a="${esc(r.a)}">
       <span class="an"><span class="nm">${esc(v(r.a))}</span>${r.a === AREA ? `<span class="pb">${t("pilotB")}</span>` : ""}</span>
       <span class="ar">${lvTag(r.l.lv, v(r.l.name))}<span class="ap">${r.p == null ? "–" : sgn(r.p)}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join("")}</ul>
@@ -501,7 +504,7 @@ function areaView() {
     <ul class="alist">${calm.map((r) => `<li><button class="arow${r.a === AREA ? " pilot" : ""}" data-act="area" data-a="${esc(r.a)}"><span class="an"><span class="nm">${esc(v(r.a))}</span>${r.a === AREA ? `<span class="pb">${t("pilotB")}</span>` : ""}</span><span class="ar">${lvTag(r.l.lv, v(r.l.name))}<span class="ap">${sgn(r.p)}</span></span><span class="chev" aria-hidden="true">›</span></button></li>`).join("")}</ul>
   </section>` : ""}
   <section class="sect pilotc">
-    <p>${esc(t("pilotCard", v(AREA)))}</p>
+    ${pilotBox()}
     <button class="ghost" data-act="area" data-a="${esc(AREA)}">${esc(t("pilotGo", v(AREA)))}</button>
     <p class="src">${t(fc.src === "rt" ? "srcRt" : "srcFc")}</p>
   </section>`;

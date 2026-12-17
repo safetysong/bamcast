@@ -114,7 +114,7 @@ export function walkMin(a, b) {
 // shops: 골목 가게(상태 포함), course: 고른 코스 가게 차례, mains: 이 조건에 맞는 큰길 가게, lv: 다음 시각 동네 예보 단계(0~4)
 // head: 맨 위 한 줄(이미 esc 된 HTML), mainCls: 큰길 가게를 뺐다는 줄이면 "mainout", isFull: 오는 손님으로 빈자리 참
 // waits: 큰길 참여 가게 웨이팅 {id: {n, min}}(있으면 그 가게 표는 분홍 「웨이팅 n팀」, 없으면 주황 「웨이팅 예상」, 12/17 기획자 지시)
-export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull = () => false, waits = {} }) {
+export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull = () => false, waits = {}, pick = false }) {
   const li = Math.max(0, LANGS.findIndex(([k]) => k === L));
   const on = new Set(course.map((s) => s.id));
   // 보기 높이: 코스 가게·걷는 길 가장 아래 + 22(번호 동그라미 12 + 여유), 기본보다 아래일 때만 늘림
@@ -134,9 +134,10 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
     ring ||= full;
     if (q.out || q.y > VH - 8) continue; // 이 보기 아래(남쪽)는 그리지 않음: 그 걷는 분이 코스 카드의 분과 섞여 헷갈림
     const qx = clamp(q.x, 8, W - 8); // 오른쪽 끝 가게 점이 잘리지 않게
-    if (full) marks.push(`<circle class="ring" cx="${qx}" cy="${q.y}" r="6"/>`);
-    else if (s.status === "만석") marks.push(`<path class="x" d="M${qx - 5},${q.y - 5}l10,10m0,-10l-10,10"/>`);
-    else marks.push(`<circle class="dt ${k}" cx="${qx}" cy="${q.y}" r="6.5"/>`);
+    const da = `data-act="shop" data-id="${esc(s.id)}"`; // 점을 누르면 가게 판(사진·메뉴·코스에 넣기)
+    if (full) marks.push(`<circle class="ring" ${da} cx="${qx}" cy="${q.y}" r="6"/>`);
+    else if (s.status === "만석") marks.push(`<path class="x" ${da} d="M${qx - 5},${q.y - 5}l10,10m0,-10l-10,10"/>`);
+    else marks.push(`<circle class="dt ${k}" ${da} cx="${qx}" cy="${q.y}" r="6.5"/>`);
     obs.push({ l: qx - 16, r: qx + 16, t: q.y - 10, b: q.y + 10 }); // 점 둘레 여유(옆으로 더): 같은 줄 글씨 바로 앞에 붙으면 글머리처럼 읽힘
   }
   const routes = [], nums = [], put = [];
@@ -196,16 +197,18 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
   // 네이버 지도용 자료(그림 좌표 → 위경도): 코스 번호·걷는 길·다른 골목 가게·큰길 가게·붐빔 띠
   // 가게 점을 누르거나(폰) 커서를 올리면(PC) 뜨는 간략 정보(12/17 15:04 기획자 지시): 이름·메뉴·역에서 걷는 분·빈자리, 네이버 지도 검색은 원래 한글 이름으로
   const stTx = { k1: v("빈자리 많음"), k2: v("빈자리 조금"), k4: t("fullNow"), x: t("fullNow"), ring: t("fullBy") };
-  const inf = (s, k, st) => ({ n: v(s.name), q: s.name, a: [v(s.sig || s.menu || ""), s.walk ? t("walkStn", s.walk) : ""].filter(Boolean).join(" · "), b: st ?? (k !== "x" && k !== "k4" && k !== "ring" && s.seats > 0 ? t("nvSeat", s.seats) : stTx[k] || ""), k }); // 빈자리 수가 있으면 「빈자리 n석」만(색이 많음·조금을 말함)
+  // id·c(코스 몇 차)·w(원격 줄서기 받는 큰길 가게): 카드 단추(코스에 넣기·자세히·줄서기)
+  const inf = (s, k, st, x = {}) => ({ id: s.id, ...x, n: v(s.name), q: s.name, a: [v(s.sig || s.menu || ""), s.walk ? t("walkStn", s.walk) : ""].filter(Boolean).join(" · "), b: st ?? (k !== "x" && k !== "k4" && k !== "ring" && s.seats > 0 ? t("nvSeat", s.seats) : stTx[k] || ""), k }); // 빈자리 수가 있으면 「빈자리 n석」만(색이 많음·조금을 말함)
   const nv = {
     // 12/17 15:01 기획자 지시: 그림 지도는 같은 길 점에 몰린 가게를 좌우로 벌려 그리지만(최대 약 140m), 네이버 지도에는 가게 실제 좌표(shops.json ll)를 씀
-    c: course.map((s, i) => { const q = M.shops[s.id]; return q && !q.out ? [...RL(s, [q.x, q.y]), i + 1, KIND[s.status] || "k2", v(s.name), inf(s, isFull(s) ? "ring" : KIND[s.status] || "k2")] : null; }).filter(Boolean),
+    c: course.map((s, i) => { const q = M.shops[s.id]; return q && !q.out ? [...RL(s, [q.x, q.y]), i + 1, KIND[s.status] || "k2", v(s.name), inf(s, isFull(s) ? "ring" : KIND[s.status] || "k2", undefined, { c: i + 1 })] : null; }).filter(Boolean),
     // 걷는 길: 길 그물의 가장 가까운 점까지 찾은 길에 앞 가게·이 가게 실제 자리를 이어 선이 핀에 닿게
     r: course.map((s, i) => route(i ? course[i - 1].id : "@", s.id)).filter(Boolean).map((d) => pts(d).map(ll)),
     // 길 그물이 닿지 않는 골목 안 가게: 길 끝 점 ↔ 가게 실제 자리를 지도 앱 길찾기처럼 점선으로(직선이 건물을 지나므로 실선으로 안 그림)
     k: course.flatMap((s, i) => { const d = route(i ? course[i - 1].id : "@", s.id); if (!d) return []; const p = pts(d).map(ll), o = []; if (i && course[i - 1].ll) o.push([course[i - 1].ll, p[0]]); if (s.ll) o.push([p[p.length - 1], s.ll]); return o; }),
     o: shops.filter((s) => M.shops[s.id] && !on.has(s.id)).map((s) => { const q = M.shops[s.id], k = isFull(s) ? "ring" : s.status === "만석" ? "x" : KIND[s.status] || "k2"; return [...RL(s, [q.x, q.y]), k, inf(s, k)]; }),
-    m: mains.filter((s) => M.main[s.name]).map((s) => { const w = s.join && waits[s.id], lab = w ? t("wTeams", w.n) : t("mapWait"); return [...RL(s, M.main[s.name]), lab, w ? "j" : "", inf(s, w ? "j" : "w", lab)]; }),
+    m: mains.filter((s) => M.main[s.name]).map((s) => { const w = s.join && waits[s.id], lab = w ? t("wTeams", w.n) : t("mapWait"); return [...RL(s, M.main[s.name]), lab, w ? "j" : "", inf(s, w ? "j" : "w", lab, { m: 1, w: w ? 1 : 0 })]; }),
+    pick: !!pick,
     lv: lv || 0,
     tx: { sta: t("mapSta"), st: t("mapStart"), wait: t("mapWait"), crowd: t("mapCrowd"), me: t("mapMe"), far: t("mapFar", "\u0000"), noloc: t("mapNoLoc"), app: t("mapApp"), big: t("mapZoom"), close: t("mapZoomX") },
   };
@@ -279,8 +282,13 @@ function nvInfoHide() { NV.infoPin = false; if (NV.info) NV.info.hidden = true; 
 function nvInfo(nm, p, f, pin, i) {
   const box = NV.box; if (!box || !NV.map) return;
   if (!NV.info) { NV.info = document.createElement("div"); NV.info.className = "nvi"; box.appendChild(NV.info); }
-  const e = NV.info, url = "https://map.naver.com/p/search/" + encodeURIComponent(f.q);
-  e.innerHTML = `<b>${esc(f.n)}</b>${f.a ? `<p>${esc(f.a)}</p>` : ""}${f.b ? `<p class="nst ${f.k}">${esc(f.b)}</p>` : ""}<a href="${url}" target="_blank" rel="noopener">${esc(t("nvOpen"))} ›</a>`;
+  const e = NV.info, url = "https://map.naver.com/p/search/" + encodeURIComponent(f.q), id = esc(f.id || "");
+  // 단추(12/17 #127 가게 점에서 바로 코스에 넣기): 골목 가게는 1차·2차로 넣기(코스 고르는 화면에서만, 만석·오는 손님으로 참은 뺌) + 자세히(사진·메뉴 판), 원격 줄서기 큰길 가게는 줄서기
+  const full = ["x", "k4", "ring"].includes(f.k), add = (i) => `<button type="button" class="${i === 1 ? "pri" : ""}" data-act="pick" data-id="${id}" data-slot="${i - 1}">${esc(t("nvAdd", i))}</button>`;
+  const act = !f.id ? "" : f.m ? (f.w ? `<p class="nva"><button type="button" class="pri" data-act="wjoin" data-id="${id}">${esc(t("wJoin"))}</button></p>` : "")
+    : f.c ? `<p class="nin">${esc(t("nvIn", f.c))}</p>` : NV.d?.pick && !full ? `<p class="nva">${add(1)}${add(2)}</p>` : "";
+  const more = f.id && !f.m ? `<button type="button" class="nvm2" data-act="shop" data-id="${id}">${esc(t("nvMore"))} ›</button>` : "";
+  e.innerHTML = `<b>${esc(f.n)}</b>${f.a ? `<p>${esc(f.a)}</p>` : ""}${f.b ? `<p class="nst ${f.k}">${esc(f.b)}</p>` : ""}${act}<p class="nvl">${more}<a href="${url}" target="_blank" rel="noopener">${esc(t(more ? "nvMap" : "nvOpen"))} ›</a></p>`;
   e.hidden = false; NV.infoPin = pin || NV.infoPin && e.dataset.q === f.q; e.dataset.q = f.q; e.dataset.at = i ?? "";
   // 자리: 화면에 그려진 핀 점(번호 동그라미·색 점)에서 재고, 없으면 지도 좌표로 셈. 카드는 점을 덮지 않게 위(모자라면 아래)에 둠
   const B = box.getBoundingClientRect(), pe = i == null ? null : box.querySelector(`[data-i="${i}"]`), dr = pe && (pe.querySelector("b, i") || pe).getBoundingClientRect();
@@ -381,6 +389,7 @@ export function nvMount() {
       nvDarkCheck(NV.map, NV.box.querySelector(".nvm"));
       NV.box.querySelector(".nvloc").addEventListener("click", () => nvLocate(nm));
       NV.box.querySelector(".nvbig").addEventListener("click", () => nvBig(nm, !NV.big));
+      NV.box.addEventListener("click", (e) => { if (e.target.closest?.(".nvi [data-act]")) { nvInfoHide(); if (NV.big) nvBig(nm, false); } }); // 문서 누르기(visitor.js act)보다 먼저 돎
       document.addEventListener("keydown", (e) => { if (e.key === "Escape" && NV.big) nvBig(nm, false); });
       for (const ev of ["click", "dragstart", "zoom_changed"]) nm.Event.addListener(NV.map, ev, nvInfoHide); // 가게 정보 카드: 지도 빈 곳을 누르거나 옮기면 닫힘
       nm.Event.addListener(NV.map, "idle", () => setTimeout(nvTidy, 80)); // 지도가 멈추고 핀 자리가 다 옮겨진 뒤

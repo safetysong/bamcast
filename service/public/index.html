@@ -201,7 +201,15 @@
 .nvb .nvi { text-align: left; white-space: normal; position: absolute; z-index: 20; max-width: min(280px, calc(100% - 16px)); padding: 11px 14px 10px; background: #fff; color: #111827; border-radius: 14px; box-shadow: 0 4px 18px rgba(0,0,0,.45); font: 500 15px/1.35 system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; }
 .nvb .nvi b { display: block; font-size: 17px; font-weight: 800; } .nvb .nvi p { margin: 3px 0 0; color: #374151; line-height: 1.35; }
 .nvb .nvi p.nst { font-weight: 800; color: #B45309; } .nvb .nvi p.nst.k1 { color: #0F766E; } .nvb .nvi p.nst.k4, .nvb .nvi p.nst.x, .nvb .nvi p.nst.ring, .nvb .nvi p.nst.j { color: #BE185D; }
-.nvb .nvi a { display: inline-block; margin-top: 7px; color: #03A94D; font-weight: 800; text-decoration: none; }
+.nvb .nvi a { display: inline-block; color: #03A94D; font-weight: 800; text-decoration: none; }
+/* #127 지도 가게 카드 단추: 1차·2차로 넣기(누르는 곳 44px), 아래 줄 자세히 보기 · 네이버 지도 */
+.nvb .nvi .nva { display: flex; gap: 6px; margin: 9px 0 0; }
+.nvb .nvi .nva button { flex: 1 1 0; min-width: 0; min-height: 44px; padding: 0 8px; border-radius: 10px; border: 1.5px solid #CBD5E1; background: #fff; color: #111827; font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.2; cursor: pointer; white-space: nowrap; }
+.nvb .nvi .nva button.pri { background: #2F6BFF; border-color: #2F6BFF; color: #fff; }
+.nvb .nvi .nin { margin: 6px 0 0; color: #1D4ED8; font-weight: 800; }
+.nvb .nvi .nvl { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 14px; margin: 4px 0 0; }
+.nvb .nvi .nvl > * { min-height: 36px; display: inline-flex; align-items: center; }
+.nvb .nvi .nvm2 { padding: 0; border: 0; background: none; color: #1D4ED8; font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.35; cursor: pointer; }
 .nvme { transform: translate(-50%, -50%); box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; background: #2F6BFF; border: 3px solid #fff; box-shadow: 0 0 0 9px rgba(47,107,255,.22), 0 1px 4px rgba(0,0,0,.4); }
 .nvb .nvloc { position: absolute; right: 10px; top: 10px; z-index: 10; width: 40px; height: 40px; border-radius: 50%; border: 0; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.35); display: grid; place-items: center; cursor: pointer; }
 .nvb .nvloc span { box-sizing: border-box; width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid #2F6BFF; background: radial-gradient(circle, #2F6BFF 0 3px, transparent 3.5px); }
@@ -228,6 +236,7 @@ html.nvlock, html.nvlock body { overflow: hidden; }
 .amap .dt.k1, .amap .nb.k1 { fill: var(--c1); } .amap .dt.k2, .amap .nb.k2 { fill: var(--c2); } .amap .nb.k4 { fill: var(--c3); }
 .amap .x { fill: none; stroke: var(--c3); stroke-width: 3; stroke-linecap: round; }
 .amap .ring { fill: #0F1528; stroke: var(--c3); stroke-width: 3; }
+.amap svg [data-act] { cursor: pointer; } /* 그림 지도(네이버 지도가 못 뜰 때) 가게 점 누르면 가게 판 */
 .amap .tip { stroke: #0F1528; stroke-width: 2; stroke-linejoin: round; }
 .amap .tip.k1 { fill: var(--c1); } .amap .tip.k2 { fill: var(--c2); } .amap .tip.k4 { fill: var(--c3); }
 .amap .stn { fill: #fff; stroke: #3A4BD6; stroke-width: 3; }
@@ -621,7 +630,14 @@ html:not([lang="ko"]) .thumb b { font-size: 16px; line-height: 1.15; text-align:
 .arow .ap { font-size: 15px; color: var(--t2); font-variant-numeric: tabular-nums; }
 .arow .chev { flex: none; font-size: 24px; color: var(--t3); }
 .pilotc { padding-bottom: 28px; }
-.pilotc > p:first-child { font-size: 17px; color: var(--t2); line-height: 1.5; }
+/* #127 시범 서비스 설명 상자: 머리 한 줄 + 이름·값 두 줄(값은 길면 다음 줄로) */
+.pilot { margin: 12px 0 2px; padding: 12px 14px; border-radius: 14px; background: rgba(157,178,255,.08); border: 1px solid rgba(157,178,255,.28); }
+.pilot .ph { margin: 0 0 6px; font-size: 15px; font-weight: 800; color: var(--moon2); }
+.pilot dl { margin: 0; display: grid; gap: 4px; }
+.pilot dl > div { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 12px; align-items: baseline; }
+.pilot dt { font-size: 15px; color: var(--t2); white-space: nowrap; }
+.pilot dd { margin: 0; font-size: 16px; font-weight: 700; color: var(--t1); line-height: 1.4; }
+.sect .pilot + .alist { margin-top: 12px; }
 .pilotc .ghost { width: 100%; margin-top: 10px; border: 1.5px solid var(--moon); background: rgba(157,178,255,.1); }
 </style>
 </head>

@@ -25,6 +25,12 @@ body { background: var(--bg); color: var(--t1); }
 .qrw .qr svg { display: block; width: 100%; height: 100%; }
 .qrw b { display: block; font-size: 18px; font-weight: 800; }
 .qrw span { display: block; font-size: 16px; color: var(--t2); margin-top: 4px; }
+/* 시범 서비스 안내(#127): 예보는 10곳 모두 실제 자료, 가게 정보는 종로·을지로만 */
+.pilotw { margin-top: 16px; padding: 14px 18px; border-radius: 16px; background: rgba(157,178,255,.08); border: 1px solid rgba(157,178,255,.28); }
+.pilotw b { display: block; font-size: 16px; font-weight: 800; color: var(--moon2); }
+.pilotw ul { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 4px; }
+.pilotw li { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; font-size: 16px; font-weight: 600; color: var(--t1); line-height: 1.45; }
+.pilotw li span { color: var(--t2); font-weight: 500; }
 </style>
 </head>
 <body>
@@ -53,6 +59,10 @@ body { background: var(--bg); color: var(--t1); }
       <li><div><b>사장님께 묻고 자리 잡기</b><span>AI 추천 질문으로 묻고, 방문 예약까지</span></div></li>
     </ol>
     <div class="qrw"><div class="qr" id="qr" aria-hidden="true"></div><div><b>내 폰으로 열기</b><span>폰 카메라로 찍으면 같은 앱이 열려요</span></div></div>
+    <div class="pilotw"><b>시범 서비스 안내</b><ul>
+      <li><span>붐빔 예보</span>서울 번화가 10곳 모두 실제 자료(생활인구·지하철)로 분석</li>
+      <li><span>가게 정보</span>빈자리·할인·웨이팅은 종로·을지로 골목 가게만 등록</li>
+    </ul></div>
   </section>
   <div class="pvr">
     <div class="phone" id="ph"><div class="wait">손님 앱 여는 중</div></div>
