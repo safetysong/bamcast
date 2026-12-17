@@ -598,7 +598,7 @@ function tenAreas() {
 // 일일 보고서 = 지난밤 정리(19시~시연 시각까지 이 방 기록), A4 한 장(#63 점검 10)
 function report() {
   const d = S.snap, cp = d.cp, rd = d.rides, pr = d.prop;
-  const list = d.shops.map((s) => ({ s, p: cp.per[s.id] }));
+  const list = d.shops.map((s) => ({ s, p: cp.per[s.id] })).filter((x) => x.p);
   // 할 일: 누가 할지 꼬리표(#63 점검 21), 자동 = 밤예보 AI가 다음 밤에 저절로 하는 일
   const tips = [];
   for (const { s, p } of list) if (p.left === 0) tips.push(["상인회", `${s.name}: 쿠폰 ${d.quota}장 다 씀 → 다음 밤 장 수 늘릴지 사장님께 여쭘`]);
@@ -700,7 +700,7 @@ addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h =
 
 fetch("/api/status").then((r) => r.json()).then((x) => { S.aiOn = !!x.ai; render(); }).catch(() => { S.aiOn = false; });
 fetch("/verify.json").then((r) => r.json()).then((V) => { S.V = V; render(); }).catch(() => { S.vBad = true; render(); });
-fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; render(); }).catch(() => { S.bad = "예보 자료를 못 읽었어요, 새로 고쳐 주세요"; render(); });
+fetch("/data.json").then((r) => r.json()).then((D) => { S.D = D; try { render(); } catch (x) { console.error("render", x); } }).catch((x) => { console.error("data.json", x); S.bad = "예보 자료를 못 읽었어요, 새로 고쳐 주세요"; render(); });   // 12/17: 그리기 오류를 자료 못 읽음으로 덮지 않음
 // 시연 관리자 화면이 장면을 누르면 이 판도 그 탭으로(장면 1 그 밤 예보와 실제 그림 · 2 오늘 밤 숫자 · 3 일일 보고서, #63 점검 8: 장면 1 제목과 같은 화면), 처음 열 때는 그대로(주소의 #탭 또는 시각)
 const SCENE_TAB = { 1: "today", 2: "today", 3: "report" };
 let sc = null;
@@ -717,7 +717,7 @@ let SAMPLE = null;
 const blank = (d) => !d.cp.went && !d.cp.issued && !d.rides.people && !d.prop;
 function fill(d) {
   if (!SAMPLE || ROOM || d.prep || isLive(d) || d.clock < 22 || !blank(d)) return;
-  d.smp = 1; d.cp = SAMPLE.cp; d.rides = SAMPLE.rides; d.events = [...SAMPLE.events.map((e) => ({ ...e, at: d.now - ({ ride: 2, pay: 5 }[e.k] ?? 20) * 60e3 })), ...d.events]; // #118 기록 시각 22:10 티켓 · 22:25 계산 · 22:28 합승(22:30에 닫는 을지정육 계산이 닫기 전)
+  d.smp = 1; d.cp = { ...SAMPLE.cp, per: { ...d.cp.per, ...SAMPLE.cp.per } };   /* 12/17: 예시 기록은 가게 풀을 넓히기 전 판이라 새 가게 칸은 지금 판 것을 씀(없으면 보고서가 멈춤) */ d.rides = SAMPLE.rides; d.events = [...SAMPLE.events.map((e) => ({ ...e, at: d.now - ({ ride: 2, pay: 5 }[e.k] ?? 20) * 60e3 })), ...d.events]; // #118 기록 시각 22:10 티켓 · 22:25 계산 · 22:28 합승(22:30에 닫는 을지정육 계산이 닫기 전)
 }
 if (!ROOM) fetch("/sample_city.json").then((r) => (r.ok ? r.json() : null)).then((j) => { SAMPLE = j; if (S.snap && !S.bad) { fill(S.snap); render(); } }).catch(() => {});
 connect({

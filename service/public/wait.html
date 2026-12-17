@@ -72,7 +72,8 @@ function render() {
     <p class="lab">줄<span>노쇼 ${b.noShow} · 손님 취소 ${b.out}</span></p>
     ${line.length ? `<ul class="list">${line.map(row).join("")}</ul>` : `<p class="empty">지금 기다리는 팀이 없어요</p>`}`;
 }
-connect({ params: () => ({ s: SHOP, k: KEY }), onSnap: (d) => { if (d.myShop) { S.b = d.myShop; S.now = Date.now(); render(); } } });
+if (!SHOP || KEY.length < 8) $app.innerHTML = `<p class="bad">가게 주소가 필요해요</p>`;   // 12/17: 주소만으로 열면 「여는 중」에서 멈췄음
+else connect({ params: () => ({ s: SHOP, k: KEY }), onSnap: (d) => { if (d.myShop) { S.b = d.myShop; S.now = Date.now(); render(); } } });
 setInterval(() => { S.now = Date.now(); render(); }, 30e3); // 호출 뒤 지난 분
 document.addEventListener("click", async (e) => {
   const t = e.target.closest("[data-a]");
