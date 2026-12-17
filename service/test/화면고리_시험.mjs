@@ -425,7 +425,7 @@ ok(/23시도 골목 할인 열까요\?/.test(await ow.innerText(".prop")), "사�
 ok(await ow.locator("#dock .prop").count() === 1, "구청 제안은 아래에서 올라오는 판(세 단추 자리를 안 밀음, #63 점검 3)");
 ok(/평소보다 \+17%/.test(await ow.innerText(".prop")), "사장님 폰: 이 동네 23시 평소보다 +17%");
 ok(/1시간 뒤 23시 이 동네 생활인구 평소보다 \+17%/.test(await ow.innerText(".fcnow").catch(() => "")) && /낮 12시 AI 예보\(\+\d+%\)보다 늘었어요/.test(await ow.innerText(".fcnow").catch(() => "")), "사장님 앱: 1시간 뒤 예보 줄·낮 12시 예보보다 늘어남");
-ok(await ow.evaluate(() => { const f = document.querySelector(".fcnow"), t = document.querySelector(".today"); return !!(f && t && (t.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "예보 줄은 오늘 합계 아래(#63 점검 10)");
+ok(await ow.evaluate(() => { const f = document.querySelector(".fcnow"), t = document.querySelector(".today"); return !!(f && t && (f.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING)); }), "오늘 밤 예보 줄이 오늘 실적보다 먼저(12/17 사장님 화면 새 배치)");
 ok(/구청 제안 · 낮에 정한 규칙대로\s+방금/.test(await ow.innerText(".prop .pk")), "사장님 폰: 구청 제안 · 낮에 정한 규칙대로 방금(실제 시각 안 씀)");
 await shot(ow, "24_사장님_구청제안");
 await look(ow, "사장님 구청 제안");
