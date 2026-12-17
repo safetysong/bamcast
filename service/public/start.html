@@ -454,6 +454,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .side .shops { position: absolute; left: 0; right: 0; top: 60px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .side .shp { position: relative; display: grid; grid-template-columns: 76px 1fr; column-gap: 16px; align-items: center; padding: 12px 16px; border-radius: 18px; background: var(--r2); border: 1px solid var(--ln); }
 .side .shp img { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 14px; object-fit: cover; }
+.side .shp .nopic { grid-row: 1 / span 3; width: 76px; height: 76px; border-radius: 14px; background: #1A2238; }
 .side .shp b { font-size: 20px; }
 .side .shp .seat { display: flex; gap: 6px; margin: 8px 0 6px; grid-template-columns: none; }
 .side .shp .seat i { width: 22px; height: 22px; border-radius: 6px; }
@@ -605,7 +606,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 
         <div class="cap" id="cap"><p id="capK">1 · 읽기</p><h2 id="capH">10년치 데이터가 알려주는 오늘 밤</h2></div>
         <div class="clk" id="clk"><i aria-hidden="true"></i><span id="clkT">낮 12:00</span></div>
-        <p class="exm">가게·손님 대화는 시연용 예시</p>
+        <p class="exm">가게는 실제, 손님 대화는 시연용 예시</p>
         <div class="cur" id="cur"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 2 L3 22.5 L8.6 17 L12.6 25.6 L16.3 24 L12.3 15.6 L20 15.6 Z" fill="#fff" stroke="#0B1020" stroke-width="1.7" stroke-linejoin="round"/></svg><i class="ck" id="ck"></i></div>
       </div>
       <div class="bigp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17L20 12z" fill="currentColor"/></svg></div>

@@ -1,257 +1,308 @@
 {
-  "note": "시연용 예시 가게(실제 가게 아님, 이름도 지어낸 예시), 을지로3가역 앞에서 걸어가는 시간, 1인 값은 저녁 한 끼 평균, 대표 메뉴·국물(soup)·매운 정도(spicy 0 안 매움·1 조금·2 매움)도 예시, 자리(ll 위도·경도)도 예시: 역에서 실제 길로 걸어 적힌 분 × 67m에 가깝게 오픈스트리트맵 골목 위에 둠(손님 앱 골목 지도, tools/골목지도_넣기.py)",
-  "from": "을지로3가역 앞",
-  "menus": [
-    "한식",
-    "고기·구이",
-    "치킨·호프",
-    "이자카야",
-    "분식",
-    "카페"
-  ],
-  "shops": [
-    {
-      "id": "na",
-      "name": "솥밥 골목집",
-      "dong": "11140605",
-      "street": "골목",
-      "menu": "한식",
-      "sig": "전복 솥밥",
-      "soup": false,
-      "spicy": 0,
-      "price": 17000,
-      "walk": 4,
-      "seats": 6,
-      "status": "여유",
-      "offer": 2000,
-      "hours": [
-        21,
-        22,
-        23
-      ],
-      "owner": true,
-      "ll": [
-        37.5677388,
-        126.9941892
-      ]
-    },
-    {
-      "id": "da",
-      "name": "인쇄골목 국밥",
-      "dong": "11140605",
-      "street": "골목",
-      "menu": "한식",
-      "sig": "돼지국밥",
-      "soup": true,
-      "spicy": 0,
-      "price": 13000,
-      "walk": 6,
-      "seats": 8,
-      "status": "여유",
-      "offer": 2000,
-      "hours": [
-        21,
-        22,
-        23,
-        0
-      ],
-      "ll": [
-        37.5645877,
-        126.9953402
-      ]
-    },
-    {
-      "id": "ra",
-      "name": "공구골목 백반",
-      "dong": "11140605",
-      "street": "골목",
-      "menu": "한식",
-      "sig": "김치찌개 백반",
-      "soup": true,
-      "spicy": 1,
-      "price": 15000,
-      "walk": 3,
-      "seats": 5,
-      "status": "보통",
-      "offer": 2000,
-      "hours": [
-        22,
-        23
-      ],
-      "ll": [
-        37.5672865,
-        126.9913436
-      ]
-    },
-    {
-      "id": "ga",
-      "name": "큰길 갈비탕",
-      "dong": "11140605",
-      "street": "큰길",
-      "join": true,
-      "menu": "한식",
-      "price": 18000,
-      "walk": 2,
-      "ll": [
-        37.5651421,
-        126.9927842
-      ]
-    },
-    {
-      "id": "ma",
-      "name": "큰길 한상",
-      "dong": "11140605",
-      "street": "큰길",
-      "join": false,
-      "menu": "한식",
-      "price": 20000,
-      "walk": 1,
-      "ll": [
-        37.566269,
-        126.992023
-      ]
-    },
-    {
-      "id": "ba",
-      "name": "골목 숯불구이",
-      "dong": "11110615",
-      "street": "골목",
-      "menu": "고기·구이",
-      "sig": "숯불 돼지갈비",
-      "soup": false,
-      "spicy": 0,
-      "price": 26000,
-      "walk": 5,
-      "seats": 6,
-      "status": "여유",
-      "offer": 2000,
-      "hours": [
-        21,
-        22
-      ],
-      "ll": [
-        37.565081,
-        126.9950971
-      ]
-    },
-    {
-      "id": "sa",
-      "name": "큰길 치킨호프",
-      "dong": "11140605",
-      "street": "큰길",
-      "join": true,
-      "menu": "치킨·호프",
-      "price": 16000,
-      "walk": 2,
-      "ll": [
-        37.5677732,
-        126.9924826
-      ]
-    },
-    {
-      "id": "aa",
-      "name": "골목 이자카야",
-      "dong": "11110615",
-      "street": "골목",
-      "menu": "이자카야",
-      "sig": "꼬치 모둠",
-      "soup": false,
-      "spicy": 0,
-      "price": 25000,
-      "walk": 7,
-      "seats": 4,
-      "status": "보통",
-      "offer": 2000,
-      "hours": [
-        22,
-        23
-      ],
-      "ll": [
-        37.5634551,
-        126.9936828
-      ]
-    },
-    {
-      "id": "ja",
-      "name": "큰길 한우",
-      "dong": "11140605",
-      "street": "큰길",
-      "join": false,
-      "menu": "한식",
-      "price": 32000,
-      "walk": 3,
-      "ll": [
-        37.5664175,
-        126.9949778
-      ]
-    },
-    {
-      "id": "cha",
-      "name": "골목 떡볶이",
-      "dong": "11140605",
-      "street": "골목",
-      "menu": "분식",
-      "sig": "떡볶이·튀김",
-      "soup": false,
-      "spicy": 2,
-      "price": 9000,
-      "walk": 4,
-      "seats": 6,
-      "status": "여유",
-      "offer": 1000,
-      "hours": [
-        21,
-        22,
-        23
-      ],
-      "ll": [
-        37.5672912,
-        126.9945831
-      ]
-    },
-    {
-      "id": "ka",
-      "name": "골목 칼국수",
-      "dong": "11140605",
-      "street": "골목",
-      "menu": "한식",
-      "sig": "바지락 칼국수",
-      "soup": true,
-      "spicy": 0,
-      "price": 16000,
-      "walk": 5,
-      "seats": 0,
-      "status": "만석",
-      "offer": 0,
-      "hours": [],
-      "ll": [
-        37.5676125,
-        126.990282
-      ]
-    },
-    {
-      "id": "ta",
-      "name": "골목 카페",
-      "dong": "11140605",
-      "street": "골목",
-      "menu": "카페",
-      "sig": "케이크·커피",
-      "soup": false,
-      "spicy": 0,
-      "price": 9000,
-      "walk": 4,
-      "seats": 10,
-      "status": "여유",
-      "offer": 1000,
-      "hours": [
-        21,
-        22,
-        23
-      ],
-      "ll": [
-        37.5667909,
-        126.9903432
-      ]
-    }
-  ]
+ "note": "실제 가게(을지로3가역 둘레, 이름·자리는 오픈스트리트맵, 대표 메뉴·값·문 닫는 시각은 12/17 웹 확인, 출처는 가게마다 src), 빈자리·상태·할인·할인 시각·참여 여부·사장님 화면은 시범 운영 가정, 1인 값은 함께 먹는 메뉴면 2인으로 나눈 추정(우기식당 한상 46,000원, 토리카미 2인 39,000원, 만선호프 치킨 19,000원, 산청숯불가든 500g 59,000원), 걸어가는 시간은 역에서 오픈스트리트맵 실제 길로 이은 거리 ÷ 67m(밤에 천천히 4km/h, 추정), 동은 모두 을지로동으로 둠, 충무로뚝배기와 섹터커피는 같은 건물(2층·1층)이라 지도 점을 조금 떼어 둠, 한국관은 오픈스트리트맵에 없어 주소(을지로 110-1) 둘레에 둠",
+ "from": "을지로3가역 앞",
+ "menus": [
+  "한식",
+  "고기·구이",
+  "치킨·호프",
+  "이자카야",
+  "카페",
+  "중식"
+ ],
+ "shops": [
+  {
+   "id": "na",
+   "name": "을지정육",
+   "dong": "11140605",
+   "street": "골목",
+   "menu": "고기·구이",
+   "sig": "깍둑삼겹",
+   "soup": false,
+   "spicy": 0,
+   "price": 18000,
+   "walk": 3,
+   "seats": 6,
+   "status": "여유",
+   "offer": 2000,
+   "hours": [
+    21,
+    22
+   ],
+   "owner": true,
+   "ll": [
+    37.5654732,
+    126.9914857
+   ],
+   "close": "22:30",
+   "src": [
+    "https://polle.com/place/12lfIQ",
+    "https://www.diningcode.com/profile.php?rid=JkBYZJf5eB3e"
+   ]
+  },
+  {
+   "id": "da",
+   "name": "명품 을지순대국",
+   "dong": "11140605",
+   "street": "골목",
+   "menu": "한식",
+   "sig": "순대국",
+   "soup": true,
+   "spicy": 0,
+   "price": 11000,
+   "walk": 3,
+   "seats": 8,
+   "status": "여유",
+   "offer": 2000,
+   "hours": [
+    21
+   ],
+   "ll": [
+    37.5652804,
+    126.9918648
+   ],
+   "close": "22:00",
+   "src": [
+    "https://www.tabling.co.kr/place/677ccb8966de5f06987d6afa",
+    "https://polle.com/place/39gDxy"
+   ]
+  },
+  {
+   "id": "ra",
+   "name": "충무로뚝배기",
+   "dong": "11140605",
+   "street": "골목",
+   "menu": "한식",
+   "sig": "김치찌개",
+   "soup": true,
+   "spicy": 1,
+   "price": 11000,
+   "walk": 5,
+   "seats": 5,
+   "status": "보통",
+   "offer": 2000,
+   "hours": [
+    21
+   ],
+   "ll": [
+    37.5645875,
+    126.9926419
+   ],
+   "close": "22:00",
+   "src": [
+    "https://polle.com/place/1Qp7Tg",
+    "https://www.diningcode.com/profile.php?rid=jqrH5QYgWhRL"
+   ]
+  },
+  {
+   "id": "ga",
+   "name": "청와옥 을지로3가직영점",
+   "dong": "11140605",
+   "street": "큰길",
+   "join": true,
+   "menu": "한식",
+   "price": 11000,
+   "walk": 6,
+   "ll": [
+    37.5660176,
+    126.9900579
+   ],
+   "close": "22:00",
+   "src": [
+    "https://www.daangn.com/kr/local-profile/%EC%B2%AD%EC%99%80%EC%98%A5-%EC%9D%84%EC%A7%80%EB%A1%9C3%EA%B0%80%EC%A7%81%EC%98%81%EC%A0%90-jnewdyy6gfat/",
+    "https://www.diningcode.com/profile.php?rid=toU9eP2P8MIK"
+   ]
+  },
+  {
+   "id": "ma",
+   "name": "산청숯불가든 을지로",
+   "dong": "11140605",
+   "street": "큰길",
+   "join": false,
+   "menu": "고기·구이",
+   "price": 29500,
+   "walk": 3,
+   "ll": [
+    37.56582,
+    126.9906213
+   ],
+   "close": "21:55",
+   "src": [
+    "https://tabling.co.kr/restaurant/9364",
+    "https://app.catchtable.co.kr/ct/shop/sancheong_ej"
+   ]
+  },
+  {
+   "id": "ba",
+   "name": "우기식당 을지로점",
+   "dong": "11140605",
+   "street": "골목",
+   "menu": "한식",
+   "sig": "숙성회 모둠",
+   "soup": false,
+   "spicy": 0,
+   "price": 23000,
+   "walk": 3,
+   "seats": 6,
+   "status": "여유",
+   "offer": 2000,
+   "hours": [
+    21,
+    22,
+    23
+   ],
+   "ll": [
+    37.5653502,
+    126.9918035
+   ],
+   "close": "02:00",
+   "src": [
+    "https://tabling.co.kr/restaurant/10425",
+    "https://polle.com/place/21Ap7r"
+   ]
+  },
+  {
+   "id": "sa",
+   "name": "한국관 을지로직영점",
+   "dong": "11140605",
+   "street": "큰길",
+   "join": true,
+   "menu": "한식",
+   "price": 9000,
+   "walk": 3,
+   "ll": [
+    37.56585,
+    126.9907
+   ],
+   "close": "24:00",
+   "src": [
+    "https://www.diningcode.com/profile.php?rid=MPWdTb438Vr7"
+   ]
+  },
+  {
+   "id": "aa",
+   "name": "토리카미",
+   "dong": "11140605",
+   "street": "골목",
+   "menu": "이자카야",
+   "sig": "닭 모둠구이",
+   "soup": false,
+   "spicy": 0,
+   "price": 19500,
+   "walk": 3,
+   "seats": 4,
+   "status": "보통",
+   "offer": 2000,
+   "hours": [
+    22,
+    23
+   ],
+   "ll": [
+    37.5653257,
+    126.9914864
+   ],
+   "close": "24:00",
+   "src": [
+    "https://polle.com/place/58ygW0"
+   ]
+  },
+  {
+   "id": "ja",
+   "name": "안동장",
+   "dong": "11140605",
+   "street": "큰길",
+   "join": false,
+   "menu": "중식",
+   "price": 12000,
+   "walk": 2,
+   "ll": [
+    37.5661534,
+    126.9915802
+   ],
+   "close": "21:30",
+   "src": [
+    "https://www.diningcode.com/profile.php?rid=oL1J1ndYQNgv"
+   ]
+  },
+  {
+   "id": "cha",
+   "name": "만선호프",
+   "dong": "11140605",
+   "street": "골목",
+   "menu": "치킨·호프",
+   "sig": "후라이드치킨",
+   "soup": false,
+   "spicy": 0,
+   "price": 9500,
+   "walk": 3,
+   "seats": 10,
+   "status": "여유",
+   "offer": 1000,
+   "hours": [
+    21,
+    22,
+    23
+   ],
+   "ll": [
+    37.5672552,
+    126.9917841
+   ],
+   "close": "24:00",
+   "src": [
+    "https://polle.com/place/3KlTaX",
+    "https://www.timeout.com/seoul/bars/manseon-hof"
+   ]
+  },
+  {
+   "id": "ka",
+   "name": "사랑방칼국수",
+   "dong": "11140605",
+   "street": "골목",
+   "menu": "한식",
+   "sig": "칼국수",
+   "soup": true,
+   "spicy": 0,
+   "price": 8000,
+   "walk": 8,
+   "seats": 0,
+   "status": "만석",
+   "offer": 0,
+   "hours": [],
+   "ll": [
+    37.5632584,
+    126.9913347
+   ],
+   "close": "21:40",
+   "src": [
+    "https://polle.com/place/498Kvg",
+    "https://www.diningcode.com/profile.php?rid=RO0gRPbxk4xS"
+   ]
+  },
+  {
+   "id": "ta",
+   "name": "섹터커피 을지로점",
+   "dong": "11140605",
+   "street": "골목",
+   "menu": "카페",
+   "sig": "섹터 크림 라테",
+   "soup": false,
+   "spicy": 0,
+   "price": 6000,
+   "walk": 5,
+   "seats": 10,
+   "status": "여유",
+   "offer": 1000,
+   "hours": [
+    21
+   ],
+   "ll": [
+    37.5646475,
+    126.9926419
+   ],
+   "close": "22:00",
+   "src": [
+    "https://www.jobkorea.co.kr/Recruit/GI_Read/48612728",
+    "https://www.diningcode.com/profile.php?rid=Z2CSBf9eTzuu"
+   ]
+  }
+ ]
 }

@@ -179,7 +179,7 @@ function stage1(d) {
       ${ni >= 0 ? `<p class="call"><b>큰길 · ${esc(hr(nx))} ${esc(lvl.name)} 예상</b><em>${p == null ? "–" : esc(sign(p)) + "%"}</em>${why ? `<small>${esc(why)}</small>` : ""}</p>` : ""}
       <div class="bars">${bars}</div><p class="lg" aria-label="막대 색">${[[2, "보통"], [3, "약간 붐빔"], [4, "붐빔"]].map(([v, t]) => `<span class="l${v}"><i></i>${t}</span>`).join("")}</p></figure>
     <figure class="s1m"><figcaption><b>골목 가게 ${shown.length}곳 · 빈자리 ${num(shown.reduce((a, t) => a + t.x.f, 0))}석</b><span>자리만큼 나눠 보냄 · 한 가게로 몰리지 않게</span></figcaption>
-      <div class="mp">${map}</div><p class="mpn"><span>© OpenStreetMap</span><span>시연용 예시 가게</span></p></figure></div>`;
+      <div class="mp">${map}</div><p class="mpn"><span>© OpenStreetMap</span><span>실제 가게 자리</span></p></figure></div>`;
 }
 // 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 화면이 따라옴), 지금 장면의 세 줄과 그 장면에서 누를 것만 순서대로
 function scenes(d) {

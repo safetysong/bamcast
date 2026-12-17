@@ -30,7 +30,7 @@ const I = {
   chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4 19.5l1.4-4.6A7.5 7.5 0 1 1 20 11.5z"/></svg>',
   pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>',
 };
-// 가게 그림: 메뉴마다 선 그림(사진이 없는 시연용 예시 가게라 그림으로, 글 이름은 옆에 있어 읽기 도구에는 숨김)
+// 가게 그림: 메뉴마다 선 그림(예시 사진이 없는 가게는 그림으로, 글 이름은 옆에 있어 읽기 도구에는 숨김)
 const sv = (d) => `<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const FOOD = {
   한식: sv('<path d="M5 15h22a11 11 0 0 1-22 0z"/><path d="M11 27h10"/><path d="M12 10c0-2 2-2 2-4M17 10c0-2 2-2 2-4"/>'),
@@ -38,6 +38,7 @@ const FOOD = {
   "치킨·호프": sv('<path d="M8 9h13v17a2 2 0 0 1-2 2h-9a2 2 0 0 1-2-2z"/><path d="M21 13h3a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-3"/><path d="M8 9a3 3 0 0 1 4-3 3 3 0 0 1 5 0 3 3 0 0 1 4 3"/><path d="M12 14v9M17 14v9"/>'),
   이자카야: sv('<path d="M16 3v3"/><path d="M10 9h12"/><path d="M10 9c-3 3-3 11 0 14h12c3-3 3-11 0-14"/><path d="M9 16h14"/><path d="M10 23h12"/><path d="M16 23v5"/>'),
   분식: sv('<path d="M6 27L26 5"/><circle cx="12" cy="21" r="3"/><circle cx="17" cy="15.5" r="3"/><circle cx="22" cy="10" r="3"/>'),
+  중식: sv('<path d="M5 15h22a11 11 0 0 1-22 0z"/><path d="M11 27h10"/><path d="M14 13L25 3M18 13L28 5"/>'),
   카페: sv('<path d="M6 12h16v8a7 7 0 0 1-7 7h-2a7 7 0 0 1-7-7z"/><path d="M22 14h2a3 3 0 0 1 0 6h-2"/><path d="M11 4c0 2 2 2 2 4M16 4c0 2 2 2 2 4"/>'),
 };
 const foodPic = (menu) => `<span class="thumb" aria-hidden="true">${FOOD[menu] || `<b>${esc(thumb(menu))}</b>`}</span>`;
@@ -49,7 +50,7 @@ const photo = (id, cls, alt) => {
 };
 const oneLine = (id, cls = "one") => (LOOK[id] ? `<span class="${cls}"><b class="olab">${t("ownerSays")}</b>${esc(lk(LOOK[id].one))}</span>` : "");
 const tagRow = (id) => (LOOK[id]?.tags?.length ? `<span class="tags">${LOOK[id].tags.map((x) => `<span>${esc(lk(x))}</span>`).join("")}</span>` : "");
-// 진짜 가게 자리(위도·경도, 시연용 예시)는 가게 판 「길 보기」에서만 쓰니 처음 길 보기를 열 때 한 번 받음
+// 진짜 가게 자리(위도·경도, 실제 가게 자리)는 가게 판 「길 보기」에서만 쓰니 처음 길 보기를 열 때 한 번 받음
 let LL = null;
 const loadLL = () => LL || (LL = fetch("/shops.json").then((r) => r.json()).then((j) => Object.fromEntries(j.shops.map((s) => [s.id, s.ll]))).catch(() => { LL = null; return {}; }));
 // 밤 심야버스(서울 열린데이터광장 정류장별 노선·승차, 역 500m 안 N노선과 가장 가까운 N정류장, analysis/1_자정이후_승차상위15역_막차_심야버스.csv)
@@ -872,7 +873,7 @@ function shopSheet(id, fromTicket = false) {
   // #70: 맨 위 큰 음식 사진·예시 사진 출처 → 사장님 한마디 → 장점 표 → 대표 메뉴(사진·한 줄·값) → 그 아래 자리·할인(카카오맵 장소 상세·캐치테이블처럼)
   const lo = LOOK[s.id], cr = lo && CREDIT[lo.cr];
   const credit = cr ? `<p class="crd">${t("photoEx")}: ${esc(cr.by)} · ${esc(cr.site)} · <a href="${esc(cr.url)}" target="_blank" rel="noopener">${esc(cr.lic)}</a></p>` : "";
-  const menus = lo?.menus?.length ? `<p class="sgh">${t("sigH")}</p><ul class="mns">${lo.menus.map((m) => `<li>${m.pic ? `<span class="fp mph" style="background-image:url(/img/${m.pic}.jpg)" aria-hidden="true"></span>` : foodPic(s.menu)}<b>${esc(lk(m.n))}${foreign() ? `<span class="ko" lang="ko">${esc(m.n[0])}</span>` : ""}</b><span class="md">${esc(lk(m.d))}</span><em>${won(m.p)}</em></li>`).join("")}</ul>` : "";
+  const menus = lo?.menus?.length ? `<p class="sgh">${t("sigH")}</p><ul class="mns">${lo.menus.map((m) => `<li${m.d ? "" : ' class="nod"'}>${m.pic ? `<span class="fp mph" style="background-image:url(/img/${m.pic}.jpg)" aria-hidden="true"></span>` : foodPic(s.menu)}<b>${esc(lk(m.n))}${foreign() ? `<span class="ko" lang="ko">${esc(m.n[0])}</span>` : ""}</b>${m.d ? `<span class="md">${esc(lk(m.d))}</span>` : ""}<em>${won(m.p)}</em></li>`).join("")}</ul>` : "";
   const look = lo ? `${photo(s.id, "hph", v(s.sig || s.menu))}${credit}<p class="sone">${oneLine(s.id)}</p><p class="stags">${tagRow(s.id)}</p>${menus}` : "";
   const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}${look}
     <div class="sd"><p class="sdtop"><span class="meta">${statusTag(s)}</span>${deal && s.status !== "만석" ? `<span class="cpl">${t("cpLeft", left)}</span>` : ""}</p>
@@ -915,7 +916,7 @@ function langSheet() {
     <span class="b" style="flex:1"><span class="nm" style="display:block">${name}</span><span class="meta">${tIn(code, "aiTag")}</span></span>${code === L ? `<span class="ck">${I.check}</span>` : ""}</button></li>`).join("");
   openSheet(sheetHtml(t("langH"), `${I.globe} ${t("langH")}`, `<ul class="list">${rows}</ul>`));
 }
-// 길 보기(#63 2): 골목 지도에 코스(1·2 번호와 걷는 길) + 지도 앱 걷기 길찾기(한국어 카카오맵, 외국어 구글 지도, 가게 자리는 시연용 예시)
+// 길 보기(#63 2): 골목 지도에 코스(1·2 번호와 걷는 길) + 지도 앱 걷기 길찾기(한국어 카카오맵, 외국어 구글 지도, 가게 자리는 실제 가게 자리)
 async function routeSheet(id) {
   // 티켓 화면에서 누르면 받은 티켓 코스, 집 화면(새 코스 고르기)에서 누르면 지금 고른 코스, 누른 가게가 그 코스에 없으면 그 가게만(#63 검토)
   const d = S.snap, base = (S.view === "ticket" && S.ticket ? S.ticket.stops : course()).map((s) => s.id), ids = base.includes(id) ? base : [id];
