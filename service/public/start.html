@@ -34,15 +34,23 @@ body { background: var(--bg); color: var(--t1); }
 .nav a.l.go2 { margin-left: 6px; background: rgba(157,178,255,.16); color: var(--moon2); }
 .nav a.l.go2:hover { background: rgba(157,178,255,.26); }
 
-.hero { max-width: 1240px; margin: 0 auto; padding: 26px max(4vw, 16px) 22px; display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 10fr); gap: 20px 40px; align-items: end; }
+/* 12/17 15:48 기획자 지시: 윗줄(제목 | 설명·단추), 아랫줄(소개 영상 | 숫자 카드)
+   영상 폭 = 남은 높이 × 16/9(1366×650·1280×600 노트북에서도 영상 전체가 첫 화면에 보임), 카드 칸은 나머지 폭 */
+.hero { --vh: calc(100svh - 252px); max-width: 1240px; margin: 0 auto; padding: 20px max(4vw, 16px) 26px; display: grid; grid-template-columns: min(calc(100% - 314px), calc(var(--vh) * 16 / 9)) minmax(0, 1fr); gap: 18px 24px; }
+.hero .hrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 14px 40px; }
+.hero .sd { display: grid; justify-items: start; }
+.hero .sd .sub { margin-top: 0; }
+.hero .stageWrap { max-width: none; margin: 0; padding: 0; min-width: 0; }
+.hero .box { width: 100%; min-width: 0; }
+.hero .proof1 { container-type: inline-size; display: grid; align-content: space-between; gap: 8px; padding: 18px 24px 14px; }
 .eb { font-size: 19px; font-weight: 700; color: var(--moon); text-wrap: balance; word-break: keep-all; } /* 12/16 20:47 기획자 지시 16→19 */
-h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; text-wrap: balance; }
-.sub { font-size: 21px; line-height: 1.5; color: var(--t2); margin-top: 12px; }
+h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter-spacing: -0.03em; font-weight: 800; margin-top: 8px; text-wrap: balance; }
+.sub { font-size: clamp(18px, 3.2svh, 21px); line-height: 1.5; color: var(--t2); margin-top: 12px; }
 .who3 { list-style: none; display: grid; gap: 8px; }
 .who3 li { display: grid; grid-template-columns: 64px 1fr; gap: 10px; align-items: baseline; font-size: 17px; line-height: 1.45; color: var(--t2); }
 .who3 b { color: var(--t1); font-weight: 800; }
-.goRow { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
-.go { display: inline-flex; align-items: center; gap: 12px; height: 60px; padding: 0 28px; border-radius: 30px; background: var(--moon); color: #0B1020; font-size: 20px; font-weight: 800; text-decoration: none; transition: transform .15s, background .15s; }
+.goRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 14px; }
+.go { display: inline-flex; align-items: center; gap: 12px; height: clamp(52px, 8svh, 60px); padding: 0 28px; border-radius: 30px; background: var(--moon); color: #0B1020; font-size: 20px; font-weight: 800; text-decoration: none; transition: transform .15s, background .15s; }
 .go small { font-size: 16px; font-weight: 700; padding: 3px 10px; border-radius: 999px; background: rgba(11,16,32,.14); }
 .go:hover { background: var(--moon2); } .go:active { transform: scale(.97); }
 .gonote { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; font-size: 16px; color: var(--t2); text-decoration: underline; text-underline-offset: 4px; } /* 누르는 곳 44px(12/17 점검) */
@@ -73,6 +81,9 @@ h1 { font-size: clamp(34px, 4.1vw, 58px); line-height: 1.15; letter-spacing: -0.
 .proof1 .p1c { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--ln); }
 .proof1 .p1c span:last-child { color: var(--moon2); font-weight: 700; white-space: nowrap; }
 @media (max-width: 400px) { .proof1 { padding: 18px 16px 14px; } .proof1 .p1g { gap: 0 14px; } .proof1 .p1g > div + div { padding-left: 14px; } .proof1 .p1bar p { grid-template-columns: 4.6em minmax(0, 1fr) 2.4em; font-size: 15px; } }
+/* 카드 칸이 좁으면(노트북 1440 폭 등) 두 숫자를 세로로 쌓음 */
+@container (max-width: 480px) { .proof1 .p1bar { gap: 8px; } .proof1 .p1bar p { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; } .proof1 .p1bar i { grid-column: 1 / -1; grid-row: 2; } }
+@container (max-width: 330px) { .proof1 .p1big b { font-size: 60px; } .proof1 .p1fr b { font-size: 36px; } .proof1 .p1g { grid-template-columns: minmax(0, 1fr); gap: 16px 0; margin-top: 4px; } .proof1 .p1c { flex-direction: column; gap: 6px; } .proof1 .p1g > div + div { border-left: 0; padding-left: 0; border-top: 1px solid var(--ln); padding-top: 14px; } }
 
 /* ── 소개 영상 틀(1280×720 무대를 칸 폭에 맞춰 줄임) ── */
 .stageWrap { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px); }
@@ -338,7 +349,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .err { margin-top: 12px; font-size: 16px; color: #FFB4A8; }
 .foot { max-width: 1240px; margin: 0 auto; padding: 0 max(4vw, 16px) 28px; font-size: 15px; color: var(--t3); line-height: 1.6; }
 
-@media (max-width: 960px) { .hero { grid-template-columns: minmax(0, 1fr); } .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 999px) { .hero { grid-template-columns: minmax(0, 1fr); } .hero .hrow { display: grid; justify-content: stretch; } .hero .box { width: min(100%, calc((100svh - 120px) * 16 / 9)); margin: 0 auto; } }
+@media (max-width: 960px) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) {
   .nav ul { display: none; } .go { width: 100%; justify-content: center; }
   .cards { grid-template-columns: minmax(0, 1fr); }
@@ -413,24 +425,19 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 </header>
 
 <main>
+  <!-- 12/17 15:48 기획자 지시: 윗줄 제목·단추, 아랫줄 소개 영상(남은 높이에 맞춘 16:9, 첫 화면에 다 보임)·숫자 카드 -->
   <section class="hero">
-    <div>
+    <div class="hrow">
+    <div class="hd">
       <p class="eb">서울시 데이터로 밤을 예보하는 야간 골목상권 활성화 서비스</p>
       <!-- 12/16 23:21 기획자 줄바꿈·머리 설명 그대로 -->
       <h1>서울 밤거리에<br>붐빔 예보가 생겼어요</h1>
+    </div>
+    <div class="sd">
       <p class="sub">오늘 밤 붐빌 동네를 AI가 미리 읽고,<br>웨이팅 없는 골목 가게로 손님을 나눠요</p>
       <div class="goRow"><a class="go" href="/tour?q=1">1분 둘러보기</a><a class="go ghost" href="/guest">내 폰으로 체험하기</a><a class="gonote" href="/tour">9단계 모두 보기 · 5분</a></div>
     </div>
-    <a class="proof1" id="proof1" href="/ai#topdef" aria-label="밤예보 AI 붐빔 예보 검증 결과, 자세히 보기" hidden>
-      <p class="p1k">밤예보 AI 붐빔 예보</p>
-      <div class="p1g">
-        <div class="p1big"><span class="p1lb">경보 정확도</span><b><span id="p1a"></span><small>%</small></b><span class="p1vs" id="p1av"></span></div>
-        <div class="p1fr"><span class="p1lb">잘못된 경보 비율</span><b><span id="p1b"></span><small> 낮음</small></b>
-          <div class="p1bar"><p><span>밤예보 AI</span><i><em id="p1b1"></em></i><s id="p1b1t"></s></p><p class="p1old"><span>기존 방식</span><i><em id="p1b2"></em></i><s id="p1b2t"></s></p></div></div>
-      </div>
-      <p class="p1c"><span id="p1c"></span><span>자세히 보기 ›</span></p>
-    </a>
-  </section>
+    </div>
 
   <div class="stageWrap">
     <div class="box paused" id="box" role="region" aria-label="1분 소개 영상">
@@ -537,6 +544,16 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       </div>
     </div>
   </div>
+    <a class="proof1" id="proof1" href="/ai#topdef" aria-label="밤예보 AI 붐빔 예보 검증 결과, 자세히 보기" hidden>
+      <p class="p1k">밤예보 AI 붐빔 예보</p>
+      <div class="p1g">
+        <div class="p1big"><span class="p1lb">경보 정확도</span><b><span id="p1a"></span><small>%</small></b><span class="p1vs" id="p1av"></span></div>
+        <div class="p1fr"><span class="p1lb">잘못된 경보 비율</span><b><span id="p1b"></span><small> 낮음</small></b>
+          <div class="p1bar"><p><span>밤예보 AI</span><i><em id="p1b1"></em></i><s id="p1b1t"></s></p><p class="p1old"><span>기존 방식</span><i><em id="p1b2"></em></i><s id="p1b2t"></s></p></div></div>
+      </div>
+      <p class="p1c"><span id="p1c"></span><span>자세히 보기 ›</span></p>
+    </a>
+  </section>
 
   <div class="pflow"><div class="flow">
     <section class="col"><p class="no">해결하려는 문제</p><h3>큰길은 붐비고 골목은 비어요</h3>

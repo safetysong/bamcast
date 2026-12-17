@@ -249,9 +249,10 @@ function build(V) {
   base($("fl0"), { o: 0 }); T($("fl0"), T0 + 2.7, 0.5, { o: 1 });
   inn($("k14"), T0 + 3.4, { dy: 14 });
   inn($("src0"), T0 + 3.8, { dy: 0, b: 0 });
+  // 12/17: scaleX는 글씨까지 눌려 보여서(「혼잡」) 잘라 드러냄(clip-path)
   [["b0a", T0 + 0.5], ["b0b", T0 + 1.8]].forEach(([id, t0]) => {
     const segs = [...$(id).children];
-    FN.push((t) => segs.forEach((sg, j) => { const u = eo(P(t, t0 + j * 0.18, 0.7)); sg.style.transform = `scaleX(${u})`; sg.style.opacity = P(t, t0 + j * 0.18, 0.2); }));
+    FN.push((t) => segs.forEach((sg, j) => { const u = eo(P(t, t0 + j * 0.18, 0.7)); sg.style.clipPath = u >= 1 ? "" : `inset(0 ${((1 - u) * 100).toFixed(2)}% 0 0 round 10px)`; sg.style.opacity = P(t, t0 + j * 0.18, 0.2); }));
   });
   const fl0 = $("fl0");
   FN.push((t) => { const g = Math.sin(Math.PI * P(t, T0 + 2.7, 1.6)); fl0.style.filter = g > 0.02 ? `drop-shadow(0 0 ${14 * g}px rgba(244,114,182,.7))` : "none"; });
@@ -470,7 +471,7 @@ function render(t) {
     seekEl.setAttribute("aria-valuenow", String(Math.floor(t - T0))); seekEl.setAttribute("aria-valuetext", `${fmt(t - T0)}, ${CH[ch][1]} 장면`);
   }
 }
-let t = T0, last = performance.now(), playing = false, raf = 0;
+let t = T0, last = performance.now(), playing = false, raf = 0, hold = 0;   // hold: 처음 열 때 다 그려진 장면 0을 보여 주는 초
 const ICON = {
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4.5" width="4.2" height="15" rx="1.2" fill="currentColor"/><rect x="13.8" y="4.5" width="4.2" height="15" rx="1.2" fill="currentColor"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 4.8v14.4L19.5 12z" fill="currentColor"/></svg>',
@@ -491,11 +492,11 @@ function frame(now) {
   raf = 0;
   if (!playing) return;
   const seen = vis && !document.hidden && box.offsetParent;
-  if (seen) { t = Math.min(END, t + Math.min(60, now - last) / 1000); render(t); if (t >= END) { setPlay(false); return; } }
+  if (seen) { const dt = Math.min(60, now - last) / 1000; if (hold > 0) hold -= dt; else { t = Math.min(END, t + dt); render(t); if (t >= END) { setPlay(false); return; } } }
   last = now; raf = requestAnimationFrame(frame);
 }
 const setPlay = (p) => { playing = p; paintPlay(); wake(); last = performance.now(); if (p && !raf) raf = requestAnimationFrame(frame); };
-function seek(to, play = playing) { t = clamp(to, T0, END); render(t); setPlay(play && t < END); }
+function seek(to, play = playing) { hold = 0; t = clamp(to, T0, END); render(t); setPlay(play && t < END); }
 const toggle = () => { if (t >= END) seek(T0, true); else setPlay(!playing); };
 playB.onclick = toggle;
 $("back").onclick = () => seek(t - 5, playing || t >= END);
@@ -530,7 +531,7 @@ let flashT = 0;
 pl.addEventListener("focusin", () => wake());
 // 화면 밖에 있거나 탭이 가려지면 시간을 멈춤(돌아오면 이어서)
 let vis = true;
-new IntersectionObserver((es) => { vis = es[0].isIntersecting; }, { threshold: 0.25 }).observe(box);
+new IntersectionObserver((es) => { vis = es[0].intersectionRatio >= 0.5; }, { threshold: [0, 0.5, 1] }).observe(box);   // 반 넘게 보일 때만 흐름
 // 크게 보기: 화면 전체에 띄움(발표 때), Esc로 돌아옴
 const setFull = (on) => {
   full = on; box.classList.toggle("full", on);
@@ -572,5 +573,6 @@ window.__render = (x) => { t = x; render(x); paintPlay(); };   // 시험용: 원
 const q = new URLSearchParams(location.search), qs0 = q.get("s"), qs = +qs0, qt = q.get("t");
 if (qs0 != null && qs0 !== "" && qs >= 0 && qs < CH.length) seek((CH[qs + 1] ? CH[qs + 1][0] : END) - 0.6, false);
 else if (qt != null && qt !== "" && Number.isFinite(+qt)) seek(+qt, false);
-else { render(T0); setPlay(true); }
+// 12/17 15:48 기획자 지시: 빈 상자에서 그려지는 중간 모습 대신 다 그려진 장면 0(해결하려는 문제)으로 열고 2.5초 보여 준 뒤 흐름
+else { t = T0 + 4.4; hold = 2.5; render(t); setPlay(true); }
 paintPlay(); wake(3500);
