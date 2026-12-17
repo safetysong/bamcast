@@ -11,39 +11,54 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
-/* 큰길 참여 가게 웨이팅 관리판(12/17 기획자 지시)
-   캐치테이블 사장님 대시보드 모양(호출·착석·취소, 호출 뒤 지난 시간): 맨 위 「다음 팀 호출」 큰 단추, 아래 줄 목록, 사장님 앱과 같은 밝은 판·누르는 곳 56px 이상 */
-body { background: var(--lbg); color: var(--l1); font-size: 17px; }
-.wrap { max-width: 480px; margin: 0 auto; min-height: 100vh; background: var(--lbg); padding-bottom: calc(24px + var(--safe-b)); }
-.whd { padding: 18px 20px 12px; background: #fff; border-bottom: 1px solid var(--lln); }
-.whd .k { font-size: 15px; font-weight: 700; color: var(--k3); }
-.whd h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 0; }
-.sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 20px; }
-.sum div { background: #fff; border: 1px solid var(--lln); border-radius: 14px; padding: 10px 12px; }
-.sum b { display: block; white-space: nowrap; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
-.sum span { font-size: 15px; color: var(--l2); font-weight: 600; }
-.sum .w b { color: var(--k3); }
-.next { margin: 0 20px; width: calc(100% - 40px); min-height: 72px; border-radius: 16px; background: var(--k3); color: #fff; font-size: 21px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; }
+/* 큰길 참여 가게 웨이팅 관리판(사장님 폰·계산대 태블릿)
+   벤치마킹: 캐치테이블 웨이팅 대시보드(줄마다 호출·착석, 호출 뒤 지난 시간 표시, 노쇼는 호출한 팀만), 테이블링 사장님보드(대기 목록에서 인원·호출을 한 번에)
+   모양: 사장님 앱과 같은 회색 바탕 위 흰 카드 한 벌(양옆 16px·모서리 20px), 숫자 카드 하나 → 대기 목록 카드 하나(줄은 선으로 나눔, 줄마다 상자 안 씀)
+   색: 파랑 하나만(호출 중 줄과 아래 「다음 팀 호출」), 노쇼만 빨간 테두리, 누르는 곳 56px */
+body { background: #F2F4F6; color: var(--l1); font-size: 17px; }
+.wrap { max-width: 480px; margin: 0 auto; min-height: 100vh; background: #F2F4F6; padding-bottom: calc(104px + var(--safe-b)); }
+.whd { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 12px 16px 12px 20px; background: #fff; border-bottom: 1px solid #E8EBEF; }
+.whd .k { font-size: 15px; font-weight: 700; color: var(--ink); }
+.whd h1 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 0; }
+.whd .on { flex: none; display: inline-flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: #146E69; background: #E6F6F5; border-radius: 999px; padding: 4px 12px; white-space: nowrap; }
+.whd .on i { width: 8px; height: 8px; border-radius: 50%; background: var(--k1); }
+.card { margin: 12px 16px 0; background: #fff; border: 1px solid #E8EBEF; border-radius: 20px; }
+.sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: 16px 4px 14px; }
+.sum > div { padding: 0 12px; min-width: 0; }
+.sum > div + div { border-left: 1px solid #E8EBEF; }
+.sum span { display: block; font-size: 15px; color: var(--l2); font-weight: 600; }
+.sum b { display: block; white-space: nowrap; font-size: 26px; font-weight: 800; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.sum b small { font-size: 17px; font-weight: 700; color: var(--l2); margin-left: 1px; }
+.sumf { grid-column: 1 / -1; margin: 12px 12px 0; padding-top: 10px; border-top: 1px solid #E8EBEF; font-size: 15px; color: var(--l2); font-weight: 600; }
+.sum .sumf b { display: inline; font-size: 15px; line-height: inherit; color: var(--l1); font-weight: 800; }
+.lab { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 16px 16px 6px; }
+.lab b { font-size: 18px; font-weight: 800; }
+.lab span { font-size: 15px; color: var(--l2); font-weight: 600; }
+.list { list-style: none; margin: 0; padding: 0 0 4px; }
+.list li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; padding: 12px 16px; border-top: 1px solid #EEF0F3; }
+.no { font-size: 24px; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.2; }
+.no small { display: block; font-size: 15px; font-weight: 700; color: var(--l2); }
+.who { min-width: 0; }
+.who p { font-size: 16px; font-weight: 700; color: var(--l1); }
+.tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.tags span { font-size: 15px; font-weight: 700; color: var(--l2); background: #F2F4F6; border-radius: 8px; padding: 0 8px; line-height: 24px; white-space: nowrap; }
+.acts { display: flex; gap: 6px; }
+.acts button { height: 56px; min-width: 64px; padding: 0 14px; border-radius: 14px; font-size: 17px; font-weight: 800; background: #fff; border: 1.5px solid #D6DAE1; color: var(--l1); white-space: nowrap; }
+.acts .call { border-color: var(--ink); color: var(--ink); }
+/* 호출한 팀: 줄 바탕을 옅은 파랑으로, 지난 분을 파랑 글자로, 단추 셋(착석·다시 호출·노쇼)은 줄 아래 한 줄 */
+.list li.c { background: var(--inkbg); grid-template-columns: 60px minmax(0, 1fr); }
+.list li.c .acts { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; margin-top: 6px; }
+.list li.c .ago { color: var(--ink); font-weight: 800; }
+.acts .sit { border-color: var(--ink); color: var(--ink); }
+.acts .ns { border-color: #E9B3C1; color: #B3123F; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 5; max-width: 480px; margin: 0 auto; padding: 12px 16px calc(12px + var(--safe-b)); background: #fff; border-top: 1px solid #E8EBEF; box-shadow: 0 -6px 20px rgba(17,19,24,.06); }
+.next { width: 100%; min-height: 64px; border-radius: 16px; background: var(--ink); color: #fff; font-size: 20px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; }
 .next small { font-size: 17px; font-weight: 700; opacity: .9; }
-.next:disabled { background: var(--lln); color: var(--l3); }
-.lab { margin: 20px 20px 8px; font-size: 17px; font-weight: 800; display: flex; justify-content: space-between; }
-.lab span { color: var(--l2); font-weight: 600; }
-.list { list-style: none; margin: 0 20px; padding: 0; display: grid; gap: 8px; }
-.list li { background: #fff; border: 1.5px solid var(--lln); border-radius: 16px; padding: 12px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; align-items: center; }
-.list li.c { border-color: var(--k3); background: #FFF5FA; }
-.no { grid-row: span 2; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; min-width: 64px; }
-.who { font-size: 18px; font-weight: 800; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
-.who .fk { font-size: 15px; font-weight: 700; color: var(--l2); background: var(--lbg); border-radius: 8px; padding: 1px 8px; }
-.who .cl { font-size: 15px; font-weight: 800; color: var(--k3); }
-.meta { font-size: 15px; color: var(--l2); font-weight: 600; }
-.acts { grid-column: 1 / -1; display: flex; gap: 8px; margin-top: 6px; }
-.acts button { flex: 1; height: 56px; border-radius: 12px; font-size: 18px; font-weight: 800; background: #fff; border: 1.5px solid var(--lln); color: var(--l1); }
-.acts .sit { background: var(--k1); border-color: var(--k1); color: #fff; }
-.acts .call { background: var(--inkbg); border-color: var(--ink); color: var(--ink); }
-.acts .ns { color: #8E1630; }
+.next:disabled { background: #E8EBEF; color: var(--l2); }
 .err { margin: 10px 20px 0; color: #8E1630; font-weight: 700; }
 .bad { padding: 40px 20px; font-size: 18px; }
-.empty { margin: 0 20px; padding: 20px; background: #fff; border-radius: 16px; border: 1px dashed var(--lln); color: var(--l2); }
+.empty { padding: 20px 16px 22px; color: var(--l2); font-size: 17px; border-top: 1px solid #EEF0F3; }
+@media (max-width: 370px) { .list li { grid-template-columns: 52px minmax(0, 1fr) auto; gap: 4px 8px; padding: 12px; } .acts button { min-width: 56px; padding: 0 10px; } .sum b { font-size: 23px; } }
 </style>
 </head>
 <body>
@@ -60,17 +75,24 @@ function render() {
   if (!b) return;
   if (b.bad) { $app.innerHTML = `<p class="bad">가게 주소가 맞지 않아요</p>`; return; }
   const line = b.line, w = line.filter((x) => x.st === "w"), first = w[0];
-  const row = (x, i) => `<li class="${x.st}"><span class="no">${x.no}</span>
-    <span class="who">${x.people}명${x.fake ? '<span class="fk">가상</span>' : ""}${LANG[x.lang] ? `<span class="fk">${LANG[x.lang]}</span>` : ""}${x.st === "c" ? `<span class="cl">호출 ${mins(x.ct)}분 지남</span>` : ""}</span>
-    <span class="meta">${i + 1}번째 · ${mins(x.ms)}분 기다림${x.push ? ` · 순서 미룸 ${x.push}번` : ""}</span>
-    <span class="acts">${x.st === "c" ? `<button class="sit" data-a="waitSeat" data-id="${x.id}">착석</button><button class="call" data-a="waitCall" data-id="${x.id}">다시 호출</button><button class="ns" data-a="waitNo" data-id="${x.id}">노쇼</button>`
-      : `<button class="call" data-a="waitCall" data-id="${x.id}">호출</button><button class="sit" data-a="waitSeat" data-id="${x.id}">착석</button>`}</span></li>`;
-  $app.innerHTML = `<header class="whd"><p class="k">웨이팅 관리 · 밤예보 참여</p><h1>${esc(b.name)}</h1></header>
-    <div class="sum"><div class="w"><b>${line.length}팀</b><span>웨이팅</span></div><div><b>${line.length * b.teamMin}분</b><span>예상 대기</span></div><div><b>${b.seated}팀</b><span>오늘 착석</span></div></div>
-    <button class="next" data-a="waitCall" ${first ? "" : "disabled"}>${first ? `다음 팀 호출 <small>${first.no}번 · ${first.people}명</small>` : "기다리는 팀 없음"}</button>
+  const ppl = line.reduce((a, x) => a + x.people, 0);
+  const tags = (x) => [x.fake ? "가상" : "", LANG[x.lang] || "", x.push ? `순서 미룸 ${x.push}번` : ""].filter(Boolean).map((t) => `<span>${t}</span>`).join("");
+  const row = (x) => x.st === "c"
+    ? `<li class="c"><span class="no">${x.no}<small>${x.people}명</small></span>
+      <span class="who"><p class="ago">${mins(x.ct) ? `호출 ${mins(x.ct)}분 지남` : "방금 호출"}</p><p>${mins(x.ms)}분 기다림</p>${tags(x) ? `<span class="tags">${tags(x)}</span>` : ""}</span>
+      <span class="acts"><button class="sit" data-a="waitSeat" data-id="${x.id}">착석</button><button data-a="waitCall" data-id="${x.id}">다시 호출</button><button class="ns" data-a="waitNo" data-id="${x.id}">노쇼</button></span></li>`
+    : `<li><span class="no">${x.no}<small>${x.people}명</small></span>
+      <span class="who"><p>${mins(x.ms)}분 기다림</p>${tags(x) ? `<span class="tags">${tags(x)}</span>` : ""}</span>
+      <span class="acts"><button class="call" data-a="waitCall" data-id="${x.id}">호출</button><button data-a="waitSeat" data-id="${x.id}">착석</button></span></li>`;
+  $app.innerHTML = `<header class="whd"><div><p class="k">웨이팅 관리</p><h1>${esc(b.name)}</h1></div><span class="on"><i></i>밤예보 참여</span></header>
+    <section class="card sum" aria-label="지금 웨이팅">
+      <div><span>대기</span><b>${line.length}<small>팀</small></b></div><div><span>인원</span><b>${ppl}<small>명</small></b></div><div><span>예상 대기</span><b>${line.length * b.teamMin}<small>분</small></b></div>
+      <p class="sumf">오늘 착석 <b>${b.seated}팀</b> · 노쇼 ${b.noShow} · 손님 취소 ${b.out}</p>
+    </section>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-    <p class="lab">줄<span>노쇼 ${b.noShow} · 손님 취소 ${b.out}</span></p>
-    ${line.length ? `<ul class="list">${line.map(row).join("")}</ul>` : `<p class="empty">지금 기다리는 팀이 없어요</p>`}`;
+    <section class="card" aria-label="대기 목록"><p class="lab"><b>대기 목록</b><span>${line.length}팀</span></p>
+    ${line.length ? `<ul class="list">${line.map(row).join("")}</ul>` : `<p class="empty">지금 기다리는 팀이 없어요</p>`}</section>
+    <div class="bar"><button class="next" data-a="waitCall" ${first ? "" : "disabled"}>${first ? `다음 팀 호출 <small>${first.no}번 · ${first.people}명</small>` : "기다리는 팀 없음"}</button></div>`;
 }
 if (!SHOP || KEY.length < 8) $app.innerHTML = `<p class="bad">가게 주소가 필요해요</p>`;   // 12/17: 주소만으로 열면 「여는 중」에서 멈췄음
 else connect({ params: () => ({ s: SHOP, k: KEY }), onSnap: (d) => { if (d.myShop) { S.b = d.myShop; S.now = Date.now(); render(); } } });

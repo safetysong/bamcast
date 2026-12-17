@@ -941,13 +941,13 @@ function waitSheet(id) {
 function waitCard() {
   const w = S.wait;
   if (!w || w.gone || !S.snap) return "";
-  const nm = esc(v(w.name)), no = `<b class="wno">${t("wNo", w.no)}</b>`;
+  const nm = esc(v(w.name)), no = `<b class="wno">${t("wNo", w.no)}</b>`, top = (k) => `<p class="wtop"><span class="wk">${k}</span>${no}</p>`;
   if (w.st === "c") {
     const ago = Math.max(0, Math.floor((S.snap.now - (w.calledMs || S.snap.now)) / 60e3));
-    return `<section class="wcard call" role="alert"><p class="wk">${t("wCallH")}</p><p class="wn">${nm} ${no}</p><p class="wd">${t("wCallP", w.callMin)} · ${t("wAgo", ago)}</p><div class="wbtn"><button class="mini" data-act="wout">${t("wOut")}</button></div></section>`;
+    return `<section class="wcard call" role="alert">${top(t("wCallH"))}<p class="wn">${nm}</p><p class="wd">${t("wCallP", w.callMin)} · ${t("wAgo", ago)}</p><div class="wbtn"><button class="mini" data-act="wout">${t("wOut")}</button></div></section>`;
   }
-  if (w.st === "s" || w.st === "x") return `<section class="wcard end" role="status"><p class="wn">${nm} ${no}</p><p class="wd">${t(w.st === "s" ? "wSeat" : "wNoShow")}</p><div class="wbtn"><button class="mini" data-act="wclose">${t("close")}</button></div></section>`;
-  return `<section class="wcard"><p class="wk">${t("wIng")}</p><p class="wn">${nm} ${no}</p><p class="wd">${w.ahead ? t("wAhead", w.ahead, w.min) : t("wNext")}</p>${w.ahead >= 2 ? `<p class="wm">${t("wMean")}</p>` : ""}
+  if (w.st === "s" || w.st === "x") return `<section class="wcard end" role="status"><p class="wtop"><span class="wn">${nm}</span>${no}</p><p class="wd">${t(w.st === "s" ? "wSeat" : "wNoShow")}</p><div class="wbtn"><button class="mini" data-act="wclose">${t("close")}</button></div></section>`;
+  return `<section class="wcard">${top(t("wIng"))}<p class="wn">${nm}</p><p class="wd">${w.ahead ? t("wAhead", w.ahead, w.min) : t("wNext")}</p>${w.ahead >= 2 ? `<p class="wm">${t("wMean")}</p>` : ""}
     <div class="wbtn"><button class="mini" data-act="wpush" ${w.push >= w.maxPush || S.busy ? "disabled" : ""}>${t("wPush", w.push, w.maxPush)}</button><button class="mini" data-act="wout">${t("wOut")}</button></div></section>`;
 }
 function waitOutSheet() {

@@ -123,6 +123,7 @@ function todayBlock(m) {
   const list = S.list && rows.length ? `<ul class="paid" aria-label="오늘 계산">${rows.map(li).join("")}</ul>
     <p class="psum">합계 결제 <b>${won(t.amount)}</b>, 할인 <b>${won(t.off)}</b>, 받은 금액 <b>${won(t.amount - t.off)}</b></p>` : "";
   return `<section class="today" aria-label="오늘 쿠폰 손님">
+    <p class="cardh">오늘 쿠폰 손님</p>
     <div class="stats">
       <div><p class="l">쿠폰 손님</p><p class="v">${t.used}<small>팀</small></p></div>
       <div><p class="l">할인</p><p class="v">${num(t.off)}<small>원</small></p></div>

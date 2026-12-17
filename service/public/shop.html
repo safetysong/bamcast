@@ -295,6 +295,57 @@
 .offer.wh .row button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .offer.wh .pw { color: var(--l2); }
 .offer.wh .hb { background: var(--inkbg); } .offer.wh .hb i { background: var(--ink); }
+/* 카드 한 벌(12/17 #128): 칸마다 여백·모서리·테두리가 제각각이었음(QR은 화면 끝까지 흰 띠, 숫자 칸만 테두리, 할인·예보는 맨글)
+   → 배민사장님·토스플레이스 사장님 앱처럼 회색 바탕 위 흰 카드 하나의 규칙: 양옆 16px, 카드 사이 12px, 모서리 20px, 안쪽 16px, 얇은 선
+   위계: 머리줄(흰 띠) → 계산대 QR → 지금 자리(세 단추) → AI 방금 한 일 → 오는 손님 → 오늘 쿠폰 손님 → 할인 → 다음 1시간 예보 → 맨 아래 규칙 한 줄 */
+body.light { background: #F2F4F6; }
+.wrap { background: #F2F4F6; padding-bottom: 8px; }
+.top { background: #fff; border-bottom: 1px solid #E8EBEF; padding: 8px 12px 8px 20px; }
+.top h1 { font-size: 21px; }
+.awake { height: 56px; border: 0; background: #F2F4F6; border-radius: 14px; font-size: 16px; color: var(--l2); }
+.awake.on { background: #E6F6F5; color: #146E69; }
+.qr, .sec, .coming, .today, .offnow, .propdone, .fcnow, .fc, .plandone, .nooffer, .pv, .aiband { margin: 12px 16px 0; padding: 16px; background: #fff; border: 1px solid #E8EBEF; border-radius: 20px; }
+.lockno { margin: 12px 16px 0; }
+.qr { padding: 16px 16px 12px; }
+.qrbox { width: 184px; height: 184px; } /* 세 단추가 첫 화면 위쪽(480px 안)에 오게 */
+.sec { padding-top: 4px; }
+.sech { min-height: 56px; }
+.sech b, .cardh { font-size: 18px; font-weight: 800; color: var(--l1); }
+.cardh { display: block; margin-bottom: 10px; }
+/* 지금 자리: 같은 폭 세 칸 고르개(회색 판 위 흰 칸), 색 점은 글 위로 올려 360px 폰에서도 「빈자리 많음」이 한 줄 */
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: #F2F4F6; border-radius: 16px; }
+.seg button { height: 64px; flex-direction: column; gap: 6px; border: 0; border-radius: 12px; background: transparent; font-size: 17px; font-weight: 700; color: var(--l2); padding: 0 2px; white-space: nowrap; }
+.seg i { width: 10px; height: 10px; }
+.seg .sel { background: #fff; border: 0; color: var(--l1); font-weight: 800; box-shadow: 0 1px 3px rgba(17,19,24,.12), inset 0 0 0 2px var(--ink); }
+@media (max-width: 380px) { .seg button { flex: initial; font-size: 16px; gap: 6px; padding: 0 2px; } }
+.aiband { background: var(--inkbg); border-color: #D5DAFA; padding: 12px 16px; }
+.coming { background: #fff; }
+.coming:not(.none) { background: var(--inkbg); border-color: #D5DAFA; }
+.coming .c1 b { font-size: 18px; }
+.seatl { font-size: 17px; }
+/* 오늘 쿠폰 손님: 숫자 세 칸은 카드 안 칸 나눔(테두리 상자 안 상자 없앰) */
+.stats { border: 0; border-radius: 0; background: none; }
+.stats > div { padding: 2px 8px 2px 12px; }
+.stats > div:first-child { padding-left: 0; }
+.stats > div + div { border-left: 1px solid #E8EBEF; }
+.stats .l { font-size: 15px; }
+.cpl { margin-top: 12px; padding-top: 12px; border-top: 1px solid #E8EBEF; font-size: 17px; }
+.more { border: 0; background: #F2F4F6; }
+.paid { border-color: #E8EBEF; }
+.offnow { gap: 12px; }
+.offnow p { font-size: 17px; }
+.offnow button { border: 0; background: #F2F4F6; }
+.propdone { font-size: 17px; }
+.fcnow { border-top: 1px solid #E8EBEF; }
+.fcnow p { font-size: 17px; }
+.terms { margin: 14px 24px 24px; font-size: 15px; }
+/* 18시 준비: 제안 카드(지금 할 일)는 파랑 테두리로 맨 위, 예보·행사·사흘 예보도 같은 카드 */
+.prop.offer.wh { margin: 12px 16px 0; border-radius: 20px; }
+.fc { border-top: 1px solid #E8EBEF; border-bottom: 1px solid #E8EBEF; }
+.evs, .ahd { margin-top: 12px; border-top: 1px solid #E8EBEF; }
+.plandone, .nooffer { border-bottom: 1px solid #E8EBEF; padding-bottom: 16px; }
+.redo { border: 0; background: #F2F4F6; }
+.fct { margin-left: -12px; margin-right: -12px; } /* 시간표 줄 글자가 카드 제목과 같은 왼쪽 선에(줄 바탕 칠 여백 12px만큼 밖으로) */
 /* 함께 둘러보기(/tour)는 단계마다 그 칸만 보이게 body에 data-tf를 붙임(12/15 기획자 지시), 사장님 앱을 따로 열면 다 보임 */
 body[data-tf]:not([data-tf="dm"]) #dock { display: none !important; }
 body[data-tf="dm"] #dock { position: static; padding-bottom: 12px; } /* 12/17 둘러보기 5단계: 문의 칸이 폰 맨 아래에 붙어 가운데가 비었음 → 「오는 중」 칸 바로 밑에 이어 붙임 */
