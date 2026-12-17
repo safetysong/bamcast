@@ -546,7 +546,16 @@ html:not([lang="ko"]) .thumb b { font-size: 16px; line-height: 1.15; text-align:
 @media (max-height: 700px) { .mtop .amap .mlg { display: none; } .mtop .amap .mw { height: 128px; } } /* 작은 폰(360×640): 지도 범례를 숨겨 1차 사진·순서 띠가 첫 화면에, 색 뜻은 코스 카드 상태 표시에 있음 */
 /* 서울 전체 동네 예보·고른 동네(12/16 22:23 기획자 지시) */
 .top .pill.back { flex: none; padding: 0 12px 0 10px; gap: 4px; font-weight: 700; color: var(--t1); }
-.top .pill.back span { font-size: 22px; line-height: 1; margin-top: -2px; }
+.top .pill.back span { font-size: 22px; line-height: 1; margin-top: -2px; } .top .pill.back .bl { font-size: inherit; margin-top: 0; }
+/* #118: 티켓 받은 뒤 오른쪽 단추가 셋(시각·내 코스·언어)이면 좁은 폰에서 머리줄이 두 줄이 되어, 뒤로 단추는 화살표만(읽어 주는 이름은 aria-label), 단추 안 여백·언어 지구 그림을 줄여 한 줄로 */
+@media (max-width: 420px) {
+  .top:has(.tr > :nth-child(3)) .pill.back { width: 44px; padding: 0; justify-content: center; }
+  .top:has(.tr > :nth-child(3)) .pill.back .bl { display: none; }
+  .top:has(.tr > :nth-child(3)) .tr .pill { padding: 0 10px; }
+  .top:has(.tr > :nth-child(3)) .pill.lang svg { display: none; }
+  .top:has(.tr > :nth-child(3)) h1 { font-size: 20px; white-space: nowrap; }
+  .top:has(.tr > :nth-child(3)) .tr { gap: 6px; }
+}
 .smap { margin: 12px -4px 0; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); overflow: hidden; }
 .smap svg { display: block; width: 100%; height: auto; }
 .smap .pin { cursor: pointer; }

@@ -8,7 +8,7 @@
 import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
-import { pickCourse, filledBy } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
+import { pickCourse, filledBy, openFor } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
 import { RATIO, ratioOf, usualMix } from "../src/usualfill.js"; // 평소 채움: 같은 요일 묶음 밤이 2밤 안 될 때 서울시 생활인구 금·토 비율로 채움(analysis/고도화/결과18)
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
@@ -238,7 +238,7 @@ export class LiveCore {
     const st = r ? { status: r.status, seats: r.seats, offer: r.offer, hours: JSON.parse(r.hours), t: r.t } : { ...BASE[id], t: 0 };
     // 18시 준비 때: 사장님이 아직 안 고른 가게는 오늘 할인 없음(고르면 그 값, 22시로 넘기면 안 고른 가게는 기본값)
     if (this.get("prep") && !this.get("plan:" + id)) { st.offer = 0; st.hours = []; }
-    return { id, name: s.name, dong: s.dong, menu: s.menu, sig: s.sig || "", soup: !!s.soup, spicy: s.spicy || 0, price: s.price, walk: s.walk, street: "골목", ...st,
+    return { id, name: s.name, dong: s.dong, menu: s.menu, sig: s.sig || "", soup: !!s.soup, spicy: s.spicy || 0, price: s.price, walk: s.walk, close: s.close || null, street: "골목", ...st,
       rate: +this.get("rate:" + id) || RATE, pitch: JSON.parse(this.get("pitch:" + id) || "null"),
       ...(this.get("prep") ? { plan: this.get("plan:" + id) || null } : {}) };
   }
@@ -1083,7 +1083,7 @@ export class LiveCore {
     if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "시연 관리자 화면에서만 제안을 보내요", status: 403 };
     const h = H[H.indexOf(this.clock) + 1];
     if (h === undefined) return { error: "03시 다음 시각이 없어요", status: 409 };
-    const shops = this.shops().filter((s) => s.status !== "만석" && s.offer > 0 && !s.hours.includes(h)).map((s) => s.id);
+    const shops = this.shops().filter((s) => s.status !== "만석" && s.offer > 0 && !s.hours.includes(h) && openFor(s, h)).map((s) => s.id); // #118 그 시각에 문 연 가게만(닫는 시각 30분 넘게 남음)
     if (!shops.length) return { error: `${hh(h)} 할인은 골목 가게가 이미 모두 열었어요`, status: 409 };
     const fc = this.fc(), pct = fc.r[H.indexOf(h)] ?? fc.n[H.indexOf(h)];
     this.set("prop", JSON.stringify({ at: this.now(), h, pct, shops }));

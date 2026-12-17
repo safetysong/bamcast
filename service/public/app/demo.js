@@ -8,7 +8,7 @@
 //   「발표 화면」(F 키)을 켜면 장면 제목·세 줄·좋은 점 숫자 하나·손님 QR만 크게, 화면에 「심사위원」 같은 대회 말을 쓰지 않음
 import { ROOM, esc, won, num, store, connect, api, qrSvg, level, stName } from "./ui.js";
 import * as SC from "./score.js";
-import { fullBy, freeSeats, nextHour } from "./course.js";
+import { fullBy, freeSeats, nextHour, closedNow } from "./course.js";
 import { wentOf } from "./brief.js";
 import { hr } from "./aistrip.js";
 import AM from "./alleymap_data.js";
@@ -158,7 +158,7 @@ function stage1(d) {
   const why = n == null ? "" : chg ? `${who} ${sign(n)}%에서 ${p > n ? "올림" : "내림"}` : `${who} ${sign(n)}% 그대로`;
   const top = vals.indexOf(Math.max(...vals)), say = (k) => k === 0 || k === top || k === ni || k === vals.length - 1;
   const bars = fc.h.map((h, k) => `<div class="b l${level(vals[k]).lv}${k === ni ? " pk" : ""}"><u>${say(k) ? esc(sign(vals[k])) + "%" : ""}</u><i style="height:${Math.max(4, Math.round((Math.max(vals[k], 0) / mx) * 100))}%"></i><s>${h}시</s></div>`).join("");
-  const open = d.shops.filter((s) => s.status !== "만석").map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
+  const open = d.shops.filter((s) => s.status !== "만석" && !closedNow(d, s)).map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
   const used = new Set(), teams = [4, 3, 2].map((k) => { const x = open.find((o) => o.f >= k && !used.has(o.s.id) && AM.shops[o.s.id] && !AM.shops[o.s.id].out); if (x) used.add(x.s.id); return { k, x }; });
   const shown = teams.filter((t) => t.x); // 제목 숫자는 지도에 그린 가게만(12/16 심사 「7곳·45석인데 지도엔 3곳」)
   const routes = teams.filter((t) => t.x && AM.path["@>" + t.x.s.id]).map((t) => `<path class="rt" d="${AM.path["@>" + t.x.s.id]}"/>`).join("");

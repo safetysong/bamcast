@@ -97,6 +97,15 @@ for s in SHOPS:
     if s['street'] == '골목' and abs(m / SPEED - s['walk']) > 0.75: print('   ※ 앱에 적힌 분과 0.75분 넘게 다름')   # 큰길 가게는 걷는 길을 그리지 않음
     if s['street'] == '큰길': out['main'][s['name']] = [round(x, 1), round(y, 1)]
     else: out['shops'][s['id']] = {'x': round(x, 1), 'y': round(y, 1), 'out': not inside(p)}
+# #118: 가장 가까운 길 점에 붙여 두 가게가 같은 점이 되면(을지정육·토리카미, 우기식당·명품 을지순대국, 큰길 산청숯불가든·한국관) 점·코스 번호(반지름 12)가 겹쳐,
+#   같은 점이면 좌우로 13씩 벌림(번호 동그라미 둘이 안 겹치는 거리, 걷는 길 끝은 길 점 그대로)
+def spread(items, get, put, lng):
+    g = {}
+    for k in items: g.setdefault(tuple(get(k)), []).append(k)
+    for ks in g.values():
+        for i, k in enumerate(sorted(ks, key=lng) if len(ks) > 1 else []): put(k, round(get(k)[0] + (i - (len(ks) - 1) / 2) * 26, 1))   # 실제 가게 자리 서쪽부터 왼쪽에
+spread(list(out['shops']), lambda k: (out['shops'][k]['x'], out['shops'][k]['y']), lambda k, x: out['shops'][k].update(x=x), lambda k: next(t['ll'][1] for t in SHOPS if t['id'] == k))
+spread(list(out['main']), lambda k: tuple(out['main'][k]), lambda k, x: out['main'][k].__setitem__(0, x), lambda k: next(t['ll'][1] for t in SHOPS if t['name'] == k))
 starts = [('@', src, D0, P0)] + [(s['id'], node[s['id']], *dijkstra(node[s['id']])) for s in alley]
 for a, na_, D, P in starts:
     for s in alley:

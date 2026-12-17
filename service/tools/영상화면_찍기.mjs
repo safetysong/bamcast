@@ -106,7 +106,9 @@ const room = R.room, admin = R.admin, keys = R.keys;
   const tk = await ge.evaluate((r) => localStorage.getItem("bamcast.t." + r), room);
   const tid = (() => { try { const v = JSON.parse(tk); return typeof v === "string" ? v : v?.id || ""; } catch { return tk || ""; } })();
   const snap = await (await fetch(`${B}/api/live?r=${room}&t=${encodeURIComponent(tid)}`)).json();
-  const c1 = snap.myTicket?.stops?.find((s) => s.coupon) || snap.myTicket?.stops?.[0];
+  // #118: 말풍선 시각은 시연 시계 22시 + 실제 분이라 22:30에 닫는 가게(을지정육)면 닫은 뒤 시각에 예약하는 그림이 될 수 있어, 쿠폰 가게 중 가장 늦게 닫는 곳에 물음
+  const late = (id) => { const c = snap.shops?.find((x) => x.id === id)?.close; if (!c) return 9999; const [a, b] = c.split(":").map(Number); return (a < 6 ? a + 24 : a) * 60 + (b || 0); };
+  const c1 = [...(snap.myTicket?.stops || [])].filter((s) => s.coupon).sort((a, b) => late(b.id) - late(a.id))[0] || snap.myTicket?.stops?.[0];
   if (!c1) throw new Error("첫 가게를 못 찾음");
   const oc = await phone("ko"), ow = await pageOf(oc, "ownerDM");
   await ow.goto(`${B}/shop?r=${room}&s=${c1.id}&k=${keys[c1.id]}`); await sleep(1500);

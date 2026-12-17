@@ -6,7 +6,7 @@
 // 숫자는 손으로 쓰지 않음: 기본 판 스냅샷(GET /api/live, 9월 11일 밤 다시 보기)과 verify.json(score.js와 같은 말)
 // 폰(640 아래)은 무대를 숨기고 멈춘 칸(.pflow)을 보임, 같은 숫자를 data-k로 함께 채움
 import { esc, level, num } from "./ui.js";
-import { freeSeats, nextHour } from "./course.js";
+import { freeSeats, nextHour, closedNow } from "./course.js";
 import * as SC from "./score.js";
 import AM from "./alleymap_data.js";
 import { LOOK } from "./look.js";
@@ -62,7 +62,7 @@ function picture(d, V) {
   all("hrs").forEach((el) => { el.innerHTML = fc.h.map((h) => `<span>${h}</span>`).join(""); });
 
   // 빈자리 있는 골목 가게
-  OPEN = (d.shops || []).filter((x) => x.status !== "만석").map((x) => ({ x, f: freeSeats(d, x) })).filter((o) => o.f > 0);
+  OPEN = (d.shops || []).filter((x) => x.status !== "만석" && !closedNow(d, x)).map((x) => ({ x, f: freeSeats(d, x) })).filter((o) => o.f > 0);
 
   // 장면 3·5 폰 이름표와 장면 3 말: 그림을 찍은 가게(tools/영상화면_찍기.mjs의 dm.shop), 할인 말은 앱 i18n deal과 같은 문구
   const shop = (d.shops || []).find((x) => x.id === V?.dm?.shop) || OPEN[0]?.x;

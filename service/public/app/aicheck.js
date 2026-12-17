@@ -278,5 +278,8 @@ async function main() {
     $("app").innerHTML = head(V) + (HN ? compareHN(V) : compare(V)) + fresh(V) + seoul(V) + scanSec(S) + (HN ? seasonsHN(V) : seasons(V)) + period(V) + three(V) + aiCost(await mp, await up)
       + `<p class="src">판: ${esc(V.판)} · 만든 날 ${esc(V.만든날)} · 방법: ${esc(V.방법)} · 근거: ${V.근거.map(esc).join(", ")}</p>`;
   } catch (e) { $("app").insertAdjacentHTML("beforeend", `<p class="err">일부 숫자가 비어 있어요 (${esc(String(e.message || e))})</p>`); }
+  // #118: 내용을 불러온 뒤 그려서 브라우저가 처음에 #seoul 같은 자리로 못 내려감(서울시 화면 「예보 정확도는 AI 검증 결과에서」 단추), 그린 뒤 그 자리로 내림
+  const go = () => { const id = decodeURIComponent(location.hash.slice(1)), el = id && document.getElementById(id); if (el) el.scrollIntoView({ block: "start" }); };
+  if (location.hash) { go(); document.fonts?.ready?.then(go); }
 }
 main();
