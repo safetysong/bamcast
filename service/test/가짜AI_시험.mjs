@@ -146,8 +146,8 @@ r = await post("/api/report", { night: "fri" }); ok("보고서: 없는 밤은 �
 // 코드 기본은 한도 없음, AI_LIMITS="1"이면 한도(12/17부터 배포 설정에서 켬)
 let lim = null; for (let i = 0; i < 14; i++) { const x = await post("/api/plan", { q: "홍대 11시 " + i }, env, "9.9.9.8"); if (x.fallback) { lim = i; break; } }
 ok("지킴이: 기본은 횟수 한도 없음(14번 모두 AI)", lim === null, lim);
-lim = null; for (let i = 0; i < 64; i++) { const x = await post("/api/plan", { q: "홍대 10시 " + i }, { ...env, AI_LIMITS: "1" }, "9.9.9.9"); if (x.fallback) { lim = i; break; } }
-ok("지킴이: AI_LIMITS=1이면 한 사람 10분 60번 넘으면 예시 답", lim === 60, lim);
+lim = null; for (let i = 0; i < 204; i++) { const x = await post("/api/plan", { q: "홍대 10시 " + i }, { ...env, AI_LIMITS: "1" }, "9.9.9.9"); if (x.fallback) { lim = i; break; } }
+ok("지킴이: AI_LIMITS=1이면 한 사람 10분 200번 넘으면 예시 답", lim === 200, lim);
 r = await W.fetch(new Request("https://x/api/plan", { method: "POST", body: "{x" }), env); ok("지킴이: 깨진 요청은 400", r.status === 400);
 fs.unlinkSync(tmp);
 console.log(fail ? `실패 ${fail}건` : "모두 통과(실제 API 부름 0번)"); process.exit(fail ? 1 : 0);
