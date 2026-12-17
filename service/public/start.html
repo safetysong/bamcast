@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
 /* 서비스 첫 화면(12/15 15시 18분 기획자 지적으로 다시): 위 제목·단추, 아래 1분 소개 영상(고용24 일터 미리보기 방식: 화면 안에서 일이 차례로 일어나고, 아래 영상 조작 줄)
-   이야기는 시간 순서: 낮 12시 데이터 읽기 → 예보 → 사장님 할인 → 밤 9시 40분 손님 골목으로 → 묻고 방문 예약 → 아침 7시 서울시 보고서 */
+   이야기는 시간 순서: 낮 12시 데이터 읽기 → 예보 → 사장님 할인 → 밤 9시 40분 손님 골목으로 → 묻고 방문 예약 → 아침 7시 서울시 통계 */
 body { background: var(--bg); color: var(--t1); }
 
 /* 머리줄: 본문과 다른 바탕·아래 선으로 나눔(C-N1215클라우8) */
@@ -520,7 +520,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
           <span class="tok w" id="kq">How long is the wait?</span><span class="tok" id="ka">Come now and you can sit</span><span class="tok w" id="kh">Hold a table for 4</span><span class="tok" id="ko">Table for 4 held</span>
         </div>
 
-        <!-- 장면 6 (다음 날 아침 7시): 실제 서울시 화면(다시 보는 밤·일일 보고서)을 내려 봄 -->
+        <!-- 장면 6 (다음 날 아침 7시): 실제 서울시 화면(어젯밤 예보와 실제·일·월·년 통계)을 내려 봄 -->
         <div class="g" id="g6">
           <div class="cityv o" id="city"><div class="chd"><img alt="" data-v="c1"></div><div class="vw"><div class="pan" id="cityp"><img alt="" data-v="c1"></div></div></div>
           <i class="endg" id="endg" aria-hidden="true"></i>
@@ -572,8 +572,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
     <section class="col"><p class="no">5 · 잇기</p><h3>외국인 손님도 번역기 없이 소통이 가능해요</h3>
       <div class="chat"><p class="me">How long is the wait right now?</p><p class="op">Come now and you can sit right away.</p><p class="op okb">Table for 4 held.</p></div>
       <p class="t2">사장님은 AI 추천 답변을 한 번 눌러 <b>4초 만에 답</b></p></section>
-    <section class="col"><p class="no">6 · 다음 날 아침</p><h3>어젯밤 예보, 얼마나 맞았을까?</h3>
-      <p class="t2"><b>매일 아침</b> 어젯밤 예보와 실제 현황 비교를 보고서로</p></section>
+    <section class="col"><p class="no">6 · 다음 날 아침</p><h3>어젯밤 예보와 10년 밤 인구 통계</h3>
+      <p class="t2">발달상권 밤 인구를 <b>일별·월별·연도별</b>로 정책 자료에</p></section>
   </div></div>
 
   <section class="diff" aria-labelledby="diffH">
@@ -583,7 +583,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
         <ol><li><i>1</i>장소마다 여유·보통·약간 붐빔·붐빔</li><li><i>2</i>AI가 앞으로 12시간 인구를 예측</li></ol>
         <p class="dfe">밤예보 AI가 받아 쓰는 공공 데이터</p><span class="dfs">자료: 서울시(서울 실시간 도시데이터)</span></div>
       <div class="dfb"><p class="dfn">밤예보 AI</p><b>골목 빈자리 안내와 결제 기록</b>
-        <ol><li><i>1</i>골목 가게 빈자리만큼 손님을 나눠 보냄</li><li><i>2</i>계산대 QR로 할인과 결제를 셈</li><li><i>3</i>다음 날 아침, 보낸 손님과 결제를 보고서로</li><li><i>4</i>AI가 오늘 밤 행사를 찾아 예보에 더함</li></ol>
+        <ol><li><i>1</i>골목 가게 빈자리만큼 손님을 나눠 보냄</li><li><i>2</i>계산대 QR로 할인과 결제를 셈</li><li><i>3</i>보낸 손님·결제와 밤 인구를 서울시 통계로</li><li><i>4</i>AI가 오늘 밤 행사를 찾아 예보에 더함</li></ol>
         <p class="dfe">붐비는 밤이 골목 가게 매출로 이어져요</p></div>
     </div>
   </section>
@@ -604,7 +604,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
     </div>
     <div class="bzw">
       <div><p>골목 가게<small>먼저</small></p><b>보낸 방문객 한 팀 1,000원</b><span>기본 무료, 시범 뒤 간편결제 결제액 3%(건당 최대 1,500원)</span></div>
-      <div><p>자치구<small>먼저</small></p><b>구당 연 2,000만 원</b><span>행사 날 인파 예보·골목 안내, 매주 골목 보고서</span></div>
+      <div><p>자치구<small>먼저</small></p><b>구당 연 2,000만 원</b><span>행사 날 인파 예보·골목 안내, 일·월·년 골목 통계</span></div>
       <div><p>관광 기업<small>2028~</small></p><b>기업당 연 600만 원</b><span>호텔·여행 앱과 객실 QR에 방문객용 서비스</span></div>
       <div><p>귀가 연결<small>2027 하반기~</small></p><b>연결 1명당 500원</b><span>택시 플랫폼·심야 운송에 막차 뒤 귀가 방문객 연결(플랫폼이 냄)</span></div>
     </div>
@@ -616,7 +616,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
     <div class="cards">
       <a class="card" href="/guest"><p>손님 앱</p><b>골목 코스·할인·문의하기</b><span>1시간 뒤 붐빔 예보, 빈자리 가게, 계산대 QR, 택시 합승</span></a>
       <a class="card" href="/owner"><p>사장님 앱</p><b>오늘 밤 시간표·빈자리</b><span>낮 12시 예보, 시간대 할인, 손님 질문에 추천 답변</span></a>
-      <a class="card" href="/city"><p>서울시 화면</p><b>오늘 밤 한눈에</b><span>발달상권 붐빔과 실제, 골목으로 간 손님, 일일 보고서</span></a>
+      <a class="card" href="/city"><p>서울시 화면</p><b>오늘 밤 한눈에</b><span>발달상권 붐빔과 실제, 골목으로 간 손님, 일·월·년 통계</span></a>
       <a class="card" href="/ai"><p>AI 검증 결과</p><b>AI가 학습하지 않은 48주로 검증한 성적</b><span>실시간 예보 현황, 시연 관리자 화면도 여기서</span></a>
     </div>
     <p class="err" id="err" hidden></p>

@@ -66,7 +66,7 @@ const digits = async (p, act, ds) => { for (const d of ds) { await tap(p, `[data
 
 // 사장님 폰은 손님이 가게를 고르기 전까지 「계산대에 세워 둔 폰」 자리 표시
 await OWNER.p.setContent(`<meta name="viewport" content="width=device-width"><body style="margin:0;background:#F4F5FA;font:600 22px/1.5 sans-serif;color:#1D2030;display:grid;place-items:center;height:100vh;text-align:center"><div>사장님 폰<br><span style="font-weight:400;font-size:18px;color:#4A4F66">계산대에 세워 둠</span></div></body>`);
-await CITY.p.goto(`${BASE}/city?r=${ROOM}#today`); // 낮(6~18시)에 돌려도 아침 보고서가 아닌 「오늘 밤」 탭부터
+await CITY.p.goto(`${BASE}/city?r=${ROOM}#today`); // 맨 위 「오늘 밤」부터
 await JUDGE.p.goto(`${BASE}/?r=${ROOM}`);
 await JUDGE.p.waitForSelector('[data-act="take"]');
 
@@ -176,9 +176,9 @@ if (!SHORT) {
   await tap(demo, '[data-act="clock"][data-h="22"]');
 }
 
-// 장면 3: 아침 보고서
+// 장면 3: 일·월·년 통계
 await goScene(3);
-await say1("서울시 판 아침 보고서: 그 밤 예보와 실제, 이 방 기록으로 뽑은 오늘 밤 할 일");
+await say1("서울시 판 일·월·년 통계: 발달상권 10곳 밤 인구를 일별·월별·연도별로, 아래 서울시 건의");
 await wait(SHORT ? 9 : 12);
 await CITY.p.mouse.wheel(0, 420);
 await wait(SHORT ? 7 : 12);

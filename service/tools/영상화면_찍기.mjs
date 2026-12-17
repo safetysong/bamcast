@@ -3,7 +3,7 @@
 //   장면 3: 사장님 앱 18:00 준비 「오늘 밤 제안」 → 할인 등록
 //   장면 4: 손님 앱 22시 첫 화면(코스)
 //   장면 5: 영어 손님이 묻고 사장님이 AI 추천 답변을 누름, 방문 예약
-//   장면 6: 서울시 화면(다시 보는 밤·일일 보고서)
+//   장면 6: 서울시 화면(어젯밤 예보와 실제·일·월·년 통계)
 // 쓰는 법: 내 컴퓨터 서버(wrangler dev --var LOCAL_SEED:1)를 띄우고
 //   배포판 자료를 GET으로 받아 둔 폴더(live.json = GET /api/live, scan.json = GET /api/live/scan)를 줌
 //   node tools/영상화면_찍기.mjs <배포 자료 폴더> [주소=http://127.0.0.1:8788]
@@ -170,8 +170,8 @@ const room = R.room, admin = R.admin, keys = R.keys;
   const full = await p.evaluate(() => document.documentElement.scrollHeight);
   const H = Math.min(full, 2400);
   await jpg(p, "c1", { fullPage: true, clip: { x: 0, y: 0, width: 1280, height: H }, quality: 70 });
-  // 영상이 내려 보는 자리: 다시 보는 밤 그래프 칸 위(y1)와 일일 보고서 칸 위(y2), 문서 맨 위 기준 CSS px
-  const at = await p.evaluate(() => { const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }; return { chart: y("#chart"), rep: y("#rep") }; });
+  // 영상이 내려 보는 자리: 예보와 실제 그래프 칸 위(y1)와 일·월·년 통계 칸 위(y2), 문서 맨 위 기준 CSS px
+  const at = await p.evaluate(() => { const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }; return { chart: y("#chart"), rep: y("#stats") }; });
   M.c = { w: 1280, h: H, y1: at.chart != null ? Math.max(0, at.chart - 110) : null, y2: at.rep != null ? Math.max(0, at.rep - 16) : null };
   await ctx.close();
 }

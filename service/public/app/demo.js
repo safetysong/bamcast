@@ -55,11 +55,11 @@ const SCENES = [
     good: (d) => ({ n: won(d.cp.amount), t: `골목 가게 매출 · 쿠폰 계산 ${d.cp.used}건`, s: `앞 팀이 자리를 채운 가게는 빠지고 다음 팀은 빈 골목 가게로, 중개 수수료 ${won(d.cp.fee)}` }),
     acts: (d) => [crowdBox(d), `<p class="act tx">오른쪽 QR을 내 폰으로 찍기 → 코스 받고 계산대 QR</p>`,
       `<button class="act" data-act="sclock" data-h="0" aria-pressed="${!d.prep && d.clock === 0}" ${S.busy || (d.modes && d.modes.lock) ? "disabled" : ""}>0시로 · 막차 전 택시 합승</button>`] },
-  // 장면 3: AI가 꺼져 있으면 첫 줄은 정해진 틀이라 「AI가 한 일」을 사실대로(#63 「AI 켜면 채워짐」)
-  { t: () => "일일 보고서", see: "서울시 화면 「일일 보고서」 첫 줄과 서울시 건의",
-    ai: () => S.ai ? "그 밤 예보와 실제를 비교해 판단 첫 줄을 씀, 할 일은 오늘 밤 기록에서 뽑음" : "보고서 숫자는 AI 예보와 그 밤 실제를 비교해 계산, 판단 첫 줄은 정해진 틀로 씀",
-    good: (d) => { const w = wentOf(d.cp); return { n: w == null ? "–" : `${w}%`, t: "골목 가게로 간 비율", s: d.cp.tickets ? `코스 받은 ${d.cp.tickets}팀 중 ${d.cp.went}팀이 골목 가게에서 계산, 아침에 A4 한 장` : "코스 받은 팀 없음, 아침에 A4 한 장" }; },
-    acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#report" target="_blank" rel="noopener">서울시 화면 「일일 보고서」 열기</a>`] },
+  // 장면 3: 서울시 화면 「일·월·년 통계」(발달상권 10곳 밤 인구 2017~2026년), 점 있는 밤은 눌러서 그 밤 AI 예보와 실제
+  { t: () => "일·월·년 통계", see: "서울시 화면 「일·월·년 통계」: 발달상권 10곳 밤 인구를 일별·월별·연도별로, 아래 서울시 건의",
+    ai: () => "점 있는 밤을 누르면 그 밤 시각마다 AI 예보와 실제를 견줌, 서울시 건의 심야버스 줄은 AI 귀가 예보로 씀",
+    good: (d) => { const w = wentOf(d.cp); return { n: w == null ? "–" : `${w}%`, t: "골목 가게로 간 비율", s: d.cp.tickets ? `코스 받은 ${d.cp.tickets}팀 중 ${d.cp.went}팀이 골목 가게에서 계산` : "코스 받은 팀 없음" }; },
+    acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#stats" target="_blank" rel="noopener">서울시 화면 「일·월·년 통계」 열기</a>`] },
 ];
 
 const head = () => `<header class="dh"><h1><a class="hm" href="/" target="_top" title="처음 화면"><i aria-hidden="true"></i>밤예보 AI</a> · 시연 관리자 화면</h1><p>방마다 따로 판 · 24시간 뒤 저절로 지워짐</p>${ROOM && S.snap && !S.snap.noroom ? `<button class="pbtn" data-act="pres" aria-pressed="${S.pres}">발표 화면 <kbd>F</kbd></button>` : ""}</header>`;

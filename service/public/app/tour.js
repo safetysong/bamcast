@@ -446,9 +446,9 @@ const ALL = [
     ] },
 
   { c: "서울시 화면", who: "서울시 화면",
-    t: "그 밤 기록이 다음 날 일일 보고서로",
-    see: "서울시 화면에 예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 모여 아침에 A4 한 장",
-    ai: () => [[B.ai1, "그 밤 예보와 실제를 비교해요"], [B.cl, `보고서 판단 첫 줄${offAI()}, 숫자는 이 방 기록에서만`]],
+    t: "그 밤 기록과 10년 밤 인구 통계가 서울시 화면으로",
+    see: "서울시 화면에 예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 모이고, 아래 발달상권 10곳 밤 인구를 일별·월별·연도별로",
+    ai: () => [[B.ai1, "지난 밤마다 예보와 실제를 견줘요"], [B.ai2, "서울시 건의 심야버스 줄은 귀가 예보로"]],
     good: () => { const cp = T.cp; if (!cp) return null; const w = wentOf(cp); return { n: w == null ? `${cp.used}건` : `${w}%`, u: w == null ? "쿠폰 계산" : "골목 가게로", cap: `코스 받은 ${cp.tickets}팀 중 ${cp.went}팀이 골목 가게에서 계산, 골목 가게 매출 ${won(cp.amount)}`, sub: `가상 손님 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}` }; },
     enter: async () => {
       await setClock(22);
@@ -459,9 +459,9 @@ const ALL = [
       await setSrc("city", `/city?r=${ROOM}#today`);
       await mark("city", "main section:not(.aiband), #app > section:not(.aiband)", "오늘 밤 지금: 예보·실제·골목 가게 빈자리", false);
     },
-    acts: [{ l: "일일 보고서 열기", run: async () => {
-      F.city.ifr.contentWindow.location.hash = "report";
-      await mark("city", ".lead", "판단 첫 줄과 그 밤 숫자");
+    acts: [{ l: "일·월·년 통계 보기", run: async () => {
+      F.city.ifr.contentWindow.location.hash = "stats";
+      await mark("city", ".sts .sbars", "발달상권 10곳 밤 인구 통계: 일별·월별·연도별");
       T.cp = (await snap())?.cp || T.cp;
     } }] },
 
@@ -498,7 +498,7 @@ const ALL = [
         } },
     ] },
 ];
-// 1분 둘러보기: 대회장 성수 → 낮 12시 예보 → 사장님 할인 → 밤 예보 → 골목으로 나눠 보냄 → 일일 보고서(쿠폰 받기처럼 손이 많이 가는 차례는 뺌)
+// 1분 둘러보기: 대회장 성수 → 낮 12시 예보 → 사장님 할인 → 밤 예보 → 골목으로 나눠 보냄 → 서울시 화면 통계(쿠폰 받기처럼 손이 많이 가는 차례는 뺌)
 const STEPS = Q ? [0, 1, 2, 3, 4, 7].map((i) => ({ ...ALL[i], acts: ALL[i].acts.filter((a) => !a.full) })) : ALL;
 
 // ---------- 안내 칸 ----------
@@ -528,14 +528,14 @@ const side = () => (matchMedia("(max-width: 900px)").matches ? "아래" : "왼�
 function endGuide() {
   const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 예보 현황"]].filter((x) => x[0]);
   show([]);
-  $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>낮 12시 예보에서 일일 보고서까지, 같은 방(${esc(ROOM)}번)에서 실제로 누른 기록이에요</p>
+  $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>낮 12시 예보에서 서울시 통계까지, 같은 방(${esc(ROOM)}번)에서 실제로 누른 기록이에요</p>
     <div class="links">${links.map(([u, t], j) => `<a class="${j === 3 ? "main1" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
     <ol class="recap">${STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.t)}</p><p class="rs">${esc([...new Set(s.ai().filter((x) => x[0]).map((x) => x[0][1]))].join(" · "))}</p></div><p class="rn">${r ? `${esc(String(r.n))}${r.u ? ` ${esc(r.u)}` : ""}<small>${esc(r.short || r.cap.split(", ")[0])}</small>` : "–"}</p></li>`; }).join("")}</ol>`;
   $("guide").innerHTML = `<p class="gn">둘러보기 끝</p><h1 class="gt">오늘 밤 붐빌 동네를 AI가 미리 읽고, 웨이팅 없는 골목 가게로 손님을 나눠요</h1>
     <div class="ai"><p class="gk">이 서비스의 AI 셋</p>
       <p><span class="badge ai1">붐빔 예보 AI</span>서울 생활인구로 배움, 낮 12시·저녁 6시·밤 1시간마다</p>
       <p><span class="badge ai2">귀가 예보 AI</span>서울 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
-      <p><span class="badge cl">Claude</span>할인 문구·번역, 코스 이유, 보고서 첫 줄${esc(offAI())}</p></div>
+      <p><span class="badge cl">Claude</span>할인 문구·번역, 코스 이유${esc(offAI())}</p></div>
     <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기</a>
       <div class="nav2"><button data-act="prev">← 앞 단계</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">${ALL.length}단계 모두 보기</a>` : ""}</div></div>`;
   chips();

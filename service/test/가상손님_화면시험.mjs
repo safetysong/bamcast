@@ -1,6 +1,6 @@
 // 가상 손님 브라우저 시험: 진행판 「가상 손님 3팀 보내기」를 누르면 진행판에 세 팀이 간 곳과 「빈자리 모자람」(1·2차)이 뜨고,
 //   손님 폰 코스에서 자리 찬 가게가 빠지며 「오는 손님으로 자리 찬 곳은 뺐어요」 한 줄(영어도), 사장님 폰 「오는 중 · 가상 N팀 · 빈자리 다 참」,
-//   서울시 판 숫자·보고서에 「가상 N팀 포함」, 18시 준비 때는 단추가 잠기는지, 폰·진행판 폭에서 가로로 넘치지 않는지
+//   서울시 판 숫자에 「가상 N팀 포함」, 18시 준비 때는 단추가 잠기는지, 폰·진행판 폭에서 가로로 넘치지 않는지
 // 쓰는 법: 내 컴퓨터 서버를 띄운 뒤(wrangler dev) node test/가상손님_화면시험.mjs [주소] [그림 폴더] (또는 BASE=주소 node test/가상손님_화면시험.mjs [그림 폴더])
 // 배포한 곳은 부르지 않음(주소는 127.0.0.1만)
 import { createRequire } from "node:module";
@@ -111,7 +111,7 @@ ok("360 폰 가로 넘침 없음", (await wide(v360)) <= 0);
 // #43 손님 가게 목록: 우기식당은 사장님이 누른 「여유」 대신 「오는 손님으로 빈자리 참」
 await v360.click('[data-act="list"]');
 await v360.waitForSelector('[data-act="shop"]', { timeout: 8000 }).catch(() => {});
-const lsOf = (name) => v360.$$eval('[data-act="shop"]', (xs, n) => (xs.find((x) => x.innerText.includes(n))?.querySelector(".cw .t")?.innerText || ""), name);
+const lsOf = (name) => v360.$$eval('button[data-act="shop"]', (xs, n) => (xs.find((x) => x.innerText.includes(n))?.querySelector(".cw .t")?.innerText || ""), name);
 ok("손님 가게 목록: 우기식당 「오는 손님으로 빈자리 참」", (await lsOf("우기식당 을지로점")) === "오는 손님으로 곧 만석", await lsOf("우기식당 을지로점"));
 ok("손님 가게 목록: 을지정육(오는 손님 있어도 자리 남음)은 상태 그대로", ["빈자리 많음", "빈자리 조금"].includes(await lsOf("을지정육")), await lsOf("을지정육"));
 ok("손님 가게 목록: 22:00에 닫은 명품 을지순대국은 「영업 종료」(#118)", (await lsOf("명품 을지순대국")) === "영업 종료", await lsOf("명품 을지순대국"));
@@ -144,14 +144,14 @@ const ra = await own("ra");
 // 오는 중 칸은 늘 두 줄(높이 고정, 점검 3), 아무도 안 오면 위 줄 「오는 중 없음」·아래 줄 빈자리 전부
 ok("아무도 안 오는 가게: 오는 중 없음 · 빈자리 전부", (await text(ra, ".coming b")) === "오는 중 없음" && /^새 손님 받을 빈자리 (\d+)석\(\1석 중\)$/.test(await text(ra, ".seatl")) && (await ra.$$(".segl")).length === 0, `${await text(ra, ".coming b")} / ${await text(ra, ".seatl")}`);
 
-// 서울시 판 숫자·보고서
+// 서울시 판 숫자·빈자리 칸
 const city = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "서울시 판");
 await city.goto(`${BASE}/city?r=${ROOM}#today`);
 await city.waitForSelector(".nums");
 ok("서울시 판: 코스 받은 3팀(9명) · 가상 3팀 포함", /코스 받은 3팀\(9명\) 중 0팀 계산 · 가상 3팀 포함/.test(await text(city, ".nums")), await text(city, ".nums"));
-// 구청 주무관 대역(12/10): 다시 보는 밤인지 분명히, 열쇠 없는 화면에도 구청 할 일, 동마다(중구·종로구) 따로
-// 12/17 한 장으로 합침: 탭 대신 같은 장 안 자리 단추(둘째 줄)
-ok("서울시 판: 자리 단추 「다시 보는 밤」", (await text(city, '[data-act="jump"][data-t="today"]')) === "다시 보는 밤", await text(city, '[data-act="jump"][data-t="today"]'));
+// 구청 주무관 대역(12/10): 지난 밤인지 분명히, 열쇠 없는 화면에도 구청 할 일, 동마다(중구·종로구) 따로
+// 한 장(오늘 밤 + 일·월·년 통계): 둘째 줄 자리 단추, 지난 밤을 보는 중이면 「지난 밤 데이터」
+ok("서울시 판: 자리 단추 「지난 밤 데이터」", (await text(city, '[data-act="jump"][data-t="today"]')) === "지난 밤 데이터", await text(city, '[data-act="jump"][data-t="today"]'));
 ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "9월 11일(금) 밤 22시로 다시 봄 · 시범 운영 동네", await text(city, ".band .k"));
 // 띠 셋째 칸 「무엇을」(#63 점검 6): 다른 PC는 「지금 사람이 할 일 없음」과 규칙대로 자동인 일, 시연 말은 한 마디로
 // 23시 제안 대상은 23시에 문 연 골목 가게만(#118), 가게 수는 #121 가게 넓히기로 늘어 숫자만 봄
@@ -174,20 +174,9 @@ const lay = await city.evaluate(() => { const r = (s) => document.querySelector(
 ok("띠 바로 아래 숫자 칸, 그 아래 지도(왼쪽)·빈자리 칸(오른쪽), 모두 첫 화면 안에서 시작", lay.nt >= lay.b && lay.nt - lay.b < 40 && lay.nb <= lay.h && lay.st > lay.nb && lay.st - lay.nb < 60 && lay.sl > lay.ml && lay.st < lay.h - 200 && lay.mt < lay.h - 200, lay);
 const whyAll = await city.$$eval(".why", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ")).join(" | "));
 ok("서울시 판: 여유 수에서 오는 손님으로 찬 곳 빼고 따로 셈(#43)", /빈자리 많은 골목 가게 \d+곳 · 다 참 1곳/.test(whyAll), whyAll);
-await city.click('[data-act="jump"][data-t="report"]');
-await city.waitForSelector(".rep .sum", { timeout: 8000 }).catch(() => {});
-ok("보고서: 진행판 가상 손님 3팀 포함", (await text(city, ".rep .sum")).startsWith("쿠폰 받은 팀 3팀 9명(시연 관리자 화면 가상 손님 3팀 포함)"), await text(city, ".rep .sum"));
-// 성과 지표(기획안 8장 실증 목표와 나란히): 구청이 받는 밤 지표 보고서
-const kp = await city.$$eval(".kpi tbody tr", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()));
-ok("성과 지표 다섯 줄", kp.length === 5, kp);
-ok("참여 가게 · 쿠폰 사용: 0건, 티켓 3팀 중 0팀(가상 포함) · 기획안 목표 쿠폰 1,000건", /^참여 가게 · 쿠폰 사용 골목상권 가게 계산에 쓴 쿠폰 0건 쿠폰 받은 3팀 중 0팀 계산 · 0% · 가상 3팀 포함 가게 100곳 · 쿠폰 사용 1,000건$/.test(kp[0] || ""), kp[0]);
-ok("참여 가게 야간 매출: 결제 금액(할인 전) 굵게 · 할인·수수료 둘째 줄 · 기획안 목표", /^참여 가게 야간 매출 쿠폰 손님 결제 금액\(할인 전\) 0원 할인 0원 · 중개 수수료 0원 대조 상권 같은 업종보다 15% 더$/.test(kp[1] || ""), kp[1]);
-ok("체류 시간 연장 · 외국인 이용: 기획안 목표 그대로", /귀가 안내 3,000건$/.test(kp[2] || "") && /QR 쿠폰 300건 · AI 대화 1만 건$/.test(kp[3] || ""), kp.slice(2, 4));
-// 목표 칸은 기획안 원문 그대로 「붐빈 시간 적중률 80% 이상, 크게 빗나간 시간 1% 이하」, 크게 빗나간 시간도 자료(data.json 0.2%)로
-ok("예보 정확도 88% · 크게 빗나간 시간 0.1% · 기획안 목표 원문(12/15 새 방법)", /^예보 정확도 1시간 전 붐빔 예보 적중률\(AI가 학습하지 않은 48주로 검증\) 88\.8% 붐빈 시간 적중률 80% 이상, 오차가 큰 시간 1% 이하$/.test(kp[4] || ""), kp[4]);
-const repSot = await city.$$eval(".rep .tw tbody tr", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()).find((t) => t.startsWith("우기식당 을지로점")) || "");
-ok("보고서 가게마다: 우기식당 끝날 때 자리 「오는 손님으로 빈자리 참 · 사장님이 누른 것 여유」", repSot.startsWith("우기식당 을지로점 오는 손님으로 곧 만석 사장님이 누른 것 여유 "), repSot);
-ok("걱정 문장이 붐빔과 어긋나지 않음", !(await text(city, "#b3")).includes("걱정할 것 없음"), await text(city, "#b3"));
+// 통계 자리(일·월·년)는 방 기록과 따로, 시연 방 숫자는 위 오늘 밤 칸에만
+await city.click('[data-act="jump"][data-t="stats"]');
+ok("통계 자리: 일·월·년 통계와 서울시 건의", await city.waitForSelector("#stats .stiles", { timeout: 8000 }).then(() => true).catch(() => false) && /일·월·년 통계/.test(await text(city, "#stats .sth")), await text(city, "#stats .sth"));
 
 // 손님이 직접 티켓 → 가상 수는 그대로(메뉴를 아무거나로 돌려 받음)
 await v.click('[data-act="menus"]');
