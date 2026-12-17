@@ -336,6 +336,8 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .bzn { margin-top: 12px; font-size: 15px; color: var(--t3); line-height: 1.6; }
 .bzn b { color: var(--t1); }
 .bzn a { color: var(--moon2); text-decoration: underline; text-underline-offset: 3px; }
+.more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; padding: 0 18px; border-radius: 22px; background: rgba(157,178,255,.16); color: var(--moon2); font-size: 16px; font-weight: 800; text-decoration: none; }
+.more:hover { background: rgba(157,178,255,.26); }
 @media (max-width: 960px) { .bzg { grid-template-columns: minmax(0, 1fr); } .bzw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 640px) { .biz { padding-top: 30px; } .bzw { grid-template-columns: minmax(0, 1fr); } .yrs { gap: 6px; min-height: 200px; } .yx { gap: 6px; } .yr .b { width: 42%; } .yr .b em { font-size: 15px; } .yr .b.cs em { display: none; } .yr .tag { font-size: 15px; padding: 1px 6px; } }
 .screens { max-width: 1240px; margin: 0 auto; padding: 30px max(4vw, 16px) 34px; }
@@ -420,6 +422,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <li><a class="sl" href="/city">서울시</a></li>
       <li><a class="sl" href="/now">실시간 예보 현황</a></li>
       <li><a class="sl" href="/ai">AI 검증 결과</a></li>
+      <li><a class="sl" href="/data">데이터 활용</a></li>
+      <li><a class="sl" href="/biz">사업화 계획</a></li>
       <li><a class="sl go2" href="/tour">전체 둘러보기</a></li>
     </ul></nav>
   </div>
@@ -578,7 +582,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
   </div></div>
 
   <section class="diff" aria-labelledby="diffH">
-    <div class="dfh"><p>서울시 데이터와 다른 점</p><h2 id="diffH">서울시 데이터를 받아, 빈자리만큼 손님을 골목 가게로 보내요</h2></div>
+    <div class="dfh"><p>서울시 데이터와 다른 점</p><h2 id="diffH">서울시 데이터는 붐빔을 알려 주고, 밤예보 AI는 손님을 골목 빈자리로 보내요</h2></div>
     <div class="dfg">
       <div class="dfa"><p class="dfn">서울 실시간 도시데이터</p><b>지금 혼잡도와 12시간 예측 인구</b>
         <ol><li><i>1</i>장소마다 여유·보통·약간 붐빔·붐빔</li><li><i>2</i>AI가 앞으로 12시간 인구를 예측</li></ol>
@@ -587,6 +591,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
         <ol><li><i>1</i>골목 가게 빈자리만큼 손님을 나눠 보냄</li><li><i>2</i>계산대 QR로 할인과 결제를 셈</li><li><i>3</i>보낸 손님·결제와 밤 인구를 서울시 통계로</li><li><i>4</i>AI가 오늘 밤 행사를 찾아 예보에 더함</li></ol>
         <p class="dfe">붐비는 밤이 골목 가게 매출로 이어져요</p></div>
     </div>
+    <a class="more" href="/data">서울시 데이터 넷을 어디에 어떻게 썼는지 보기 →</a>
   </section>
 
   <section class="biz" aria-labelledby="bizH">
@@ -610,6 +615,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <div><p>귀가 연결<small>2027 하반기~</small></p><b>연결 1명당 500원</b><span>택시 플랫폼·심야 운송에 막차 뒤 귀가 방문객 연결(플랫폼이 냄)</span></div>
     </div>
     <p class="bzn">가게 수익 계산(추정): 빈 시간에 온 한 팀이 4만 원을 쓰면 <b>남는 돈 약 2만 3천 원</b>(재료비 1만 4천 원, 할인 2,000원, 수수료 1,000원) · <b>AI 운영비 2028년 연 약 2,200만 원, 매출의 2.2%</b>(가게 1,500곳, 가게 한 곳에 연 약 1만 4천 원, 추정, <a href="/ai#year">계산 보기</a>) · 자료: 밤예보 AI 예선 기획안 7장, 서울시 보도자료(2026.8.20)</p>
+    <a class="more" href="/biz">수익원·가게 수익·시범 운영 지표까지 사업화 계획 보기 →</a>
   </section>
 
   <section class="screens">

@@ -283,7 +283,7 @@ function navR() {
 // 12/16 22:23 기획자 지시: 머리줄은 모든 화면과 같은 것(tokens.css .snav), 서울시 칸은 둘째 줄
 //   실시간 보기(/now)는 12/17 기획자 지시로 머리줄 메뉴 「실시간 예보 현황」(서울시 둘째 줄에서 뺌)
 try { if (window.top !== window) document.body.classList.add("inframe"); } catch { document.body.classList.add("inframe"); }
-const SNAV = [["/guest", "손님"], ["/owner", "사장님"], ["/city", "서울시"], ["/now", "실시간 예보 현황"], ["/ai", "AI 검증 결과"]];
+const SNAV = [["/guest", "손님"], ["/owner", "사장님"], ["/city", "서울시"], ["/now", "실시간 예보 현황"], ["/ai", "AI 검증 결과"], ["/data", "데이터 활용"], ["/biz", "사업화 계획"]];
 function nav() {
   const d = S.snap;
   return `<header class="snav"><div class="in"><a class="sb" href="/" target="_top" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
