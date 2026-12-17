@@ -147,25 +147,27 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 
 /* 장면 0 (해결하려는 문제): 상권 수와 밤 매출 두 막대, 발달상권 16% → 63%
    숫자는 기획안 3-1과 같은 원자료(analysis/결과5_밤매출.md, 서울시 상권분석서비스 추정매출 2025년 4개 분기, 상권 자료 OA-15572) */
-.sh0 { position: absolute; left: 64px; right: 64px; top: 176px; display: grid; gap: 14px; }
-.sh0 .rw { display: grid; grid-template-columns: 150px minmax(0, 1fr); align-items: center; gap: 18px; }
-.sh0 .rw > b { font-size: 22px; font-weight: 800; line-height: 1.25; }
-.sh0 .rw > b small { display: block; font-size: 17px; font-weight: 700; color: var(--t2); }
-.sh0 .bar { position: relative; height: 84px; display: flex; gap: 3px; }
-.sh0 .bar i { position: relative; height: 100%; border-radius: 10px; display: flex; flex-direction: column; justify-content: center; padding: 0 16px; overflow: hidden; white-space: nowrap; font-style: normal; transform-origin: 0 50%; }
-.sh0 .bar i b { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.1; }
-.sh0 .bar i span { font-size: 17px; font-weight: 700; }
-.sh0 .bar .dv { background: var(--c4); color: #fff; }
-.sh0 .bar .al { background: rgba(45,212,191,.22); color: #CFFAF3; box-shadow: inset 0 0 0 2px rgba(45,212,191,.55); }
-.sh0 .bar .et { background: var(--r3, #2A3358); color: var(--t2); }
-.sh0 .fl { height: 44px; margin-left: 168px; position: relative; }
-.sh0 .fl svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.k14 { position: absolute; left: 64px; top: 512px; width: 760px; display: flex; align-items: center; gap: 22px; padding: 18px 26px; border-radius: 22px; background: var(--r1); border: 1px solid var(--ln); }
-.k14 b { flex: none; font-size: 56px; font-weight: 800; letter-spacing: -0.03em; color: #FF9CC8; line-height: 1; }
-.k14 b small { font-size: 26px; margin-left: 2px; }
-.k14 p { font-size: 22px; font-weight: 700; line-height: 1.4; }
-.k14 p span { display: block; font-size: 18px; font-weight: 600; color: var(--t2); }
-.src0 { position: absolute; left: 860px; right: 64px; top: 530px; font-size: 17px; line-height: 1.5; color: var(--t2); }
+.ch0 { position: absolute; left: 64px; top: 160px; width: 1152px; height: 300px; overflow: visible; }
+.ch0 rect.dv { fill: var(--c4); } .ch0 rect.al { fill: rgba(45,212,191,.20); stroke: rgba(45,212,191,.62); stroke-width: 2; } .ch0 rect.et { fill: var(--r3); }
+.ch0 path { stroke-width: 1.5; } .ch0 path.dv { fill: url(#gr0d); stroke: rgba(255,156,200,.55); } .ch0 path.al { fill: url(#gr0a); stroke: rgba(45,212,191,.5); } .ch0 path.et { fill: rgba(150,165,210,.12); stroke: rgba(150,165,210,.3); }
+.ch0 text { font-family: inherit; font-weight: 800; }
+.ch0 .pc { font-size: 30px; letter-spacing: -0.02em; dominant-baseline: auto; } .ch0 .nm { font-size: 18px; font-weight: 700; }
+.ch0 .pc.dv, .ch0 .nm.dv { fill: #fff; } .ch0 .pc.al, .ch0 .nm.al { fill: #CFFAF3; } .ch0 .nm.et { fill: var(--t2); }
+.ch0 .rl { font-size: 24px; fill: var(--t1); } .ch0 .rs { font-size: 18px; font-weight: 700; fill: var(--t2); }
+.k14 { position: absolute; left: 64px; top: 482px; width: 1152px; display: grid; grid-template-columns: 470px minmax(0, 1fr); align-items: center; gap: 30px; padding: 18px 28px; border-radius: 22px; background: var(--r1); border: 1px solid var(--ln); }
+.k14 .kl { display: flex; align-items: center; gap: 20px; }
+.k14 .kl b { flex: none; min-width: 112px; text-align: right; font-size: 60px; font-weight: 800; letter-spacing: -0.03em; color: #FF9CC8; line-height: 1; font-variant-numeric: tabular-nums; }
+.k14 .kl b small { font-size: 28px; margin-left: 2px; }
+.k14 .kl p { font-size: 21px; font-weight: 700; line-height: 1.4; }
+.k14 .kr { display: grid; gap: 8px; }
+.k14 .kh { font-size: 16px; font-weight: 700; color: var(--t2); }
+.k14 .kb { display: grid; grid-template-columns: 92px minmax(0, 1fr) 118px; align-items: center; gap: 12px; font-size: 18px; font-weight: 700; }
+.k14 .kb i { display: block; height: 22px; }
+.k14 .kb u { display: block; height: 100%; width: var(--w, 100%); border-radius: 4px; clip-path: inset(0 100% 0 0 round 4px); }
+.k14 .kb.dv u { background: var(--c4); } .k14 .kb.al u { background: rgba(45,212,191,.75); }
+.k14 .kb em { font-style: normal; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.k14 .kb.dv em { color: #FF9CC8; } .k14 .kb.al em { color: #CFFAF3; }
+.src0 { position: absolute; left: 64px; right: 64px; top: 636px; font-size: 16px; line-height: 1.5; color: var(--t2); }
 
 /* 장면 2: 오늘 밤 예보 막대 + 성적 */
 .chart { position: absolute; left: 64px; top: 170px; width: 700px; height: 470px; padding: 24px 28px 18px; border-radius: 24px; background: var(--r1); border: 1px solid var(--ln); }
@@ -476,14 +478,10 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
         <div class="sky d" id="skyD"></div><div class="sky n" id="skyN"></div><div class="sky m" id="skyM"></div>
         <div class="bgd"></div>
 
-        <!-- 장면 0 (해결하려는 문제): 기획안 3-1 「큰길은 붐비고 골목은 비고」, 상권 수 16%인 발달상권이 상권 밤 매출 63% -->
+        <!-- 장면 0 (해결하려는 문제): 기획안 3-1 「큰길은 붐비고 골목은 비고」, 상권 수 16%인 발달상권이 상권 밤 매출 63%, 12/17 밤 곡선 띠 그래프로 다시(같은 범주끼리 위아래를 이음) -->
         <div class="g" id="g0">
-          <div class="sh0">
-            <div class="rw o" id="r0a"><b>상권 수<small>서울 1,577곳</small></b><div class="bar" id="b0a"><i class="dv" style="flex:15.8"><b>16%</b><span>발달상권</span></i><i class="al" style="flex:65.9"><b>66%</b><span>골목상권</span></i><i class="et" style="flex:18.3"><span>전통시장·관광특구</span></i></div></div>
-            <div class="fl o" id="fl0"><svg viewBox="0 0 1000 44" preserveAspectRatio="none" aria-hidden="true"><path d="M0 0 L158 0 L632 44 L0 44 Z" fill="rgba(214,31,105,.30)"/></svg></div>
-            <div class="rw o" id="r0b"><b>밤 매출<small>밤 9시~새벽 6시</small></b><div class="bar" id="b0b"><i class="dv" style="flex:63.2"><b>63%</b><span>발달상권</span></i><i class="al" style="flex:19.5"><b>20%</b><span>골목상권</span></i><i class="et" style="flex:17.3"><span>그 밖</span></i></div></div>
-          </div>
-          <div class="k14 o" id="k14"><b>14<small>배</small></b><p>상권 하나 밤 매출, 발달상권이 골목상권의 14배<span>가운데값 128.4억 원 대 9.4억 원</span></p></div>
+          <svg class="ch0" id="ch0" viewBox="0 0 1152 300" aria-hidden="true"><defs><clipPath id="cp0a"><rect id="cr0a" x="168" y="-2" width="0" height="80"/></clipPath><clipPath id="cp0b"><rect id="cr0b" x="168" y="222" width="0" height="80"/></clipPath><clipPath id="cp0r"><rect id="cr0r" x="160" y="78" width="1000" height="0"/></clipPath><linearGradient id="gr0d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D61F69" stop-opacity=".30"/><stop offset="1" stop-color="#D61F69" stop-opacity=".62"/></linearGradient><linearGradient id="gr0a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF" stop-opacity=".26"/><stop offset="1" stop-color="#2DD4BF" stop-opacity=".12"/></linearGradient></defs><g class="lb" id="lb0a"><text class="rl" x="0" y="34">상권 수</text><text class="rs" x="0" y="62">서울 1,577곳</text></g><g class="lb" id="lb0b"><text class="rl" x="0" y="258">밤 매출</text><text class="rs" x="0" y="286">밤 9시~새벽 6시</text></g><g class="rb" id="rb0" clip-path="url(#cp0r)"><path class="et" d="M973.4 80 C973.4 150 983.2 150 983.2 220 L1152.0 220 C1152.0 150 1152.0 150 1152.0 80 Z"/><path class="al" d="M326.2 80 C326.2 150 788.8 150 788.8 220 L979.2 220 C979.2 150 969.4 150 969.4 80 Z"/><path class="dv" d="M168.0 80 C168.0 150 168.0 150 168.0 220 L784.8 220 C784.8 150 322.2 150 322.2 80 Z"/></g><g clip-path="url(#cp0a)"><rect class="dv" x="168.0" y="0" width="154.2" height="76" rx="4"/><text class="pc dv" x="184.0" y="36" data-v="16">16%</text><text class="nm dv" x="184.0" y="62">발달상권</text><rect class="al" x="326.2" y="0" width="643.2" height="76" rx="4"/><text class="pc al" x="342.2" y="36" data-v="66">66%</text><text class="nm al" x="342.2" y="62">골목상권</text><rect class="et" x="973.4" y="0" width="178.6" height="76" rx="4"/><text class="nm et" x="989.4" y="45">전통시장·관광특구</text></g><g clip-path="url(#cp0b)"><rect class="dv" x="168.0" y="224" width="616.8" height="76" rx="4"/><text class="pc dv" x="184.0" y="260" data-v="63">63%</text><text class="nm dv" x="184.0" y="286">발달상권</text><rect class="al" x="788.8" y="224" width="190.3" height="76" rx="4"/><text class="pc al" x="804.8" y="260" data-v="20">20%</text><text class="nm al" x="804.8" y="286">골목상권</text><rect class="et" x="983.2" y="224" width="168.8" height="76" rx="4"/><text class="nm et" x="999.2" y="269">그 밖</text></g></svg>
+          <div class="k14 o" id="k14"><div class="kl"><b>14<small>배</small></b><p>상권 하나 밤 매출,<br>발달상권이 골목상권의 14배</p></div><div class="kr"><p class="kh">상권 하나 밤 매출 가운데값</p><div class="kb dv"><span>발달상권</span><i><u id="kbA"></u></i><em>128.4억 원</em></div><div class="kb al"><span>골목상권</span><i><u id="kbB" style="--w:7.32%"></u></i><em>9.4억 원</em></div></div></div>
           <p class="src0 o" id="src0">자료: 서울시 상권분석서비스 추정매출(2025년 4개 분기), 상권 영역(OA-15572)</p>
         </div>
 

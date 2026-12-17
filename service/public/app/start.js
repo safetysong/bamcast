@@ -246,19 +246,34 @@ function build(V) {
   });
   const exm = document.querySelector(".exm");
   if (exm) FN.push((t) => { exm.style.opacity = win(t, 19, 51, 0.4); });
-  /* 장면 0 (−6.5~0초): 상권 수 막대가 차고, 밤 매출 막대가 차며 발달상권 칸이 16%에서 63%로 넓어짐, 14배 */
-  inn($("r0a"), T0 + 0.3, { dx: -24, dy: 0, b: 0 });
-  inn($("r0b"), T0 + 1.6, { dx: -24, dy: 0, b: 0 });
-  base($("fl0"), { o: 0 }); T($("fl0"), T0 + 2.7, 0.5, { o: 1 });
-  inn($("k14"), T0 + 3.4, { dy: 14 });
-  inn($("src0"), T0 + 3.8, { dy: 0, b: 0 });
-  // 12/17: scaleX는 글씨까지 눌려 보여서(「혼잡」) 잘라 드러냄(clip-path)
-  [["b0a", T0 + 0.5], ["b0b", T0 + 1.8]].forEach(([id, t0]) => {
-    const segs = [...$(id).children];
-    FN.push((t) => segs.forEach((sg, j) => { const u = eo(P(t, t0 + j * 0.18, 0.7)); sg.style.clipPath = u >= 1 ? "" : `inset(0 ${((1 - u) * 100).toFixed(2)}% 0 0 round 10px)`; sg.style.opacity = P(t, t0 + j * 0.18, 0.2); }));
+  /* 장면 0 (−6.5~0초), 12/17 밤 다시: 상권 수 막대가 왼쪽부터 차고(숫자가 0에서 올라감) → 같은 범주끼리 곡선 띠가 아래로 흐름 →
+     밤 매출 막대가 차며 발달상권이 16%에서 63%로 넓어짐 → 14배 칸에 상권 하나 밤 매출 가운데값 두 막대를 실제 길이 비율로 */
+  const svg0 = $("ch0");
+  if (svg0) {
+    const crA = $("cr0a"), crB = $("cr0b"), crR = $("cr0r"), lbA = $("lb0a"), lbB = $("lb0b"), rb0 = $("rb0");
+    const pcA = [...svg0.querySelectorAll("g[clip-path='url(#cp0a)'] .pc")], pcB = [...svg0.querySelectorAll("g[clip-path='url(#cp0b)'] .pc")];
+    const tA = T0 + 0.3, tR = T0 + 1.1, tB = T0 + 1.8, tG = T0 + 2.7;
+    const cnt = (els, t0) => { const u = eo(P(t, t0, 0.9)); els.forEach((e) => { const v = Math.round(+e.dataset.v * u) + "%"; if (e.textContent !== v) e.textContent = v; }); };
+    let t = 0;
+    FN.push((tt) => {
+      t = tt;
+      lbA.style.opacity = P(tt, tA - 0.1, 0.3); lbB.style.opacity = P(tt, tB - 0.1, 0.3);
+      crA.setAttribute("width", (1000 * eo(P(tt, tA, 0.9))).toFixed(1));
+      crB.setAttribute("width", (1000 * eo(P(tt, tB, 0.9))).toFixed(1));
+      crR.setAttribute("height", (146 * eio(P(tt, tR, 0.9))).toFixed(1));
+      cnt(pcA, tA); cnt(pcB, tB);
+      const g = Math.sin(Math.PI * P(tt, tG, 1.4));   // 다 차오른 뒤 발달상권 띠가 한 번 밝아짐
+      rb0.style.filter = g > 0.02 ? `drop-shadow(0 0 ${12 * g}px rgba(244,114,182,.65))` : "none";
+    });
+  }
+  inn($("k14"), T0 + 3.0, { dy: 14 });
+  inn($("src0"), T0 + 3.6, { dy: 0, b: 0 });
+  const k14b = $("k14")?.querySelector("b"), kbA = $("kbA"), kbB = $("kbB");
+  FN.push((t) => {
+    const u = eo(P(t, T0 + 3.3, 0.9)), n = String(Math.max(1, Math.round(14 * u)));
+    if (k14b && k14b.firstChild && k14b.firstChild.nodeValue !== n) k14b.firstChild.nodeValue = n;
+    [[kbA, T0 + 3.3], [kbB, T0 + 3.5]].forEach(([el, t0]) => { if (!el) return; const v = eo(P(t, t0, 0.8)); el.style.clipPath = v >= 1 ? "none" : `inset(0 ${((1 - v) * 100).toFixed(2)}% 0 0 round 4px)`; });
   });
-  const fl0 = $("fl0");
-  FN.push((t) => { const g = Math.sin(Math.PI * P(t, T0 + 2.7, 1.6)); fl0.style.filter = g > 0.02 ? `drop-shadow(0 0 ${14 * g}px rgba(244,114,182,.7))` : "none"; });
 
   /* 장면 1 (0~9초): 자료 넷이 하나씩 날아가 실제 「실시간 예보 현황」 화면에 닿고, 그 화면은 AI가 한 줄씩 채워 가는 모습(찍은 그림 n0~n8)으로 바뀜 */
   ["s1", "s2", "s3", "s4"].forEach((id, i) => inn($(id), 0.15 + i * 0.3, { dx: -30, dy: 0 }));
