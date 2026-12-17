@@ -39,9 +39,17 @@ export async function fetchNight(key, night, codes, f = fetch) {
       const r = await f(url, { signal: AbortSignal.timeout(10000) });
       if (!r.ok) return { why: "응답 " + r.status };
       const j = await r.json();
-      const code = j && j.Spop250mLocalResdDong && j.Spop250mLocalResdDong.RESULT && j.Spop250mLocalResdDong.RESULT.CODE;
+      // 결과 번호: 자료가 있으면 서비스 이름 칸 안에, 없거나 요청이 틀리면(INFO-200·INFO-100·ERROR-…) 맨 위 RESULT에 옴
+      const b = j && j.Spop250mLocalResdDong;
+      const res = (b && b.RESULT) || (j && j.RESULT) || null;
+      const code = res && res.CODE ? String(res.CODE).slice(0, 12) : "";
       got = parseSpop(j, codes);
-      if (!got) return { why: code && code !== "INFO-000" ? "공개 전(" + String(code).slice(0, 12) + ")" : "공개 전이거나 모양이 다름" };
+      if (!got) {
+        const tag = `${ymd(day)}/${two(h)}`;
+        if (code === "INFO-200") return { why: `공개 전(${code} ${tag})` };
+        if (code && code !== "INFO-000") return { why: `서울시 답 ${code} ${tag}` };
+        return { why: `모양이 다름(줄 ${b && Array.isArray(b.row) ? b.row.length : 0} ${tag})` };
+      }
     } catch (e) {
       return { why: e && e.name === "TimeoutError" ? "10초 넘음" : "연결 실패" };
     }

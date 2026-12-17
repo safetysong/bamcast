@@ -50,6 +50,11 @@ ok("값 9개씩, 반올림", r.c && r.c[CODES[0]].length === 9 && r.c[CODES[0]][
 ok("키는 주소에만(인코딩), 결과에 없음", !JSON.stringify(r).includes("키"));
 r = await fetchNight("키", "2026-12-13", CODES, fake("2026-12-13"));
 ok("다음 날(새벽) 자료가 공개 전이면 못 받음 + 까닭", !r.c && /공개 전/.test(r.why), r);
+ok("공개 전 까닭에 날·시각이 남음", /INFO-200 20261214\/00/.test(r.why), r);
+r = await fetchNight("키", "2026-12-11", CODES, async () => ({ ok: true, json: async () => ({ RESULT: { CODE: "INFO-100", MESSAGE: "인증키가 유효하지 않습니다." } }) }));
+ok("맨 위 오류 번호는 따로(공개 전과 섞지 않음)", !r.c && r.why === "서울시 답 INFO-100 20261211/19", r);
+r = await fetchNight("키", "2026-12-11", CODES, async () => ({ ok: true, json: async () => ({ Spop250mLocalResdDong: { RESULT: { CODE: "INFO-000" }, row: [{ H_DNG_CD: "1", SPOP: "1" }] } }) }));
+ok("모양이 다르면 줄 수가 남음", !r.c && r.why === "모양이 다름(줄 1 20261211/19)", r);
 r = await fetchNight("키", "2026-12-11", CODES, async () => ({ ok: false, status: 500 }));
 ok("서버 오류는 까닭만", !r.c && r.why === "응답 500", r);
 r = await fetchNight("키", "2026-12-11", CODES, async () => { throw new Error("x"); });
