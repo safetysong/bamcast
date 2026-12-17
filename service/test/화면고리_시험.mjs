@@ -830,7 +830,9 @@ ok(/^알아들은 것: 4명 · 한식 · /.test(hd) && await kask.inputValue('.a
   const kf = await kask.context().newPage();
   await kf.goto(`${BASE}/?r=${ROOM}`);
   await kf.waitForSelector('[data-act="take"]');
-  ok(await kf.evaluate((r) => localStorage.getItem("bamcast.c." + r) === null && localStorage.getItem("bamcast.t." + r) === null, ROOM) && !(await kf.locator(".askst.heard").count()), "다시 들어오면 처음부터: 조건·쓴 글·티켓 기록 없음");
+  // 판정은 새로 연 화면으로(먼저 열린 kask 창은 그대로 쓰던 중이라 저장소에 다시 쓸 수 있음)
+  const k0 = await condsOf(kf);
+  ok(k0.ppl !== "4명" && k0.menu !== "한식" && !k0.bud && !(await kf.locator(".askst.heard").count()) && !(await kf.locator('[data-act="scan"]').count()), `다시 들어오면 처음부터: 조건·쓴 글·티켓 화면 없음 ${JSON.stringify(k0)}`);
   await kf.close();
 }
 // 못 알아들으면 조건·코스 그대로, 「조건은 그대로예요」만

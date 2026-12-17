@@ -60,7 +60,8 @@ const NBUS = { 을지로3가: ["N15 N26 N30 N31 N37 N62 N73", 73], 종로3가: [
 //   고른 언어(lang)와 진행판 열쇠(demo.*)는 손님 기록이 아니라 그대로 둠
 if (!/(^#|&)pay=/.test(location.hash) && window.top === window) {
   const r = ROOM || "live";
-  for (const k of ["t.", "r.", "w.", "m.", "q.", "k.", "c.", "h.", "n."]) store.set(k + r, null);
+  // m.(이 폰이 받은 티켓 번호)만 남김: 처음부터 다시 받아도 옛 티켓의 안 쓴 쿠폰·오는 중 자리를 돌려놓게(take의 prev)
+  for (const k of ["t.", "r.", "w.", "q.", "k.", "c.", "h.", "n."]) store.set(k + r, null);
   for (const k of ["people", "rideDir", "rideGender"]) store.set(k, null);
   try { Object.keys(localStorage).filter((k) => k.startsWith("bamcast.dmseen.")).forEach((k) => localStorage.removeItem(k)); } catch { /* 저장 안 되는 창 */ }
 }
@@ -1105,7 +1106,9 @@ async function take() {
   if (!ids.length || S.busy) return;
   S.busy = true; S.err = ""; render();
   // 이 폰이 받은 옛 티켓이면 번호를 같이 보내 그 안 쓴 쿠폰을 돌려놓음(가게마다 10장·오는 중 인원을 헛되이 잡지 않게, 12/10 #62)
-  const prev = S.tk && S.tk === store.get(MK) ? S.tk : undefined;
+  // 다시 들어와 티켓 화면이 비었으면(S.tk 없음) 이 폰이 마지막에 받은 티켓을 바꿈, 친구 링크로 연 남의 티켓은 안 건드림
+  const mine = store.get(MK);
+  const prev = mine && (!S.tk || S.tk === mine) ? mine : undefined;
   const r = await api("ticket", { people: S.people, stops: ids, lang: L, prev, rq: reqId(KK, 8) });
   S.busy = false;
   if (!r.ok) { S.err = tErr(r.data.error) || t("tkFail"); return render(); }

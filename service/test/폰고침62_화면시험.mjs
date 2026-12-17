@@ -178,7 +178,8 @@ await sleep(2500);
 ok(await w.evaluate(() => document.querySelector(".how")?.open === true), "다른 폰이 눌러 다시 그려도 「예보 보는 법」 열린 채");
 
 // ⑧ 찍기 화면에서 카메라 켠 뒤 언어를 바꾸면 카메라를 끄고 「카메라 켜기」 단추가 다시 나옴
-await v.goto(`${BASE}/?r=${ROOM}`);
+// 다시 들어오면 처음부터(12/18)라 받은 티켓은 링크로 엶
+await v.goto(`${BASE}/?r=${ROOM}#t=${JSON.parse(await ls(v, "m." + ROOM))}`);
 await v.waitForSelector('[data-act="scan"]');
 await v.locator('[data-act="scan"]').first().click();
 await v.locator('[data-act="cam"]').click();
