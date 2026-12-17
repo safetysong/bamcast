@@ -212,7 +212,10 @@ const CH = [
 ];
 const END = 60;
 const STARTS = CH.map((c) => c[0]);
-const LEN = END - T0;
+// 보이는 영상의 시작: 장면 0이 다 그려진 때(T0 + 4.4), 그 앞 그려지는 모습은 영상에 넣지 않음(새로고침하면 0:00에서 깔끔한 장면으로 시작)
+const T0V = T0 + 4.4;
+STARTS[0] = T0V;
+const LEN = END - T0V;
 const chAt = (t) => { let i = 0; for (let k = 0; k < STARTS.length; k++) if (t >= STARTS[k]) i = k; return i; };
 
 function build(V) {
@@ -462,13 +465,13 @@ function render(t) {
   for (const [el, rec] of TW) draw(el, state(rec, t));
   for (const f of FN) f(t);
   STARTS.forEach((s, i) => { const e = STARTS[i + 1] ?? END; fills[i].style.width = `${clamp((t - s) / (e - s)) * 100}%`; });
-  const r = clamp((t - T0) / LEN) * 100;
+  const r = clamp((t - T0V) / LEN) * 100;
   kn.style.left = `${r}%`; thinb.style.width = `${r}%`;
   const ch = chAt(t), sec = Math.floor(t);
   if (sec !== lastSec || ch !== lastCh) {
     lastSec = sec; lastCh = ch;
-    ptime.innerHTML = `${fmt(t - T0)} / ${fmt(LEN)}<b>· ${esc(CH[ch][1])}</b>`;
-    seekEl.setAttribute("aria-valuenow", String(Math.floor(t - T0))); seekEl.setAttribute("aria-valuetext", `${fmt(t - T0)}, ${CH[ch][1]} 장면`);
+    ptime.innerHTML = `${fmt(Math.max(0, t - T0V))} / ${fmt(LEN)}<b>· ${esc(CH[ch][1])}</b>`;
+    seekEl.setAttribute("aria-valuenow", String(Math.max(0, Math.floor(t - T0V)))); seekEl.setAttribute("aria-valuetext", `${fmt(Math.max(0, t - T0V))}, ${CH[ch][1]} 장면`);
   }
 }
 let t = T0, last = performance.now(), playing = false, raf = 0, hold = 0;   // hold: 처음 열 때 다 그려진 장면 0을 보여 주는 초
@@ -496,12 +499,12 @@ function frame(now) {
   last = now; raf = requestAnimationFrame(frame);
 }
 const setPlay = (p) => { playing = p; paintPlay(); wake(); last = performance.now(); if (p && !raf) raf = requestAnimationFrame(frame); };
-function seek(to, play = playing) { hold = 0; t = clamp(to, T0, END); render(t); setPlay(play && t < END); }
-const toggle = () => { if (t >= END) seek(T0, true); else setPlay(!playing); };
+function seek(to, play = playing) { hold = 0; t = clamp(to, T0V, END); render(t); setPlay(play && t < END); }
+const toggle = () => { if (t >= END) seek(T0V, true); else setPlay(!playing); };
 playB.onclick = toggle;
 $("back").onclick = () => seek(t - 5, playing || t >= END);
 const ratioAt = (e) => { const r = seekEl.getBoundingClientRect(); return (e.clientX - r.left) / r.width; };
-const scrub = (e) => { t = T0 + clamp(ratioAt(e)) * LEN; render(t); };
+const scrub = (e) => { t = T0V + clamp(ratioAt(e)) * LEN; render(t); };
 seekEl.addEventListener("pointerdown", (e) => {
   if (e.button > 0) return;
   e.preventDefault(); dragging = true; resume = playing; playing = false; seekEl.classList.add("drag");
@@ -513,7 +516,7 @@ const endDrag = () => { if (!dragging) return; dragging = false; seekEl.classLis
 seekEl.addEventListener("pointerup", endDrag); seekEl.addEventListener("pointercancel", endDrag);
 seekEl.addEventListener("keydown", (e) => {
   const d = { ArrowLeft: -5, ArrowDown: -5, ArrowRight: 5, ArrowUp: 5, PageDown: -10, PageUp: 10 }[e.key];
-  if (d != null) seek(t + d); else if (e.key === "Home") seek(T0); else if (e.key === "End") seek(END); else if (e.key === " " || e.key === "Enter") toggle(); else return;
+  if (d != null) seek(t + d); else if (e.key === "Home") seek(T0V); else if (e.key === "End") seek(END); else if (e.key === " " || e.key === "Enter") toggle(); else return;
   e.preventDefault();
 });
 // 영상 틀을 누르면 재생·멈춤(조작 줄과 끝 장면 단추는 빼고)
@@ -538,7 +541,7 @@ const setFull = (on) => {
   document.documentElement.style.overflow = on ? "hidden" : "";
   fit(); (on ? $("close") : $("full")).focus();
 };
-$("full").onclick = () => { setFull(true); if (t >= END) seek(T0, true); else setPlay(true); };
+$("full").onclick = () => { setFull(true); if (t >= END) seek(T0V, true); else setPlay(true); };
 $("close").onclick = () => setFull(false);
 addEventListener("keydown", (e) => { if (full && e.key === "Escape") setFull(false); });
 
@@ -574,5 +577,5 @@ const q = new URLSearchParams(location.search), qs0 = q.get("s"), qs = +qs0, qt 
 if (qs0 != null && qs0 !== "" && qs >= 0 && qs < CH.length) seek((CH[qs + 1] ? CH[qs + 1][0] : END) - 0.6, false);
 else if (qt != null && qt !== "" && Number.isFinite(+qt)) seek(+qt, false);
 // 12/17 15:48 기획자 지시: 빈 상자에서 그려지는 중간 모습 대신 다 그려진 장면 0(해결하려는 문제)으로 열고 2.5초 보여 준 뒤 흐름
-else { t = T0 + 4.4; hold = 2.5; render(t); setPlay(true); }
+else { t = T0V; hold = 2.5; render(t); setPlay(true); }
 paintPlay(); wake(3500);

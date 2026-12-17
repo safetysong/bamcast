@@ -99,6 +99,7 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .clk.am i { background: #FDBA74; box-shadow: 0 0 16px rgba(253,186,116,.7); }
 .g { position: absolute; inset: 0; }
 .st .o, .st .g { will-change: transform, opacity; }
+.st:not(.ready) > :not(.bgd) { visibility: hidden; }   /* 장면을 다 짜기 전(자료를 받는 동안)에는 점 바탕만, 겹친 글씨가 잠깐 보이지 않게 */
 /* 무대 위: 장면 제목(바뀌면 살짝 올라오며), 이야기 속 시각 */
 .cap { position: absolute; left: 64px; top: 38px; right: 300px; }
 .cap p { font-size: 22px; font-weight: 700; color: var(--moon); }
@@ -116,9 +117,9 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .src li span { grid-column: 1; font-size: 19px; color: var(--t2); }
 .src li em { grid-row: 1 / span 2; grid-column: 2; font-style: normal; font-size: 18px; font-weight: 700; padding: 5px 12px; border-radius: 999px; background: rgba(157,178,255,.14); color: var(--moon2); }
 /* #117(12/17 기획자 지시): 실제 서비스 화면을 찍은 그림(tools/영상화면_찍기.mjs)을 겹쳐 두고 시각마다 바꿈 */
-.nowp { position: absolute; left: 676px; top: 176px; width: 540px; height: 464px; }
+.nowp { position: absolute; left: 676px; top: 232px; width: 540px; height: 352px; }   /* 찍은 그림(540×352 화면, 1.25배)과 같은 비율, 늘이면 글씨가 눌려 보임 */
 .nwv { position: absolute; inset: 0; border-radius: 22px; overflow: hidden; background: #0A1020; border: 1px solid rgba(157,178,255,.35); box-shadow: 0 20px 50px rgba(0,0,0,.4); }
-.nwv img { position: absolute; left: 0; top: 0; width: 540px; height: 464px; display: block; }
+.nwv img { position: absolute; left: 0; top: 0; width: 100%; height: auto; display: block; }
 .nowp .lbl, .rph .lbl { position: absolute; top: -40px; left: 8px; font-size: 21px; font-weight: 800; white-space: nowrap; }
 .nowp .lbl em, .rph .lbl em { font-style: normal; color: var(--moon); margin-right: 8px; }
 .nowp .lbl span { font-weight: 700; color: var(--t2); }

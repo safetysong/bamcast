@@ -59,8 +59,8 @@ function cards(V) {
   const S = V && V.서울시예측, Dd = S && S.단계;
   const c3 = Dd ? `<p class="n">잘못된 경보 ${Dd.서울시표시.헛경보}번 → ${Dd.AI.헛경보}번</p><p>정확도 ${r1(Dd.서울시표시.같음)}% → ${r1(Dd.AI.같음)}%(12월 둘째 주 시험 ${Dd.시험밤 || 5}밤) · 종합 점수 ${r1(Dd.서울시표시.F1)} → ${r1(Dd.AI.F1)} · 앞 밤들로만 배우고 학습하지 않은 다음 밤 ${num(Dd.AI.건수)}번 판단으로 검증, 「약간 붐빔 이상」 기준</p>` : `<p>시험 결과는 AI 검증 결과에 있어요</p>`;
   return `<div class="k3">
-      <div class="card"><h2><span class="badge sc">서울시</span>서울시 실시간 인구 예측을 10분마다 받음</h2><p>서울 실시간 도시데이터가 장소마다 주는 1~12시간 뒤 예측 인구를 그대로 받아, 붐빔 예보 AI의 입력으로 씀</p></div>
-      <div class="card"><h2><span class="badge ai1">붐빔 예보 AI</span>단계는 AI가 다시 판단</h2><p>서울시 예측에 붙은 단계 이름은 그 시각 실제 단계보다 기준이 낮아 「붐빔」을 너무 자주 말함, AI가 서울시 실시간 인구 예측·지금 인구·시각·장소를 보고 그 시각 서울시가 실제로 낼 단계를 판단(앞 밤들로 배운 분류 AI)</p></div>
+      <div class="card fl"><div class="fs"><h2><span class="badge sc">서울시</span>서울시 실시간 인구 예측을 10분마다 받음</h2><p>서울 실시간 도시데이터가 장소마다 주는 1~12시간 뒤 예측 인구를 그대로 받아, 붐빔 예보 AI의 입력으로 씀</p></div>
+      <div class="fs"><h2><span class="badge ai1">붐빔 예보 AI</span>단계는 AI가 다시 판단</h2><p>서울시 예측에 붙은 단계 이름은 그 시각 실제 단계보다 기준이 낮아 「붐빔」을 너무 자주 말함, AI가 서울시 실시간 인구 예측·지금 인구·시각·장소를 보고 그 시각 서울시가 실제로 낼 단계를 판단(앞 밤들로 배운 분류 AI)</p></div></div>
       <div class="card"><h2><span class="badge ai1">붐빔 예보 AI</span>서울시 혼잡도 예측보다 정확 · 1~3시간 뒤 단계</h2>${c3}<a class="cta" href="/ai#seoul">AI 검증 결과 보기</a></div>
     </div>`;
 }
@@ -81,9 +81,9 @@ function scanBlock(S) {
     else { if (e.date < g.d1) g.d1 = e.date; if (e.date > g.d2) g.d2 = e.date; if (!g.start && e.start) g.start = e.start; }
   }
   const SZ = { "큰": 0, "중간": 1, "작은": 2 };
-  const GL = [...G.values()].sort((a, b) => (b.area === PIN) - (a.area === PIN) || (SZ[a.size] ?? 3) - (SZ[b.size] ?? 3) || a.d1.localeCompare(b.d1) || (a.start || "").localeCompare(b.start || ""));
+  const GL = [...G.values()].sort((a, b) => !!b.here - !!a.here || (b.area === PIN) - (a.area === PIN) || (SZ[a.size] ?? 3) - (SZ[b.size] ?? 3) || a.d1.localeCompare(b.d1) || (a.start || "").localeCompare(b.start || ""));
   const more = GL.length > 12 ? `<p class="sw">그 밖 ${num(GL.length - 12)}건</p>` : "";
-  const li = GL.slice(0, 12).map((e, j) => `<li style="--d:${j * 70}ms"><span class="sd">${esc(md(e.d1))}${e.d2 !== e.d1 ? `~${esc(md(e.d2))}` : e.start ? ` ${esc(e.start)}` : ""}</span><span class="sa">${esc(e.area)}</span><span class="sn">${esc(e.name)}<small>${esc([e.venue, e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</small></span>${/^https:\/\//.test(e.url || "") ? `<a class="su" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">출처</a>` : ""}</li>`).join("");
+  const li = GL.slice(0, 12).map((e, j) => `<li style="--d:${j * 70}ms"><span class="sd">${esc(md(e.d1))}${e.d2 !== e.d1 ? `~${esc(md(e.d2))}` : e.start ? ` ${esc(e.start)}` : ""}</span><span class="sa">${esc(e.area)}</span><span class="sn">${e.here ? `<em class="hr">지금 이 대회</em>` : ""}${esc(e.name)}<small>${esc([e.venue, e.here ? "" : e.size ? `${e.size} 행사` : ""].filter(Boolean).join(" · "))}</small></span>${/^https:\/\//.test(e.url || "") ? `<a class="su" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer">출처</a>` : ""}</li>`).join("");
   return `<section class="scan" id="scan" aria-label="AI 오늘 밤 조사"><h2><span class="badge cl">밤 비서 AI</span>오늘부터 사흘 밤 행사, AI가 웹에서 찾음</h2>
     <p class="sw">공연·축제·경기처럼 서울 열린데이터광장에 아직 없는 오늘 밤 일을 밤 비서 AI(Claude)가 하루 두 번(12시·17시) 웹 검색으로 찾아 발달상권마다 묶음 · 출처 주소가 실제 검색 결과에 있던 것만 넣음 · ${who}</p>
     ${li ? `<ul class="sl">${li}</ul>${more}` : `<p class="sw">${esc(md(S.day))}~${esc(md(S.to || S.day))} 발달상권 10곳 근처에서 찾은 큰 행사가 없어요</p>`}${E}</section>`;

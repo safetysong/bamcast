@@ -172,12 +172,18 @@ export async function runScan(c, opts, from, emit) {
 }
 
 // 화면에 줄 한 판: 서버가 찾은 것(같은 날 마지막 칸)이 있으면 그것, 없으면 미리 찾아 둔 판에서 그 날부터 사흘
+// 고정 행사: 대회 공고(aifactory 9320)에 날짜·장소가 나온 본선, 웹 검색 결과와 상관없이 늘 목록에 붙임(here = 지금 이 대회)
+export const SCAN_FIXED = ["2026-12-18", "2026-12-19"].map((date) => ({
+  area: "성수", date, name: "2026 서울 야간경제 활성화 해커톤 본선(무박 2일)", url: "https://aifactory.space/ko/competitions/9320",
+  checked: true, start: date === "2026-12-18" ? "15:00" : "", venue: "KT&G 상상플래닛", kind: "모임", size: "작은", here: true,
+}));
+const withFixed = (ev, day, to) => [...SCAN_FIXED.filter((e) => e.date >= day && e.date <= to && !ev.some((x) => x && x.date === e.date && x.name === e.name)), ...ev];
 export function scanView(day, saved, pre) {
   const to = dayPlus(day, DAYS - 1);
   const effect = pre && pre.effect && typeof pre.effect === "object" ? pre.effect : null;
-  if (saved && Array.isArray(saved.events)) return { day, to, src: "server", t: saved.t, searches: saved.searches || 0, events: saved.events, effect };
+  if (saved && Array.isArray(saved.events)) return { day, to, src: "server", t: saved.t, searches: saved.searches || 0, events: withFixed(saved.events, day, to), effect };
   const ev = pre && Array.isArray(pre.events) ? pre.events.filter((e) => e && e.date >= day && e.date <= to) : [];
-  return { day, to, src: ev.length ? "pre" : "none", t: ev.length ? pre.t || "" : "", by: ev.length ? pre.by || "" : "", events: ev, effect };
+  return { day, to, src: ev.length ? "pre" : "none", t: ev.length ? pre.t || "" : "", by: ev.length ? pre.by || "" : "", events: withFixed(ev, day, to), effect };
 }
 
 // 예보에 반영(12/16 기획자 지시로 큰 행사만): 그 밤·그 번화가에서 찾은 큰 행사(지난 약 4년 큰 행사 36밤으로 잰 +9.9%)

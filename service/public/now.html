@@ -53,7 +53,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .fc.none { font-size: 15px; font-weight: 600; color: var(--t3); }
 .lab { display: none; }
 /* 2시간쯤 뒤 단계 · 붐빔 예보 AI: 이 칸만 달빛 테두리로 AI 칸임을 보임 */
-.ai { border-left: 3px solid var(--moon); padding-left: 12px; }
+.ai { padding-left: 0; }
 .ai .al { display: flex; align-items: center; gap: 8px; font-size: 18px; font-weight: 800; }
 .ai .al .lv { font-size: 16px; padding: 2px 10px; margin-top: 0; }
 .ai .as { font-size: 15px; font-weight: 600; color: var(--t3); margin-top: 2px; line-height: 1.4; }
@@ -62,7 +62,10 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .hd .hb { display: inline-block; background: var(--moon); color: #0B1020; border-radius: 10px; padding: 0 7px; font-size: 15px; margin-right: 4px; }
 .card .n { font-size: 24px; font-weight: 800; color: var(--t1); letter-spacing: -0.02em; }
 
-.k3 { margin-top: 24px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.k3 { margin-top: 24px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
+.card.fl { display: grid; gap: 0; padding: 0; }
+.card.fl .fs { padding: 16px 18px; }
+.card.fl .fs + .fs { border-top: 1px solid var(--ln); }
 .card { background: var(--r1); border: 1px solid var(--ln); border-radius: 16px; padding: 16px 18px; }
 .card h2 { font-size: 17px; font-weight: 800; }
 .card p { font-size: 15px; color: var(--t2); margin-top: 6px; line-height: 1.55; }
@@ -73,7 +76,8 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .badge.ai1 { background: var(--moon); color: #0B1020; }
 /* AI 오늘 밤 조사(12/14): 표 아래 목록, 발달상권 줄에는 그날 행사 수 */
 .evc { display: inline-block; margin-top: 4px; font-size: 15px; font-weight: 800; color: #0B1020; background: var(--moon); border-radius: 10px; padding: 1px 8px; }
-.scan { margin-top: 24px; background: var(--r1); border: 1px solid var(--ln); border-left: 3px solid var(--moon); border-radius: 16px; padding: 16px 18px; }
+.scan { margin-top: 24px; background: var(--r1); border: 1px solid var(--ln); border-radius: 16px; padding: 20px 22px; }
+.scan .hr { display: inline-flex; align-items: center; height: 26px; padding: 0 10px; margin-right: 8px; border-radius: 13px; background: var(--moon); color: #0B1020; font-size: 15px; font-style: normal; font-weight: 800; vertical-align: 1px; }
 .scan h2 { font-size: 18px; font-weight: 800; }
 .scan .sw { font-size: 15px; color: var(--t2); margin-top: 6px; line-height: 1.55; }
 .scan .sl { list-style: none; margin-top: 10px; display: grid; gap: 6px; }
@@ -86,7 +90,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .scan .sef { font-size: 15px; font-weight: 700; color: var(--t1); margin-top: 10px; }
 .src { margin-top: 26px; font-size: 15px; color: var(--t3); line-height: 1.6; border-top: 1px solid var(--ln); padding-top: 14px; }
 .err { margin-top: 24px; font-size: 17px; color: #F9A8D4; }
-.cta { display: inline-flex; align-items: center; height: 44px; padding: 0 16px; margin-top: 12px; border-radius: 22px; background: var(--r2); color: var(--t1); font-size: 16px; font-weight: 700; text-decoration: none; }
+.cta { width: fit-content; display: inline-flex; align-items: center; height: 44px; padding: 0 16px; margin-top: 12px; border-radius: 22px; background: var(--r2); color: var(--t1); font-size: 16px; font-weight: 700; text-decoration: none; }
 
 @media (max-width: 900px) {
   .nav ul { display: none; }
@@ -100,7 +104,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
   .scan .sl li { grid-template-columns: minmax(0, 1fr) auto; }
   .scan .sn { grid-column: 1 / -1; }
 }
-.what { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; max-width: 1000px; counter-reset: w; }
+.what { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-top: 18px; counter-reset: w; }
 .what li { counter-increment: w; background: var(--r1); border: 1px solid var(--ln); border-radius: 14px; padding: 14px 16px 14px 52px; position: relative; }
 .what li::before { content: counter(w); position: absolute; left: 14px; top: 14px; width: 26px; height: 26px; border-radius: 50%; background: var(--r3); color: var(--moon2); font-size: 15px; font-weight: 800; display: grid; place-items: center; }
 .what b { display: block; font-size: 17px; font-weight: 800; }
