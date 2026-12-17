@@ -25,7 +25,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .cap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px 14px; font-size: 16px; font-weight: 700; }
 .lg { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 15px; font-weight: 600; color: var(--t2); }
 .lg i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
-.plot { position: relative; min-height: 330px; }
+.plot { position: relative; min-height: 360px; }
 .plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .plot text { font-family: inherit; font-variant-numeric: tabular-nums; }
 .plot .hit { fill: transparent; cursor: pointer; outline: none; }
@@ -65,19 +65,21 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
 .pan { padding: 18px 20px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); }
 .pan h3 { font-size: 18px; font-weight: 800; }
-.mbw { position: relative; margin-top: 16px; }
-.mb { display: flex; gap: 2px; height: 58px; }
-.mb span { position: relative; display: flex; align-items: center; padding: 0 10px; font-size: 15px; font-weight: 800; color: #0B1020; white-space: nowrap; overflow: hidden; cursor: pointer; outline: none; }
-.mb span:first-child { border-radius: 10px 0 0 10px; } .mb span:last-child { border-radius: 0 10px 10px 0; }
+.mbw { position: relative; margin-top: 14px; padding-top: 34px; }
+.mb { display: flex; gap: 2px; height: 72px; }
+.mb span { position: relative; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 0 14px; color: #0B1020; white-space: nowrap; overflow: hidden; cursor: pointer; outline: none; transition: filter .15s; }
+.mb span:first-child { border-radius: 14px 0 0 14px; } .mb span:last-child { border-radius: 0 14px 14px 0; }
 .mb span:hover, .mb span:focus-visible, .mb span.on { filter: brightness(1.12); box-shadow: inset 0 0 0 2px #fff; }
-.mb span small { font-size: 15px; font-weight: 700; margin-left: 4px; }
-.mx { position: relative; height: 26px; margin-top: 6px; border-top: 1px solid var(--ln); font-size: 15px; color: var(--t3); font-variant-numeric: tabular-nums; }
-.mx span { position: absolute; top: 4px; transform: translateX(-50%); white-space: nowrap; }
-.mx span:first-child { transform: none; } .mx span:last-child { transform: translateX(-100%); }
-.ml span { cursor: pointer; } .ml b { font-weight: 800; color: var(--t1); margin-left: 4px; }
-@media (max-width: 600px) { .mb span small { display: none; } }
-.ml { display: grid; grid-template-columns: repeat(2, auto); align-items: center; justify-content: start; gap: 4px 18px; margin-top: 10px; font-size: 15px; color: var(--t2); }
-.ml i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+.mb em { font-style: normal; font-size: 15px; font-weight: 700; opacity: .8; }
+.mb b { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.brk { position: absolute; top: 22px; height: 10px; border: 1.5px solid var(--t3); border-bottom: 0; border-radius: 4px 4px 0 0; }
+.brk span { position: absolute; right: -2px; bottom: 14px; font-size: 15px; font-weight: 700; color: var(--t2); white-space: nowrap; }
+.ml { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 22px; margin-top: 14px; font-size: 15px; color: var(--t2); }
+.ml span { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 3.2em; align-items: center; gap: 8px; padding: 8px 0; border-top: 1px solid var(--ln); cursor: pointer; }
+.ml span b { font-weight: 800; color: var(--t1); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ml span small { font-size: 15px; color: var(--t3); text-align: right; font-variant-numeric: tabular-nums; }
+@media (max-width: 600px) { .ml { grid-template-columns: minmax(0, 1fr); } .mb b { font-size: 17px; } .mb span { padding: 0 10px; } }
+.ml i { width: 12px; height: 12px; border-radius: 3px; }
 .big { font-size: 30px; font-weight: 800; letter-spacing: -0.02em; margin-top: 12px; }
 .big small { font-size: 16px; color: var(--t2); font-weight: 700; margin-left: 6px; }
 .stp { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 8px; counter-reset: s; }
@@ -107,7 +109,7 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
 .src a { color: var(--moon2); }
 
 @media (max-width: 960px) { .top, .two { grid-template-columns: minmax(0, 1fr); } .who, .pil { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tl { grid-template-columns: minmax(0, 1fr); gap: 4px; } .tl::before { left: 7px; right: auto; top: 0; bottom: 0; width: 3px; height: auto; } .tl div { padding: 0 0 12px 32px; } }
-@media (max-width: 600px) { .who, .pil { grid-template-columns: minmax(0, 1fr); } .ml { grid-template-columns: repeat(2, auto); } table { font-size: 15px; } }
+@media (max-width: 600px) { .who, .pil { grid-template-columns: minmax(0, 1fr); } table { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -133,7 +135,7 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
     <figure class="ch" id="chart" aria-label="5년 매출(수익원별)과 비용, 억 원, 추정">
       <div class="cap"><span>5년 매출·비용(억 원, 추정)</span><span class="lg" id="lg"></span></div>
       <div class="plot" id="plot"><svg id="psvg" role="img" aria-label="5년 매출과 비용 막대 그래프"></svg><div class="tip" id="tip" hidden></div></div>
-      <p class="hint">막대에 커서를 올리거나 누르면 그해 수익원별 금액과 계산 근거, 비용이 보여요</p>
+      <p class="hint">막대는 매출, 선은 비용이에요 · 커서를 올리거나 누르면 그해 수익원별 금액과 계산 근거가 보여요</p>
     </figure>
     <div class="kp">
       <div><p>시장 크기: 서울 야간 가게 매출</p><b>연 11.1조<small>원</small></b><span>21~06시 생활 업종, 서울시 상권분석서비스 2025</span></div>
@@ -155,7 +157,7 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
       <div class="pan">
         <h3>빈 시간에 온 한 팀이 4만 원을 쓰면(추정)</h3>
         <div class="mbw" id="mbw"><div class="mb" id="mb" role="img" aria-label="4만 원 가운데 남는 돈 2만 3천 원, 재료비 1만 4천 원, 할인 2,000원, 수수료 1,000원"></div>
-        <div class="mx" aria-hidden="true"><span style="left:0">0</span><span style="left:25%">1만</span><span style="left:50%">2만</span><span style="left:75%">3만</span><span style="left:100%">4만 원</span></div>
+        <div class="brk" id="brk" aria-hidden="true"><span>할인 + 수수료 3,000원</span></div>
         <div class="tip" id="tip2" hidden></div></div>
         <div class="ml" id="ml"></div>
         <p class="nt">임대료·인건비는 이미 나가는 돈이라 빈 시간 손님의 매출은 대부분 남아요</p>
@@ -239,11 +241,11 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
   ];
   const REV = [0.8, 10.0, 29.4, 48.1, 70.6], COST = [3.1, 6.3, 12.5, 19.6, 26.4], OP = [-2.3, 3.7, 16.9, 28.5, 44.2];
   const INV = ["첫 투자 3억 원(시범 개발·2027 적자)", "", "전국 확대 투자 10억 원(사람·가게 모집)", "", ""];
-  const COSTC = "#7C86A8", MAX = 80, TICKS = [0, 20, 40, 60, 80];
+  const COSTC = "#E2E8F0", MAX = 80, TICKS = [0, 20, 40, 60, 80];
   const COSTW = "사람(1명 연 6천만 원, 3명에서 16명으로), 홍보·가게 모집, AI·서버·사무실";
   const f1 = (v) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(1);
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  document.getElementById("lg").innerHTML = S.map((s) => `<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join("") + `<span><i style="background:${COSTC}"></i>비용</span>`;
+  document.getElementById("lg").innerHTML = S.map((s) => `<span><i style="background:${s[1]}"></i>${s[0]}</span>`).join("") + `<span><svg width="22" height="12" aria-hidden="true" style="margin-right:6px;vertical-align:-1px"><line x1="1" x2="21" y1="6" y2="6" stroke="#E2E8F0" stroke-width="2.5"/><circle cx="11" cy="6" r="4" fill="#E2E8F0" stroke="#0B1020" stroke-width="2"/></svg>비용</span>`;
   document.getElementById("who").innerHTML = S.map((s) => `<div><i style="background:${s[1]}"></i><p>${s[3]}<small>${s[4]}</small></p><b>${s[5]}</b><span>${s[6]}</span></div>`).join("");
   document.getElementById("chart").setAttribute("aria-label", "5년 매출과 비용, 억 원, 추정: " + Y.map((y, i) => `${y}년 매출 ${REV[i]} 비용 ${COST[i]} 영업이익 ${OP[i]}`).join(", "));
 
@@ -282,38 +284,43 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
 
   function draw() {
     const W = plot.clientWidth, H = plot.clientHeight, nar = W < 560;
-    const L = nar ? 40 : 48, R = 6, T = 64, B = 54, pw = W - L - R, ph = H - T - B, bw = pw / Y.length;
-    const yv = (v) => T + ph - (Math.max(0, v) / MAX) * ph;
-    const rw = Math.min(nar ? 24 : 46, bw * 0.38), cw = Math.min(nar ? 16 : 30, bw * 0.24), gap = nar ? 4 : 6;
-    let o = "";
-    for (const t of TICKS) o += `<line x1="${L}" x2="${W - R}" y1="${yv(t)}" y2="${yv(t)}" stroke="var(--ln)" stroke-width="1" ${t ? 'stroke-dasharray="2 4"' : ""}/><text x="${L - 8}" y="${yv(t) + 5}" text-anchor="end" font-size="15" fill="var(--t3)">${t}${t ? "억" : ""}</text>`;
+    const L = nar ? 38 : 50, R = nar ? 4 : 10, T = 40, B = 58, pw = W - L - R, ph = H - T - B, bw = pw / Y.length, base = T + ph;
+    const yv = (v) => base - (Math.max(0, v) / MAX) * ph;
+    const rw = nar ? Math.min(40, bw * 0.62) : Math.min(76, bw * 0.52);
+    let o = `<defs><filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#000" flood-opacity=".5"/></filter></defs>`;
+    for (const t of TICKS) o += `<line x1="${L}" x2="${W - R}" y1="${yv(t)}" y2="${yv(t)}" stroke="${t ? "rgba(157,178,255,.12)" : "rgba(157,178,255,.35)"}" stroke-width="1"/><text x="${L - 10}" y="${yv(t) + 5}" text-anchor="end" font-size="15" fill="var(--t3)">${t}${t && !nar ? "억" : ""}</text>`;
     G = [];
+    const pts = [];
     Y.forEach((y, i) => {
-      const cx = L + bw * i + bw / 2, gx = cx - (rw + gap + cw) / 2, rx = gx, kx = gx + rw + gap;
+      const cx = L + bw * i + bw / 2, rx = cx - rw / 2;
       const segs = []; let acc = 0;
-      S.forEach((s, j) => { const v = s[2][i]; if (!v) return; const y1 = yv(acc + v), y0 = yv(acc); segs.push({ j, y1, y0 }); acc += v; });
-      const top = yv(REV[i]);
-      o += `<clipPath id="cr${i}"><rect x="${rx}" y="${top}" width="${rw}" height="${T + ph - top + 6}" rx="4"/></clipPath>`;
-      o += `<g clip-path="url(#cr${i})">` + segs.map((g, n) => `<rect x="${rx}" y="${g.y1}" width="${rw}" height="${Math.max(1, g.y0 - g.y1 - (n < segs.length - 1 ? 2 : 0))}" fill="${S[g.j][1]}"/>`).join("") + `</g>`;
-      const ct = yv(COST[i]);
-      o += `<rect x="${kx}" y="${ct}" width="${cw}" height="${T + ph - ct}" fill="${COSTC}" rx="3"/><rect x="${kx}" y="${T + ph - 3}" width="${cw}" height="3" fill="${COSTC}"/>`;
-      // 값 이름표: 매출은 굵게, 비용은 넓은 화면에서만(좁으면 커서로)
-      const lr = Math.min(top, ct + (nar ? 0 : 999)) - 8;
-      o += `<text x="${rx + rw / 2}" y="${Math.min(top - 8, nar ? ct - 8 : 1e9)}" text-anchor="middle" font-size="${nar ? 15 : 17}" font-weight="800" fill="var(--t1)">${f1(REV[i])}</text>`;
-      if (!nar) o += `<text x="${kx + cw / 2}" y="${ct - 8}" text-anchor="middle" font-size="15" font-weight="700" fill="var(--t3)">${f1(COST[i])}</text>`;
-      if (i === 1) { const ty = nar ? yv(62) : Math.min(top, ct) - 64, tw = 78; if (nar) o += `<line x1="${cx}" x2="${cx}" y1="${ty + 26}" y2="${top - 30}" stroke="var(--c1)" stroke-width="1.5"/>`; o += `<rect x="${cx - tw / 2}" y="${ty}" width="${tw}" height="26" rx="13" fill="var(--c1)"/><text x="${cx}" y="${ty + 18}" text-anchor="middle" font-size="15" font-weight="800" fill="#0B1020">흑자 전환</text>`; }
-      o += `<text x="${cx}" y="${T + ph + 24}" text-anchor="middle" font-size="16" font-weight="800" fill="var(--t1)">${y}</text>`;
-      o += `<text x="${cx}" y="${T + ph + 46}" text-anchor="middle" font-size="15" font-weight="700" fill="${OP[i] < 0 ? "#F9A8D4" : "#5EEAD4"}">${nar ? "" : "영업이익 "}${f1(OP[i])}</text>`;
-      o += `<rect class="hit" data-i="${i}" x="${L + bw * i + 2}" y="${T - 34}" width="${bw - 4}" height="${ph + 34}" rx="8" tabindex="0" role="button" aria-label="${y}년 매출 ${f1(REV[i])}억 원, 비용 ${f1(COST[i])}억 원, 영업이익 ${f1(OP[i])}억 원"/>`;
-      G.push({ rx, rw, kx, cw, segs, ct, cx, bw });
+      S.forEach((s, j) => { const v = s[2][i]; if (!v) return; segs.push({ j, y1: yv(acc + v), y0: yv(acc) }); acc += v; });
+      const top = yv(REV[i]), ct = yv(COST[i]);
+      // 매출: 수익원을 쌓은 막대 하나, 위 끝 둥글게, 칸 사이 2px
+      o += `<clipPath id="cr${i}"><rect x="${rx}" y="${top}" width="${rw}" height="${base - top + 8}" rx="${nar ? 5 : 8}"/></clipPath>`;
+      o += `<g clip-path="url(#cr${i})">` + segs.map((g, n) => `<rect x="${rx}" y="${g.y1}" width="${rw}" height="${Math.max(1.5, g.y0 - g.y1 - (n < segs.length - 1 ? 2 : 0))}" fill="${S[g.j][1]}"/>`).join("") + `</g>`;
+      o += `<text x="${cx}" y="${Math.min(top, ct - 8) - 10}" text-anchor="middle" font-size="${nar ? 15 : 18}" font-weight="800" fill="var(--t1)">${f1(REV[i])}</text>`; // 비용 점이 막대보다 위(적자)면 매출 숫자를 점 위로
+      if (i === 1) {
+        const ty = nar ? yv(56) : top - 66, tw = 84; // 폰 폭은 칸이 좁아 옆 해 숫자에 닿지 않게 위 빈 곳으로
+        o += `<line x1="${cx}" x2="${cx}" y1="${ty + 28}" y2="${top - 30}" stroke="#5EEAD4" stroke-width="1.5"/><rect x="${cx - tw / 2}" y="${ty}" width="${tw}" height="28" rx="14" fill="#5EEAD4"/><text x="${cx}" y="${ty + 19.5}" text-anchor="middle" font-size="15" font-weight="800" fill="#0B1020">흑자 전환</text>`;
+      }
+      o += `<text x="${cx}" y="${base + 25}" text-anchor="middle" font-size="16" font-weight="800" fill="var(--t1)">${y}</text>`;
+      o += `<text x="${cx}" y="${base + 48}" text-anchor="middle" font-size="15" font-weight="700" fill="${OP[i] < 0 ? "#F9A8D4" : "#5EEAD4"}">${nar ? "" : "이익 "}${OP[i] > 0 ? "+" : ""}${f1(OP[i])}</text>`;
+      pts.push([cx, ct]);
+      G.push({ rx, rw, segs, ct, cx, bw });
     });
+    // 비용: 해마다 점을 이은 선(매출 막대 위로 올라오면 적자, 막대 안으로 들어가면 흑자)
+    o += `<polyline points="${pts.map((p) => p.join(",")).join(" ")}" fill="none" stroke="#E2E8F0" stroke-width="2.5" stroke-linejoin="round" filter="url(#sh)"/>`;
+    o += pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${nar ? 4.5 : 6}" fill="#E2E8F0" stroke="#0B1020" stroke-width="2.5"/>`).join("");
+    if (!nar) o += pts.map(([x, y], i) => `<text x="${x + rw / 2 + 6}" y="${y + 5}" font-size="15" font-weight="700" fill="#CBD5E1" paint-order="stroke" stroke="var(--r1)" stroke-width="4">${f1(COST[i])}</text>`).join("");
+    o += Y.map((y, i) => `<rect class="hit" data-i="${i}" x="${L + bw * i + 2}" y="${T - 30}" width="${bw - 4}" height="${ph + 30}" rx="10" tabindex="0" role="button" aria-label="${y}년 매출 ${f1(REV[i])}억 원, 비용 ${f1(COST[i])}억 원, 영업이익 ${f1(OP[i])}억 원"/>`).join("");
     svg.innerHTML = o;
   }
   // 커서가 놓인 칸: 매출 막대의 어느 수익원인지, 비용 막대인지
   function which(i, x, y) {
     const g = G[i]; if (!g) return null;
+    if (Math.hypot(x - g.cx, y - g.ct) < 14) return "c";
     if (x >= g.rx - 4 && x <= g.rx + g.rw + 4) { const s = g.segs.find((s) => y >= s.y1 - 1 && y <= s.y0 + 1); return s ? s.j : null; }
-    if (x >= g.kx - 4 && x <= g.kx + g.cw + 4 && y >= g.ct - 2) return "c";
     return null;
   }
   const at = (e) => { const r = plot.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -336,8 +343,10 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
   const won = (v) => v >= 10000 ? `${Math.floor(v / 10000)}만${v % 10000 ? ` ${(v % 10000) / 1000}천` : ""} 원` : `${v.toLocaleString("ko-KR")}원`;
   const pc = (v) => `${(v / 400).toFixed(v % 400 ? 1 : 0)}%`;
   const mb = document.getElementById("mb"), mbw = document.getElementById("mbw"), ml = document.getElementById("ml"), tip2 = document.getElementById("tip2");
-  mb.innerHTML = M.map(([n, v, c], k) => `<span data-k="${k}" tabindex="0" style="flex:${v};background:${c}" aria-label="${n} ${won(v)}">${v >= 10000 ? `${n}<small>${won(v)}</small>` : ""}</span>`).join("");
-  ml.innerHTML = M.map(([n, v, c], k) => `<span data-k="${k}"><i style="background:${c}"></i>${n}<b>${won(v)}</b></span>`).join("");
+  mb.innerHTML = M.map(([n, v, c], k) => `<span data-k="${k}" tabindex="0" style="flex:${v};background:${c}" aria-label="${n} ${won(v)}">${v >= 10000 ? `<em>${n}</em><b>${won(v)}</b>` : ""}</span>`).join("");
+  ml.innerHTML = M.map(([n, v, c], k) => `<span data-k="${k}"><i style="background:${c}"></i>${n}<b>${v.toLocaleString("ko-KR")}원</b><small>${pc(v)}</small></span>`).join("");
+  // 작은 두 칸(할인·수수료)은 칸 안에 글자가 안 들어가니 위에 묶음 표시
+  { const a = (M[0][1] + M[1][1]) / 40000 * 100, brk = document.getElementById("brk"); brk.style.left = `calc(${a}% + 2px)`; brk.style.right = "0"; }
   function show2(k, x, y) {
     const [n, v, c, w] = M[k];
     tip2.innerHTML = `<h4>${n} ${won(v)}<small>4만 원의 ${pc(v)}, 추정</small></h4><div class="tr on"><i style="background:${c}"></i><span>${n}</span><b>${v.toLocaleString("ko-KR")}원</b><p>${w}</p></div>`;
