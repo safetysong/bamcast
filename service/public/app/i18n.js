@@ -158,7 +158,6 @@ const T = {
   route: ["길 보기", "Directions", "ดูเส้นทาง", "道順を見る", "查看路线"],
   routeH: ["가는 길", "How to get there", "เส้นทาง", "行き方", "怎么走"],
   routeNote: ["길과 가게 자리는 실제 을지로 지도(오픈스트리트맵)예요", "Streets and shop spots are the real Euljiro map (OpenStreetMap)", "ถนนและตำแหน่งร้านเป็นแผนที่อึลจีโรจริง (OpenStreetMap)", "道と店の位置は実際の乙支路の地図(OpenStreetMap)です", "街道和店铺位置都是真实的乙支路地图(OpenStreetMap)"],
-  mapApp: ["카카오맵으로 걷는 길 열기", "Open walking route in Google Maps", "เปิดเส้นทางเดินใน Google Maps", "Google マップで徒歩ルートを開く", "在 Google 地图中打开步行路线"],
   staffBtn: ["직원에게 보여 주기", "Show to staff", "แสดงให้พนักงานดู", "店員に見せる", "给店员看"],
   staffT: [(n) => `할인 쿠폰을 쓸게요. 계산대 QR을 보여 주세요 · ${n}명`, (n) => `I'd like to use a discount coupon. Please show me the counter QR. · ${n} ${n === 1 ? "person" : "people"}`, (n) => `ขอใช้คูปองส่วนลด ช่วยแสดง QR ที่จุดจ่ายเงินด้วย · ${n} คน`, (n) => `割引クーポンを使います。レジのQRを見せてください · ${n}人`, (n) => `我想用优惠券，请出示收银台二维码 · ${n}人`],
   nextGo: [(i, nm, w) => `다음: ${i}차 ${nm} · 걸어서 ${w}분`, (i, nm, w) => `Next: stop ${i}, ${nm} · ${w} min walk`, (i, nm, w) => `ถัดไป: ร้านที่ ${i} ${nm} · เดิน ${w} นาที`, (i, nm, w) => `次: ${i}軒目 ${nm} · 徒歩${w}分`, (i, nm, w) => `下一站: 第${i}站 ${nm} · 步行${w}分钟`],
@@ -263,7 +262,7 @@ const T = {
   mapSta: ["을지로3가역", "Euljiro 3-ga", "Euljiro 3-ga", "乙支路3街駅", "乙支路3街站"], // 영어는 길어 「Stn.」 뺌(흰 동그라미가 역), 태국어는 길 이름·역 간판처럼 영어 표기(12/10 심사: 길만 영어라 섞여 보임)
   mapMin: [(n) => `${n}분`, (n) => `${n} min`, (n) => `${n} นาที`, (n) => `${n}分`, (n) => `${n}分钟`],
   mapBig: ["큰길 가게", "Main-street places", "ร้านถนนใหญ่", "大通りの店", "大路店铺"],
-  mapWalk: ["걷는 길", "Walking route", "ทางเดิน", "歩く道", "步行路线"],
+  mapWalk: ["경로", "Route", "เส้นทาง", "ルート", "路线"],
   // 네이버 지도 위 이름표(12/16 기획자 지시)
   mapWait: ["웨이팅 예상", "Wait likely", "อาจต้องรอคิว", "待ち予想", "预计排队"],
   mapCrowd: ["붐빔 예상", "Crowds expected", "คาดว่าคนแน่น", "混雑予想", "预计拥挤"],

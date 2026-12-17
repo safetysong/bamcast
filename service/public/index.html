@@ -496,7 +496,9 @@ html:not([lang="ko"]) .top h1 { font-size: 20px; }
 .top .tr { flex: none; }
 /* 제목은 낱말 가운데서 부서지지 않게(가장 긴 낱말 폭 아래로 안 줄임), 오른쪽 단추가 다 안 들어가면 단추 줄이 둘째 줄 오른쪽으로(360px 영어·태국어 + 내 티켓, 12/10 #62) */
 .top { flex-wrap: wrap; }
-.top h1 { flex: 1 1 0; min-width: min-content; }
+.top h1 { flex: 1 1 0; min-width: 0; white-space: nowrap; }
+/* 제목 맞춤은 visitor.js fitTitle: 오른쪽 단추를 아랫줄로 보내도(twrap, 제목 칸 폭은 글에서 잡음) 15px로 안 들어가는 긴 이름만 줄바꿈(twrap2) */
+.top h1.twrap2 { white-space: normal; overflow-wrap: normal; }
 .top .tr { margin-left: auto; }
 .pill.lang { padding: 0 12px; gap: 5px; font-weight: 700; }
 .pill.lang .ait { font-size: 15px; font-weight: 800; line-height: 1; padding: 1px 3px; border-radius: 5px; border: 1.5px solid currentColor; }

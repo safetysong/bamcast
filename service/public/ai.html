@@ -179,6 +179,7 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 @media (max-width: 640px) { .st.yt { min-width: 0; } .st.yt th:nth-child(n+2):nth-child(-n+5), .st.yt td:nth-child(n+2):nth-child(-n+5) { display: none; } }
 .st .pk { display: inline-block; margin-left: 8px; font-size: 15px; font-weight: 800; padding: 1px 10px; border-radius: 999px; background: var(--moon); color: #0B1020; vertical-align: 2px; }
 @media (max-width: 600px) {
+  .st:not(.ct) th, .st .w, .st .pk { white-space: nowrap; } /* 「겨울 16주(12~4월)」 같은 짧은 머리가 두 줄로 꺾이지 않게, 표는 .stw 안에서 옆으로 밂 */
   .st.ct { min-width: 0; }
   .st.ct thead { display: none; }
   .st.ct tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 14px 0; border-bottom: 1px solid var(--ln); }

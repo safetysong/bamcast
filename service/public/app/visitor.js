@@ -300,6 +300,26 @@ function rideBand() {
 // 머리줄: 제목 + 오른쪽 단추들 + 언어 단추(모든 화면 같은 자리)
 // 외국어는 모든 화면 언어 단추에 작은 「AI」 표(번역이 AI라고 밝힘, 5회차 대역 12: 태국어 화면에 AI 번역 표시가 언어 판 안에만 있었음)
 const langPill = () => `<button class="pill lang" data-act="lang" aria-label="${esc(t("langAria") + (L !== "ko" ? " · " + t("aiTag") : ""))}">${I.globe}<span>${L.toUpperCase()}</span>${L !== "ko" ? `<small class="ait" aria-hidden="true">AI</small>` : ""}</button>`;
+// 머리줄 제목은 한 줄로(「종로·을지로」가 「종로·」「을지로」로 꺾이면 읽기 나쁨): 넘치면 글씨를 1px씩 15px까지 줄임,
+//   그래도 넘치면 오른쪽 단추(링크·언어)를 아랫줄로 보내 제목 칸을 넓히고 글씨를 다시 맞춤, 그래도 넘치는 긴 외국어 이름만 낱말 사이 줄바꿈
+//   오른쪽 단추 폭이 바뀌거나(시각·티켓 알약) 글꼴이 늦게 오면 다시 맞춤
+let fitRO = null, fitEl = null;
+function fitTitle() {
+  const h = $app.querySelector(".top h1");
+  if (!h) return;
+  const top = h.parentElement, tr = top.querySelector(":scope > .tr");
+  if (window.ResizeObserver && tr && tr !== fitEl) { fitRO ??= new ResizeObserver(() => fitTitle()); fitRO.disconnect(); fitRO.observe(tr); fitEl = tr; }
+  const over = () => h.scrollWidth > h.clientWidth + 1;
+  const shrink = () => { let fs = parseFloat(getComputedStyle(h).fontSize); while (over() && fs > 15) h.style.fontSize = `${--fs}px`; return over(); };
+  h.classList.remove("twrap", "twrap2"); h.style.fontSize = ""; h.style.flexBasis = "";
+  if (!shrink()) return;
+  const cs = getComputedStyle(top), back = top.querySelector(":scope > .back");
+  const room = top.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - (back ? back.offsetWidth + (parseFloat(cs.columnGap) || 0) : 0);
+  h.classList.add("twrap"); h.style.fontSize = ""; h.style.flexBasis = `${Math.floor(room) - 1}px`;
+  if (shrink()) h.classList.add("twrap2");
+}
+addEventListener("resize", () => fitTitle());
+document.fonts?.ready?.then(() => fitTitle());
 function top(title, right, back = "") {
   return `<header class="top">${back}<h1>${title}</h1><span class="tr">${right || ""}${langPill()}</span></header>`;
 }
@@ -380,7 +400,7 @@ function homeView() {
   const stations = trains().map((x) => `${esc(v(x.st))} ${x.t}`).join(", ");
   const urgent = rideUrgent(), band = rideBand();
   const nCp = cs.filter((s) => couponNow(s)).length;
-  return top(esc(v(AREA)).replace("·", "·<wbr>"), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`, backSeoul()) + `
+  return top(esc(v(AREA)), `${linkPill()}${S.ticket ? `<button class="pill" data-act="ticket">${t("myTicket")}</button>` : ""}`, backSeoul()) + `
   ${S.note ? `<div class="alert" role="alert"><b>${t(S.note + "H")}</b><p>${t(S.note)}</p></div>` : ""}
   ${waitCard()}
   <section class="hero">
@@ -466,7 +486,7 @@ function areaView() {
   }).join("");
   // 가까운 덜 붐비는 동네: 이 동네보다 낮은 단계, 지도 점이 가까운 차례로 셋
   const calm = areaRows(hi).filter((r) => r.a !== a && r.p != null && (p == null || r.l.lv < l.lv || (r.l.lv <= 2 && r.p < p))).sort((x, y) => gap(D, a, x.a) - gap(D, a, y.a)).slice(0, 3);
-  return top(esc(v(a)).replace("·", "·<wbr>"), linkPill(), backSeoul()) + `
+  return top(esc(v(a)), linkPill(), backSeoul()) + `
   <section class="hero">
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}</p>
     <h2>${l.lv ? t("heroA", t("heroHr", nx), esc(v(a)), esc(v(l.name))) : `${t("heroHr", nx)} ${esc(v(a))}`}</h2>
@@ -716,6 +736,7 @@ function render() {
   const view = { home: homeView, seoul: seoulView, area: areaView, ticket: ticketView, ride: rideView, scan: scanView, code: codeView, amount: amountView, checking: () => `<div class="gone"><p>${t("checking")}</p></div>` }[S.view] || homeView;
   S.dirty = false;
   $app.innerHTML = view();
+  fitTitle();
   nvMount(); // 골목 지도가 있으면 네이버 지도를 끼움(https에서만, 못 뜨면 그림 지도)
   if (S.view === "amount") tickTimer();
   syncNav();

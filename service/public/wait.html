@@ -20,7 +20,7 @@ body { background: var(--lbg); color: var(--l1); font-size: 17px; }
 .whd h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin: 2px 0 0; }
 .sum { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding: 14px 20px; }
 .sum div { background: #fff; border: 1px solid var(--lln); border-radius: 14px; padding: 10px 12px; }
-.sum b { display: block; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.sum b { display: block; white-space: nowrap; font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
 .sum span { font-size: 15px; color: var(--l2); font-weight: 600; }
 .sum .w b { color: var(--k3); }
 .next { margin: 0 20px; width: calc(100% - 40px); min-height: 72px; border-radius: 16px; background: var(--k3); color: #fff; font-size: 21px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 10px; }
@@ -66,7 +66,7 @@ function render() {
     <span class="acts">${x.st === "c" ? `<button class="sit" data-a="waitSeat" data-id="${x.id}">착석</button><button class="call" data-a="waitCall" data-id="${x.id}">다시 호출</button><button class="ns" data-a="waitNo" data-id="${x.id}">노쇼</button>`
       : `<button class="call" data-a="waitCall" data-id="${x.id}">호출</button><button class="sit" data-a="waitSeat" data-id="${x.id}">착석</button>`}</span></li>`;
   $app.innerHTML = `<header class="whd"><p class="k">웨이팅 관리 · 밤예보 참여</p><h1>${esc(b.name)}</h1></header>
-    <div class="sum"><div class="w"><b>${line.length}팀</b><span>웨이팅</span></div><div><b>약 ${line.length * b.teamMin}분</b><span>예상 대기</span></div><div><b>${b.seated}팀</b><span>오늘 착석</span></div></div>
+    <div class="sum"><div class="w"><b>${line.length}팀</b><span>웨이팅</span></div><div><b>${line.length * b.teamMin}분</b><span>예상 대기</span></div><div><b>${b.seated}팀</b><span>오늘 착석</span></div></div>
     <button class="next" data-a="waitCall" ${first ? "" : "disabled"}>${first ? `다음 팀 호출 <small>${first.no}번 · ${first.people}명</small>` : "기다리는 팀 없음"}</button>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     <p class="lab">줄<span>노쇼 ${b.noShow} · 손님 취소 ${b.out}</span></p>
