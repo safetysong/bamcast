@@ -769,7 +769,8 @@ export class LiveCore {
   // fake: 시연 관리자 화면 가상 손님(call 문으로는 못 넘김, crowd만 넘김), 일어난 일은 crowd가 한 줄로 적음
   //   prev: 이 폰이 전에 받은 티켓, 새 티켓을 받으면 그 티켓의 안 쓴 쿠폰은 지움(쓴 쿠폰은 기록으로 남김, #62)
   // rq: 폰이 만든 다시 누름 번호(답이 끊겨 다시 눌러도 티켓 한 장), prev: 이 폰이 받은 옛 티켓(안 쓴 쿠폰을 돌려놓고, 같이 가는 사람 폰은 새 티켓으로 따라옴)
-  ticket({ people, stops, lang, prev, rq }, fake = false) {
+  // nocp: 쿠폰 없이 코스만 담음(손님이 쿠폰 없이 가게에 문의·방문 예약만 할 때), 쿠폰이 없어 「오는 중」에도 안 셈
+  ticket({ people, stops, lang, prev, rq, nocp }, fake = false) {
     if (!Number.isInteger(people) || people < 1 || people > 10) return { error: "인원(1~10명)을 골라 주세요", status: 400 };
     if (!Array.isArray(stops) || stops.length < 1 || stops.length > 2 || new Set(stops).size !== stops.length) return { error: "갈 곳을 1~2곳 골라 주세요", status: 400 };
     const ss = stops.map((id) => this.shopRow(id));
@@ -786,10 +787,11 @@ export class LiveCore {
     this.sql.exec("DELETE FROM tk WHERE t < ?", now - TICKET_KEEP);
     this.sql.exec("INSERT INTO tk (id, people, lang, stops, t, bad, prev) VALUES (?, ?, ?, ?, ?, 0, ?)", id, people, LANGS.includes(lang) ? lang : "ko", JSON.stringify(stops), now, pv);
     if (fake) this.sql.exec("INSERT INTO tkfake (id) VALUES (?)", id);
+    if (pv) this.sql.exec("UPDATE dm SET ticket=? WHERE ticket=?", id, pv); // 옛 티켓에서 나눈 문의는 새 티켓으로 옮겨 이어 봄
     const per = this.cpStats();
     let got = 0;
     ss.forEach((s, i) => {
-      if (!s.offer || s.status === "만석" || !(s.hours.includes(h) || s.hours.includes(next)) || per[s.id].issued >= QUOTA) return;
+      if (nocp === true || !s.offer || s.status === "만석" || !(s.hours.includes(h) || s.hours.includes(next)) || per[s.id].issued >= QUOTA) return;
       this.sql.exec("INSERT INTO cp (code, ticket, shop, ord, people, per, rate, t) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", rnd(8), id, s.id, i, people, s.offer, s.rate, now);
       got++;
     });
@@ -799,7 +801,7 @@ export class LiveCore {
     }
     this.sql.exec("DELETE FROM tkfake WHERE id NOT IN (SELECT id FROM tk)");
     this.sql.exec("DELETE FROM dm WHERE ticket NOT IN (SELECT id FROM tk)");
-    if (!fake) this.log("ticket", `쿠폰 받음 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
+    if (!fake && nocp !== true) this.log("ticket", `쿠폰 받음 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
     return { ticket: this.ticketView(id) };
   }
   // 시연 관리자 화면: 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음, 손님 앱과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
@@ -848,7 +850,9 @@ export class LiveCore {
         // voided: 사장님이 「금액이 달라요」로 취소한 뒤 아직 다시 계산 안 함(at 취소 시각, ms, amount 잘못 넣은 금액), 같은 표(hold)로 5분 안 다시 넣을 수 있음(#63)
         coupon: c ? { per: c.per, rate: c.rate, used: c.used ? this.dt(c.used) : null, amount: c.amount, off: c.off, voided: !c.used && c.vd ? { at: this.dt(c.vd), ms: c.vd, amount: c.vamt } : null } : null };
     });
-    return { id: k.id, people: k.people, lang: k.lang, t: this.dt(k.t), ms: k.t, stops, dm: Object.fromEntries(stops.map((x) => [x.id, this.dmThread(k.id, x.id)])) };
+    // 문의는 코스 가게 말고 다른 골목 가게에도 함(쿠폰 없이 문의하기), 그 가게 대화도 함께
+    const dmIds = [...new Set([...stops.map((x) => x.id), ...this.sql.exec("SELECT DISTINCT shop FROM dm WHERE ticket=?", k.id).map((r) => r.shop)])];
+    return { id: k.id, people: k.people, lang: k.lang, t: this.dt(k.t), ms: k.t, stops, dm: Object.fromEntries(dmIds.map((x) => [x, this.dmThread(k.id, x)])) };
   }
 
   // 방문객: 계산대 QR(가게.6자리) 또는 6자리 번호를 찍음 → 맞으면 금액 넣을 5분 표(hold), 이미 씀·다른 가게는 사장님 앱에도 띄움
@@ -1016,7 +1020,7 @@ export class LiveCore {
   dmAsk({ ticket, shop, q, m }) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(ticket || ""))[0];
     if (!k) return { error: "받은 쿠폰이 없어요", status: 404 };
-    if (!JSON.parse(k.stops).includes(shop)) return { error: "내 코스에 담은 가게에만 문의해요", status: 400 };
+    if (!this.shopRow(shop)) return { error: "골목 참여 가게에만 문의해요", status: 400 };
     const hold = q === "hold";
     if (!hold && !QIDS.includes(q)) return { error: "없는 질문이에요", status: 400 };
     if (hold && !HOLD_MIN.includes(m)) return { error: "도착 시간을 골라 주세요", status: 400 };
