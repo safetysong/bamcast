@@ -21,6 +21,8 @@ const two = (n) => String(n).padStart(2, "0");
 const K = () => new Date(Date.now() + 9 * 3600e3); // 한국 시각(UTC 칸으로 읽음)
 const kstNow = () => K().toISOString().slice(0, 16).replace("T", " ");
 const ago = (t) => { if (!t) return null; const a = Date.parse(kstNow().replace(" ", "T") + ":00Z"), b = Date.parse(String(t).replace(" ", "T") + ":00Z"); return Number.isFinite(a - b) ? Math.round((a - b) / 60000) : null; };
+// 확률 표시: 1% 아래는 「1% 미만」, 99% 넘으면 「99% 이상」(모델 확률이 100%로 반올림돼 단정처럼 읽히던 것, 12/17 심사)
+const pctTxt = (p) => (p < 1 ? "1% 미만" : p > 99 ? "99% 이상" : `${Math.round(p)}%`);
 const agoTxt = (m) => (m == null ? "" : m < 1 ? "방금" : m < 60 ? `${m}분 전` : m < 1440 ? `${Math.round(m / 60)}시간 전` : `${Math.round(m / 1440)}일 전`);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // 「여유로」·「보통으로」: 끝 글자에 받침(ㄹ 빼고)이 있으면 「으로」
@@ -43,9 +45,9 @@ function row(z, i, home, pin) {
   const a = z.aiLv, fix = a && a.seoul && a.seoul !== a.lvl;
   const ai = a ? `<div class="ai c3"><span class="lab">2시간쯤 뒤 단계 · 붐빔 예보 AI</span>
       <p class="th"><i class="spin" aria-hidden="true"></i>AI 예측 중<small>서울시 혼잡도 예측 ${esc(a.seoul || "–")} 받음</small></p>
-      <div class="rs"><p class="al">${lv(a.lvl)}<b>${esc(a.t)}</b></p><p class="as">약간 붐빔 이상일 확률 ${a.hot < 1 ? "1% 미만" : `${Math.round(a.hot)}%`}</p>
+      <div class="rs"><p class="al">${lv(a.lvl)}<b>${esc(a.t)}</b></p><p class="as">약간 붐빔 이상일 확률 ${pctTxt(a.hot)}</p>
       ${fix ? `<p class="as fix">서울시 혼잡도 예측 <s>${esc(a.seoul)}</s> → AI가 조정</p>` : `<p class="as">서울시 혼잡도 예측: ${esc(a.seoul)}</p>`}</div></div>`
-    : `<div class="ai c3 none"><span class="lab">2시간쯤 뒤 단계 · 붐빔 예보 AI</span><p class="as">서울시 예측이 안 와 판단 안 함</p></div>`;
+    : `<div class="ai c3 none"><span class="lab">2시간쯤 뒤 단계 · 붐빔 예보 AI</span><p class="as">서울시 예측이 안 와 예측 안 함</p></div>`;
   const ne = SC && Array.isArray(SC.events) ? SC.events.filter((e) => e.area === z.area && e.date === SC.day).length : 0;
   const evt = ne ? `<span class="evc">오늘 밤 행사 ${ne} · AI 조사</span>` : "";
   return `<div class="rw${home || pin ? " home" : ""}${pin ? " pin" : ""}" id="r${i}" data-a="${esc(z.area)}"><p class="an">${esc(z.area)}<small>${pin ? "지금 대회장 · " : home ? "시연 상권 · " : ""}${esc(String(z.t).slice(11))} 자료</small>${evt}</p>
@@ -159,12 +161,12 @@ async function fill(z, i, run) {
   const a = z.aiLv;
   if (c4 && a) {
     c4.classList.add("thinking");
-    const th = logLine(`<span class="tag">붐빔 예보 AI</span> ${esc(a.t)} 단계 판단 중<span class="dots" aria-hidden="true"></span>`, "think");
+    const th = logLine(`<span class="tag">붐빔 예보 AI</span> ${esc(a.t)} 단계 예측 중<span class="dots" aria-hidden="true"></span>`, "think");
     await sleep(300); if (!live()) return;
     c4.classList.remove("thinking");
     const fix = a.seoul && a.seoul !== a.lvl;
     if (fix) c4.classList.add("fixed");
-    if (th) { th.classList.remove("think"); th.querySelector("p").innerHTML = `<span class="tag">붐빔 예보 AI</span> ${esc(a.t)} ${lv(a.lvl)} 예측 · 약간 붐빔 이상일 확률 ${a.hot < 1 ? "1% 미만" : `${Math.round(a.hot)}%`}`; }
+    if (th) { th.classList.remove("think"); th.querySelector("p").innerHTML = `<span class="tag">붐빔 예보 AI</span> ${esc(a.t)} ${lv(a.lvl)} 예측 · 약간 붐빔 이상일 확률 ${pctTxt(a.hot)}`; }
     if (fix) logLine(`서울시 혼잡도 예측 <s>${esc(a.seoul)}</s> → AI가 ${lv(a.lvl)}${ro(a.lvl)} 고침`, "fixl");
     mapLv[z.area] = 1; drawMap();
   } else {
