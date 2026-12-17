@@ -103,9 +103,9 @@ ok("30일 지난 것 지움", core.scanGet({ day: "2026-12-18" }).saved === null
 // 5 화면에 줄 판
 const pre = { t: "2026-12-14 23:40", by: "Claude Code 웹 검색 도구", events: [{ ...good, date: "2026-12-16" }, { ...good, date: "2026-12-20", name: "멀리" }], effect: { 큰: { chg: 12, n: 30 } } };
 let v = S.scanView("2026-12-15", null, pre);
-ok("서버 판이 없으면 미리 찾아 둔 판에서 그 날부터 사흘", v.src === "pre" && v.events.length === 1 && v.to === "2026-12-18" && v.by && v.effect.큰.chg === 12, v);
+ok("서버 판이 없으면 미리 찾아 둔 판에서 그 날부터 사흘", v.src === "pre" && v.events.filter((e) => !e.here).length === 1 && v.events.some((e) => e.here && e.date === "2026-12-18") && v.to === "2026-12-18" && v.by && v.effect.큰.chg === 12, v);
 v = S.scanView("2026-12-15", { t: "2026-12-15 12:04", events: [], searches: 4 }, pre);
-ok("서버 판이 있으면 그것(빈 목록이어도)", v.src === "server" && v.events.length === 0 && v.searches === 4, v);
+ok("서버 판이 있으면 그것(빈 목록이어도)", v.src === "server" && v.events.filter((e) => !e.here).length === 0 && v.searches === 4, v);
 ok("둘 다 없으면 none", S.scanView("2027-03-01", null, pre).src === "none" && S.scanView("2027-03-01", null, null).events.length === 0);
 ok("미리 찾아 둔 판 모양", S.SCAN_PRE && Array.isArray(S.SCAN_PRE.events));
 
