@@ -15,19 +15,22 @@ const AREA = "종로·을지로"; // 실증 구역(12/10 홍대·합정에서 �
 const FILL = ["#B8BCC6", "#209993", "#A1790C", "#BC3181", "#7B0F31"]; // 0 = 자료 없음
 const LABEL = { "홍대·합정": [-22, -2, "end"], 신촌: [0, -18, "middle"], "종로·을지로": [0, -18, "middle"], 이태원: [-14, 16, "end"], 성수: [0, -18, "middle"],
   건대입구: [14, -10, "start"], 강남역: [16, 5, "start"], 잠실: [16, 5, "start"], 사당: [0, 28, "middle"], 신림: [-16, 5, "end"] };
-const TABS = [["today", "오늘 밤"], ["acc", "예보 정확도"], ["report", "일일 보고서"]];
-const TABSET = { today: 1, acc: 1, report: 1 };
+// 12/17 기획자 지시: 탭 셋을 한 장으로(위 오늘 밤/다시 보는 밤, 아래 일일 보고서)
+//   「예보 정확도」 탭은 AI 검증 결과(/ai#seoul)와 같은 숫자라 빼고 그리로 보냄(옛 주소 #acc도 그리로), 둘째 줄은 같은 장 안 자리로 가는 단추
+const TABS = [["today", "오늘 밤"], ["report", "일일 보고서"]];
+const TABSET = { today: 1, report: 1 };
+if (location.hash === "#acc") location.replace("/ai#seoul");
 // 한국 시각(머리줄 받은 시각·보고서 작성 시각·처음 탭), 서버와 이 PC 시각 차이(S.off)를 더해 셈
 const kst = (ms) => new Date(ms + 9 * 3600e3);
 const two = (n) => String(n).padStart(2, "0");
 const hm = (ms) => { const t = kst(ms); return `${two(t.getUTCHours())}:${two(t.getUTCMinutes())}`; };
 const hms = (ms) => `${hm(ms)}:${two(kst(ms).getUTCSeconds())}`;
 const dateOf = (ms) => { const t = kst(ms); return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일(${"일월화수목금토"[t.getUTCDay()]})`; };
-// 주소에 #탭이 없으면 실제 시각 6~18시(아침·낮 업무)는 일일 보고서부터, 그 밖(밤)은 오늘 밤(#63 점검 22: 공무원은 아침 9시에 보고서를 봄)
-const tab0 = () => { const h = location.hash.slice(1); if (h in TABSET) return h; const k = kst(Date.now()).getUTCHours(); return k >= 6 && k < 18 ? "report" : "today"; };
+// 한 장이라 처음엔 맨 위부터, 주소가 #report면 처음 그릴 때 보고서 자리로
+const tab0 = () => "today";
 const S = { snap: null, D: null, tab: tab0(), busy: false, err: "", bad: "",
   aiOn: null, brief: null, bkey: "", bwait: false, cfm: false, area: AREA, copied: false, off: 0,
-  link: "", got: 0, down: false, prev: null, bump: {}, adv: null, advKey: "", more: false };
+  link: "", got: 0, down: false, prev: null, bump: {}, adv: null, advKey: "", more: false, goto: location.hash === "#report" ? "report" : null };
 
 const sign = (p) => (p > 0 ? "+" : "") + p + "%";
 const man = (x) => (x >= 1e4 ? (x / 1e4).toFixed(1) + "만" : (Math.round(x / 100) * 100).toLocaleString("ko-KR") + "명"); // 말풍선: 1만 아래(실시간 장소 1곳인 작은 발달상권)는 「0.4만」 대신 「4,500명」
@@ -284,7 +287,7 @@ function nav() {
   const d = S.snap;
   return `<header class="snav"><div class="in"><a class="sb" href="/" target="_top" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
     <nav aria-label="화면"><ul>${SNAV.map(([h, t]) => `<li><a class="sl" href="${h}" target="_top"${h === "/city" ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}<li><a class="sl go2" href="/tour" target="_top">서비스 둘러보기</a></li></ul></nav></div></header>
-    <div class="ssub"><div class="in"><nav class="tabs2" role="tablist" aria-label="서울시 화면">${TABS.map(([k, t]) => `<button role="tab" aria-selected="${S.tab === k}" data-act="tab" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}</nav>
+    <div class="ssub"><div class="in"><nav class="tabs2" aria-label="서울시 화면 안 자리">${TABS.map(([k, t]) => `<button data-act="jump" data-t="${k}">${k === "today" && d && !isLive(d) ? "다시 보는 밤" : t}</button>`).join("")}<a href="/ai#seoul" target="_top">예보 정확도는 AI 검증 결과에서</a></nav>
     <p class="navr">${navR()}</p></div></div>`;
 }
 
@@ -475,99 +478,12 @@ function cfmView() {
 // 행사 밤 1시간 전 성적: 핼러윈 이틀(10월 30·31일) × 이태원1동·서교동·합정동 붐빈 33시간(analysis/고도화/실험.py HW, 결과12_고도화.md 7절, 가을 확인 밤 안)
 // 기획안 5쪽 「행사 2곳 붐빈 18시간 100%」는 핼러윈 서교동 10월 31일 9시간 + K-Wave 이태원1동 10월 4일 9시간(만들기/v53 eventnights), 지금 AI(섞음_최종)로 다시 세도 18 모두·잘못된 경보 0(12/10 4회차 심사 뒤 바로잡음)
 const EVT = { 밤: "핼러윈 이틀(10월 30·31일)", 곳: "이태원·서교동·합정 세 곳", 붐빈: 33, 지금: 28, 처음: 24, 기획곳: "핼러윈 서교동 10월 31일, K-Wave 이태원 10월 4일", 기획붐빈: 18, 기획지금: 18 };
-// 예보 정확도(시안 C, 12/14 기획자 지시): 큰 숫자 셋과 표를 같은 잣대(「붐빔」이라 한 것 중 맞음·미리 잡음·잘못된 경보)로, 종합(F1)은 표 끝 칸
-//   숫자는 모두 /verify.json(AI 검증 결과 페이지 /ai와 같은 파일)에서
-//   12/14 22시 기획자 화면은 대표 비교만 간추려 보임: 철마다 표는 AI가 모든 시각에서 앞선 철만, 지난주 그대로(종합 21.2, 「붐빔」을 거의 말하지 않아 오보만 적음)와 「미리 잡음」 칸은 표에서 뺌
-//   개발 이력(처음 만든 AI·처음 공개한 77%)은 「자세히」 접힘 안으로(data.json)
-// 12/15 기획자(13:09 서울시 데이터만 볼 때와 견주기, 13:36 「잘못된 경보」·모르는 사람도 아는 말과 숫자로): 밤예보 AI 대 서울시 생활인구만 볼 때, 글은 /app/score.js
-function hnBlock(V, e) {
-  const H = V.한눈;
-  const td = (a, b) => `<td class="${a > b ? "win" : ""}"><b>${SC.pct(a)}</b> 대 ${SC.pct(b)}</td>`;
-  const cell = (t, f, low, raw) => `<td class="${(low ? raw(t.ai) < raw(t.지속성) : raw(t.ai) > raw(t.지속성)) ? "win" : ""}"><b>${f(t.ai)}</b> 대 ${f(t.지속성)}</td>`;
-  // 12/17 승인 표 B20(기획자 08:28 지시): 맨 위를 첫 화면·AI 검증과 같은 숫자(1시간 뒤 예보 경보 정확도·잘못된 경보 비율 배수)로, 말은 A11 승인된 것 그대로
-  const T = SC.top(V), e1 = SC.pick(V, /1시간/), o1 = e1 && e1.지난주;
-  const topk = T && o1 ? `<h2 class="al">1시간 뒤 붐빔 예보 경보 정확도 ${T.acc}%, 잘못된 경보 비율 ${SC.OLD}보다 약 ${T.k}배 낮음</h2>
-    <div class="big3">
-      <div><p class="v">${T.acc}<small>%</small></p><p class="l">경보 정확도</p><p class="c">${SC.OLD} ${T.accOld}%</p></div>
-      <div><p class="v">약 ${T.k}배<small>낮음</small></p><p class="l">잘못된 경보 비율</p><p class="c">밤예보 AI ${T.far}% · ${SC.OLD} ${T.farOld}%</p></div>
-      <div><p class="v">${Math.round(e1.ai.인원정확도)}<small>%</small></p><p class="l">밤 인원 예보 정확도</p><p class="c">${SC.OLD} ${Math.round(o1.인원정확도)}%</p></div>
-    </div>
-    <p class="wk">${SC.OLD}: ${esc(T.how.replace(/\s*\(기획안[^)]*\)/, ""))} · ${SC.TESTED}</p>` : "";
-  return (topk ? topk + `<h3 class="al2">${esc(SC.title(e))}</h3>` : `<h2 class="al">${esc(SC.title(e))}</h2>`) + `
-    <p class="wk">비교 대상: ${SC.BASE}(${SC.BASE_HOW}) · ${SC.TESTED}, ${num(H.칸)}개(동·시간), 저녁 6시에 그날 밤 예보 · 붐빔 = ${esc(V.붐빔뜻)}</p>
-    <div class="big3">${SC.big3(e, num).map(([v, u, l, c]) => `<div><p class="v">${esc(v)}${u ? `<small>${u}</small>` : ""}</p><p class="l">${esc(l)}</p><p class="c">${esc(c)}</p></div>`).join("")}</div>
-    <div class="sh"><h3>예보한 때마다</h3><p class="unit">밤예보 AI 대 ${SC.BASE} · 같은 시간·같은 곳</p></div>
-    <div class="tw"><table class="ts"><thead><tr><th></th>${H.때.map((t) => `<th>${esc(t.이름)}</th>`).join("")}</tr></thead>
-      <tbody>${SC.ROWS(num).map(([n, , f, raw, low]) => `<tr><th>${n}</th>${H.때.map((t) => cell(t, f, low, raw)).join("")}</tr>`).join("")}</tbody></table></div>
-    <p class="bnote">붐빔 예보 적중률: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 틀린 예보: ${esc(H.뜻.틀린예보 || "")}</p>
-    <div class="sh"><h3>계절마다 붐빔 예보 적중률</h3><p class="unit">밤예보 AI 대 ${SC.BASE} · 방법은 고치지 않음</p></div>
-    <div class="tw"><table class="ts"><thead><tr><th></th>${H.철.map((c) => `<th>${esc(c.이름)}</th>`).join("")}</tr></thead>
-      <tbody>${H.철때.map((n, j) => `<tr><th>${esc(n)}</th>${H.철.map((c) => td(c.칸[j][0], c.칸[j][1])).join("")}</tr>`).join("")}</tbody></table></div>
-    ${H.철.every((c) => c.칸.every(([a, b]) => a > b)) ? `<p class="bnote">표의 모든 칸에서 밤예보 AI가 앞섬</p>` : ""}`;
-}
-
-function acc() {
-  const A = S.D.night.all, V = S.V;
-  if (!V) return `<section class="accp"><p class="none big">${S.vBad ? "검증 숫자를 못 읽었어요, 새로 고쳐 주세요" : "검증 숫자 불러오는 중"}</p></section>`;
-  // 잰 기간이 해를 넘으면(48주: 2025.12.29~2026.11.29) 해도 붙임, 같은 해면 월·일만
-  const yr = V.가을.첫밤.slice(0, 4) !== V.가을.끝밤.slice(0, 4);
-  const f = (s) => s.replace(/^(\d{4})-(\d\d)-(\d\d)$/, (_, y, m, d) => `${yr ? `${y}년 ` : ""}${+m}월 ${+d}일`);
-  const bar = (t, v, c, w = v, u = "%") => `<div class="br"><p class="bn">${t}</p><div class="bk"><i class="${c}" style="width:${Math.min(100, w)}%"></i></div><p class="bv">${v}${u}</p></div>`;
-  const R = V.저녁6시.줄.filter((r) => r.이름 !== "지난주 그대로"), a = R.find((r) => r.종류 === "ai"), fl = R.find((r) => r.이름 === "흐름 따라가기"), now = R.find((r) => r.이름 === "지금 그대로");
-  // 숫자 파일에 AI 줄이나 흐름 따라가기 줄이 없거나 AI 잘못된 경보가 0이면 나눗셈을 하지 않고 못 읽음 글로(검토 12/14)
-  if (!a || !fl || !(a.헛경보 > 0)) return `<section class="accp"><p class="none big">검증 숫자를 못 읽었어요, 새로 고쳐 주세요</p></section>`;
-  const mxF = Math.max(...R.map((r) => r.헛경보)), k = Math.round(fl.헛경보 / a.헛경보);
-  const td = (v, mx, c) => `<td class="m"><span class="mb"><i class="${c}" style="width:${Math.round((v / mx) * 100)}%"></i></span><b>${v}</b></td>`;
-  const row6 = (r) => `<tr class="${esc(r.종류)}"><th>${esc(r.이름)}</th>${td(r.맞음, 100, "p")}${td(r.헛경보, mxF, "fa")}<td class="f">${r.F1}</td></tr>`;
-  const pair = ([x, y]) => `<td class="${x > y ? "win" : ""}"><b>${x.toFixed(1)}</b> 대 ${y.toFixed(1)}</td>`;
-  // 철마다 표는 AI가 모든 시각에서 흐름 따라가기보다 같거나 높은 철만(파일 숫자로 고름)
-  const J = V.철이름.map((_, j) => j).filter((j) => V.철.every((t) => t.칸[j][0] >= t.칸[j][1]));
-  const N = V.새붐빔 && (V.새붐빔.전체 || V.새붐빔.겨울봄);
-  const xs = [fl, now].filter(Boolean).map((r) => Math.round(r.헛경보 / a.헛경보)), xr = xs.length ? (Math.min(...xs) === Math.max(...xs) ? `${xs[0]}배` : `${Math.min(...xs)}~${Math.max(...xs)}배`) : "";
-  const W = V.겨울헛경보;
-  const HN = SC.pick(V); // 12/15 기획자 지시
-  const OLD = `    <h2 class="al">${false ? `밤 붐빔 예보 정확도 ${HN.ai.정확도}%, 서울시 인구 데이터만 볼 때(${HN.서울시만.정확도}%)보다 잘못된 경보 ${Math.round(HN.서울시만.헛경보 / Math.max(HN.ai.헛경보, 1))}분의 1` : `저녁 6시 「오늘 밤 붐빔」 예보, AI는 10번 중 ${Math.round(a.맞음 / 10)}번 맞고 잘못된 경보는 AI 없이 흐름만 따라갈 때의 ${k}분의 1`}</h2>
-    <p class="wk">${false ? `비교 대상: 서울시 인구 데이터만(서울 생활인구를 그대로 보고 지금 붐비면 밤에도 붐빈다고 봄), 학습에 안 쓴 ${num(V.한눈.칸)}개(동·밤) · 아래 표는 ` : "비교 대상: "}AI 없이 하는 방법 둘(흐름 따라가기 = 지금 인구 × 지난 4주 같은 요일 변화, 지금 그대로), 모두 같은 시간·같은 곳 · 붐빔 = ${esc(V.붐빔뜻)}</p>
-    ${false ? `<div class="big3">
-      <div><p class="v">${HN.ai.정확도}<small>%</small></p><p class="l">밤 붐빔 예보 맞힘(붐빔·안 붐빔 모두)</p><p class="c">서울시 인구 데이터만 ${HN.서울시만.정확도}%</p></div>
-      <div><p class="v">${HN.ai.인원정확도}<small>%</small></p><p class="l">동네 밤 인원 예보 정확도</p><p class="c">서울시 인구 데이터만 ${HN.서울시만.인원정확도}%</p></div>
-      <div><p class="v dk">${num(HN.ai.헛경보)}<small>번</small></p><p class="l">잘못된 경보 · 적을수록 좋음</p><p class="c">서울시 인구 데이터만 ${num(HN.서울시만.헛경보)}번</p></div>
-    </div>` : ""}
-    <div class="big3"${false ? ' hidden' : ''}>
-      <div><p class="v">${a.맞음}<small>%</small></p><p class="l">「붐빔」이라 한 예보가 맞음</p><p class="c">흐름 따라가기 ${fl.맞음}%</p></div>
-      <div><p class="v dk">${num(a.헛경보)}<small>번</small></p><p class="l">잘못된 경보 · 적을수록 좋음</p><p class="c">${Number.isFinite(V.저녁6시.풀린) ? `6시엔 붐볐다가 풀린 ${num(V.저녁6시.풀린)}시간 중` : `동 ${V.가을.곳}곳 · ${num(V.가을.밤)}밤`} · 흐름 따라가기 ${num(fl.헛경보)}번</p></div>
-      ${N ? `<div><p class="v dk">${num(N.ai)}<small>개</small></p><p class="l">새로 붐빌 곳을 저녁 6시에 미리 잡음</p><p class="c">${esc(N.이름 || "겨울·봄 24주")} · 흐름 따라가기 ${num(N.흐름)}개, 지금 그대로 ${num(N.그대로)}개</p></div>` : ""}
-    </div>
-    <div class="sh"><h3>저녁 6시에 그날 밤 예보</h3><p class="unit">학습에 안 쓴 ${esc(V.가을.이름)} ${num(V.가을.밤)}밤 · 같은 시간·같은 곳</p></div>
-    <div class="tw"><table class="t6"><thead><tr><th></th><th>「붐빔」이라 한 것 중 맞음</th><th>잘못된 경보(적을수록 좋음)</th><th>종합 점수</th></tr></thead>
-      <tbody>${R.map(row6).join("")}</tbody></table></div>
-    <p class="bnote">흐름 따라가기·지금 그대로는 「붐빔」을 자주 말해 잘못된 경보가 AI의 ${xr}, 손님은 한산한 곳을 피하고 사장님은 사람을 헛되이 부름 · 비교한 ${V.주.모두}주 중 ${V.주.ai}주, 동 ${V.곳마다.모두}곳 중 ${V.곳마다.ai}곳에서 흐름 따라가기보다 AI 종합 점수가 높음 · 종합 점수는 맞음과 미리 잡음을 함께 본 값(F1, 100이 만점)</p>
-    <div class="sh"><h3>다른 시각, 다른 계절에서도 측정</h3><p class="unit">종합 점수 · AI 대 흐름 따라가기 · 방법은 고치지 않음</p></div>
-    ${J.length ? `<div class="tw"><table class="ts"><thead><tr><th></th>${J.map((j) => `<th>${esc(V.철이름[j])}</th>`).join("")}</tr></thead>
-      <tbody>${V.철.map((t) => `<tr><th>${esc(t.이름)}</th>${J.map((j) => pair(t.칸[j])).join("")}</tr>`).join("")}</tbody></table></div>` : ""}
-    <p class="bnote">${J.length ? "표의 모든 칸에서 AI가 앞섬" : ""}${W && W.ai < W.흐름 ? `${J.length ? " · " : ""}겨울 16주 저녁 6시 잘못된 경보는 AI ${num(W.ai)}번 대 흐름 따라가기 ${num(W.흐름)}번으로 ${Math.round(W.흐름 / W.ai)}분의 1` : ""}</p>`;
-  return `<section class="accp">
-    <p class="k">예보 정확도 · 방법은 고르기 기간(${esc(V.가을.고른기간)}) 숫자로만 고르고, AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${f(V.가을.첫밤)}~${f(V.가을.끝밤)})으로 검증 · ${esc(V.자료.split(", ").slice(1).join(", ") || "서울 발달상권")}</p>
-    ${HN && HN.지속성 ? hnBlock(V, HN) : `<div>${OLD}</div>`}
-    <p class="more2"><a href="/ai">AI 검증 결과 전체 보기(새로 붐빌 곳·귀가 예보 AI·자료 기간)</a></p>
-    <div class="sh ev"><h3>행사 밤 · ${EVT.밤}</h3><p class="unit">가을 ${A.밤}밤 안 · ${EVT.곳}이 실제 붐빈 ${EVT.붐빈}시간 중 1시간 전 맞힌 시간</p></div>
-    <div class="bars">${bar(`AI 1시간 전 다시 예보 · ${EVT.지금}시간`, Math.round((EVT.지금 / EVT.붐빈) * 100), "ink")}</div>
-    ${A.기획안방식 ? `<details class="more"${S.more ? " open" : ""}><summary>자세히: 처음 만든 AI와 비교</summary>
-      <p class="plan"><b>처음 만든 AI에서 고친 점</b> AI가 사람 수 대신 늘고 주는 비율을 배우고, 1시간 전은 지금 인구와 섞음 · 같은 가을 ${A.밤}밤에서 ${A.기획안방식.맞힘}% → ${A.한시간앞.맞힘}%</p>
-      <p class="plan2">처음 공개한 77%는 처음 만든 AI로 112밤(8월 10일~11월 29일)을 잰 값 · 가을 ${A.밤}밤은 방법을 고를 때 쓰지 않고 남겨 둔 밤 · 다시 보는 밤(9월 11일 등) 예보도 그 주 앞 밤 자료로만 배운 값, 미래 자료 안 씀</p>
-      <div class="bars">${bar("처음 만든 AI 1시간 전 · 붐비는 시간 적중률", A.기획안방식.맞힘, "old")}${bar("처음 만든 AI 1시간 전 · 「붐빔」 맞음", A.기획안방식.맞은비율, "old")}${bar(`처음 만든 AI 1시간 전 · ${EVT.처음}시간`, Math.round((EVT.처음 / EVT.붐빈) * 100), "old")}</div>
-      <p class="plan2 evn">처음 공개한 행사 2곳(${EVT.기획곳}) 붐빈 ${EVT.기획붐빈}시간은 처음 만든 AI(100%)도 지금 AI도 ${EVT.기획지금}시간 모두 맞힘 · 10월 4일은 방법을 고를 때 쓴 밤</p>
-    </details>` : ""}
-    <p class="seoul">${V.서울시예측 ? esc(V.서울시예측.한줄 || "") : "서울 실시간 도시데이터의 인구 예측과 비교: 12월 8일부터 10분마다 모으는 중, 본선 때 그 밤까지의 결과를 이 자리에"}</p>
-    <p class="src">검증 숫자: <a href="/ai">AI 검증 결과</a> · ${esc(S.D.night.src)}</p>
-  </section>`;
-}
 
 // 판단 세 문장(첫 줄·잘된 곳·걱정되는 곳): 지금 사실과 같은 열쇠로 받은 AI 문장이 있으면 그것, 없으면 정해진 문장(public/app/brief.js)
 // AI가 켜져 있을 때만 서버에 물음(꺼져 있으면 서버도 같은 정해진 문장이라 묻지 않음), 보고서 탭이 보일 때만, 사실이 바뀌면 1초 뒤 한 번
 let bt = 0;
 function wantBrief() {
-  if (S.aiOn !== true || S.tab !== "report" || !S.snap || S.bad || S.snap.smp) return; // 예시 기록을 채운 판은 서버 기록(0)과 달라 AI에 묻지 않고 정해진 문장
+  if (S.aiOn !== true || !S.snap || S.bad || S.snap.smp) return; // 예시 기록을 채운 판은 서버 기록(0)과 달라 AI에 묻지 않고 정해진 문장
   const k = briefKey(S.snap);
   if (k === S.bkey || k === S.bfail) return; // 실패한 판은 판이 바뀔 때까지 다시 안 물음
   S.bkey = k; clearTimeout(bt);
@@ -584,7 +500,7 @@ function wantBrief() {
 }
 // 서울시 건의·발달상권 10곳 표 재료(GET /api/advice, 저장된 자료로만 셈): 보고서 탭이 보일 때 밤마다 한 번
 function wantAdv() {
-  if (S.tab !== "report" || !S.snap || S.bad) return;
+  if (!S.snap || S.bad) return;
   const k = S.snap.fc.night;
   if (S.advKey === k) return;
   S.advKey = k;
@@ -688,7 +604,7 @@ function report() {
   const bad = list.filter(({ s, p }) => !good.includes(s.id) && (p.left === 0 || staleOf(p) > 0 || s.status === "만석")).sort((a, b) => staleOf(b.p) - staleOf(a.p) || a.p.left - b.p.left).slice(0, 2).map(({ s }) => s.id);
   const keep = new Set([...good, ...bad]);
   const now = Date.now() + S.off;
-  return `<section class="rep" aria-label="일일 보고서">
+  return `<section class="rep" id="rep" aria-label="일일 보고서">
     <div class="shh"><div><p class="k">일일 보고서 · 지난밤 정리</p><h2>${esc(AREA)} 골목상권 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 19시~${d.clock}시</h2></div>
       <div class="hb"><button class="pr" data-act="copy" aria-live="polite">${S.copied ? esc(S.copied) : "3줄 복사"}</button><button class="pr" data-act="print">인쇄</button></div></div>
     <p class="meta">작성 ${dateOf(now)} ${hm(now)} · 자료 기준 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 밤예보 AI 자동 작성(${S.brief && S.brief.k === briefKey(d) && S.brief.ai?.length ? "AI 문장은 「AI」 표시" : "숫자는 AI 예보와 그 밤 실제로 계산, 문장은 정해진 틀"})<span class="tag">시연용 예시 기록 포함</span></p>
@@ -713,15 +629,14 @@ function report() {
 //   붐빔 예보 AI는 저장된 AI 예보(9월 11일 다시 보기)일 때만, 실시간 밤 예보는 규칙(지난 4주 같은 요일 변화)이라 빠짐
 //   귀가 예보 AI는 보고서 탭 심야버스 건의 줄이 있을 때, Claude는 켜져서 보고서 판단 문장을 썼을 때만
 function aiNow(d) {
-  if (S.tab === "acc") return "";
   const xs = [], H = S.D.night.h, hi = H.indexOf(d.clock), ni = Math.min(hi + 1, H.length - 1);
   if (d.fc.src !== "rt") {
-    if (S.tab === "today" && hi >= 0 && ni !== hi) { // 시각이 밤 시각표 밖(hi -1)이면 첫 시각 예보를 「다음 시각」으로 붙이지 않음(검토 12/14)
+    if (hi >= 0 && ni !== hi) { // 시각이 밤 시각표 밖(hi -1)이면 첫 시각 예보를 「다음 시각」으로 붙이지 않음(검토 12/14)
       const r = pctOf(AREA, "r", ni), n = pctOf(AREA, "n", ni), p = r ?? n;
       if (p != null) xs.push({ k: "busy", did: `${hr(d.clock)}에 ${hr(H[ni])} ${AREA} 평소보다 ${sign(p)} 예보${r != null && n != null && Math.abs(r - n) >= 3 ? `, 낮 12시 예보 ${sign(n)}에서 고침` : ""}` });
-    } else if (S.tab === "report") xs.push({ k: "busy", did: `19시~${hr(d.clock)} 시각마다 1시간 뒤 붐빔을 예보, 실제와 평균 ${gapOf(d.fc, "r")}%p 차이` });
+    } else xs.push({ k: "busy", did: `19시~${hr(d.clock)} 시각마다 1시간 뒤 붐빔을 예보, 실제와 평균 ${gapOf(d.fc, "r")}%p 차이` });
   }
-  if (S.tab === "report") {
+  {
     const X = S.adv && S.adv.key === d.fc.night ? S.adv.data : null, b0 = X?.bus?.night === d.fc.night ? X.bus.list?.[0] : null; // 다른 밤 기준 예보는 「방금」이 아니라 뺌
     if (b0) xs.push({ k: "home", did: `새벽 1시대 ${AREA}에서 ${b0.도착} 쪽 약 ${num(Math.round(b0.예보 / 10) * 10)}명 귀가 예보, 올빼미버스 건의에 씀` });
     const b = S.brief && S.brief.k === briefKey(d) ? S.brief : null;
@@ -734,17 +649,17 @@ function render() {
   if (S.bad) { $app.innerHTML = `${nav()}<main class="main"><p class="none big">${esc(S.bad)}</p></main>`; return; }
   if (!S.snap || !S.D) { $app.innerHTML = `${nav()}<main class="main"><p class="none big">불러오는 중</p></main>`; return; }
   const down = S.down ? `<p class="down" role="status">연결 끊김, ${hm(S.got)} 기준 숫자, 다시 잇는 중</p>` : "";
-  $app.innerHTML = `${nav()}<main class="main">${down}${aiNow(S.snap)}${S.tab === "acc" ? acc() : S.tab === "report" ? report() : today()}</main>`;
+  $app.innerHTML = `${nav()}<main class="main">${down}${aiNow(S.snap)}<div id="top1">${today()}</div>${report()}</main>`;
   for (const k in S.bump) S.bump[k].hot = false; // 빛남은 오른 직후 한 번만
   layer();
   fitChart();
   wantBrief();
   wantAdv();
-  if (S.goto) { const g = S.goto; S.goto = null; g === "chart" ? document.getElementById("chart")?.scrollIntoView({ block: "center" }) : scrollTo(0, 0); }
+  if (S.goto) { const g = S.goto; S.goto = null; g === "chart" ? document.getElementById("chart")?.scrollIntoView({ block: "center" }) : g === "report" ? document.getElementById("rep")?.scrollIntoView({ block: "start" }) : scrollTo(0, 0); }
 }
 let lastLayer = "";
 function layer() {
-  const html = S.cfm && S.tab === "today" ? cfmView() : "";
+  const html = S.cfm ? cfmView() : "";
   if (html !== lastLayer) {
     const opening = !lastLayer && html;
     lastLayer = html; $layer.innerHTML = html;
@@ -766,7 +681,7 @@ function fitChart() {
 }
 addEventListener("resize", fitChart);
 // 주소의 #탭을 바꾸면(링크·뒤로 가기) 그 탭으로
-addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h in TABSET && h !== S.tab) { S.tab = h; render(); } });
+addEventListener("hashchange", () => { const h = location.hash.slice(1); if (h === "acc") location.replace("/ai#seoul"); else if (h in TABSET) { S.goto = h === "report" ? "report" : "top"; render(); } });
 
 fetch("/api/status").then((r) => r.json()).then((x) => { S.aiOn = !!x.ai; render(); }).catch(() => { S.aiOn = false; });
 fetch("/verify.json").then((r) => r.json()).then((V) => { S.V = V; render(); }).catch(() => { S.vBad = true; render(); });
@@ -778,8 +693,7 @@ function follow(d) {
   if (!d.stage) return;
   const was = sc; sc = d.stage.sc;
   if (was === null || was === sc) return;
-  S.tab = SCENE_TAB[d.stage.scene] || "today"; history.replaceState(null, "", "#" + S.tab);
-  S.goto = d.stage.scene === 1 ? "chart" : "top";
+  S.goto = d.stage.scene === 1 ? "chart" : SCENE_TAB[d.stage.scene] === "report" ? "report" : "top";
 }
 // 방 없이 연 서울시 판(머리줄 「서울시」, 12/17 점검 7): 공용 판에 쿠폰·합승 기록이 하나도 없으면 0원·「–」 대신
 //   시연용 예시 기록(sample_city.json, 로컬 시험 방에서 가상 손님 6팀·합승 신청으로 만든 판)을 채움, 진짜 기록이 생기면 그것을 씀
@@ -816,7 +730,7 @@ setInterval(beat, 15e3);
 addEventListener("offline", () => { if (S.snap && !S.down) { S.down = true; render(); } });
 addEventListener("online", () => beat());
 // 「N분 전」·▲가 낡지 않게 30초마다(오늘 밤 탭만, 확인 창이 열려 있으면 쉼)
-setInterval(() => { if (S.tab === "today" && S.snap && !S.cfm) render(); }, 30e3);
+setInterval(() => { if (S.snap && !S.cfm) render(); }, 30e3);
 render();
 
 document.addEventListener("toggle", (e) => { if (e.target.matches?.("details.more")) S.more = e.target.open; }, true);
@@ -824,7 +738,7 @@ document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-act]");
   if (!b || b.disabled) return;
   const a = b.dataset.act;
-  if (a === "tab") { S.tab = b.dataset.t; history.replaceState(null, "", "#" + S.tab); render(); }
+  if (a === "jump") { const el = b.dataset.t === "report" ? document.getElementById("rep") : null; el ? el.scrollIntoView({ behavior: "smooth", block: "start" }) : scrollTo({ top: 0, behavior: "smooth" }); }
   if (a === "print") window.print();
   if (a === "area") { S.area = b.dataset.a; render(); }
   if (a === "propose") { S.cfm = true; S.err = ""; render(); }
