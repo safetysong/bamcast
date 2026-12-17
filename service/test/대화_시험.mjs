@@ -95,5 +95,27 @@ ok("만석이면 첫 추천은 「지금은 자리 없음」 쪽", o.dm[0].sug[0
 R.call("reset", "a", { rm: true, admin: R.get("admin") });
 ok("처음 상태로 하면 대화 비움", R.call("snapshot", "a", { rm: true }).dm.q === 0, R.call("snapshot", "a", { rm: true }).dm);
 
+// 8 공개 방(방 번호 없음): 답해 줄 사장님이 없어 4초 뒤 추천 답변 첫째가 자동으로 감, 시연 방은 자동 답 없음
+{
+  let t2 = Date.parse("2026-12-18T13:00:10Z");
+  const P = new LiveCore(mk(), () => t2);
+  const tk = P.call("ticket", "v", { people: 2, stops: ["na", "aa"], lang: "ko" }).ticket;
+  ok("공개 방 티켓", tk && tk.id, tk);
+  P.call("dm", "v", { ticket: tk.id, shop: "na", q: "seat" });
+  P.call("snapshot", "v", {});
+  ok("4초 전에는 아직 답 없음", P.ticketView(tk.id).dm.na.length === 1, P.ticketView(tk.id).dm.na);
+  t2 += 5000; P.call("snapshot", "v", {});
+  const th = P.ticketView(tk.id).dm.na;
+  ok("공개 방 4초 뒤 자동 답", th.length === 2 && th[1].who === "o" && th[1].re === th[0].n, th);
+  t2 += 5000; P.call("snapshot", "v", {});
+  ok("자동 답은 한 번만", P.ticketView(tk.id).dm.na.length === 2, P.ticketView(tk.id).dm.na);
+  const R2 = new LiveCore(mk(), () => t2);
+  R2.call("claim", "a", { rm: true });
+  const tk2 = R2.call("ticket", "v", { rm: true, people: 2, stops: ["na", "aa"], lang: "ko" }).ticket;
+  R2.call("dm", "v", { rm: true, ticket: tk2.id, shop: "na", q: "seat" });
+  t2 += 9000; R2.call("snapshot", "v", { rm: true });
+  ok("시연 방은 자동 답 없음(사장님이 답함)", R2.ticketView(tk2.id).dm.na.length === 1, R2.ticketView(tk2.id).dm.na);
+}
+
 console.log(`대화 시험: ${pass} 통과, ${fail} 실패`);
 process.exit(fail ? 1 : 0);

@@ -125,18 +125,18 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .nowp .lbl, .rph .lbl { position: absolute; top: -40px; left: 8px; font-size: 21px; font-weight: 800; white-space: nowrap; }
 .nowp .lbl em, .rph .lbl em { font-style: normal; color: var(--moon); margin-right: 8px; }
 .nowp .lbl span { font-weight: 700; color: var(--t2); }
-.rph { position: absolute; top: 166px; width: 342px; padding: 9px; border-radius: 44px; background: #05070F; border: 2px solid #2A3358; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
+.rph { position: absolute; top: 166px; width: 318px; padding: 9px; border-radius: 44px; background: #05070F; border: 2px solid #2A3358; box-shadow: 0 24px 60px rgba(0,0,0,.45); }
 .rph .rsc { position: relative; border-radius: 34px; overflow: hidden; background: #F5F6F8; color: #111318; }
 .rph.dk .rsc { background: #0A1020; color: #F2F3F7; }
 .rph .sb { position: relative; height: 28px; margin: 0; }
 .rph .sb::before { content: ""; position: absolute; left: 50%; top: 5px; width: 92px; height: 22px; margin-left: -46px; border-radius: 11px; background: #05070F; }
 .rph .sb::after { content: attr(data-t); position: absolute; left: 26px; top: 5px; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; }
-.rph .vw { position: relative; height: 500px; overflow: hidden; }
+.rph .vw { position: relative; height: 470px; overflow: hidden; }   /* 폰 바닥이 무대 아래(재생 막대 자리)에서 34px 떨어지게, 그림은 폭에 맞춰 줄고 누르는 곳도 같은 배율(start.js KP) */
 .rph .pan, .cityv .pan { position: absolute; left: 0; top: 0; width: 100%; }
 .rph .pan img, .cityv .pan img { position: absolute; left: 0; top: 0; width: 100%; height: auto; display: block; }
 .rph .dock { position: absolute; left: 0; bottom: 0; width: 100%; height: auto; display: block; }
 .hot { position: absolute; display: block; pointer-events: none; }
-.o3 { left: 150px; } .gp { left: 763px; } .q1 { left: 110px; } .q2 { left: 828px; }
+.o3 { left: 162px; } .gp { left: 775px; } .q1 { left: 122px; } .q2 { left: 840px; }
 .cityv { position: absolute; left: 64px; top: 150px; width: 1152px; height: 600px; border-radius: 22px 22px 0 0; overflow: hidden; background: #141932; border: 1px solid rgba(157,178,255,.3); box-shadow: 0 24px 60px rgba(0,0,0,.45); }
 .endg { position: absolute; left: 0; right: 0; bottom: 0; height: 300px; background: linear-gradient(to bottom, rgba(11,16,32,0), rgba(11,16,32,.95) 58%); pointer-events: none; }
 .cityv .chd { position: absolute; left: 0; right: 0; top: 0; height: 54px; overflow: hidden; z-index: 1; border-bottom: 1px solid rgba(157,178,255,.25); }
@@ -564,7 +564,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 
         <div class="cap" id="cap"><p id="capK">1 · 읽기</p><h2 id="capH">10년치 데이터가 알려주는 오늘 밤</h2></div>
         <div class="clk" id="clk"><i aria-hidden="true"></i><span id="clkT">낮 12:00</span></div>
-        <p class="exm">가게는 실제, 손님 대화는 시연용 예시</p>
+        <p class="exm">가게 이름은 실제, 빈자리·쿠폰·손님 대화는 시연용 예시</p>
         <div class="cur" id="cur"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 2 L3 22.5 L8.6 17 L12.6 25.6 L16.3 24 L12.3 15.6 L20 15.6 Z" fill="#fff" stroke="#0B1020" stroke-width="1.7" stroke-linejoin="round"/></svg><i class="ck" id="ck"></i></div>
       </div>
       <div class="bigp" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M6 3.5v17L20 12z" fill="currentColor"/></svg></div>

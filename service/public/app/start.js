@@ -72,12 +72,13 @@ function picture(d, V) {
   // 빈자리 있는 골목 가게
   OPEN = (d.shops || []).filter((x) => x.status !== "만석" && !closedNow(d, x)).map((x) => ({ x, f: freeSeats(d, x) })).filter((o) => o.f > 0);
 
-  // 장면 3·5 폰 이름표와 장면 3 말: 그림을 찍은 가게(tools/영상화면_찍기.mjs의 dm.shop), 할인 말은 앱 i18n deal과 같은 문구
-  const shop = (d.shops || []).find((x) => x.id === V?.dm?.shop) || OPEN[0]?.x;
-  if (shop) {
-    document.querySelectorAll(".vn").forEach((el) => { el.textContent = shop.name; });
-    if (shop.hours && shop.hours.length) $("s3bK").textContent = `할인 켜짐 · ${hrT(shop.hours[0])}부터`;
-    $("pvN").textContent = shop.name;
+  // 폰 이름표는 그 장면 그림을 찍은 가게(tools/영상화면_찍기.mjs의 o.shop·dm.shop), 장면 3 말·미리 보기는 장면 3 가게, 할인 말은 앱 i18n deal과 같은 문구
+  const shopOf = (id) => (d.shops || []).find((x) => x.id === id);
+  const shopO = shopOf(V?.o?.shop || "na") || OPEN[0]?.x, shopD = shopOf(V?.dm?.shop) || shopO;
+  document.querySelectorAll(".vn").forEach((el) => { const sh = el.dataset.s === "o" ? shopO : shopD; if (sh) el.textContent = sh.name; });
+  if (shopO) {
+    if (shopO.hours && shopO.hours.length) $("s3bK").textContent = `할인 켜짐 · ${hrT(shopO.hours[0])}부터`;
+    $("pvN").textContent = shopO.name;
     $("pvC").textContent = `결제 금액의 ${d.rate ?? 20}% 할인`;
   }
 

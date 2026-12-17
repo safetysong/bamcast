@@ -62,6 +62,9 @@ const room = R.room, admin = R.admin, keys = R.keys;
 // 장면 1: 실시간 예보 현황(배포판 자료), 「AI가 방금 한 일」 칸을 시각마다 찍음
 {
   const ctx = await ctxOf({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1.25 });
+  // 화면 위 시계를 받아 둔 자료의 시각(live.json now)에 맞춤: 찍는 시각이 자료보다 늦으면 머리 시각과 칸 안 시각이 어긋나 보임
+  const liveNow = +JSON.parse(fs.readFileSync(path.join(LIVE, "live.json"), "utf8")).now || Date.now(), OFF = liveNow - Date.now();
+  await ctx.addInitScript((off) => { const D = Date, now = D.now.bind(D); class FD extends D { constructor(...a) { if (a.length) super(...a); else super(now() + off); } static now() { return now() + off; } } window.Date = FD; }, OFF);
   await ctx.route(/\/api\/live(\?.*)?$/, (r) => r.fulfill({ path: path.join(LIVE, "live.json"), contentType: "application/json" }));
   await ctx.route(/\/api\/live\/scan/, (r) => (fs.existsSync(path.join(LIVE, "scan.json")) ? r.fulfill({ path: path.join(LIVE, "scan.json"), contentType: "application/json" }) : r.fulfill({ status: 404, body: "" })));
   const p = await pageOf(ctx, "now");
@@ -72,7 +75,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
   const T = [250, 700, 1200, 1800, 2500, 3300, 4200, 5300, 7000], t0 = Date.now();
   for (let i = 0; i < T.length; i++) { const w = T[i] - (Date.now() - t0); if (w > 0) await sleep(w); await jpg(p, "n" + i, { clip }); }
   M.now = { n: T.length, w: clip.width, h: clip.height, at: await p.evaluate(() => { const e = document.getElementById("clk"); return e ? e.textContent.trim() : ""; }) };
-  M.now.kst = new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16);
+  M.now.kst = new Date(Date.now() + OFF + 9 * 3600e3).toISOString().slice(11, 16);
   await ctx.close();
 }
 
@@ -94,7 +97,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
   // 등록 뒤: 그 자리(sy)에서 맨 위 「오늘 할인 등록함」까지 영상이 올려 보이게 맨 위부터 찍음
   const sy2 = await p.evaluate(() => scrollY);
   await jpg(p, "o2", { fullPage: true, clip: { x: 0, y: 0, width: PW, height: sy2 + PH } });
-  M.o = { h: H, scroll: sy, btn, h2: sy2 + PH, scroll2: sy2 };
+  M.o = { shop: "na", h: H, scroll: sy, btn, h2: sy2 + PH, scroll2: sy2 };
   await ctx.close();
 }
 

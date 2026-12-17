@@ -15,7 +15,6 @@ function head(V) {
   // 12/15 기획자: 서울시 데이터만 볼 때와 견주기(13:09), 처음 보는 사람이 바로 아는 말과 숫자로(13:36) → 글은 /app/score.js 한 벌, 숫자는 verify.json 「한눈」
   const H = V.한눈, e = SC.pick(V), T = SC.top(V);
   if (!e || !e.지속성) return headOld(V);
-  const row = H.때.map((x) => `<span>${esc(x.이름)} <b>${SC.pct(SC.hit(x.ai))}</b> 대 ${SC.pct(SC.hit(x.지속성))}</span>`).join("");
   // 12/17 새벽 화면 점검: 첫 화면 89% 카드의 「자세히 보기」로 오면 맨 위가 76%라 다른 숫자로 읽힘 → 첫 화면과 같은 숫자 셋을 맨 위에(같은 기준·같은 말)
   const e1 = SC.pick(V, /1시간/), o1 = e1 && e1.지난주;
   const tk = T && o1 ? `<section class="topk" id="topdef" aria-label="1시간 전 붐빔 예보">
@@ -27,12 +26,16 @@ function head(V) {
       </div>
       <p class="def">${SC.OLD}: ${esc(T.how)}</p>
     </section>` : "";
+  // 비교 상대 둘을 한 표에: 화면마다 다른 숫자로 읽히지 않게(첫 화면 89%·지난주 36%, 그 밖 숫자도 모두 이 표의 칸)
+  const L = (x) => (x ? SC.pct(SC.hit(x)) : "–");
+  const tbl = `<div class="stw"><table class="st vs3"><thead><tr><th>예보를 낸 때</th><th>밤예보 AI</th><th>${SC.OLD}</th><th>${SC.BASE}</th></tr></thead>
+      <tbody>${H.때.map((t) => `<tr><th>${esc(t.이름)}</th><td class="win"><b>${L(t.ai)}</b></td><td>${L(t.지난주)}</td><td>${L(t.지속성)}</td></tr>`).join("")}</tbody></table></div>`;
   return `<p class="eb">AI 검증 결과 · 붐빔 예보 AI</p>
     ${tk}
-    <h1>${esc(SC.title(e))}</h1>
-    <p class="how">비교 대상: ${SC.BASE}(${SC.BASE_HOW}) · AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${dotd(V.가을.첫밤)}~${dotd(V.가을.끝밤)}) ${num(H.칸)}개(동·시간), 저녁 6시에 그날 밤 예보</p>
-    <div class="big3">${SC.big3(e, num).map(([v, u, l, c]) => `<div><p class="v">${esc(v)}${u ? `<small>${u}</small>` : ""}</p><p class="l">${esc(l)}</p><p class="c">${esc(c)}</p></div>`).join("")}</div>
-    <p class="row3">경보 정확도 ${row}</p>
+    <h1>언제 내도, 어느 상대와 견줘도 밤예보 AI가 붐빔을 더 잘 맞혀요</h1>
+    <p class="how">경보 정확도(「붐빔」 경보가 실제로 맞은 비율) · AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${dotd(V.가을.첫밤)}~${dotd(V.가을.끝밤)}) ${num(H.칸)}개(동·시간) · ${SC.OLD}: ${esc((T && T.how) || "지난주 같은 요일·시각 인원을 그대로 씀")} · ${SC.BASE}: ${SC.BASE_HOW}</p>
+    ${tbl}
+    <p class="row3">1시간 앞은 지금 인원이 많은 것을 알려 줘 「${SC.BASE_SHORT}」도 ${L(e1 && e1.지속성)}로 높지만 AI는 ${L(e1 && e1.ai)}, 일찍 낼수록 차이가 커져 낮 12시에는 ${L((SC.pick(V, /낮 12시/) || {}).ai)} 대 ${L((SC.pick(V, /낮 12시/) || {}).지속성)}</p>
     <p class="def">경보 정확도: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 밤 인원 예보 정확도: ${esc(H.뜻.인원정확도)}</p>
 `;
 }

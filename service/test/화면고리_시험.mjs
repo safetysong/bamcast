@@ -451,17 +451,17 @@ ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 
 // 예보 정확도는 AI 검증 결과(/ai, 같은 verify.json 숫자)에서, 서울시 판에는 정확도 탭·링크 없음(일·월·년 통계 한 장)
 ok(await city.locator('[data-act="tab"][data-t="acc"]').count() === 0 && await city.locator('.tabs2 a[href="/ai#seoul"]').count() === 0, "서울시 판: 예보 정확도 탭·링크 없음");
 // 12/15 기획자(13:09 서울시 데이터만 볼 때와 견주기, 13:36 「잘못된 경보」·모르는 사람도 아는 말과 숫자로): 맨 위 한 줄 + 큰 숫자 셋(경보 맞음 N번 중 M번·잘못된 경보 몇 분의 1·인원 정확도) + 표 둘(예보한 때마다, 철마다), 숫자는 /verify.json 「한눈」
-const VJ = await (await fetch(`${BASE}/verify.json`)).json(), HN = VJ.한눈.때.find((x) => /저녁 6시/.test(x.이름));
-const cut6 = Math.round((1 - HN.ai.틀린예보 / HN.지속성.틀린예보) * 100);
+const VJ = await (await fetch(`${BASE}/verify.json`)).json();
 const acc = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "AI 검증 결과(정확도)");
 await acc.goto(`${BASE}/ai#seoul`);
 await acc.waitForSelector("#seoul");
 // 12/17 승인 표 B20: 맨 위는 첫 화면과 같은 1시간 뒤 예보 숫자, 서울시 생활인구와 견준 줄은 그 아래 제목(h1)
 const accTk = (await acc.innerText(".topk")).replace(/\s+/g, " ");
-ok(/^1시간 전 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && (await acc.innerText("h1")) === `저녁 6시에 낸 그날 밤 예보, 더 까다로운 상대 「서울시 생활인구만 볼 때」와 견줘도 틀린 예보 ${cut6}% 적음`, `정확도 결론: 1시간 뒤 경보 정확도·잘못된 경보 배수, 서울시 생활인구와 견준 제목 ${accTk} | ${await acc.innerText("h1")}`);
-const b3 = (await acc.locator(".big3").nth(1).innerText()).replace(/\s+/g, " ");
-ok(/\d+% 경보 정확도\(「붐빔」 경보가 실제로 맞은 비율\)/.test(b3) && /\d+분의 1 잘못된 경보\(붐빈다 했는데 붐비지 않음\)/.test(b3) && b3.includes(`${Math.round(HN.ai.인원정확도)}% 밤 인원 예보 정확도`) && b3.includes(`서울시 생활인구만 볼 때 ${HN.지속성.오보.toLocaleString("en-US")}번`), `정확도 큰 숫자 셋(붐빔 예보 적중률·잘못된 경보·인원 정확도) ${b3}`);
-const accSt = acc.locator("table.st");
+ok(/^1시간 전 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && /밤 인원 예보 정확도 \d+%/.test(accTk) && (await acc.innerText("h1")) === "언제 내도, 어느 상대와 견줘도 밤예보 AI가 붐빔을 더 잘 맞혀요", `정확도 결론: 맨 위 숫자 셋(경보 정확도·잘못된 경보 배수·인원 정확도)과 한 줄 제목 ${accTk} | ${await acc.innerText("h1")}`);
+// 12/18 남의 눈 심사: 화면마다 다른 숫자로 읽히지 않게 비교 상대 둘을 한 표에(예보를 낸 때 × 밤예보 AI·지난주 그대로·서울시 생활인구만)
+const vs = await acc.$$eval("table.st.vs3 tbody tr", (rs) => rs.map((r) => [...r.querySelectorAll("td")].map((td) => ({ v: parseFloat(td.innerText), w: td.classList.contains("win") }))));
+ok(vs.length === VJ.한눈.때.length && vs.every((r) => r.length === 3 && r[0].w && r[0].v > r[1].v && r[0].v > r[2].v), `비교 한 표: 예보한 때마다 밤예보 AI가 두 상대보다 높음 ${JSON.stringify(vs)}`);
+const accSt = acc.locator("table.st:not(.vs3)");
 ok(await accSt.count() >= 2 && await accSt.first().locator("tbody tr").count() === 4 && await accSt.nth(1).locator("tbody tr").count() === VJ.한눈.철때.length && await accSt.first().locator("td.win").count() === await accSt.first().locator("td").count() && await accSt.nth(1).locator("td.win").count() === await accSt.nth(1).locator("td").count(), "정확도 표 둘: 예보한 때마다 지표 넷, 철마다 경보 맞은 비율, 모든 칸 AI 앞섬");
 ok(!/헛경보|오보|임계성공지수|지속성|기상청|흐름 따라가기|지금 그대로/.test(await acc.innerText("body")), "정확도 화면에 어려운 이름(오보·임계성공지수·지속성·헛경보·흐름 따라가기) 없음");
 ok(!/뒤진|뒤짐|AI 몫이 작|더 많이 잡지만/.test(await acc.innerText("body")) && await acc.locator("table.st td.lose").count() === 0, "정확도 화면은 대표 비교만(옛 비교 말 없음)");

@@ -565,6 +565,7 @@ export class LiveCore {
     if (body.rm && !this.get("room") && name !== "claim") return name === "snapshot" ? { noroom: true } : { error: "없는 방이에요(참여 코드를 다시 확인해 주세요)", status: 404 };
     if (this.liveTick()) this.bump();
     if (this.waitTick()) this.bump();
+    if (this.dmAuto()) this.bump();
     if (name === "snapshot") return this.snapshot(body);
     if (name === "shopMap") return this.shopMap();
     if (name === "rtDump") return this.rtDump(body);
@@ -1070,6 +1071,23 @@ export class LiveCore {
     const hk = HOLD_ANS[a.k];
     this.log(hk ? "hold" : "dm", hk ? `${s.name} 방문 예약 답: ${hk === "ok" ? `${w.people}명 예약 확정` : hk === "later" ? `${a.p.m}분 뒤 자리` : "오늘은 어려움, 근처 가게 안내"}${w.lang === "ko" ? "" : `(${LANG_KO[w.lang].trim()}로 보냄)`}` : `${s.name} 사장님 답${w.lang === "ko" ? "" : `(${LANG_KO[w.lang].trim()}로 보냄)`}: ${dmText("ko", a.k, a.p)}`);
     return { myShop: this.ownerView(shop, key) };
+  }
+  // 공개 방(방 번호 없이 연 손님 앱)은 답해 줄 사장님 화면이 없음: 문의가 4초 넘게 답이 없으면 추천 답변 첫째를 대신 보냄(시연 방은 사장님이 직접 답함)
+  dmAuto() {
+    if (this.get("room")) return false;
+    const now = this.now();
+    const waiting = this.sql.exec("SELECT g.* FROM dm g WHERE g.who='g' AND g.t < ? AND g.t > ? AND NOT EXISTS (SELECT 1 FROM dm o WHERE o.ticket=g.ticket AND o.shop=g.shop AND o.re=g.n) ORDER BY g.n LIMIT 5", now - 4000, now - 30 * 60e3);
+    let done = false;
+    for (const g of waiting) {
+      const tk = this.sql.exec("SELECT * FROM tk WHERE id=?", g.ticket)[0];
+      if (!tk || !this.shopRow(g.shop)) continue;
+      const p = JSON.parse(g.p || "{}"), a = sugA(g.k, { ...this.dmCtx(g.shop, tk), m: p.m })[0];
+      if (!a) continue;
+      this.sql.exec("INSERT INTO dm (ticket, shop, who, k, p, re, t) VALUES (?, ?, 'o', ?, ?, ?, ?)", g.ticket, g.shop, a.k, JSON.stringify({ ...a.p, auto: 1 }), g.n, now);
+      this.log(HOLD_ANS[a.k] ? "hold" : "dm", `${this.shopRow(g.shop).name} 추천 답 자동(공개 방): ${dmText("ko", a.k, a.p)}`);
+      done = true;
+    }
+    return done;
   }
   dmThread(ticket, shop) {
     return this.sql.exec("SELECT n, who, k, p, re, t FROM dm WHERE ticket=? AND shop=? ORDER BY n", ticket, shop)
