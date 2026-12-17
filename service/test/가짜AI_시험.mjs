@@ -10,7 +10,7 @@ let src = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import SHOPDATA from "../public/shops.json";', 'import SHOPDATA from "../public/shops.json" with { type: "json" };')
   .replace('import SHOPDATA from "../public/shops_before.json";', 'import SHOPDATA from "../public/shops_before.json" with { type: "json" };')
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
-  .replace('from "./scan.js";', 'from "../src/scan.js";');
+  .replace('from "./spop.js";', 'from "../src/spop.js";').replace('from "./scan.js";', 'from "../src/scan.js";');
 const tmp = path.join(dir, ".index_가짜.mjs"); fs.writeFileSync(tmp, src);
 const store = new Map();
 globalThis.caches = { default: { match: async (k) => store.get(k.url)?.clone(), put: async (k, r) => store.set(k.url, r) } };

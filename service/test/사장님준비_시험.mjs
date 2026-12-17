@@ -20,7 +20,7 @@ const idxSrc = fs.readFileSync(path.join(dir, "../src/index.js"), "utf8")
   .replace('import SHOPDATA from "../public/shops.json";', J(["SHOPDATA", "../public/shops.json"]))
   .replace('import SHOPDATA from "../public/shops_before.json";', J(["SHOPDATA", "../public/shops_before.json"]))
   .replace('from "./seoul.js";', 'from "../src/seoul.js";')
-  .replace('from "./scan.js";', 'from "../src/scan.js";');
+  .replace('from "./spop.js";', 'from "../src/spop.js";').replace('from "./scan.js";', 'from "../src/scan.js";');
 const tl = path.join(dir, ".준비_live.mjs"), ti = path.join(dir, ".준비_index.mjs");
 fs.writeFileSync(tl, liveSrc); fs.writeFileSync(ti, idxSrc);
 

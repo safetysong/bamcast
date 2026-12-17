@@ -16,6 +16,7 @@ import AI from "./ai.json";
 import SHOPDATA from "../public/shops_before.json";
 import RANK from "../public/rank.js";
 import { collect, collectFull } from "./seoul.js";
+import { collectSpop, SPOP_H, LAG_TXT } from "./spop.js"; // 서울 생활인구 날마다 받기(서울시 화면 날짜 고르기, 12/17)
 import { runScan, slotOf, scanView, SCAN_PRE, hostOf } from "./scan.js"; // AI 오늘 밤 조사(12/14)
 import { pickCourse, couponNow, nextHour, fits, mainOk, budgetHint, freeSeats, laterSeats } from "../public/app/course.js";
 import { briefFacts, briefTpl, AREA as BRIEF_AREA } from "../public/app/brief.js";
@@ -987,6 +988,8 @@ export default {
       const x = await collectFull(env);
       if (x && (x.js || x.why)) await liveStub(env).saveRtx(x, new Date(event.scheduledTime + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " "));
     } catch { /* 인구 쌓기에는 영향 없음 */ }
+    // 서울 생활인구 날마다(매시 40~49분 칸만): 공개된 지난 밤을 받아 쌓음, 실패해도 다른 일에 영향 없음
+    try { await collectSpop(env, liveStub(env), event.scheduledTime, Object.values(AI.orgCodes).flat()); } catch { /* 넘김 */ }
     // AI 오늘 밤 조사: 한국 시각 12시·17시 칸에 한 번씩, Claude가 켜져 있을 때만(AI_OFF면 미리 찾아 둔 판을 보임)
     const sl = slotOf(event.scheduledTime);
     if (sl && apiKey(env)) {
@@ -1023,6 +1026,14 @@ export default {
       let days = [];
       try { days = env.LIVE ? await liveStub(env).aiUseGet() : []; } catch { days = []; }
       return json({ price: PRICE, days: days.map((d) => ({ ...d, kinds: d.kinds.map((k) => ({ ...k, usd: costOf(k) })) })) });
+    }
+    // 서울시 화면 날짜 고르기: 예약 실행이 날마다 받아 쌓은 서울 생활인구(19개 동 × 19~3시 사람 수, 공개 자료, 읽기 전용, 기본 판만)
+    if (req.method === "GET" && u.pathname === "/api/city_days") {
+      const from = u.searchParams.get("from") || "";
+      if (from && !/^\d{4}-\d\d-\d\d$/.test(from)) return json({ error: "from=YYYY-MM-DD 로 물어 주세요" }, 400);
+      let r = { nights: {}, wait: null };
+      try { if (env.LIVE) r = await liveStub(env).spopGet(from); } catch { /* 못 읽으면 빈 값 */ }
+      return json({ h: SPOP_H, lag: LAG_TXT, on: !!env.SEOUL_API_KEY, ...r });
     }
     if (u.pathname === "/api/status") {
       // rec: 시연 관리자 화면 「녹화본 틀기」용, 파일이 없을 때 화면이 404를 직접 받지 않게 서버가 대신 봄

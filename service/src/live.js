@@ -154,6 +154,8 @@ export class LiveCore {
     q("CREATE INDEX IF NOT EXISTS rtx_n ON rtx (night)");
     // AI 오늘 밤 조사(12/14, src/scan.js): 날짜·칸(12·17시)마다 Claude가 웹 검색으로 찾은 행사 한 판
     q("CREATE TABLE IF NOT EXISTS scan (day TEXT, slot TEXT, t TEXT, js TEXT, PRIMARY KEY (day, slot))");
+    // 서울 생활인구 날마다(12/17, src/spop.js): 밤 하나 = 19개 동 × 19~3시 사람 수, 못 받은 밤은 js 없이 까닭·때만(다시 물을 때를 셈)
+    q("CREATE TABLE IF NOT EXISTS spop (night TEXT PRIMARY KEY, js TEXT, why TEXT, t INTEGER)");
     // 새 앱: 티켓(한 팀의 하룻밤, 단톡방 링크로 같은 티켓을 봄)과 그 티켓의 가게별 쿠폰
     q("CREATE TABLE IF NOT EXISTS tk (id TEXT PRIMARY KEY, people INTEGER, lang TEXT, stops TEXT, t INTEGER, bad INTEGER DEFAULT 0)");
     q("CREATE TABLE IF NOT EXISTS cp (code TEXT PRIMARY KEY, ticket TEXT, shop TEXT, ord INTEGER, people INTEGER, per INTEGER, rate INTEGER, t INTEGER, used INTEGER, amount INTEGER, off INTEGER, hold TEXT, holdT INTEGER)");
@@ -317,6 +319,30 @@ export class LiveCore {
     if (js.length > 16000) return 0;
     this.set("scanNow", js);
     return 1;
+  }
+  // 서울 생활인구 날마다(src/spop.js): 받은 밤 목록과 못 받은 밤의 마지막 물은 때
+  spopState() {
+    const rows = this.sql.exec("SELECT night, js, t FROM spop");
+    return { have: rows.filter((r) => r.js).map((r) => r.night), tried: Object.fromEntries(rows.filter((r) => !r.js).map((r) => [r.night, r.t])) };
+  }
+  // 넣기: c = {코드: [9시각]} 또는 null(못 받음, 까닭만), 120일 넘은 밤은 지움
+  spopSave(night, c, why, t) {
+    if (!/^\d{4}-\d\d-\d\d$/.test(String(night))) return 0;
+    const ok = c && typeof c === "object" && Object.values(c).every((v) => Array.isArray(v) && v.length === 9 && v.every((x) => Number.isFinite(x)));
+    const old = this.sql.exec("SELECT js FROM spop WHERE night=?", night)[0];
+    if (!ok && old && old.js) return 0; // 받은 밤을 실패로 덮지 않음
+    this.sql.exec("INSERT INTO spop (night, js, why, t) VALUES (?, ?, ?, ?) ON CONFLICT(night) DO UPDATE SET js=excluded.js, why=excluded.why, t=excluded.t",
+      night, ok ? JSON.stringify(c) : null, String(why || "").slice(0, 60), +t || this.now());
+    this.sql.exec("DELETE FROM spop WHERE night < ?", new Date(this.now() - 120 * 864e5).toISOString().slice(0, 10));
+    return ok ? 1 : 0;
+  }
+  // 읽기(공개 자료): from보다 뒤의 받은 밤 전부 + 마지막으로 못 받은 까닭
+  spopGet(from) {
+    const rows = this.sql.exec("SELECT night, js, why, t FROM spop WHERE night > ? ORDER BY night", String(from || ""));
+    const nights = {};
+    for (const r of rows) if (r.js) { try { nights[r.night] = JSON.parse(r.js); } catch { /* 넘김 */ } }
+    const bad = rows.filter((r) => !r.js).sort((x, y) => y.t - x.t)[0];
+    return { nights, wait: bad ? { night: bad.night, why: bad.why } : null };
   }
   scanHas(day, slot) { return this.sql.exec("SELECT 1 FROM scan WHERE day=? AND slot=?", String(day), String(slot)).length > 0; }
   // 시연 상권 자세히 넣기: x = {place, js} 또는 {place, why}, t = 받은 때(한국 시각 「YYYY-MM-DD HH:MM」)

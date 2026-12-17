@@ -83,6 +83,10 @@ export class Live extends DurableObject {
   // 시연 상권 자세히(인구 밖 칸, 12/14): 화면에 안 쓰여 판 번호는 안 올림
   async saveRtx(x, t) { return this.core.rtxSave(x, t); }
   // AI 오늘 밤 조사(12/14): 예약 실행만 넣음, 이미 그 칸을 찾았는지 먼저 봄(Claude를 두 번 부르지 않게)
+  // 서울 생활인구 날마다(12/17, src/spop.js): 예약 실행이 넣고, 서울시 화면이 GET /api/city_days로 읽음(기본 "live"만)
+  async spopState() { return this.core.spopState(); }
+  async spopSave(night, c, why, t) { return this.core.spopSave(night, c, why, t); }
+  async spopGet(from) { return this.core.spopGet(from); }
   async scanHas(day, slot) { return this.core.scanHas(day, slot); }
   async saveScan(day, slot, t, x) { return this.core.scanSave(day, slot, t, x); }
   // 진행판 「지금 찾기」(#98): 10분 잠금·마지막 기록, 기본 "live"만 부름
