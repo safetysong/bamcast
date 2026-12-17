@@ -8,6 +8,7 @@
 import M from "./alleymap_data.js";
 import { esc } from "./ui.js";
 import { L, LANGS, t, v } from "./i18n.js";
+import { nvLoad, onNvBad, NVS } from "./nvbase.js";
 
 const W = M.w, H = M.h, H0 = M.h0 || M.h, FS = 16;
 let VH = H0; // 이번에 그리는 보기 높이(alleyMap이 코스에 맞춰 정함)
@@ -137,7 +138,7 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
     else marks.push(`<circle class="dt ${k}" cx="${qx}" cy="${q.y}" r="6.5"/>`);
     obs.push({ l: qx - 16, r: qx + 16, t: q.y - 10, b: q.y + 10 }); // 점 둘레 여유(옆으로 더): 같은 줄 글씨 바로 앞에 붙으면 글머리처럼 읽힘
   }
-  const routes = [], nums = [];
+  const routes = [], nums = [], put = [];
   course.forEach((s, i) => {
     const q = M.shops[s.id], key = (i ? course[i - 1].id : "@") + ">" + s.id, rd = route(i ? course[i - 1].id : "@", s.id);
     if (rd) { routes.push(`<path class="rt" d="${rd}"/>`); along(rd, obs); }
@@ -153,14 +154,24 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
       nums.push(`<path class="tip ${k}" d="M3,-11L28,0L3,11Z" transform="translate(${x} ${y}) rotate(${e[2]})"/>`);
       obs.push(sq(x + Math.cos(r) * 19, y + Math.sin(r) * 19, 9));
     }
-    nums.push(`<circle class="nb ${k}" cx="${x}" cy="${y}" r="12"/><text class="num" x="${x}" y="${f1(y + 5.5)}" text-anchor="middle">${i + 1}</text>`);
+    // 바로 붙은 두 가게(#121 가게 넓히기 뒤 1차·2차가 이웃 건물일 때): 뒤 번호 동그라미를 앞 동그라미에서 27 떨어지게 비켜 두고 실제 자리까지 짧은 선
+    const near = !q.out && put.find(([px, py]) => Math.hypot(x - px, y - py) < 27);
+    if (near) {
+      const [px, py] = near, dx = x - px, dy = y - py, dd = Math.hypot(dx, dy) || 1, ux = dd > 1 ? dx / dd : 0.8, uy = dd > 1 ? dy / dd : -0.6;
+      const nx = clamp(px + ux * 27, 14, W - 14), ny = clamp(py + uy * 27, 14, VH - 14);
+      nums.push(`<path class="ld" d="M${f1(x)},${f1(y)}L${f1(nx)},${f1(ny)}"/><circle class="lp ${k}" cx="${f1(x)}" cy="${f1(y)}" r="3.5"/>`);
+      [x, y] = [nx, ny];
+    }
+    put.push([x, y]);
+    nums.push(`<circle class="nb ${k}" cx="${f1(x)}" cy="${f1(y)}" r="12"/><text class="num" x="${f1(x)}" y="${f1(y + 5.5)}" text-anchor="middle">${i + 1}</text>`);
     obs.push(sq(x, y, 13.5));
   });
   // 글씨 자리: 역 이름 → 길 이름(빈자리가 없으면 그 길 이름은 뺌)
   const sta = t("mapSta");
   // 역 이름: 오른쪽 아래(큰길 띠·역에서 나가는 걷는 길 아래)부터, 다음 오른쪽 위, 왼쪽 아래·위
   const staAt = place(sta, 800, [[sx + 12, sy + 26, 0, "start"], [W - 4, sy + 26, 0, "end"], [sx + 12, sy - 11, 0, "start"], [sx + 12, sy + 40, 0, "start"], [sx - 12, sy + 30, 0, "end"],
-    [sx - 12, sy - 11, 0, "end"], [sx + 12, sy - 25, 0, "start"], [sx - 12, sy + 44, 0, "end"], [sx - 12, sy - 25, 0, "end"]], obs, true);
+    [sx - 12, sy - 11, 0, "end"], [sx + 12, sy - 25, 0, "start"], [sx - 12, sy + 44, 0, "end"], [sx - 12, sy - 25, 0, "end"],
+    [sx + 22, sy + 54, 0, "start"], [sx - 22, sy + 54, 0, "end"], [sx + 22, sy - 39, 0, "start"], [sx - 22, sy - 39, 0, "end"], [sx + 40, sy + 26, 0, "start"], [sx - 40, sy + 30, 0, "end"]], obs, true);
   // 길 이름은 역 이름에서 10 떨어지게(두 줄 이름처럼 쌓이지 않게)
   const sb = obs[obs.length - 1];
   obs.push({ l: sb.l - 10, r: sb.r + 10, t: sb.t - 10, b: sb.b + 10 });
@@ -179,6 +190,7 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
     ring ? `<span><i class="kr"></i>${esc(t("fullBy"))}</span>` : "",
     mains.length ? `<span><i class="ksq"></i>${esc(t("mapBig"))}</span>` : "",
     course.length ? `<span><i class="kln"></i>${esc(t("mapWalk"))}</span>` : "",
+    `<a class="osl" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a>`, // 작은 지도(.mtop)에서만 보임(index.html)
   ].join("");
   // 네이버 지도용 자료(그림 좌표 → 위경도): 코스 번호·걷는 길·다른 골목 가게·큰길 가게·붐빔 띠
   const nv = {
@@ -199,27 +211,14 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
 // ---------- 네이버 지도(12/16 기획자 지시) ----------
 // https 페이지에서만 네이버 지도 v3를 불러 그림 지도 자리에 넣음, 못 뜨면(인증 실패·끊김·http 시험) 위 그림 지도가 그대로 보임
 // 손님 화면은 몇 초마다 통째로 다시 그려서, 지도 하나를 만들어 두고 다시 그릴 때마다 새 자리에 옮겨 끼움(깜빡임·지도 불러오기 횟수 줄임)
-const NV_ID = "vr4jg4tz89"; // 네이버 클라우드 Maps Client ID(웹 페이지에 드러나는 공개용, 등록한 주소에서만 통함)
 const LAT0 = 37.5665, LON0 = 126.9918, WM = 640, MLAT = 111000, MLON = 111000 * Math.cos((LAT0 * Math.PI) / 180); // tools/골목지도_넣기.py와 같은 값
 function ll([x, y]) { return [+(LAT0 - ((y - H0 / 2) * WM) / W / MLAT).toFixed(7), +(LON0 + ((x - W / 2) * WM) / W / MLON).toFixed(7)]; }
 function pts(d) { const n = (d.match(/-?\d+(?:\.\d+)?/g) || []).map(Number), o = []; for (let i = 0; i + 1 < n.length; i += 2) o.push([n[i], n[i + 1]]); return o; }
 const BAND = (() => { const segs = (M.band || "").split("M").filter(Boolean).map((s) => pts(s).map(ll)); return segs; })();
 const COL = { k1: "#2DD4BF", k2: "#FDE047", k4: "#F472B6" }, LVC = ["#B0B6C8", "#2DD4BF", "#FDE047", "#F472B6", "#D61F69"];
-let NVP = null, NVBAD = false;
 const NV = { box: null, map: null, key: "", ov: [] };
-function nvLoad() {
-  if (NVP) return NVP;
-  NVP = new Promise((ok, no) => {
-    if (location.protocol !== "https:") return no(new Error("https 아님"));
-    window.navermap_authFailure = () => { NVBAD = true; document.querySelectorAll(".amap.nv").forEach((f) => f.classList.remove("nv")); NV.box?.remove(); };
-    const s = document.createElement("script");
-    s.src = `https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${NV_ID}`;
-    s.onload = () => (window.naver && window.naver.maps ? ok(window.naver.maps) : no(new Error("지도 없음")));
-    s.onerror = () => no(new Error("못 받음"));
-    document.head.appendChild(s);
-  });
-  return NVP;
-}
+// 인증이 안 되면 손님 지도도 그림 지도로 되돌림(불러오기는 nvbase.js가 진행판·소개 영상 지도와 함께 맡음)
+onNvBad(() => { document.querySelectorAll(".amap.nv").forEach((f) => f.classList.remove("nv")); NV.box?.remove(); });
 const STA_LL = [37.5665156, 126.9926181];
 // 이름표 HTML(꾸밈은 index.html .nvp 등): 크기를 모르는 글씨 이름표는 점 하나 크기로 두고 CSS로 점 위에 세움
 const tag = (cls, inner) => ({ content: `<div class="${cls}">${inner}</div>`, size: new window.naver.maps.Size(1, 1), anchor: new window.naver.maps.Point(0, 0) });
@@ -313,19 +312,20 @@ function nvBig(nm, on) {
   NV.big = on;
   // 펼칠 때는 지도 상자를 body로 옮김(손님 화면이 몇 초마다 다시 그려져도 손가락 확대가 끊기지 않게), 닫으면 지금 화면의 지도 칸으로
   if (on) document.body.appendChild(NV.box);
-  else { const mw = document.querySelector(".amap[data-nv] .mw"); if (mw) mw.appendChild(NV.box); else NV.box.remove(); }
+  else { const mw = nvFig()?.querySelector(".mw"); if (mw) mw.appendChild(NV.box); else NV.box.remove(); }
   NV.box.classList.toggle("big", on); document.documentElement.classList.toggle("nvlock", on);
   NV.map.setOptions({ zoomControl: on, zoomControlOptions: { position: nm.Position.RIGHT_CENTER, style: nm.ZoomControlStyle.SMALL }, scrollWheel: on });
   nvBigLabel();
   NV.map.autoResize(); nvFit(nm);
   requestAnimationFrame(() => requestAnimationFrame(nvTidy));
 }
-// 손님 화면을 그린 뒤 부름: 그 화면에 골목 지도가 있으면 네이버 지도를 끼움
+// 손님 화면을 그린 뒤 부름: 그 화면에 골목 지도가 있으면 네이버 지도를 끼움(위에 열린 칸 「가는 길」 지도가 있으면 그쪽, 12/17)
+const nvFig = () => document.querySelector("#layer .amap[data-nv]") || document.querySelector(".amap[data-nv]");
 export function nvMount() {
-  if (NVBAD || location.protocol !== "https:" || !document.querySelector(".amap[data-nv]")) return;
+  if (NVS.bad || location.protocol !== "https:" || !nvFig()) return;
   nvLoad().then((nm) => {
-    const fig = document.querySelector(".amap[data-nv]");
-    if (!fig || NVBAD) return;
+    const fig = nvFig();
+    if (!fig || NVS.bad) return;
     const mw = fig.querySelector(".mw");
     fig.classList.add("nv"); // 지도 칸을 먼저 펼친 뒤 지도를 만들거나 범위를 맞춤(접힌 칸에서는 크기가 0)
     if (!NV.box) {

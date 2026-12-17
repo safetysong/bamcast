@@ -75,8 +75,10 @@ await pc.waitForSelector(".shop .qrb svg", { state: "attached" });
 ok(await pc.evaluate(() => { const d = document.querySelector("details.own"); return !!d && !d.open && !!document.querySelector(".qrp .qrb svg"); }), "사장님 QR은 접힌 칸 안(처음 닫힘), 손님 QR은 오른쪽에 늘");
 ok(await pc.evaluate(() => { const b = document.querySelector(".qrp .qrb").getBoundingClientRect(); return b.width >= 300 && b.bottom <= innerHeight; }), "손님 QR 300px 이상, 첫 화면 안");
 const keys = await pc.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.demo." + r)).keys, ROOM);
-ok(Object.keys(keys).length === 8, "사장님 열쇠 8개");
-ok((await pc.locator(".shop").count()) === 8, "사장님 주소 8줄");
+// 골목 가게 수는 shops.json에서 셈(#121 가게 넓히기로 8곳 → 47곳)
+const NALLEY = (await (await fetch(`${BASE}/shops.json`)).json()).shops.filter((s) => s.street === "골목").length;
+ok(Object.keys(keys).length === NALLEY, `사장님 열쇠 ${NALLEY}개`);
+ok((await pc.locator(".shop").count()) === NALLEY, `사장님 주소 ${NALLEY}줄`);
 console.log("방", ROOM);
 
 // 2) 손님: 4명으로 티켓
@@ -470,7 +472,7 @@ await acc.context().close();
 await tap(city, '[data-act="jump"][data-t="report"]');
 await city.waitForSelector(".rep");
 const rep = (await city.innerText(".rep")).replace(/\s+/g, " ");
-ok(await city.locator(".rep table:not(.kpi) tbody tr").count() === 8 && await city.locator(".rep .kpi tbody tr").count() === 5, "보고서 가게 8줄 · 성과 지표 5줄");
+ok(await city.locator(".rep table:not(.kpi) tbody tr").count() === NALLEY && await city.locator(".rep .kpi tbody tr").count() === 5, `보고서 가게 ${NALLEY}줄(쿠폰 받은 곳 위, 나머지 접힘) · 성과 지표 5줄`);
 ok(new RegExp(`구청 제안\\(23시 할인\\) ${want}곳 중 1곳 받음`).test(rep), "보고서에 구청 제안 받음 수");
 ok(await city.evaluate(() => getComputedStyle(document.querySelector(".rep")).position) === "static", "보고서는 페이지 안(폰 서랍처럼 뜨지 않음)");
 // 보고서 맨 위(#63 점검 4): 판단 한 줄(붐빔 → 골목으로 간 팀 → 예보가 맞았는지) → 숫자 3칸 → 잘된 곳 | 걱정되는 곳
@@ -851,7 +853,7 @@ const seen = () => tha.evaluate(() => { const vw = document.documentElement.clie
 await tap(tha, '[data-act="menus"]'); // #63: 메뉴 칩은 아래 판 안
 let sn = await seen();
 await tap(tha, '.sheet [data-act="close"]');
-ok(sn.m === "카페" && sn.in && sn.n === 6 && sn.out === 0 && sn.sl === 0, `말로 고른 맨 끝 메뉴 칩과 칩 6개 모두 화면 안 ${JSON.stringify(sn)}`);
+ok(sn.m === "카페" && sn.in && sn.n === 8 && sn.out === 0 && sn.sl === 0, `말로 고른 맨 끝 메뉴 칩과 칩 8개(아무거나 + 메뉴 7) 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="1"]');
 await waitText(pc, /시연 시각 1시/);
 await tha.waitForTimeout(2500);
@@ -866,12 +868,12 @@ cs = await condsOf(tha);
 ok(cs.ppl === "4 คน" && cs.menu === "" && /10,000/.test(cs.bud) && cs.stops >= 1, `「4 คน คนละ 10000 วอน」 → 4명·아무거나·1인 1만 원 칩 ${JSON.stringify(cs)}`);
 ok(await ask(tha, "อาหารเกาหลี คนละ 10000 วอน"), "한식 1만 원 찾기 끝남");
 cs = await condsOf(tha);
-ok(cs.ppl === "4 คน" && cs.menu === "한식" && cs.stops === 0 && /30,000/.test(cs.empty) && /\b1\b/.test(cs.empty), `한식 1인 1만 원 → 빈 코스, 「3만 원이면 1곳」(22시 문 연 한식집은 우기식당 23,000원뿐, 명품 을지순대국·충무로뚝배기 22:00 닫음 #118, 사랑방칼국수는 만석) ${JSON.stringify(cs)}`);
+ok(cs.ppl === "4 คน" && cs.menu === "한식" && cs.stops === 0 && /20,000/.test(cs.empty) && /\b1\b/.test(cs.empty), `한식 1인 1만 원 → 빈 코스, 「2만 원이면 1곳」(#121 가게 넓히기 뒤 22시 1인 2만 원 안 골목 한식집이 생김) ${JSON.stringify(cs)}`);
 await shot(tha, "46_손님_말로찾기_예산힌트");
 await look(tha, "말로 찾기 빈 코스");
 await tap(tha, '[data-act="braise"]');
 cs = await condsOf(tha);
-ok(cs.stops >= 1 && /30,000/.test(cs.bud), `예산 올리기 단추 → 1인 3만 원 칩·코스 ${JSON.stringify(cs)}`);
+ok(cs.stops >= 1 && /20,000/.test(cs.bud), `예산 올리기 단추 → 1인 2만 원 칩·코스 ${JSON.stringify(cs)}`);
 await tap(tha, '[data-act="buds"]'); // #63: 「상관없음」은 예산 아래 판 안
 await tap(tha, '[data-act="nobudget"]');
 cs = await condsOf(tha);
@@ -899,8 +901,8 @@ await kask.goto(`${BASE}/?r=${ROOM}`);
 await openAsk(kask);
 ok(await ask(kask, "넷이서 한식, 1인 2만 원"), "한국어 찾기 끝남");
 cs = await condsOf(kask);
-// #118 22시엔 1인 2만 원 안 골목 한식집이 없음(우기식당 23,000원, 명품 을지순대국·충무로뚝배기 22:00 닫음) → 빈 코스·「3만 원이면 1곳」
-ok(cs.ppl === "4명" && cs.menu === "한식" && /1인 20,000원까지/.test(cs.bud) && cs.stops === 0 && /1인 30,000원까지 올리면 골목 가게 1곳/.test(cs.empty), `「넷이서 한식, 1인 2만 원」 → 4명·한식·1인 2만 원, 22시엔 빈 코스·3만 원 힌트 ${JSON.stringify(cs)}`);
+// #121 가게 넓히기 뒤 22시에도 1인 2만 원 안 골목 한식집이 있어 코스가 나옴(그 전 #118엔 빈 코스·「3만 원이면 1곳」)
+ok(cs.ppl === "4명" && cs.menu === "한식" && /1인 20,000원까지/.test(cs.bud) && cs.stops >= 1 && !cs.empty, `「넷이서 한식, 1인 2만 원」 → 4명·한식·1인 2만 원 코스 ${JSON.stringify(cs)}`);
 const hd = await kask.innerText(".askst.heard").catch(() => "");
 ok(/^알아들은 것: 4명 · 한식 · /.test(hd) && await kask.inputValue('.ask input[name="q"]') === "넷이서 한식, 1인 2만 원", `「알아들은 것」 한 줄·쓴 글 남음 ${hd}`);
 // 앱을 닫았다 다시 열어도 고른 조건·쓴 글·알아들은 것 그대로
@@ -914,8 +916,8 @@ ok(await kask.evaluate(() => [...document.querySelectorAll(".course .stop")].map
 ok(await ask(kask, "ㅎㅎ"), "못 알아듣는 글 찾기 끝남");
 const cs0 = await condsOf(kask);
 ok(cs0.ppl === "4명" && cs0.menu === "한식" && /20,000/.test(cs0.bud) && /조건은 그대로예요/.test(await kask.innerText(".askst.heard.none").catch(() => "")), `못 알아들으면 조건 그대로 ${JSON.stringify(cs0)}`);
-// 22시엔 2만 원 한식 코스가 비어(#118) 이유 문장이 없으니 예산 올리기 단추(3만 원)로 코스를 띄운 뒤 이유 문장을 봄
-await tap(kask, '[data-act="braise"]');
+// 코스가 있으니 바로 이유 문장을 봄(빈 코스일 때만 예산 올리기 단추를 누름)
+if (await kask.$('[data-act="braise"]')) await tap(kask, '[data-act="braise"]');
 await kask.waitForSelector(".why", { timeout: 5000 }).catch(() => {});
 ok(/<b>고른 이유<\/b>/.test(await kask.innerHTML(".why")) && !(await kask.$(".aim")), "AI 꺼짐: 정해진 이유 문장, AI 표시 없음");
 await shot(kask, "47_손님_말로찾기_한국어");

@@ -61,8 +61,9 @@ const R = await pc.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.demo
 console.log("방", ROOM);
 const q0 = await pc.evaluate(() => { const b = document.querySelector(".qrp .qrb").getBoundingClientRect(), u = document.querySelector(".qrp .url"); return { w: Math.round(b.width), bottom: Math.round(b.bottom), right: Math.round(b.right), h: innerHeight, W: innerWidth, title: document.querySelector(".qrp h3").innerText, url: u.innerText, urlF: parseFloat(getComputedStyle(u).fontSize), svg: document.querySelector(".qrp .qrb svg").getAttribute("aria-label") || "" }; });
 ok(q0.w >= 300 && q0.bottom <= q0.h && q0.right > q0.W / 2 && q0.title === "직접 써 보기 · 내 폰으로 찍기" && q0.url === `${new URL(BASE).host}/?r=${ROOM}` && q0.urlF >= 24, `손님 QR 300px 이상·첫 화면 오른쪽·짧은 주소 24px ${JSON.stringify(q0)}`);
-ok(await pc.evaluate(() => !document.querySelector("details.own").open && document.querySelectorAll("details.own .shop").length === 8 && [...document.querySelectorAll(".shop .qrb svg")].every((s) => !s.checkVisibility())),"사장님 QR 8개는 「사장님 앱 연결(발표 전)」 접힌 칸 안, 처음엔 안 보임");
-ok((await txt(pc, "details.own summary")) === "사장님 앱 연결(발표 전) · 골목 가게 8곳", `사장님 칸 이름 ${await txt(pc, "details.own summary")}`);
+const NALLEY = (await (await fetch(`${BASE}/shops.json`)).json()).shops.filter((s) => s.street === "골목").length; // #121 골목 가게 47곳
+ok(await pc.evaluate((n) => !document.querySelector("details.own").open && document.querySelectorAll("details.own .shop").length === n && [...document.querySelectorAll(".shop .qrb svg")].every((s) => !s.checkVisibility()), NALLEY),"사장님 QR 모두 「사장님 앱 연결(발표 전)」 접힌 칸 안, 처음엔 안 보임");
+ok((await txt(pc, "details.own summary")) === `사장님 앱 연결(발표 전) · 골목 가게 ${NALLEY}곳`, `사장님 칸 이름 ${await txt(pc, "details.own summary")}`);
 // 시각은 네모 칸 한 줄(장면 알약과 모양이 다름), 처음 상태로·새 방은 맨 아래 오른쪽 따로
 ok(await pc.evaluate(() => { const s = document.querySelector(".steps button"), c = document.querySelector(".clk button"); return parseFloat(getComputedStyle(s).borderRadius) >= 20 && parseFloat(getComputedStyle(c).borderRadius) === 0; }), "장면 단추는 알약, 시각 단추는 네모 칸");
 ok(await pc.evaluate(() => { const t = document.querySelector(".tail").getBoundingClientRect(), l = document.querySelector('[data-act="lang"]').getBoundingClientRect(); return t.top - l.bottom > 300; }), "처음 상태로·새 방은 언어 단추에서 멀리 맨 아래");
@@ -150,7 +151,7 @@ ok(/^종로·을지로 22시 실제 인구 평소 금요일보다 \+\d+%\(약간
 const adv = await city.$$eval(".adv li", (xs) => xs.map((x) => ({ tg: x.querySelector(".tg")?.textContent, src: x.querySelector("small")?.textContent || "", t: x.querySelector("p")?.firstChild?.textContent || "" })));
 ok(adv.length === 3 && adv.map((x) => x.tg).join() === "올빼미버스(심야버스),행사 분산,소음", `건의 세 줄 ${JSON.stringify(adv.map((x) => x.tg))}`);
 ok(/^새벽 1시대 종로·을지로에서 은평구 약 130명, 동대문구 약 120명 귀가 예보 → /.test(adv[0]?.t) && /^택시 합승 신청 \d+명\(시연용\) · 서울 생활이동\(OA-22300\)/.test(adv[0]?.src), `건의 ① 심야버스 ${JSON.stringify(adv[0])}`);
-ok(/^다음 금요일 .+ 대비: 지난밤 이 시각 평소보다 최대 \+\d+%, 가장 붐빈 .+ \d+시 \+\d+%일 때 같은 시각 .+은 [+-]\d+% → 그 시각 골목 가게 8곳에 미리 할인 제안$/.test(adv[1]?.t) && /OA-23016/.test(adv[1]?.src), `건의 ② 행사 분산 ${JSON.stringify(adv[1])}`);
+ok(/^다음 금요일 .+ 대비: 지난밤 이 시각 평소보다 최대 \+\d+%, 가장 붐빈 .+ \d+시 \+\d+%일 때 같은 시각 .+은 [+-]\d+% → 그 시각 골목 가게 \d+곳에 미리 할인 제안$/.test(adv[1]?.t) && /OA-23016/.test(adv[1]?.src), `건의 ② 행사 분산 ${JSON.stringify(adv[1])}`);
 ok(/^0~2시 평소보다 10% 넘게 붐빈 (동·시간 \d+개\(.+\) → 그 동 골목상권에는 늦은 밤 보내는 인원 줄임|동 없음 → 늦은 밤 보내는 인원 그대로)$/.test(adv[2]?.t) && /OA-23016/.test(adv[2]?.src), `건의 ③ 소음 ${JSON.stringify(adv[2])}`);
 const api = await (await fetch(`${BASE}/api/advice?night=2026-09-11`)).json();
 ok(adv[0]?.t.includes(`${api.bus.list[0].도착} 약 ${Math.round(api.bus.list[0].예보 / 10) * 10}명`), "건의 ① 숫자 = 서버 /api/advice 귀가 예보");

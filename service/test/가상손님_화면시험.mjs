@@ -56,7 +56,8 @@ const v = await page(PHONE, "손님");
 await v.goto(`${BASE}/?r=${ROOM}`);
 await v.waitForSelector('[data-act="take"]');
 const first = () => v.$eval(".course .stop .nm", (e) => e.innerText);
-ok("보내기 전 손님 첫 가게 을지정육", (await first()) === "을지정육", await first());
+// #121 가게 넓히기 뒤: 1차는 밥집, 2차는 술집(course.js) → 2명 아무거나 첫 가게는 우기식당
+ok("보내기 전 손님 첫 가게 우기식당 을지로점", (await first()) === "우기식당 을지로점", await first());
 ok("보내기 전 자리 찬 줄 없음", (await v.$$(".mainout.full")).length === 0);
 
 // 가상 손님 3팀 보내기
@@ -64,20 +65,21 @@ await pc.click('[data-act="crowd"]');
 await pc.waitForSelector(".crowd ol li", { timeout: 8000 });
 const li = await pc.$$eval(".crowd ol li", (xs) => xs.map((x) => x.innerText.replace(/\s+/g, " ").trim()));
 ok("진행판: 세 팀", li.length === 3, li);
-// #118 22시엔 닫는 시각을 봄: 한식집은 우기식당만 열려 있고(명품 을지순대국·충무로뚝배기 22:00 닫음), 2차는 90분 넘게 여는 곳만(을지정육 22:30 닫음 → 만선호프)
-ok("1팀 4명 → 우기식당 을지로점 → 만선호프", /^4명 우기식당 을지로점 → 만선호프$/.test(li[0] || ""), li[0]);
-ok("2팀 3명 → 을지정육 → 만선호프, 우기식당 빈자리 모자람·한식 자리가 없어 다른 메뉴로", /^3명 을지정육 → 만선호프 ?우기식당 을지로점 빈자리 모자람, 한식 자리가 없어 다른 메뉴로$/.test(li[1] || ""), li[1]);
-ok("3팀 2명 → 우기식당 을지로점 → 만선호프", /^2명 우기식당 을지로점 → 만선호프$/.test(li[2] || ""), li[2]);
+// #121 가게 넓히기 뒤 22시(한식 4·3·2명): 4명 우기식당(6석) → 3명은 자리 모자란 우기식당 대신 같은 한식 대동옥 → 2명 우기식당 남은 2석, 2차 참프루(7석)는 4+3명으로 차서 2명 팀은 만선호프
+ok("1팀 4명 → 우기식당 을지로점 → 참프루", /^4명 우기식당 을지로점 → 참프루$/.test(li[0] || ""), li[0]);
+ok("2팀 3명 → 대동옥 을지로본점 → 참프루, 우기식당 빈자리 모자람", /^3명 대동옥 을지로본점 → 참프루 ?우기식당 을지로점 빈자리 모자람$/.test(li[1] || ""), li[1]);
+ok("3팀 2명 → 우기식당 을지로점 → 만선호프, 2차 참프루 빈자리 모자람", /^2명 우기식당 을지로점 → 만선호프 ?2차 참프루 빈자리 모자람$/.test(li[2] || ""), li[2]);
 await pc.waitForFunction(() => /가상 3팀 포함/.test(document.querySelector(".nums")?.innerText || ""), null, { timeout: 8000 }).catch(() => {});
 ok("진행판 숫자: 티켓 3팀 · 가상 3팀 포함", /쿠폰 받은 팀\s*3팀 · 가상 3팀 포함/.test(await text(pc, ".nums")), await text(pc, ".nums"));
 const cmOf = (name) => pc.$$eval(".shop", (xs, n) => (xs.find((x) => x.querySelector("b")?.innerText === n)?.querySelector(".cm")?.innerText || ""), name);
 ok("진행판 가게 줄: 우기식당 오는 중 6명 · 빈자리 6석 참", (await cmOf("우기식당 을지로점")) === "오는 중 6명 · 빈자리 6석 참", await cmOf("우기식당 을지로점"));
-ok("진행판 가게 줄: 을지정육 6석 중 3석 남음", (await cmOf("을지정육")) === "오는 중 3명 · 빈자리 6석 중 3석 남음", await cmOf("을지정육"));
-ok("진행판 가게 줄: 둘째 가게(만선호프)는 오는 중 아님, 2차로 올 예정 9명(세 팀 모두)", (await cmOf("만선호프")) === "2차로 올 예정 9명", await cmOf("만선호프"));
+ok("진행판 가게 줄: 대동옥 8석 중 5석 남음", (await cmOf("대동옥 을지로본점")) === "오는 중 3명 · 빈자리 8석 중 5석 남음", await cmOf("대동옥 을지로본점"));
+ok("진행판 가게 줄: 둘째 가게(참프루)는 오는 중 아님, 2차로 올 예정 7명(1·2팀)", (await cmOf("참프루")) === "2차로 올 예정 7명", await cmOf("참프루"));
+ok("진행판 가게 줄: 만선호프 2차로 올 예정 2명(3팀)", (await cmOf("만선호프")) === "2차로 올 예정 2명", await cmOf("만선호프"));
 // #43 오는 손님으로 빈자리가 다 찬 가게는 상태보다 앞에 「오는 손님으로 빈자리 참」, 사장님이 누른 상태는 뒤에
 const stOf = (name) => pc.$$eval(".shop", (xs, n) => (xs.find((x) => x.querySelector("b")?.innerText === n)?.querySelector(".st")?.innerText || ""), name);
 ok("진행판 상태 줄: 우기식당 「오는 손님으로 빈자리 참 · 사장님이 누른 것 여유」 먼저", (await stOf("우기식당 을지로점")).startsWith("오는 손님으로 곧 만석 · 사장님이 누른 것 빈자리 많음 · "), await stOf("우기식당 을지로점"));
-ok("진행판 상태 줄: 을지정육(자리 남음)은 그대로 상태만", !(await stOf("을지정육")).includes("오는 손님으로"), await stOf("을지정육"));
+ok("진행판 상태 줄: 대동옥(자리 남음)은 그대로 상태만", !(await stOf("대동옥 을지로본점")).includes("오는 손님으로"), await stOf("대동옥 을지로본점"));
 ok("진행판 가게 줄: 22:00에 닫는 명품 을지순대국엔 가상 손님이 안 감", (await cmOf("명품 을지순대국")) === "", await cmOf("명품 을지순대국"));
 ok("진행판 가로 넘침 없음(1280)", (await wide(pc)) <= 0);
 await shot(pc, "1_진행판_가상손님");
@@ -90,16 +92,16 @@ await v.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
 ok("손님: 자리 찬 줄", (await text(v, ".mainout.full")) === "오는 손님으로 자리 찬 곳은 뺐어요: 우기식당 을지로점", await text(v, ".mainout.full"));
 ok("손님: 코스에 자리 찬 우기식당 없음", !(await v.$$eval(".course .stop .nm", (xs) => xs.map((x) => x.innerText))).includes("우기식당 을지로점"), await v.$$eval(".course .stop .nm", (xs) => xs.map((x) => x.innerText)));
 ok("손님 한 줄 가게 이름 굵게", (await v.$eval(".mainout.full b", (e) => e.innerText).catch(() => "")) === "우기식당 을지로점");
-// #41 2차도 자리만큼 나눔: 만선호프 2차로 9명이 올 예정(10석 중 1석 남음)이라 손님 2명 코스 2차는 토리카미
-ok("손님: 2차도 자리만큼 나눔(만선호프 2차 1석 남아 2차는 토리카미)", (await v.$$eval(".course .stop .nm", (xs) => xs.map((x) => x.innerText))).join() === "을지정육,토리카미", await v.$$eval(".course .stop .nm", (xs) => xs.map((x) => x.innerText)));
+// #41 2차도 자리만큼 나눔: 참프루 2차로 7명이 올 예정(7석 다 참)이라 손님 2명 코스 2차는 참프루가 아님(보내기 전엔 우기식당 → 참프루)
+ok("손님: 2차도 자리만큼 나눔(참프루 2차 7석 다 차서 2차는 다른 술집)", ((xs) => xs.length === 2 && !xs.includes("참프루") && !xs.includes("우기식당 을지로점"))(await v.$$eval(".course .stop .nm", (xs) => xs.map((x) => x.innerText))), await v.$$eval(".course .stop .nm", (xs) => xs.map((x) => x.innerText)));
 ok("손님 폰 가로 넘침 없음(390)", (await wide(v)) <= 0);
 await v.evaluate(() => document.querySelector(".mainout.full")?.scrollIntoView({ block: "center" }));
 if (OUT) await v.screenshot({ path: `${OUT}/2_손님_자리찬곳.png` });
 await v.click('[data-act="menus"]'); // #63: 메뉴는 「메뉴 ▾」 아래 판에서 고름
 await v.click('[data-act="menu"][data-m="한식"]');
-// #118 22시엔 한식 빈자리가 없음(우기식당 자리 참, 명품 을지순대국·충무로뚝배기 22:00 닫음) → 코스 없음·받기 단추 없음
-await v.waitForSelector(".empty", { timeout: 5000 }).catch(() => {});
-ok("손님 한식: 22시엔 한식 빈자리가 없어 코스 없음", !(await v.$(".course .stop")) && !(await v.$('[data-act="take"]')) && (await text(v, ".empty p")).startsWith("2명이 함께 앉을 빈자리가 있는 골목 가게가 지금 없어요"), await text(v, ".empty p"));
+// #121 가게 넓히기 뒤 22시엔 우기식당이 자리 차도 다른 골목 한식집(대동옥 등)이 있어 한식 코스가 나옴(그 전 #118엔 코스 없음)
+await v.waitForFunction(() => document.querySelector(".course .stop .nm")?.innerText && document.querySelector(".course .stop .nm").innerText !== "우기식당 을지로점", null, { timeout: 5000 }).catch(() => {});
+ok("손님 한식: 자리 찬 우기식당 대신 다른 골목 한식집으로 코스", !!(await v.$('[data-act="take"]')) && (await first().catch(() => "")) !== "우기식당 을지로점" && !!(await first().catch(() => "")), await first().catch(() => ""));
 ok("손님 한식: 자리 찬 줄 그대로", (await text(v, ".mainout.full")).endsWith("우기식당 을지로점"), await text(v, ".mainout.full"));
 ok("손님 한식: 큰길 줄에 메뉴 이름(서울시 판 모두 4곳과 헷갈리지 않게)", /^역 앞 큰길 한식 \d곳은 웨이팅이 예상돼요/.test(await text(v, ".mainout:not(.full)")), await text(v, ".mainout:not(.full)"));
 const v360 = await page({ ...PHONE, viewport: { width: 360, height: 780 } }, "손님 360");
@@ -134,9 +136,9 @@ ok("우기식당 사장님: 상태 단추 「여유」는 그대로 눌림", (aw
 ok("사장님 폰 가로 넘침 없음", (await wide(na)) <= 0);
 await na.evaluate(() => document.querySelector(".coming")?.scrollIntoView({ block: "center" }));
 if (OUT) await na.screenshot({ path: `${OUT}/3_사장님_자리참.png` });
-const jy = await own("na");
+const jy = await own("xar");
 await jy.waitForSelector(".seatl", { timeout: 8000 }).catch(() => {});
-ok("을지정육 사장님: 새 손님 받을 빈자리 3석(6석 중, 오는 3명 몫 뺌)", (await text(jy, ".seatl")) === "새 손님 받을 빈자리 3석(6석 중)" && !(await jy.$(".seatl.full")), await text(jy, ".seatl"));
+ok("대동옥 사장님: 새 손님 받을 빈자리 5석(8석 중, 오는 3명 몫 뺌)", (await text(jy, ".seatl")) === "새 손님 받을 빈자리 5석(8석 중)" && !(await jy.$(".seatl.full")), await text(jy, ".seatl"));
 if (OUT) { await jy.evaluate(() => document.querySelector(".seatl")?.scrollIntoView({ block: "center" })); await jy.screenshot({ path: `${OUT}/3b_사장님_자리남음.png` }); }
 const ra = await own("ra");
 // 오는 중 칸은 늘 두 줄(높이 고정, 점검 3), 아무도 안 오면 위 줄 「오는 중 없음」·아래 줄 빈자리 전부
@@ -152,18 +154,21 @@ ok("서울시 판: 코스 받은 3팀(9명) · 가상 3팀 포함", /코스 받�
 ok("서울시 판: 자리 단추 「다시 보는 밤」", (await text(city, '[data-act="jump"][data-t="today"]')) === "다시 보는 밤", await text(city, '[data-act="jump"][data-t="today"]'));
 ok("서울시 판: 띠 머리에 날짜와 시연 시각", (await text(city, ".band .k")) === "9월 11일(금) 밤 22시로 다시 봄 · 시범 운영 동네", await text(city, ".band .k"));
 // 띠 셋째 칸 「무엇을」(#63 점검 6): 다른 PC는 「지금 사람이 할 일 없음」과 규칙대로 자동인 일, 시연 말은 한 마디로
-// 23시 제안 대상은 23시에 문 연 골목 가게만(#118): 우기식당(02:00)·만선호프(24:00) 2곳
-ok("열쇠 없는 서울시 판: 지금 직접 할 일은 없어요 · 규칙대로 자동, 단추는 없음", (await text(city, ".band .sent")) === "지금 직접 할 일은 없어요 골목 가게 2곳 23시 할인 제안은 규칙대로 자동 시연: 발표 PC에서 보냄" && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
+// 23시 제안 대상은 23시에 문 연 골목 가게만(#118), 가게 수는 #121 가게 넓히기로 늘어 숫자만 봄
+ok("열쇠 없는 서울시 판: 지금 직접 할 일은 없어요 · 규칙대로 자동, 단추는 없음", /^지금 직접 할 일은 없어요 골목 가게 \d+곳 23시 할인 제안은 규칙대로 자동 시연: 발표 PC에서 보냄$/.test(await text(city, ".band .sent")) && (await city.$$('[data-act="propose"]')).length === 0, await text(city, ".band .sent"));
 ok("동마다 22시 실제(중구·종로구 따로)", (await text(city, ".dong")) === "동마다 22시 실제 종로1·2·3·4가동(종로구) +20% 을지로동(중구) +14% 광희동(중구) +14%", await text(city, ".dong"));
 // 자리만큼 나눠 보냄(외부 전문가 12/10 「공고 예시와 같은 앱으로 읽힘」): 가게마다 빈자리 칸에 오는 손님이 차고, 다 차면 다음 가게로
-const seatRows = await city.$$eval(".seats li", (xs) => xs.map((x) => ({ c: x.className, t: x.innerText.replace(/\s+/g, " ").trim(), on: x.querySelectorAll(".sq i.on").length, all: x.querySelectorAll(".sq i").length })));
-ok("빈자리 칸: 골목 가게 8곳", seatRows.length === 8, seatRows.length);
+// 접힌 「더보기」 안 줄은 innerText가 비므로 이름·글은 textContent로(#121 골목 가게 47곳: 위 8곳만 펴 둠)
+const seatRows = await city.$$eval(".seats li", (xs) => xs.map((x) => ({ c: x.className, t: `${x.querySelector("b")?.textContent || ""} ${x.querySelector(".t")?.textContent || ""}`.trim(), vis: x.checkVisibility(), on: x.querySelectorAll(".sq i.on").length, all: x.querySelectorAll(".sq i").length })));
+const NALLEY = (await (await fetch(`${BASE}/shops.json`)).json()).shops.filter((s) => s.street === "골목").length;
+ok(`빈자리 칸: 골목 가게 ${NALLEY}곳, 펴 둔 것은 위 8곳`, seatRows.length === NALLEY && seatRows.filter((r) => r.vis).length === 8, `${seatRows.length} / ${seatRows.filter((r) => r.vis).length}`);
+ok("빈자리 칸: 손님 오는 가게(우기식당·대동옥)는 펴 둔 위 8곳 안", ["우기식당 을지로점", "대동옥 을지로본점"].every((n) => seatRows.find((r) => r.t.startsWith(n + " "))?.vis), seatRows.filter((r) => r.vis).map((r) => r.t));
 const seatOf = (n) => seatRows.find((r) => r.t.startsWith(n + " ")) || null;
 ok("빈자리 칸: 우기식당 6석이 4+2명으로 다 참 · 다음 팀은 다른 가게로", seatOf("우기식당 을지로점")?.c === "f" && seatOf("우기식당 을지로점").t === "우기식당 을지로점 6석 다 참 · 다음 팀은 다른 가게로" && seatOf("우기식당 을지로점").on === 6 && seatOf("우기식당 을지로점").all === 6, seatOf("우기식당 을지로점"));
-ok("빈자리 칸: 을지정육 6석 중 3석 · 1팀 오는 중", seatOf("을지정육")?.t === "을지정육 6석 중 3석 · 1팀 오는 중" && seatOf("을지정육").on === 3 && seatOf("을지정육").all === 6, seatOf("을지정육"));
+ok("빈자리 칸: 대동옥 8석 중 3석 · 1팀 오는 중", seatOf("대동옥 을지로본점")?.t === "대동옥 을지로본점 8석 중 3석 · 1팀 오는 중" && seatOf("대동옥 을지로본점").on === 3 && seatOf("대동옥 을지로본점").all === 8, seatOf("대동옥 을지로본점"));
 // #118 닫는 시각이 지난 가게(칼국수 21:40 닫음·만석, 명품 을지순대국 22:00)는 칸 없이 「영업 종료」(#119 문구 검증: 「안 보냄」은 쓰는 곳 못 찾음)
 ok("빈자리 칸: 닫은 칼국수·명품 을지순대국은 칸 없이 영업 종료", ["사랑방칼국수", "명품 을지순대국"].every((n) => seatRows.some((r) => r.c === "x" && r.t === n + " 영업 종료" && r.all === 0)), seatRows.filter((r) => r.c === "x"));
-ok("빈자리 칸: 큰길 4곳은 코스에 안 넣음", /^역 앞 큰길 4곳은 웨이팅이 예상돼 코스에 안 넣음 · 23시 .+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
+ok("빈자리 칸: 큰길 8곳은 코스에 안 넣음", /^역 앞 큰길 8곳은 웨이팅이 예상돼 코스에 안 넣음 · 23시 .+ 예상$/.test(await text(city, ".seats > .unit")), await text(city, ".seats > .unit"));
 // #45·#63 점검 2: 넓은 화면(1440×900)은 띠 → 오늘 밤 지금까지 숫자 넷·방금 일어난 일 → 지도(왼쪽) | 빈자리 칸(오른쪽), 지도·빈자리 칸 위쪽이 첫 화면 안
 const lay = await city.evaluate(() => { const r = (s) => document.querySelector(s)?.getBoundingClientRect(), b = r(".band"), nw = r(".now"), se = r(".grid > .seats"), mp = r(".grid > .mapc .map svg"); return { b: b && Math.round(b.bottom), nt: nw && Math.round(nw.top), nb: nw && Math.round(nw.bottom), st: se && Math.round(se.top), sl: se && Math.round(se.left), mt: mp && Math.round(mp.top), ml: mp && Math.round(mp.left), h: innerHeight }; });
 ok("띠 바로 아래 숫자 칸, 그 아래 지도(왼쪽)·빈자리 칸(오른쪽), 모두 첫 화면 안에서 시작", lay.nt >= lay.b && lay.nt - lay.b < 40 && lay.nb <= lay.h && lay.st > lay.nb && lay.st - lay.nb < 60 && lay.sl > lay.ml && lay.st < lay.h - 200 && lay.mt < lay.h - 200, lay);
@@ -184,7 +189,7 @@ const repSot = await city.$$eval(".rep .tw tbody tr", (xs) => xs.map((x) => x.in
 ok("보고서 가게마다: 우기식당 끝날 때 자리 「오는 손님으로 빈자리 참 · 사장님이 누른 것 여유」", repSot.startsWith("우기식당 을지로점 오는 손님으로 곧 만석 사장님이 누른 것 여유 "), repSot);
 ok("걱정 문장이 붐빔과 어긋나지 않음", !(await text(city, "#b3")).includes("걱정할 것 없음"), await text(city, "#b3"));
 
-// 손님이 직접 티켓 → 가상 수는 그대로(22시엔 한식 코스가 비어 받기 단추가 없으니 메뉴를 아무거나로 돌림: 을지정육 → 토리카미)
+// 손님이 직접 티켓 → 가상 수는 그대로(메뉴를 아무거나로 돌려 받음)
 await v.click('[data-act="menus"]');
 await v.click('[data-act="menu"][data-m=""]');
 await v.waitForSelector('[data-act="take"]', { timeout: 8000 });

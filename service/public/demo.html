@@ -286,6 +286,12 @@ body.pres .qrp .url { font-size: 30px; }
 .s1m .pin .bd { fill: var(--c1); } .s1m .pin .bt { fill: #0B1020; font-size: 10.5px; font-weight: 800; }
 .s1m .pin .nm { fill: #fff; font-size: 10.5px; font-weight: 800; paint-order: stroke; stroke: #0F1528; stroke-width: 3.5px; }
 .s1m .mpn { display: flex; justify-content: space-between; gap: 12px; margin: 0 -4px; padding: 8px 0 12px; font-size: 15px; color: #8C95B5; }
+/* 네이버 지도 바탕(nvbase.js가 .mp에 nvon을 붙임): 그림의 바탕·길·건물·길 이름은 숨기고 붐빔 띠·걷는 길·가게만 지도 위에, 출처는 지도 안 네이버 표시 */
+.nvu { position: absolute; inset: 0; } .s1m .mp svg { pointer-events: none; }
+.s1m .mp.nvon svg .mbg, .s1m .mp.nvon svg .bld, .s1m .mp.nvon svg .al, .s1m .mp.nvon svg .big, .s1m .mp.nvon svg .rl { display: none; }
+.s1m .mp.nvon .rt { stroke: #2F6BFF; stroke-width: 3; stroke-dasharray: none; filter: drop-shadow(0 0 1.2px #fff) drop-shadow(0 0 1.2px #fff); }
+.s1m .mp.nvon .sta text { display: none; } .s1m .mp.nvon .pin .pb { fill: #fff; } .s1m .mp.nvon .pin .ring { stroke: #0E9F8E; stroke-width: 2.6; } .s1m .mp.nvon .heat.g { opacity: .35; } .s1m .mp.nvon .heat { opacity: .8; }
+.s1m:has(.mp.nvon) .mpn .osm { visibility: hidden; }
 /* 볼 것 · AI가 한 일 · 좋은 점: 표 모양 대신 세 칸 */
 .say { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.25fr); grid-auto-flow: column; grid-template-rows: auto 1fr; gap: 6px 14px; font-size: 17px; }
 .say dt { padding: 14px 18px 0; background: var(--r1); border-radius: 16px 16px 0 0; font-size: 15px; color: var(--moon2); }

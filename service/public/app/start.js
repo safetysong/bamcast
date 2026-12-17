@@ -10,6 +10,7 @@ import { freeSeats, nextHour, closedNow } from "./course.js";
 import * as SC from "./score.js";
 import AM from "./alleymap_data.js";
 import { LOOK } from "./look.js";
+import { nvUnder } from "./nvbase.js";
 // #114 실제 가게: 사진은 look.js의 같은 메뉴 예시 사진(없는 가게는 빈 동그라미)
 const picOf = (id) => LOOK[id]?.pic || "";
 
@@ -33,7 +34,7 @@ function mapDraw(three) {
   const lab = AM.labels.map((l) => { const c = l.c.find((q) => q[0] > 122 && q[0] < 330 && q[1] > 14 && q[1] < 244) || l.c[0]; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
   const pins = three.map((o, k) => { const s = AM.shops[o.x.id]; if (!s) return ""; const left = s.x > 330; return `<g class="pin" transform="translate(${s.x},${s.y})"><circle r="9.5" fill="#0F1528"/>${picOf(o.x.id) ? `<image href="/img/${esc(picOf(o.x.id))}.jpg" x="-8" y="-8" width="16" height="16" clip-path="url(#pc)" preserveAspectRatio="xMidYMid slice"/>` : ""}<circle class="ring" r="8.6"/><rect class="bd" x="4" y="-13" width="15" height="8" rx="4"/><text class="bt" x="11.5" y="-7.2" text-anchor="middle">0/${Math.min(o.f, 8)}</text><text class="nm" x="${left ? -12 : 12}" y="3" text-anchor="${left ? "end" : "start"}">${esc(o.x.name)}</text></g>`; }).join("");
   sv.innerHTML = `<defs><clipPath id="pc"><circle r="8"/></clipPath><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
-    <rect x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
+    <rect class="mbg" x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
     <path class="heat" id="heat" d="${AM.band}"/>${lab}
     <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="7" y="-6">을지로3가역</text></g>
     <g class="ppl" id="ppl"></g>${pins}`;
@@ -42,6 +43,9 @@ function mapDraw(three) {
   for (let d = 0; d < Lh; d += 15) { const q = hp.getPointAtLength(d); if (q.x > 124 && q.x < 368 && q.y > 12 && q.y < 244) band.push([q.x, q.y]); }
   const paths = three.map((o) => ptsOf(AM.path["@>" + o.x.id] || ""));
   MAPV = { band, paths, ppl: $("ppl"), heat: hp, pins: [...sv.querySelectorAll(".pin")] };
+  // 네이버 지도 바탕(12/17 기획자 지시): 지도판 밑에 깔고 그림 바탕은 숨김(https에서만, 그 밖은 그림 지도 그대로)
+  //   네이버는 정수 확대 단계만 돼서 그림 1칸이 처음 설계(약 2.1픽셀)보다 작아질 수 있음 → 가게 핀은 같은 픽셀 크기로 맞춤
+  nvUnder($("map"), sv, [116, 4, 266, 252], "s4", (k) => MAPV.pins.forEach((g) => g.setAttribute("transform", g.getAttribute("transform").replace(/\s*scale\([^)]*\)/, "") + ` scale(${(2.1 / k).toFixed(3)})`)));
 }
 
 /* ---------- 기본 판 자료로 채우기 ---------- */
@@ -76,7 +80,11 @@ function picture(d, V) {
   // 장면 4 지도: 다음 시각 예보와 빈자리 많은 골목 가게 셋
   const nx = fc.h.includes(22) ? 22 : nextHour(fc, d.clock), i = fc.h.indexOf(nx), p = i >= 0 ? (fc.r?.[i] ?? fc.n?.[i]) : null;   // 장면 2 정점과 같은 밤 10시
   if (p != null) $("roadT").textContent = `${hrT(nx)} ${level(p).name} ${sign(p)}`;
-  const three = OPEN.slice(0, 3);
+  // 지도판 안(가장자리 빼고)에서 서로 100m(그림 56칸) 넘게 떨어진 세 가게를 먼저(12/17 가게를 넓힌 뒤 역 옆 세 집이 붙어 겹침, 「흩어지는 느낌」)
+  const q = (o) => AM.shops[o.x.id], inV = (o) => q(o) && !q(o).out && q(o).x > 150 && q(o).x < 350 && q(o).y > 34 && q(o).y < 226;
+  const three = [];
+  for (const o of OPEN) if (three.length < 3 && inV(o) && three.every((t) => Math.hypot(q(t).x - q(o).x, q(t).y - q(o).y) >= 56)) three.push(o);
+  for (const o of OPEN) if (three.length < 3 && !three.includes(o)) three.push(o);
   $("mapS").innerHTML = three.map((o) => `<div class="shp" data-id="${esc(o.x.id)}">${picOf(o.x.id) ? `<img src="/img/${esc(picOf(o.x.id))}.jpg" alt="">` : `<span class="nopic"></span>`}<b>${esc(o.x.name)}</b><div class="seat">${'<i></i>'.repeat(Math.min(o.f, 8))}</div><span><em>0명</em> / 빈자리 <u class="fr">${o.f}</u>석<b class="wt"></b></span><div class="que"></div></div>`).join("");
   mapDraw(three);
 }

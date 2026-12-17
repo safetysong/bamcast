@@ -389,6 +389,10 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 .mapc .roadT { position: absolute; left: 18px; bottom: 16px; margin: 0; padding: 6px 12px; border-radius: 12px; background: rgba(214,31,105,.22); color: #FFB3D3; font-size: 18px; font-weight: 800; border: 1px solid rgba(244,114,182,.45); }
 .mapc .ph4 { left: 18px; top: 16px; z-index: 2; box-shadow: 0 8px 22px rgba(0,0,0,.45); }
 .mapc .ph4.bad { background: #3A1630; } .mapc .ph4.good { background: #0E3A3A; }
+/* 네이버 지도 바탕(nvbase.js가 #map에 nvon을 붙임): 그림의 바탕·길·건물·길 이름·역 이름은 숨기고(네이버 지도에 있음) 붐빔 띠·손님·가게만 위에 */
+.mapc .nvu { position: absolute; inset: 0; } .mapc svg { pointer-events: none; }
+.mapc.nvon svg .mbg, .mapc.nvon svg .bld, .mapc.nvon svg .al, .mapc.nvon svg .big, .mapc.nvon svg .rl, .mapc.nvon .sta text { display: none; }
+.mapc.nvon .pin > circle:first-child { fill: #fff; } .mapc.nvon .roadT { background: #3A1630; color: #FFD1E4; border-color: #F472B6; } .mapc.nvon .heat { opacity: .55; } .mapc.nvon .pin .ring { stroke: #0E9F8E; stroke-width: 2.4; }
 .mapc .trl path { fill: none; stroke-linecap: round; stroke-linejoin: round; stroke-width: 2.2; transition: none; }
 .mapc .trl .t1 { stroke: #FF7AB6; } .mapc .trl .t2 { stroke: #5EEAD4; stroke-width: 2.6; }
 </style>

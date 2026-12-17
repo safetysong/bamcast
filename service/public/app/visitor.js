@@ -51,9 +51,6 @@ const photo = (id, cls, alt) => {
 };
 const oneLine = (id, cls = "one") => (LOOK[id] ? `<span class="${cls}"><b class="olab">${t("ownerSays")}</b>${esc(lk(LOOK[id].one))}</span>` : "");
 const tagRow = (id) => (LOOK[id]?.tags?.length ? `<span class="tags">${LOOK[id].tags.map((x) => `<span>${esc(lk(x))}</span>`).join("")}</span>` : "");
-// 진짜 가게 자리(위도·경도, 실제 가게 자리)는 가게 판 「길 보기」에서만 쓰니 처음 길 보기를 열 때 한 번 받음
-let LL = null;
-const loadLL = () => LL || (LL = fetch("/shops.json").then((r) => r.json()).then((j) => Object.fromEntries(j.shops.map((s) => [s.id, s.ll]))).catch(() => { LL = null; return {}; }));
 // 밤 심야버스(서울 열린데이터광장 정류장별 노선·승차, 역 500m 안 N노선과 가장 가까운 N정류장, analysis/1_자정이후_승차상위15역_막차_심야버스.csv)
 const NBUS = { 을지로3가: ["N15 N26 N30 N31 N37 N62 N73", 73], 종로3가: ["N15 N26 N31 N37 N62", 174], 을지로입구: ["N15 N26 N30 N31 N37 N62 N73 N75", 129] };
 
@@ -744,7 +741,7 @@ addEventListener("popstate", () => {
 const sheetHtml = (label, h3, body) => `<div class="sheet-bg" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" aria-label="${esc(label)}"><div class="grab" aria-hidden="true"></div>
   <div class="shd"><h3>${h3}</h3><button class="pill" data-act="close">${t("close")}</button></div>${body}</div>`;
 function openSheet(html) { S.sheet = html; setLayer(html); syncNav(); }
-function closeSheet() { S.sheet = ""; S.dmShop = null; S.dmErr = ""; setLayer(""); syncNav(); }
+function closeSheet() { S.sheet = ""; S.dmShop = null; S.dmErr = ""; setLayer(""); syncNav(); nvMount(); } // 칸 안에 있던 네이버 지도를 화면 지도로 되돌림
 let drag = null;
 document.addEventListener("pointerdown", (e) => {
   const h = e.target.closest(".sheet .grab, .sheet .shd");
@@ -918,8 +915,8 @@ function langSheet() {
     <span class="b" style="flex:1"><span class="nm" style="display:block">${name}</span><span class="meta">${tIn(code, "aiTag")}</span></span>${code === L ? `<span class="ck">${I.check}</span>` : ""}</button></li>`).join("");
   openSheet(sheetHtml(t("langH"), `${I.globe} ${t("langH")}`, `<ul class="list">${rows}</ul>`));
 }
-// 길 보기(#63 2): 골목 지도에 코스(1·2 번호와 걷는 길) + 지도 앱 걷기 길찾기(한국어 카카오맵, 외국어 구글 지도, 가게 자리는 실제 가게 자리)
-async function routeSheet(id) {
+// 길 보기(#63 2): 골목 지도에 코스(1·2 번호와 걷는 길) + 네이버 지도에서 그 가게 찾기(12/17 기획자 지시, 단추 글 mapApp과 맞춤)
+function routeSheet(id) {
   // 티켓 화면에서 누르면 받은 티켓 코스, 집 화면(새 코스 고르기)에서 누르면 지금 고른 코스, 누른 가게가 그 코스에 없으면 그 가게만(#63 검토)
   const d = S.snap, base = (S.view === "ticket" && S.ticket ? S.ticket.stops : course()).map((s) => s.id), ids = base.includes(id) ? base : [id];
   const stops = ids.map((x) => d.shops.find((s) => s.id === x)).filter(Boolean);
@@ -930,13 +927,12 @@ async function routeSheet(id) {
   const { nx, lvl } = nextFc(), mtx = t("mapMain", t("heroHr", nx), v(lvl.name)), mk = mtx.lastIndexOf(" · ");
   const head = mk < 0 ? esc(mtx) : `${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span>`;
   const map = alleyMap({ shops: d.shops, course: stops, mains: [], lv: lvl.lv, head, isFull: (x) => fullBy(d, x) });
-  const html = (ll) => sheetHtml(t("routeH"), `${t("routeH")} · ${esc(v(s.name))}`, `${map}
+  const html = () => sheetHtml(t("routeH"), `${t("routeH")} · ${esc(v(s.name))}`, `${map}
     <p class="note">${esc(t("routeNote"))}</p>
     <p class="sub">${w2 ? t("walkSt2", esc(v(s.menu)), w2) : t("walkSt", esc(v(s.menu)), s.walk)}</p>
-    ${ll ? `<a class="cta lnk" target="_blank" rel="noopener" href="${esc(L === "ko" ? `https://map.kakao.com/link/to/${encodeURIComponent(s.name)},${ll[0]},${ll[1]}` : `https://www.google.com/maps/dir/?api=1&destination=${ll[0]},${ll[1]}&travelmode=walking`)}">${t("mapApp")}</a>` : ""}`);
-  openSheet(html(null));
-  const ll = (await loadLL())[id];
-  if (ll && S.sheet && S.sheet.includes(`${t("routeH")} · ${esc(v(s.name))}`)) openSheet(html(ll));
+    <a class="cta lnk" target="_blank" rel="noopener" href="${esc(`https://map.naver.com/p/search/${encodeURIComponent(s.name)}`)}">${t("mapApp")}</a>`);
+  openSheet(html());
+  nvMount(); // 칸 안 골목 지도에 네이버 지도를 끼움(칸을 닫으면 render가 다시 화면 지도로 옮김)
 }
 // 직원에게 보여 주기(외국어 티켓, #63 16): 큰 한국어 카드 + 아래 작게 손님 언어
 function staffSheet() {

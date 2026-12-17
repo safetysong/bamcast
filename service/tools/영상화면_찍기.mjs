@@ -10,6 +10,7 @@
 // 결과: public/img/v/*.jpg 와 public/img/v/v.json(그림 크기·누를 단추 자리·찍은 시각), 소개 영상(app/start.js)이 읽음
 // 배포된 주소에는 돌리지 않음(방을 열고 티켓·문의를 보냄)
 import { createRequire } from "node:module";
+import { execSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -25,10 +26,26 @@ fs.mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const post = async (name, room, body) => (await fetch(`${B}/api/live/${name}?r=${room}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) })).json();
 const errors = [];
-const br = await chromium.launch();
+// 네이버 지도는 배포 주소에서만 열리므로(인증), 페이지는 배포 주소 이름으로 열되 그 주소로 가는 요청은 모두 내 컴퓨터 서버(B)가 답함(배포 사이트로는 요청이 가지 않음, 12/17 기획자 지시)
+const SHOW = "https://bamcast.safetysong91.workers.dev";
+const args = []; const CA = (process.env.EXTRA_CA_FILE || "");
+if (fs.existsSync(CA)) args.push("--ignore-certificate-errors-spki-list=" + execSync(`openssl x509 -in ${CA} -pubkey -noout | openssl pkey -pubin -outform der | openssl dgst -sha256 -binary | base64`).toString().trim());
+const br = await chromium.launch({ args });
 // 폰은 키 620(아이폰 SE쯤): 영상 무대(720) 안에 폰 화면 한 장이 다 들어가게
 const PW = 390, PH = 620, PD = 1.6, Q = 78;
-const ctxOf = (o) => br.newContext({ locale: "ko-KR", ...o });
+const ctxOf = async (o) => {
+  const ctx = await br.newContext({ locale: "ko-KR", ...o });
+  await ctx.route(SHOW + "/**", async (r) => {
+    const q = r.request(), u = new URL(q.url());
+    const res = await fetch(B + u.pathname + u.search, { method: q.method(), headers: { "content-type": q.headers()["content-type"] || "" }, body: ["GET", "HEAD"].includes(q.method()) ? undefined : q.postDataBuffer() });
+    const hd = Object.fromEntries(res.headers); delete hd["content-encoding"]; delete hd["content-length"];
+    await r.fulfill({ status: res.status, headers: hd, body: Buffer.from(await res.arrayBuffer()) });
+  });
+  // 웹소켓은 가로채기가 안 되어 페이지 안에서 주소를 내 컴퓨터로 바꾸고, 그래도 배포 주소로 가는 것은 끊음
+  await ctx.addInitScript((b) => { const WS = window.WebSocket; window.WebSocket = function (u, pr) { return new WS(String(u).replace(/^wss:\/\/bamcast\.safetysong91\.workers\.dev/, b), pr); }; window.WebSocket.prototype = WS.prototype; Object.assign(window.WebSocket, { CONNECTING: 0, OPEN: 1, CLOSING: 2, CLOSED: 3 }); }, B.replace(/^http/, "ws"));
+  await ctx.routeWebSocket(/bamcast\.safetysong91/, (ws) => ws.close());
+  return ctx;
+};
 // 사장님 화면 「연결이 느려요」 알림(내 컴퓨터 서버에 폰 여럿을 한꺼번에 붙여서 뜨는 것)은 영상 그림에서 뺌, 오류 알림(.err)은 그대로
 const QUIET = ".toast:not(.err){display:none!important}";
 const pageOf = async (ctx, name) => { const p = await ctx.newPage(); p.on("pageerror", (e) => errors.push(`${name}: ${e.message}`)); p.on("load", () => p.addStyleTag({ content: QUIET }).catch(() => {})); return p; };
@@ -46,7 +63,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await ctx.route(/\/api\/live(\?.*)?$/, (r) => r.fulfill({ path: path.join(LIVE, "live.json"), contentType: "application/json" }));
   await ctx.route(/\/api\/live\/scan/, (r) => (fs.existsSync(path.join(LIVE, "scan.json")) ? r.fulfill({ path: path.join(LIVE, "scan.json"), contentType: "application/json" }) : r.fulfill({ status: 404, body: "" })));
   const p = await pageOf(ctx, "now");
-  await p.goto(`${B}/now?pin=성수`);
+  await p.goto(`${SHOW}/now?pin=성수`);
   await p.waitForSelector("section.logc");
   const b = await box(p.locator("section.logc"));
   const clip = { x: b.x, y: b.y, width: b.w, height: Math.min(b.h, 720 - b.y) };
@@ -61,7 +78,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
 {
   await post("clock", room, { h: 18, admin });
   const ctx = await phone("ko"), p = await pageOf(ctx, "owner18");
-  await p.goto(`${B}/shop?r=${room}&s=na&k=${keys.na}`);
+  await p.goto(`${SHOW}/shop?r=${room}&s=na&k=${keys.na}`);
   await p.waitForSelector('[data-act="up"]'); await sleep(1500);
   const btn = await box(p.locator('[data-act="up"]'));
   const scroll = Math.max(0, btn.y + btn.h + 36 - PH);
@@ -83,8 +100,9 @@ const room = R.room, admin = R.admin, keys = R.keys;
 {
   await post("clock", room, { h: 22, admin }); await sleep(500);
   const ctx = await phone("ko"), p = await pageOf(ctx, "guest22");
-  await p.goto(`${B}/?r=${room}`);
-  await p.waitForSelector('[data-act="take"]'); await sleep(1500);
+  await p.goto(`${SHOW}/?r=${room}`);
+  await p.waitForSelector('[data-act="take"]');
+  await p.waitForSelector(".amap.nv", { timeout: 12000 }).catch(() => errors.push("guest22: 네이버 지도가 안 뜸")); await sleep(3500); // 지도 조각이 다 그려질 때까지
   const dock = p.locator(".dock").first();
   const db = await box(dock);
   await jpg(p, "gd", { clip: { x: 0, y: db.y, width: PW, height: PH - db.y } });
@@ -99,7 +117,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
 // 장면 5: 영어 손님 4명이 첫 가게에 묻고(추천 질문), 사장님이 AI 추천 답변을 누름 → 10분 안에 도착 예약 → 확정
 {
   const ec = await phone("en"), ge = await pageOf(ec, "guestEN");
-  await ge.goto(`${B}/?r=${room}&lang=en`);
+  await ge.goto(`${SHOW}/?r=${room}&lang=en`);
   await ge.waitForSelector('[data-act="take"]'); await sleep(800);
   for (let i = 0; i < 2; i++) { await ge.locator('[data-act="ppl"][data-d="1"]').first().click(); await sleep(250); }
   await ge.locator('[data-act="take"]').click(); await ge.waitForSelector('[data-act="scan"]', { timeout: 9000 }); await sleep(800);
@@ -111,7 +129,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
   const c1 = [...(snap.myTicket?.stops || [])].filter((s) => s.coupon).sort((a, b) => late(b.id) - late(a.id))[0] || snap.myTicket?.stops?.[0];
   if (!c1) throw new Error("첫 가게를 못 찾음");
   const oc = await phone("ko"), ow = await pageOf(oc, "ownerDM");
-  await ow.goto(`${B}/shop?r=${room}&s=${c1.id}&k=${keys[c1.id]}`); await sleep(1500);
+  await ow.goto(`${SHOW}/shop?r=${room}&s=${c1.id}&k=${keys[c1.id]}`); await sleep(1500);
   await jpg(ow, "w0");
   await ge.locator(`[data-act="dm"][data-id="${c1.id}"]`).first().click(); await ge.waitForSelector('[data-act="dmq"]'); await sleep(800);
   await jpg(ge, "e1");
@@ -148,7 +166,7 @@ const room = R.room, admin = R.admin, keys = R.keys;
 {
   for (const n of ["crowd", "crowd", "crowdPay"]) { await post(n, room, { admin }); await sleep(300); }
   const ctx = await ctxOf({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 }), p = await pageOf(ctx, "city");
-  await p.goto(`${B}/city?r=${room}`); await sleep(3500);
+  await p.goto(`${SHOW}/city?r=${room}`); await sleep(3500);
   const full = await p.evaluate(() => document.documentElement.scrollHeight);
   const H = Math.min(full, 2400);
   await jpg(p, "c1", { fullPage: true, clip: { x: 0, y: 0, width: 1280, height: H }, quality: 70 });

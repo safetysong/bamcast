@@ -12,6 +12,8 @@ import { fullBy, freeSeats, nextHour, closedNow } from "./course.js";
 import { wentOf } from "./brief.js";
 import { hr } from "./aistrip.js";
 import AM from "./alleymap_data.js";
+import { LOOK } from "./look.js"; // 가게 사진은 같은 메뉴 예시 사진(새 가게 id로 된 사진 파일은 없음)
+import { nvUnder } from "./nvbase.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer");
 const DOT = { 여유: "var(--k1)", 보통: "var(--k2)", 만석: "var(--k4)" };
@@ -66,9 +68,12 @@ const ownerUrl = (id, k) => `${location.origin}/shop?r=${ROOM}&s=${id}&k=${k}`;
 function toast(t) { $layer.innerHTML = `<div class="toast" role="status">${esc(t)}</div>`; setTimeout(() => ($layer.innerHTML = ""), 1800); }
 async function copy(t) { try { await navigator.clipboard.writeText(t); toast("주소 복사함"); } catch { toast("복사가 안 돼요, 주소를 길게 눌러 복사해 주세요"); } }
 
+// 골목 가게 수(가게를 넓힐 때마다 글이 낡지 않게 shops.json에서 셈)
+let NALLEY = 0;
+fetch("/shops.json").then((r) => r.json()).then((j) => { NALLEY = j.shops.filter((x) => x.street === "골목").length; if (document.querySelector(".open h2")) openPage(); }).catch(() => {});
 function openPage() {
   $app.innerHTML = `${head()}
-  <section class="open"><h2>새 시연 방</h2><p>종로·을지로 · 손님 주소 1개 · 골목 가게 8곳 · 처음 22시</p>
+  <section class="open"><h2>새 시연 방</h2><p>종로·을지로 · 손님 주소 1개${NALLEY ? ` · 골목 가게 ${NALLEY}곳` : ""} · 처음 22시</p>
     ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
     <button class="cta" data-act="open" ${S.busy ? "disabled" : ""}>${S.busy ? "여는 중" : "방 열기"}</button>
     ${recent.length ? `<p class="recent">이 기기에서 연 방 ${recent.map((r) => `<a href="/demo?r=${esc(r.room)}">${esc(r.room)}</a>`).join("")}</p>` : ""}</section>`;
@@ -114,6 +119,10 @@ function roomPage() {
     </aside>
   </section>
   ${S.pres ? `<button class="pexit" data-act="pres">발표 화면 끄기 · Esc</button>` : ""}`;
+  // 장면 1 지도: 그림 밑에 네이버 지도를 깖(https에서만, 12/17 기획자 지시)
+  const mp = $app.querySelector(".s1m .mp");
+  // 핀(사진·인원·이름)은 지도 단계와 상관없이 그림 지도일 때와 같은 픽셀 크기로(그림 1칸 약 1.2픽셀일 때 1.7배)
+  if (mp && S1V) nvUnder(mp, mp.querySelector("svg"), S1V, "s1", (k) => mp.querySelectorAll(".pin").forEach((g) => g.setAttribute("transform", g.getAttribute("transform").replace(/scale\([^)]*\)/, `scale(${(2 / k).toFixed(3)})`))));
 }
 // 시각: 장면 단추와 다른 네모 칸 모양(#63 점검 14, 검은 알약 줄 셋이 같아 헷갈림), 장면 1·2를 고르면 22시로 저절로
 function clockRow(d) {
@@ -149,6 +158,7 @@ const sign = (x) => (x > 0 ? "+" : "") + x;
 //   흰 상자 세 칸(큰길·골목 점·나눠 보냄 글)을 첫 화면 1분 소개 영상 장면 2·4와 같은 그림으로 바꿈
 //   왼쪽: 그 밤 시각마다 평소보다 몇 %(막대, 다음 시각 막대에 예보 이름표), 오른쪽: 을지로3가 실제 지도(© OpenStreetMap 기여자, ODbL)에 큰길 붐빔 띠와 골목 가게 셋, 역에서 걷는 길에 4·3·2명
 //   글은 옛 세 칸 글 그대로(새 문구 없음), 숫자는 방 스냅샷(d.fc·d.shops)에서만
+let S1V = null;
 const LVC = ["var(--c2)", "var(--c1)", "var(--c2)", "var(--c3)", "var(--c4)"];
 function stage1(d) {
   const fc = d.fc, { nx, p, n, lvl } = nextFc(d);
@@ -159,10 +169,15 @@ function stage1(d) {
   const top = vals.indexOf(Math.max(...vals)), say = (k) => k === 0 || k === top || k === ni || k === vals.length - 1;
   const bars = fc.h.map((h, k) => `<div class="b l${level(vals[k]).lv}${k === ni ? " pk" : ""}"><u>${say(k) ? esc(sign(vals[k])) + "%" : ""}</u><i style="height:${Math.max(4, Math.round((Math.max(vals[k], 0) / mx) * 100))}%"></i><s>${h}시</s></div>`).join("");
   const open = d.shops.filter((s) => s.status !== "만석" && !closedNow(d, s)).map((s) => ({ s, f: freeSeats(d, s) })).filter((x) => x.f > 0), seats = open.reduce((a, x) => a + x.f, 0);
-  const used = new Set(), teams = [4, 3, 2].map((k) => { const x = open.find((o) => o.f >= k && !used.has(o.s.id) && AM.shops[o.s.id] && !AM.shops[o.s.id].out); if (x) used.add(x.s.id); return { k, x }; });
+  // 세 가게는 서로 100m(그림 56칸) 넘게 떨어진 곳을 먼저(12/17 가게를 넓힌 뒤 역 옆 세 집이 붙어 이름표가 겹침, 「흩어지는 느낌」)
+  const used = new Set(), can = (o, k) => o.f >= k && !used.has(o.s.id) && AM.shops[o.s.id] && !AM.shops[o.s.id].out;
+  const far = (o) => [...used].every((u) => Math.hypot(AM.shops[u].x - AM.shops[o.s.id].x, AM.shops[u].y - AM.shops[o.s.id].y) >= 56);
+  // 그리고 역에서 동서 170m·남북 100m 안(네이버 지도 17단계 한 칸에 셋이 다 들어와 핀이 작아지지 않게)
+  const near = (o) => Math.abs(AM.shops[o.s.id].x - AM.sta[0]) <= 95 && Math.abs(AM.shops[o.s.id].y - AM.sta[1]) <= 56;
+  const teams = [4, 3, 2].map((k) => { const x = open.find((o) => can(o, k) && far(o) && near(o)) || open.find((o) => can(o, k) && far(o)) || open.find((o) => can(o, k)); if (x) used.add(x.s.id); return { k, x }; });
   const shown = teams.filter((t) => t.x); // 제목 숫자는 지도에 그린 가게만(12/16 심사 「7곳·45석인데 지도엔 3곳」)
   const routes = teams.filter((t) => t.x && AM.path["@>" + t.x.s.id]).map((t) => `<path class="rt" d="${AM.path["@>" + t.x.s.id]}"/>`).join("");
-  const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id], left = q.x > 300; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.7)"><circle r="11" class="pb"/><image href="/img/${esc(t.x.s.id)}.jpg" x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#s1c)" preserveAspectRatio="xMidYMid slice"/><circle r="10" class="ring"/><rect class="bd" x="${left ? -43 : 7}" y="-23" width="36" height="15" rx="7.5"/><text class="bt" x="${left ? -25 : 25}" y="-12" text-anchor="middle">${t.k}명</text><text class="nm" x="${left ? -15 : 15}" y="4" text-anchor="${left ? "end" : "start"}">${esc(t.x.s.name)}</text></g>`; }).join("");
+  const pins = teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id], left = q.x > 300; return `<g class="pin" transform="translate(${q.x},${q.y}) scale(1.7)"><circle r="11" class="pb"/>${LOOK[t.x.s.id]?.pic ? `<image href="/img/${esc(LOOK[t.x.s.id].pic)}.jpg" x="-9.5" y="-9.5" width="19" height="19" clip-path="url(#s1c)" preserveAspectRatio="xMidYMid slice"/>` : ""}<circle r="10" class="ring"/><rect class="bd" x="${left ? -43 : 7}" y="-23" width="36" height="15" rx="7.5"/><text class="bt" x="${left ? -25 : 25}" y="-12" text-anchor="middle">${t.k}명</text><text class="nm" x="${left ? -15 : 15}" y="4" text-anchor="${left ? "end" : "start"}">${esc(t.x.s.name)}</text></g>`; }).join("");
   // 보기: 역과 고른 가게 셋(이름표 폭 포함)이 모두 들어오게, 남는 쪽은 바탕 지도가 채움(meet)
   const pts = [AM.sta, ...teams.filter((t) => t.x).map((t) => [AM.shops[t.x.s.id].x, AM.shops[t.x.s.id].y])];
   const vx0 = Math.min(...pts.map((q) => q[0])) - 140, vx1 = Math.max(...pts.map((q) => q[0])) + 140, vy0 = Math.min(...pts.map((q) => q[1])) - 46, vy1 = Math.max(...pts.map((q) => q[1])) + 30;
@@ -170,8 +185,10 @@ function stage1(d) {
   const box = [[AM.sta[0] - 20, AM.sta[1] - 40, AM.sta[0] + 130, AM.sta[1] + 15], ...teams.filter((t) => t.x).map((t) => { const q = AM.shops[t.x.s.id]; return q.x > 300 ? [q.x - 170, q.y - 50, q.x + 30, q.y + 30] : [q.x - 30, q.y - 50, q.x + 170, q.y + 30]; })];
   const ok = (q) => q[0] > vx0 + 50 && q[0] < vx1 - 50 && q[1] > vy0 + 18 && q[1] < vy1 - 8 && box.every(([a, b, c, e]) => q[0] < a || q[0] > c || q[1] < b || q[1] > e);
   const lab = AM.labels.map((l) => { const c = l.c.find(ok); if (!c) return ""; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
+  // 네이버 지도 바탕을 깔 때 꼭 보일 범위: 역·가게 둘레(이름표는 핀 크기 맞춤으로 늘 같은 픽셀이라 넓게 잡지 않음)
+  S1V = [Math.min(...pts.map((q) => q[0])) - 40, Math.min(...pts.map((q) => q[1])) - 30, Math.max(...pts.map((q) => q[0])) - Math.min(...pts.map((q) => q[0])) + 80, Math.max(...pts.map((q) => q[1])) - Math.min(...pts.map((q) => q[1])) + 50];
   const map = `<svg viewBox="${Math.round(vx0)} ${Math.round(vy0)} ${Math.round(vx1 - vx0)} ${Math.round(vy1 - vy0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="을지로3가역 둘레 지도: 큰길 붐빔, 골목 가게 셋으로 나눠 보냄"><defs><clipPath id="s1c"><circle r="9.5"/></clipPath><filter id="s1g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
-    <rect x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
+    <rect class="mbg" x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
     <path class="heat g" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/><path class="heat" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/>${lab}${routes}
     <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="9" y="-9">을지로3가역</text></g>${pins}</svg>`;
   return `<div class="st1">
@@ -179,7 +196,7 @@ function stage1(d) {
       ${ni >= 0 ? `<p class="call"><b>큰길 · ${esc(hr(nx))} ${esc(lvl.name)} 예상</b><em>${p == null ? "–" : esc(sign(p)) + "%"}</em>${why ? `<small>${esc(why)}</small>` : ""}</p>` : ""}
       <div class="bars">${bars}</div><p class="lg" aria-label="막대 색">${[[2, "보통"], [3, "약간 붐빔"], [4, "붐빔"]].map(([v, t]) => `<span class="l${v}"><i></i>${t}</span>`).join("")}</p></figure>
     <figure class="s1m"><figcaption><b>골목 가게 ${shown.length}곳 · 빈자리 ${num(shown.reduce((a, t) => a + t.x.f, 0))}석</b><span>자리만큼 나눠 보냄 · 한 가게로 몰리지 않게</span></figcaption>
-      <div class="mp">${map}</div><p class="mpn"><span>© OpenStreetMap</span><span>실제 가게 자리</span></p></figure></div>`;
+      <div class="mp">${map}</div><p class="mpn"><span class="osm">© OpenStreetMap</span><span>실제 가게 자리</span></p></figure></div>`;
 }
 // 장면 셋: 방을 연 기기는 장면을 누를 수 있음(서울시 화면이 따라옴), 지금 장면의 세 줄과 그 장면에서 누를 것만 순서대로
 function scenes(d) {

@@ -67,7 +67,7 @@ ok((await v.locator(".strip .old").count()) >= 1 && /낮 12시 예보/.test(awai
 // ② 메뉴·예산 아래 판
 await v.locator('[data-act="menus"]').click();
 await v.waitForSelector('.sheet [data-act="menu"]');
-ok((await v.locator('.sheet [data-act="menu"]').count()) === 6, "메뉴 판: 아무거나 + 메뉴 5개");
+ok((await v.locator('.sheet [data-act="menu"]').count()) === 8, "메뉴 판: 아무거나 + 메뉴 7개(#121 분식·양식 더함)");
 await shot(v, "2_메뉴판");
 await v.locator('.sheet [data-act="menu"][data-m="한식"]').click();
 await sleep(300);
@@ -105,7 +105,7 @@ await v.waitForSelector('[data-act="scan"]');
 await v.locator('.st.now [data-act="route"]').click();
 await v.waitForSelector(".sheet .amap");
 const href = await v.getAttribute(".sheet a.cta", "href").catch(() => "");
-ok(/^https:\/\/map\.kakao\.com\/link\/to\//.test(href || ""), "길 보기: 골목 지도 + 카카오맵 걷는 길", href);
+ok(/^https:\/\/map\.naver\.com\/p\/search\//.test(href || ""), "길 보기: 골목 지도 + 네이버 지도에서 가게 찾기(12/17 전 지도 네이버)", href);
 const rh = await v.evaluate(() => ({ mh: document.querySelector(".sheet .amap .mh")?.innerText.replace(/\s+/g, " ").trim(), nt: document.querySelector(".sheet .amap + .note")?.innerText }));
 ok(/^역 앞 큰길 · \d+시 .+ 예상$/.test(rh.mh || "") && /^길과 가게 자리는 실제 을지로 지도\(오픈스트리트맵\)예요$/.test(rh.nt || ""), "#64 길 보기: 분홍 띠 줄은 큰길 붐빔, 실제 을지로 지도(길·가게 자리) 줄은 지도 아래", rh);
 ok(await v.evaluate(() => { const e = document.querySelector(".st .s.capl"); return !!e && /^1인 최대 [\d,]+원 · \d+명이면 최대 [\d,]+원$/.test(e.textContent); }), "#64 티켓 할인 줄: 「1인 최대 2,000원」 따로 한 줄");
