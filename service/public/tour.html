@@ -7,7 +7,7 @@
 <style>html{background:#0B1020}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
-<title>밤예보 AI · 서비스 둘러보기(약 2분)</title>
+<title>밤예보 AI · 서비스 둘러보기(2분)</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
@@ -95,7 +95,8 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 .hint { font-size: 15px; line-height: 1.5; color: var(--t3); text-align: center; }
 .skip { border: 0; background: none; padding: 0 2px; color: var(--t2); font: 600 15px/1.5 inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 32px; }
 .skip:disabled { opacity: .5; }
-/* 저절로 넘어가는 중(12/19): 단추는 조용한 색, 아래 막대가 다음 차례까지 남은 시간 */
+/* 차례마다 누름(12/19): 결과가 뜬 뒤 2초는 다음 단추를 흐리게(잘못 두 번 눌러 건너뛰지 않게) */
+.cta.hold { opacity: .55; cursor: default; }
 .cta.quiet { background: var(--r2); color: var(--t1); box-shadow: inset 0 0 0 1px var(--ln); }
 .cta.quiet:hover { background: var(--r2); box-shadow: inset 0 0 0 1px var(--t3); }
 .hint.auto { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
@@ -158,7 +159,7 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 </head>
 <body>
 <header class="tb">
-  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI <span>서비스 둘러보기(약 2분)</span></a>
+  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI <span>서비스 둘러보기(2분)</span></a>
   <nav class="chips" id="chips" aria-label="둘러보기 단계"></nav>
   <a class="out" href="/">처음 화면</a>
 </header>
@@ -171,7 +172,7 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
   </section>
   <aside class="guide" id="guide" aria-live="polite">
     <p class="gn">둘러보기 준비 중</p>
-    <h1 class="gt">이 둘러보기만의 시연 방을 여는 중이에요</h1>
+    <h1 class="gt">둘러보기용 시연 방 여는 중</h1>
   </aside>
 </main>
 <script type="module" src="/app/tour.js"></script>

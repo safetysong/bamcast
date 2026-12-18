@@ -102,6 +102,7 @@ const qrBlock = (m) => `<section class="qr" id="s-qr" aria-label="계산대 QR">
     <div class="qrbox">${qrHtml}</div>
     <p class="code${Date.now() - S.codeAt < 400 ? " flash" : ""}" aria-label="번호 ${m.code}">${m.code.slice(0, 3)} ${m.code.slice(3)}</p>
     <p class="qrk">계산대 QR · 손님이 찍거나 이 번호를 넣어요</p>
+    <button class="more" data-act="demores">손님 폰 없이 넘어가기(시연)</button>
   </section>`;
 // 지금 자리: 이름 줄 높이 56px 고정, 오른쪽 끝에 되돌리기(10분) 또는 「N분 전 바꿈」, 그 아래 세 단추(자리가 안 움직임)
 //   #49의 「가게 안 지금 · 사장님이 누름」 이름표와 「오늘 기본값」은 뺌: 빈자리 줄이 「오는 중」 칸으로 옮겨 가 단추 묶음은 「내가 누르는 것」 하나로 읽힘(#63 점검 13)
@@ -120,13 +121,13 @@ const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "");
 const LANG_NM = { en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
 function bookLine(m) {
   const b = m.books || [];
-  return b.length ? ` · 지금까지 ${b.length}팀 ${b.reduce((t, x) => t + x.people, 0)}명이 미리 잡음` : "";
+  return b.length ? ` · 지금까지 ${b.length}팀 ${b.reduce((t, x) => t + x.people, 0)}명 예약` : "";
 }
 // 밤예보 인증(12/18): 이 앱에는 기준을 넘은 가게만 올라감, 사장님은 인증 상태·다시 보기 기준·명패 키트를 봄(숫자는 시범 운영 때 정할 예시)
 function certCard(m) {
   const pub = { xbg: "착한가격업소", xai: "착한가격업소", cha: "서울미래유산 「을지로 노가리 골목」" }[m.id];
   return `<section class="cert" aria-label="밤예보 인증"><p class="cardh"><span class="ctk">${I.ok}</span>밤예보 인증 가게</p>
-    <p class="ct1">맛 · 깨끗함 · 정직한 값 · 분위기·자리 · 외국인 손님, 다섯 기준을 넘어 손님 앱에 올라 있어요${pub ? `<br><b>공공 자료 확인</b> ${pub}` : ""}</p>
+    <p class="ct1">맛 · 위생 · 착한 가격 · 친절 · 외국어 메뉴, 다섯 기준을 넘어 손님 앱에 올라 있어요${pub ? `<br><b>공공 자료 확인</b> ${pub}` : ""}</p>
     <ul class="ctl"><li><b>다시 보기</b><span>이 앱으로 온 손님 별점이 3달 평균 4.0 아래면 인증이 잠시 멈춰요</span></li>
     <li><b>인증 유지</b><span>연 4만 원(현장 점검·다시 보기)</span></li>
     <li><b>가게 앞 명패 키트</b><span>인증 명패·창문 스티커·외국어 메뉴판 4만 원</span></li></ul></section>`;
@@ -134,8 +135,8 @@ function certCard(m) {
 function bookBlock(m) {
   const b = m.books || [];
   if (!b.length && !(m.offer > 0 && m.hours?.length)) return "";
-  const rows = b.map((x) => `<li><b>${hrT(x.h)}</b> ${x.people}명${LANG_NM[x.lang] ? ` · ${LANG_NM[x.lang]} 손님` : ""}<span>${esc(x.at)} 잡음</span></li>`).join("");
-  return `<div class="coming bkown${b.length ? "" : " none"}" id="s-book"><p class="c1"><b>${b.length ? `미리 잡은 손님 <span class="nw">${b.length}팀 · ${b.reduce((t, x) => t + x.people, 0)}명</span>` : "미리 잡은 손님 없음"}</b><span>${hrsT(m.hours)} 할인 시간 자리 ${m.bookCap || 0}석</span></p>${rows ? `<ul class="bkrows">${rows}</ul>` : ""}</div>`;
+  const rows = b.map((x) => `<li><b>${hrT(x.h)}</b> ${x.people}명${LANG_NM[x.lang] ? ` · ${LANG_NM[x.lang]} 손님` : ""}<span>${esc(x.at)} 예약</span></li>`).join("");
+  return `<div class="coming bkown${b.length ? "" : " none"}" id="s-book"><p class="c1"><b>${b.length ? `예약 손님 <span class="nw">${b.length}팀 · ${b.reduce((t, x) => t + x.people, 0)}명</span>` : "예약 손님 없음"}</b><span>${hrsT(m.hours)} 할인 시간 자리 ${m.bookCap || 0}석</span></p>${rows ? `<ul class="bkrows">${rows}</ul>` : ""}</div>`;
 }
 function comingBlock(m, X) {
   const c = X ? X.coming : m.coming, f = m.full, full = m.status === "만석", fill = !full && m.seats > 0 && c.people >= m.seats;
@@ -480,7 +481,7 @@ const holdUi = (H) => `<div class="hold" role="status"><p>${esc(H.label)} · <sp
 function offerBlock(m) {
   const P = m.prep, o = P.offer, H = S.hold && S.hold.kind === "plan" ? S.hold : null;
   if (P.plan && !S.redo && !H) {
-    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 등록함</b>${hrsT(n.hours)} · 결제 금액의 ${n.rate}% 할인 (1인 최대 ${won(n.per)}) · 쿠폰 ${n.n}장${P.cap ? ` · 손님 앱에 미리 잡을 자리 ${P.cap}석 열림` : ""}${bookLine(m)}` : `<b>오늘은 할인 안 함</b>`;
+    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 등록함</b>${hrsT(n.hours)} · 결제 금액의 ${n.rate}% 할인 (1인 최대 ${won(n.per)}) · 쿠폰 ${n.n}장${P.cap ? ` · 손님 앱에 예약 자리 ${P.cap}석 열림` : ""}${bookLine(m)}` : `<b>오늘은 할인 안 함</b>`;
     return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy || S.hold ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
   }
   if (!o) return `<p class="nooffer">오늘 할인 제안 없음</p>`;
@@ -501,7 +502,7 @@ function offerBlock(m) {
     <p class="psub">1인 최대 ${won(per)}</p>
     <div class="irs">
       ${irow(I.spark, whySub(P), `낮 12시 ${P.src === "rt" ? "" : "AI "}예보, 아래 시간표에서 시각별로 봐요`)}
-      ${P.cap ? irow(I.users, `${hrsT(o.hours)} 예상 빈자리 ${P.cap}석`, "할인을 등록하면 손님이 이 자리를 손님 앱에서 미리 잡아요(평소 이 시간 빈자리, 예시)") : ""}
+      ${P.cap ? irow(I.users, `${hrsT(o.hours)} 예상 빈자리 ${P.cap}석`, "할인을 등록하면 손님이 이 자리를 손님 앱에서 예약해요(평소 이 시간 빈자리, 예시)") : ""}
       ${bill ? irow(I.users, `4명 ${won(bill)}이면 ${won(discount(4, per, bill, rate))} 할인`, `쓰인 쿠폰 1장에 중개 수수료 ${won(m.fee || 1000)}(가게 부담)`) : ""}
       ${irow(I.tk, `쿠폰 ${o.n}장`, `${hrsT(o.hours).split("~")[1]}에 자동으로 끝나요`)}
     </div>
@@ -665,6 +666,7 @@ function paintRes() {
         <p class="tot"><span>받을 금액</span><b>${won(r.amount - r.off)}</b></p>
       </div>
       <div class="rchips">${left != null ? `<span>${I.tk || ""}남은 쿠폰 ${left}장</span>` : ""}<span>중개 수수료 ${won(r.fee ?? m?.fee ?? 1000)}(가게 부담)</span></div>
+      ${r.demo ? `<p class="rstep">시연 예시 화면, 기록되지 않음</p>` : ""}
       ${r.step ? `<p class="rstep">자리 ${esc(stName(r.step[0]))} → ${esc(stName(r.step[1]))}으로 바꿈${m && m.undo ? ` <button class="resundo" data-act="undo">되돌리기</button>` : ""}</p>` : ""}</div>
       <div class="resbtn col">${close}${fix ? `<button class="resfix" data-act="void" data-code="${esc(r.cp)}">금액이 달라요</button>` : ""}</div></div></div>`;
   } else if (r.kind === "used") {
@@ -772,6 +774,7 @@ document.addEventListener("click", (e) => {
   else if (a === "cxno") { S.cx = null; paintCx(); }
   else if (a === "wake") wake(true);
   else if (a === "rclose") closeRes();
+  else if (a === "demores") { const m = S.me || {}, per = m.offer || 5000, rate = m.rate || 20; showScan({ kind: "ok", demo: true, used: m.today?.used ?? 0, people: 4, per, rate, amount: 68000, off: discount(4, per, 68000, rate), fee: m.fee || 1000, ms: Date.now() + (S.off || 0) }, false); }
   else if (a === "dmr") send("dmr", { ticket: b.dataset.t, i: +b.dataset.i });
 });
 render();

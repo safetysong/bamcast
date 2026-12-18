@@ -908,9 +908,16 @@ export class LiveCore {
   }
 
   // 방문객: 계산대 QR(가게.6자리) 또는 6자리 번호를 찍음 → 맞으면 금액 넣을 5분 표(hold), 이미 씀·다른 가게는 사장님 앱에도 띄움
-  check({ ticket, code }) {
+  check({ ticket, code, demo }) {
     const k = this.sql.exec("SELECT * FROM tk WHERE id=?", String(ticket || ""))[0];
     if (!k) return { error: "받은 쿠폰이 없어요", status: 404 };
+    // 시연: 사장님 폰 없이 혼자 둘러보는 사람이 「번호 없이 넘어가기」를 누르면, 이 티켓의 아직 안 쓴 첫 쿠폰 가게의 지금 번호로 확인
+    if (demo && !code) {
+      const c0 = this.sql.exec("SELECT shop FROM cp WHERE ticket=? AND used IS NULL ORDER BY ord", k.id)[0];
+      if (!c0) return { error: "받은 쿠폰이 없어요", status: 404 };
+      const cd = this.codeOf(c0.shop).code;
+      code = /^[a-z]{2,3}$/.test(c0.shop) ? `${c0.shop}.${cd}` : cd;
+    }
     // 틀린 횟수는 마지막으로 틀린 뒤 10분이 지나면 다시 셈(한 번 12번 틀리면 밤새 막히던 것, #62)
     const late = this.now() - (k.badT || 0) > BAD_WAIT;
     if (k.bad >= MAX_BAD && !late) return { error: "번호를 여러 번 틀렸어요, 10분 뒤에 다시 찍어 주세요", status: 429 };

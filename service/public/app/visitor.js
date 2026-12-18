@@ -311,7 +311,7 @@ const PUB = {
   xai: { k: "pubGood", u: "https://sftc.seoul.go.kr/seoul/mulga/goodBssh/areaSttus/goodpriceDetail.do?viewType=BODY&bsshSn=18572" },
   cha: { k: "pubHer", u: "https://futureheritage.seoul.go.kr/futureHeritageMeet/futureHeritage/view.do?htNo=2579" },
 };
-// 인증 기준 판: 다섯 기준(맛·깨끗함·정직한 값·분위기·외국인 손님) + 다시 보기, 시연 가게는 심사 전이라 예시라고 밝힘
+// 인증 기준 판: 다섯 기준(맛·위생·착한 가격·친절·외국어 메뉴) + 다시 보기, 시연 가게는 심사 전이라 예시라고 밝힘
 function certSheet() {
   const rows = t("certRows").map(([h, d], i) => `<li><span class="cn">${i + 1}</span><span><b>${esc(h)}</b><span>${esc(d)}</span></span></li>`).join("");
   openSheet(sheetHtml(t("certH"), esc(t("certH")), `<p class="sub">${t("certSub")}</p><ol class="certl">${rows}</ol><p class="certre">${t("certRe")}</p><p class="note">${t("certFine")}</p>`));
@@ -815,10 +815,13 @@ function scanView() {
       ? `<div class="cam"><video id="v" playsinline muted></video></div><p class="sub" style="text-align:center">${t("aim")}</p>`
       : `<div class="camicon">${I.cam}</div>${scanShop()}<h2>${t("scanH")}</h2><p class="sub">${t("camWhy")}</p>`}
     <p class="err" id="err" ${S.err ? "" : "hidden"} style="margin:14px 0 0">${esc(S.err)}</p>
+    ${S.camOn ? "" : skipBtn()}
   </section>
   <div class="dock">${S.camOn ? "" : `<button class="cta" data-act="cam">${t("camOn")}</button>`}<button class="ghost" data-act="code">${t("byCode")}</button></div>`;
 }
 
+// 시연: 계산대(사장님 폰) 없이 혼자 둘러보는 사람도 금액 넣기로 넘어가게, 서버가 이 쿠폰 가게의 지금 번호로 확인
+const skipBtn = () => `<button class="ghost allb" data-act="skipc" style="width:100%;margin-top:18px">${t("skipCode")}</button>`;
 const PAD = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "00", "0", "del"];
 const pad = (act, no00) => `<div class="pad">${PAD.map((k) => k === "del"
   ? `<button class="fn" data-act="${act}" data-k="del" aria-label="${esc(t("del"))}">${t("del")}</button>`
@@ -830,7 +833,7 @@ function codeView() {
   <section class="pane">${scanShop("l")}<h2>${t("codeH")}</h2><p class="sub">${t("codeSub")}</p>
     <div class="six" aria-label="${esc(t("codeAria", S.digits))}">${ds.map((c, i) => `<i class="${i === S.digits.length ? "on" : ""}">${c.trim()}</i>`).join("")}</div>
     <p class="err" ${S.err ? "" : "hidden"} style="margin:14px 0 0">${esc(S.err)}</p></section>
-  ${pad("dig", true)}<div style="height:24px"></div>`;
+  ${pad("dig", true)}<div style="padding:14px 20px 24px">${skipBtn()}</div>`;
 }
 
 function amountView() {
@@ -1285,9 +1288,9 @@ function onScanText(text) {
   stopCam();
   check(p.code);
 }
-async function check(code) {
+async function check(code, demo) {
   S.view = "checking"; S.err = ""; render();
-  const r = await api("check", { ticket: S.tk, code });
+  const r = await api("check", demo ? { ticket: S.tk, demo: 1 } : { ticket: S.tk, code });
   const d = r.data || {};
   if (d.kind === "ready") { S.hold = { ...d, at: Date.now() }; S.amount = ""; S.view = "amount"; }
   else if (d.kind === "bad") { S.err = t("badCode"); S.digits = ""; S.view = "code"; }
@@ -1420,6 +1423,7 @@ function act(a, ds) {
   else if (a === "scan") { stopCam(); S.view = "scan"; S.err = ""; render(); }
   else if (a === "cam") startCam();
   else if (a === "code") { stopCam(); S.view = "code"; S.digits = ""; S.err = ""; render(); }
+  else if (a === "skipc") { stopCam(); check("", true); }
   else if (a === "dig") {
     S.digits = b.dataset.k === "del" ? S.digits.slice(0, -1) : (S.digits + b.dataset.k).slice(0, 6);
     S.err = ""; render();

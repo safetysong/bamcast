@@ -12,10 +12,10 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const $ = (id) => document.getElementById(id);
 const mine = ROOM ? store.get("demo." + ROOM) : null;
 const Q = new URLSearchParams(location.search).get("q") === "1";
-// 12/19 발표판·일반판을 하나로(약 2분): 단계마다 한 번 누르면 그 단계 차례가 저절로 넘어가고(차례마다 볼 곳을 밝혀 머묾), 단계 끝에서 멈춤
+// 12/19 차례마다 한 번 누름(저절로 넘기기는 너무 빨라 뺌), 위 띠는 이야기 4장
 //   옛 주소 ?pitch=1도 같은 판, 위 단계 이름을 누르면 앞 단계를 빠르게 채우고 그 단계로
 const QS = Q ? "&q=1" : "";
-const SK = "tour3." + ROOM + (Q ? ".q" : "");
+const SK = "tour4." + ROOM + (Q ? ".q" : "");
 const W = (ms) => sleep(ms);
 // 12/18 둘러보기를 하나로(전체·핵심 차이가 작았음), 옛 주소 /tour?q=1도 같은 둘러보기
 const T = { i: 0, p: 0, max: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, wt: null, wq: null, rec: {}, ai: false, V: null };
@@ -118,8 +118,11 @@ addEventListener("resize", layout);
 // ---------- 볼 곳만 밝히기(화면 안에 어두운 막 + 구멍 + 주황 테두리) ----------
 // 안내는 서비스에 없는 주황 테두리라 서비스 모양과 구별됨, 볼 곳이 없는 화면(두 화면 중 지금 안 보는 쪽)은 통째로 어둡게
 const HOLES = {}; // n → [선택자|함수...] 또는 "dim"(통째로 어둡게)
+// 말풍선(12/19): 볼 곳 바로 옆에 한 문장(차례의 see), 대신 누를 때는 누를 단추 옆에 단추 이름
+let BUB = { n: "", tx: "" }, TAPB = null, TAPL = "";
 const CSS = `#tg-ov{position:fixed;left:0;top:0;width:100vw;height:100vh;pointer-events:none;z-index:2147483000}
-#tg-ov svg{position:absolute;inset:0;width:100%;height:100%}#tg-ov .ring{fill:none;stroke:#FF922B;stroke-width:4}`;
+#tg-ov svg{position:absolute;inset:0;width:100%;height:100%}#tg-ov .ring{fill:none;stroke:#FF922B;stroke-width:4}
+#tg-ov{transition:opacity .2s}#tg-ov .bub{position:absolute;background:#111827;color:#fff;font-family:"Pretendard Variable",Pretendard,-apple-system,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;font-weight:700;line-height:1.45;letter-spacing:-0.01em;word-break:keep-all;box-shadow:0 6px 22px rgba(0,0,0,.38);border:1.5px solid #FF922B}`;
 const find = (d, sel) => (typeof sel === "function" ? sel(d) : d.querySelector(sel));
 function rectOf(d, sels) {
   let t = Infinity, l = Infinity, b = -Infinity, r = -Infinity;
@@ -144,14 +147,24 @@ function paint(n) {
   if (h !== "dim" && h.length) { const el = find(d, h[0]); if (el && el !== SEEN[n]) { SEEN[n] = el; center(n, h[0]); } }
   const r = h === "dim" ? null : rectOf(d, h);
   const box = r && [Math.max(3, r[0] - p), Math.max(3, r[1] - p), Math.min(vw - 3, r[2] + p), Math.min(vh - 3, r[3] + p)];
-  const k = [n, vw, vh, ...(box || [h === "dim" ? "d" : "x"])].map((v) => (typeof v === "number" ? Math.round(v) : v)).join("|");
+  const bt = !box ? "" : TAPB ? (TAPB.n === n ? TAPB.tx : "") : BUB.n === n ? BUB.tx : "";
+  const k = [n, vw, vh, bt, ...(box || [h === "dim" ? "d" : "x"])].map((v) => (typeof v === "number" ? Math.round(v) : v)).join("|");
   if (ov.dataset.k === k) return;
   ov.dataset.k = k;
   // 볼 곳을 아직 못 찾았으면(화면이 바뀌는 중) 막을 걷어 둠, 통째로 어둡게 할 때만 구멍 없이
   if (!box && h !== "dim") { ov.innerHTML = ""; return; }
   const hole = box ? `<rect x="${box[0]}" y="${box[1]}" width="${Math.max(8, box[2] - box[0])}" height="${Math.max(8, box[3] - box[1])}" rx="12" fill="black"/>` : "";
   ov.innerHTML = `<svg viewBox="0 0 ${vw} ${vh}" preserveAspectRatio="none"><defs><mask id="tg-m"><rect width="${vw}" height="${vh}" fill="white"/>${hole}</mask></defs>
-    <rect width="${vw}" height="${vh}" fill="rgba(6,9,20,.22)" mask="url(#tg-m)"/>${box ? `<rect class="ring" x="${box[0] - 2}" y="${box[1] - 2}" width="${Math.max(8, box[2] - box[0]) + 4}" height="${Math.max(8, box[3] - box[1]) + 4}" rx="14"/>` : ""}</svg>`;
+    <rect width="${vw}" height="${vh}" fill="rgba(6,9,20,.22)" mask="url(#tg-m)"/>${box ? `<rect class="ring" x="${box[0] - 2}" y="${box[1] - 2}" width="${Math.max(8, box[2] - box[0]) + 4}" height="${Math.max(8, box[3] - box[1]) + 4}" rx="14"/>` : ""}</svg>${bt ? bubble(n, bt, box, vw, vh) : ""}`;
+}
+// 말풍선 자리: 볼 곳 아래가 비면 아래, 아니면 위, 둘 다 좁으면 볼 곳 안 아래쪽, 화면 축소(scale)를 거꾸로 곱해 보이는 글씨는 16px
+function bubble(n, tx, box, vw, vh) {
+  const sc = (F[n].box.clientWidth / (parseFloat(F[n].ifr?.style.width) || vw)) || 1;
+  const fs = Math.min(28, Math.round(16 / sc)), bw = Math.min(vw - 16, Math.round(340 / sc)), pd = Math.round(14 / sc);
+  const lines = Math.max(1, Math.ceil((tx.length * fs * 0.98) / (bw - 2 * pd))), bh = lines * fs * 1.45 + Math.round(22 / sc), gap = Math.round(10 / sc);
+  const x = Math.max(8, Math.min(vw - bw - 8, box[0]));
+  const pos = vh - box[3] - gap > bh + 6 ? `top:${box[3] + gap}px` : box[1] - gap > bh + 6 ? `bottom:${vh - box[1] + gap}px` : `bottom:${Math.max(6, vh - box[3] + gap)}px`;
+  return `<div class="bub" style="left:${x}px;${pos};max-width:${bw}px;font-size:${fs}px;padding:${Math.round(10 / sc)}px ${pd}px;border-radius:${Math.round(12 / sc)}px">${esc(tx)}</div>`;
 }
 setInterval(() => NAMES.forEach(paint), 250);
 async function waitFor(n, sel, ms = 10000) {
@@ -164,6 +177,7 @@ async function waitFor(n, sel, ms = 10000) {
   }
 }
 const WHO = { owner: "사장님 앱", guest: "손님 앱", city: "서울시 화면" };
+function fade(d) { const ov = d.getElementById("tg-ov"); if (!ov) return; ov.style.opacity = "0"; clearTimeout(ov._t); ov._t = setTimeout(() => (ov.style.opacity = "1"), 260); }
 // 볼 곳을 세로 가운데 3분의 1쯤으로(이미 그 둘레에 있으면 그대로)
 function center(n, sel) {
   const d = doc(n), el = d && find(d, sel);
@@ -172,6 +186,7 @@ function center(n, sel) {
   // 넓은 화면(서울시·실시간 현황)은 볼 곳 위를 빈 틈에 맞춰 붙임: 가운데로 두면 틀 맨 위에서 윗글 줄이 반쯤 잘려 보였음
   if (n === "city") {
     if (r.top >= 0 && r.bottom <= vh && d.defaultView.scrollY < 2) return;
+    fade(d);
     const prev = el.previousElementSibling?.getBoundingClientRect();
     const off = Math.max(4, Math.min(16, prev ? r.top - prev.bottom - 4 : 16));
     el.scrollIntoView({ block: "start" });
@@ -179,6 +194,7 @@ function center(n, sel) {
     return;
   }
   if (r.top >= vh * 0.18 && r.bottom <= vh * 0.82) return;
+  fade(d);
   el.scrollIntoView({ block: r.height > vh * 0.6 ? "start" : "center" });
   // 긴 볼 곳은 맨 위 고정 머리줄 아래 12px에 붙임(머리줄 밑으로 들어가 테두리 윗변이 틀 끝에 붙었음)
   if (r.height > vh * 0.6) {
@@ -205,9 +221,10 @@ function center(n, sel) {
   }
 }
 // 차례의 볼 곳 정하기: holes = { guest: [선택자...], owner: "dim" }
-async function spot(holes = {}) {
+async function spot(holes = {}, tx = "") {
   for (const n of NAMES) { delete HOLES[n]; doc(n)?.getElementById("tg-pad")?.remove(); }
   Object.assign(HOLES, holes);
+  BUB = { n: Object.entries(holes).find(([, h]) => h !== "dim" && h?.length)?.[0] || "", tx };
   for (const [n, h] of Object.entries(holes)) {
     if (h === "dim" || !h.length) continue;
     await waitFor(n, h[0], 8000).catch(() => null);
@@ -215,33 +232,35 @@ async function spot(holes = {}) {
   }
   NAMES.forEach(paint);
 }
-// 큰 단추가 화면 속 단추를 대신 누름: 그 단추를 잠깐 밝혔다가 누름
+// 큰 단추가 화면 속 단추를 대신 누름: 누를 단추를 밝히고 옆 말풍선에 단추 이름을 1.2초 보인 뒤 누름(눈이 오른쪽 글에서 왼쪽 단추로 옮겨 가는 시간), 누른 뒤 0.8초 쉼
 async function tap(n, sel) {
   const el = await waitFor(n, sel);
   const keep = HOLES[n];
-  HOLES[n] = [sel]; center(n, sel); paint(n);
-  await W(480);
-  const cur = find(doc(n), sel) || el;
-  if (cur.disabled) throw new Error("화면 속 단추가 아직 눌리지 않아요");
-  cur.click();
-  HOLES[n] = keep; paint(n);
-  await W(260);
+  HOLES[n] = [sel]; TAPB = { n, tx: TAPL || "여기를 눌러요" }; center(n, sel); paint(n);
+  try {
+    await W(1200);
+    const cur = find(doc(n), sel) || el;
+    if (cur.disabled) throw new Error("화면 속 단추가 아직 눌리지 않아요");
+    cur.click();
+  } finally { TAPB = null; HOLES[n] = keep; paint(n); }
+  await W(800);
 }
-// 숫자 넣기: 숫자판을 한 번만 밝히고 빠르게 누름(숫자마다 밝혔다 누르면 6자리에 4초 넘게 걸렸음)
+// 숫자 넣기: 숫자판을 한 번만 밝히고 한 자에 0.2초(사람이 숫자를 따라 읽는 빠르기)
 async function digits(n, act, ds) {
   const first = `[data-act="${act}"][data-k="${ds[0]}"]`;
   await waitFor(n, first);
   const keep = HOLES[n], padOf = (d) => d.querySelector(first)?.closest(".pad") || d.querySelector(first);
-  HOLES[n] = [padOf]; center(n, padOf); paint(n);
-  await sleep(300);
-  for (const c of ds) {
-    const k = find(doc(n), `[data-act="${act}"][data-k="${c}"]`);
-    if (!k || k.disabled) throw new Error("화면 속 숫자 단추가 아직 눌리지 않아요");
-    k.click();
-    await sleep(60);
-  }
-  HOLES[n] = keep; paint(n);
-  await sleep(150);
+  HOLES[n] = [padOf]; TAPB = { n, tx: TAPL || "숫자를 눌러요" }; center(n, padOf); paint(n);
+  try {
+    await sleep(900);
+    for (const c of ds) {
+      const k = find(doc(n), `[data-act="${act}"][data-k="${c}"]`);
+      if (!k || k.disabled) throw new Error("화면 속 숫자 단추가 아직 눌리지 않아요");
+      k.click();
+      await sleep(200);
+    }
+  } finally { TAPB = null; HOLES[n] = keep; paint(n); }
+  await sleep(600);
 }
 
 // ---------- 내용 ----------
@@ -290,13 +309,13 @@ async function venue() {
 }
 const hrs = (hs) => `${hs[0]}시~${(hs[hs.length - 1] + 1) % 24 === 0 ? "밤 12" : (hs[hs.length - 1] + 1) % 24}시`;
 const DEMO = "여기부터는 시범 상권 종로·을지로의 지난 9월 11일(금) 밤을 서울 생활인구로 다시 봐요";
-// 미리 잡기 가게: 18시에 할인을 건 가게에 4명 자리가 남았으면 그 가게, 아니면 4명 자리가 남은 다른 가게(열쇠가 있는)
+// 예약 가게: 18시에 할인을 건 가게에 4명 자리가 남았으면 그 가게, 아니면 4명 자리가 남은 다른 가게(열쇠가 있는)
 async function bookPick() {
   if (T.bk) return T.bk;
   const d = await snap(), bk = d?.book || {};
   const slot = (id) => (bk[id] || []).find((x) => x.left >= 4);
   const id = T.shop && slot(T.shop.id) ? T.shop.id : Object.keys(bk).find((k) => slot(k) && mine.keys[k]);
-  if (!id) throw new Error("미리 잡을 자리가 남은 가게가 없어요");
+  if (!id) throw new Error("예약할 자리가 남은 가게가 없어요");
   const s = (d.shops || []).find((x) => x.id === id);
   T.bk = { id, name: s?.name || id, h: slot(id).h }; save();
   return T.bk;
@@ -315,16 +334,16 @@ const myWait = () => { try { return JSON.parse(doc("guest")?.defaultView.localSt
 // 차례: t 제목, see 여기서 볼 것, ai AI가 한 일([표, 글]…, 표가 없으면 보통 글), good 좋은 점({n,u,cap,sub} 큰 숫자 또는 {tx} 한 줄)
 //   holes 볼 곳, via 이 차례로 올 때 큰 단추가 대신 하는 일({l 단추 글, run, done}), lead via 없이 올 때 단추 글, note 단추 위 한 줄, q 핵심에도 넣음
 const P = {};
-P.map = { t: "서울 번화가 10곳 실시간 예보 현황",
-  see: "서울 지도 위 번화가 10곳의 2시간쯤 뒤 붐빔(색), 오른쪽은 AI가 방금 한 일",
-  ai: () => [[B.ai1, "서울시 실시간 인구를 받을 때마다 10곳의 2시간쯤 뒤 붐빔을 다시 예보해요"]],
-  good: () => ({ tx: "어느 동네가 곧 붐빌지 서울 전체를 한 화면에서 봐요" }),
+P.map = { t: "서울 번화가 10곳, 평소보다 얼마나 붐빌지",
+  see: "점 색: 지금 혼잡도(서울시 실시간 도시데이터)",
+  ai: () => [[B.ai1, "실시간 인구를 받아 평소(같은 요일 지난 4주 평균)와 비교"]],
+  good: () => ({ tx: "붐빌 동네를 서울 전체 한 화면에서 확인" }),
   holes: () => ({ city: [".duo"] }), dw: 4200 };
 P.fill = { via: { l: "AI가 표 채우는 모습 보기", b: "AI가 10곳을 예보하는 중", min: 600, run: async () => { await tap("city", "#replay"); } },
-  t: "AI가 10곳 예보를 한 줄씩 채워요",
-  see: "발달상권마다 지금 사람 수, 평소 대비, 1~2시간 뒤 붐빔 예보가 차례로 채워져요",
-  ai: () => [[B.ai1, "서울시 혼잡도 예측과 다르게 볼 때는 AI가 조정한 값을 보여 줘요"]],
-  good: () => ({ tx: "사람이 표를 만들지 않아도 1시간마다 새 예보가 채워져요" }),
+  t: "AI가 10곳 예보를 한 줄씩 채움",
+  see: "동네마다 지금 인원 · 평소 대비 % · 1~2시간 뒤 붐빔",
+  ai: () => [[B.ai1, "평소보다 10% 넘게 많으면 「붐빔」 경보"]],
+  good: () => ({ tx: "사람 손 없이 예보가 계속 새로 채워짐" }),
   holes: () => ({ city: ["#lst"] }), dw: 5200 };
 P.venue = { q: false, t: "지금 대회장 성수부터 봐요",
   see: "서울시 실시간 인구로 본 성수카페거리의 지금 사람 수, 평소보다 몇 %, 2시간쯤 뒤 붐빌지",
@@ -346,16 +365,16 @@ P.quiet = { q: false, lead: "우리 가게 한가한 때 보기", t: "예보에�
   see: () => `시간표에 「우리 가게 한산한 시간대」 ${T.shop ? hrs(T.shop.hours) : ""}, 이 시간에만 할인을 걸어 빈자리를 채워요`,
   ai: () => [[B.ai1, "동네에는 사람이 평소만큼 있는데 우리 가게만 비는 시간을 골라요"]],
   good: () => ({ tx: "사람이 없는 시간에 할인하면 손님이 안 와요, 지나가는 사람은 있는데 우리 가게만 빈 시간에만 할인해요" }), focus: "fc", holes: () => ({ owner: [".fct li.on"] }) };
-P.offer = { t: "18시, 한가한 시간에만 할인을 걸어요",
-  see: "할인 시간·할인율·쿠폰 장수를 채워 둔 제안, 사장님은 「할인 등록」 한 번이면 끝",
-  ai: () => [[B.ai1, "할인 시간은 낮 12시 예보로 골랐어요"], [B.cl, `손님에게 보일 할인 안내 한 줄과 외국어 4개 번역${offAI()}`], [null, "할인율·쿠폰 장수 같은 돈 숫자는 AI가 아닌 정해진 계산식으로 채워요"]],
-  good: () => (T.shop ? { n: hrs(T.shop.hours), u: "에만 할인", cap: `한가한 ${T.shop.hours.length}시간에 쿠폰 ${T.shop.n}장, 결제 금액의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "쿠폰이 쓰일 때만 중개 수수료 1장 1,000원, 손님이 안 오면 0원", short: `${hrs(T.shop.hours)}에만 할인` } : null),
+P.offer = { t: "18시, 한가한 시간에만 할인 등록",
+  see: "AI가 채운 할인 제안, 사장님은 「할인 등록」 한 번",
+  ai: () => [[B.ai1, "할인 시간: 낮 12시 예보로 고름"], [B.cl, `할인 안내 한 줄 + 외국어 4개 번역${offAI()}`], [null, "할인율·쿠폰 장수: AI 아닌 정해진 계산식"]],
+  good: () => (T.shop ? { n: hrs(T.shop.hours), u: "에만 할인", cap: `쿠폰 ${T.shop.n}장, 결제의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "쿠폰이 쓰일 때만 수수료 1장 1,000원, 손님이 안 오면 0원", short: `${hrs(T.shop.hours)}에만 할인` } : null),
   focus: "offer", holes: () => ({ owner: ["section.offer, .plandone"] }) };
 P.pv = { via: { l: "「할인 등록」 누르기", done: () => !!doc("owner")?.querySelector(".plandone"), run: async () => { await tap("owner", '[data-act="up"]'); await waitFor("owner", ".plandone", 9000); } },
-  t: "등록하면 손님 앱에 이렇게 보여요",
-  see: "손님 앱 가게 카드에 붙는 할인 안내(외국어 손님에게는 그 말로), 할인 시간의 빈자리는 손님이 미리 잡을 수 있게 열려요",
-  ai: () => [[B.cl, `안내 한 줄을 쓰고 영어·태국어·일본어·중국어로 옮겨요${offAI()}`]],
-  good: () => ({ tx: "사장님이 직접 쓸 글은 없어요, 누른 단추는 「할인 등록」 하나" }),
+  t: "등록 즉시 손님 앱에 할인 표시",
+  see: "손님이 보는 화면 미리 보기, 언어 단추로 5개 언어 확인",
+  ai: () => [[B.cl, `안내 한 줄 작성 + 영어·태국어·일본어·중국어 번역${offAI()}`]],
+  good: () => ({ n: "0자", u: "사장님이 쓴 글", cap: "누른 단추는 「할인 등록」 하나", short: "사장님 글 0자, 단추 하나" }),
   focus: "offer", holes: () => ({ owner: ["section.pv, .plandone"] }) };
 P.seoul = { t: "밤 10시, 손님은 서울 번화가 10곳 예보부터 봐요",
   see: "서울 지도 위 번화가 10곳의 23시 붐빔 예보, 동네마다 평소보다 몇 %",
@@ -363,38 +382,38 @@ P.seoul = { t: "밤 10시, 손님은 서울 번화가 10곳 예보부터 봐요"
   good: () => { const k = SC.top(T.V); return k ? { n: `${k.acc}%`, u: "경보 정확도", cap: `1시간 전 붐빔 예보, ${SC.CMP} ${k.accOld}% · 잘못된 경보 비율 ${k.far}%(${SC.CMP} ${k.farOld}%)`, short: `경보 정확도 ${k.acc}%(${SC.CMP} ${k.accOld}%)` } : null; },
   holes: () => ({ guest: [".smap"] }) };
 P.hero = { via: { l: "붐빌 동네 종로·을지로 누르기", done: () => { const d = doc("guest"); return !!d?.querySelector("section.hero") && !d.querySelector(".smap"); }, run: async () => { await tap("guest", '.arow[data-a="종로·을지로"]'); label("guest", "손님 앱 · 종로·을지로"); await waitFor("guest", "section.hero"); } },
-  t: "종로·을지로, 23시 큰길 붐빔과 골목 빈자리",
-  see: "1시간 뒤 이 동네 붐빔 예보, 평소보다 몇 %, 빈자리 있는 골목 가게 수가 맨 위에",
-  ai: () => [[B.ai1, "낮 12시 예보를 밤 시각마다 지금 인구로 고쳐, 달라진 만큼을 함께 보여 줘요"]],
-  good: () => ({ tx: "붐비는 큰길의 가게가 아닌, 골목의 빈자리 있는 가게를 우선 안내해요" }),
-  holes: () => ({ guest: ["section.hero"] }), note: "시연은 서울 생활인구로 지난 9월 11일(금) 밤을 다시 봐요" };
+  t: "종로·을지로: 큰길은 붐빔, 골목은 빈자리",
+  see: "1시간 뒤 붐빔 예보 + 빈자리 있는 골목 가게 수",
+  ai: () => [[B.ai1, "낮 12시 예보를 밤에 지금 인구로 다시 예보"]],
+  good: () => { const k = SC.top(T.V); return k ? { n: `${k.acc}%`, u: "경보 정확도", cap: `1시간 전 붐빔 예보, ${SC.CMP} ${k.accOld}% · 잘못된 경보 비율 ${k.far}%(${SC.CMP} ${k.farOld}%)`, short: `경보 정확도 ${k.acc}%(${SC.CMP} ${k.accOld}%)` } : null; },
+  holes: () => ({ guest: ["section.hero"] }), note: "시연: 서울 생활인구로 다시 본 지난 9월 11일(금) 밤" };
 // 인증(12/18): 아무 가게나 올리지 않고 기준을 넘은 가게만, 손님은 믿고 감
 P.cert = { via: { l: "「인증 가게만 보여요」 누르기", done: () => !!doc("guest")?.querySelector(".sheet .certl"), run: async () => { await tap("guest", '.hero [data-act="cert"]'); await waitFor("guest", ".sheet .certl", 6000); } },
-  t: "기준을 넘은 인증 가게만 올라와요",
-  see: "맛 평점·리뷰, 위생 행정처분, 정직한 값, 분위기·자리, 외국인 손님 준비, 다섯 가지 기준, 별점이 떨어지면 인증을 멈춰요",
-  ai: () => [[null, "착한가격업소·서울미래유산처럼 공공 자료로 확인된 표시는 가게 판에 원문 링크와 함께 보여요"]],
-  good: () => ({ tx: "손님은 고민 없이 믿고 가고, 맛있지만 골목에 있어 안 보이던 가게가 먼저 보여요" }),
-  holes: () => ({ guest: [".sheet"] }), note: "시연 가게는 심사 전이라 기준 숫자는 예시, 공공 자료 표시(3곳)만 실제예요" };
+  t: "다섯 기준을 넘은 인증 가게만 표시",
+  see: "맛·위생·착한 가격·친절·외국어 메뉴, 다섯 가지 확인",
+  ai: () => [[null, "공공 자료 표시(착한가격업소 등)는 원문 링크와 함께"], [null, "앱으로 온 손님 석 달 평균 별점 4.0 아래면 인증 잠시 멈춤"]],
+  good: () => ({ tx: "처음 가는 골목 가게도 믿고 선택" }),
+  holes: () => ({ guest: [".sheet"] }), note: "시연 가게는 인증 심사 전, 기준 숫자는 예시, 공공 자료 표시(3곳)만 실제" };
 P.strip = { q: false, via: { l: "시간대별 흐름 보기", done: () => !doc("guest")?.querySelector(".sheet .certl"), run: async () => { doc("guest")?.querySelector('.sheet [data-act="close"]')?.click(); await sleep(350); } }, t: "시각마다 평소보다 몇 %인지 한눈에",
   see: "19시~새벽 3시 막대, 점선은 낮 12시에 낸 예보",
   ai: () => [[B.ai1, "낮 12시 예보(점선)와 밤에 고친 예보를 한 줄에 보여 줘요"]],
   good: () => ({ tx: "몇 시에 가면 덜 붐비는지 손님이 한눈에 골라요" }), holes: () => ({ guest: [".stripw"] }) };
-// 미리 잡기(12/18): 낮 12시 예보로 고른 한가한 시간에 사장님이 할인을 걸면 그 시간 빈자리가 손님 앱에 열리고, 손님이 미리 잡음
-P.book = { t: "사장님이 연 할인 자리를 미리 잡아요",
-  see: "18시에 할인을 등록한 가게의 그 시간 빈자리, 인원(2·4·6명)을 고르면 그 인원이 앉을 수 있는 시각과 가게만 나와요",
-  ai: () => [[B.ai1, "자리가 열리는 시간은 낮 12시 예보로 고른 가게의 한가한 시간이에요"], [null, "남은 자리는 사장님이 연 자리에서 미리 잡은 인원을 빼고 세요"]],
-  good: () => ({ tx: "손님은 줄 서지 않고 할인 자리를 확정하고, 사장님은 한가한 시간 자리를 미리 채워요" }),
+// 예약(12/18, 12/19 이름 바꿈): 낮 12시 예보로 고른 한가한 시간에 사장님이 할인을 걸면 그 시간 빈자리가 손님 앱에 열리고, 손님이 예약
+P.book = { t: "줄 서지 않게 할인 시간 빈자리 예약",
+  see: "인원 선택 → 예약 가능한 시각과 가게만 표시",
+  ai: () => [[B.ai1, "예약 시간: 낮 12시 예보로 고른 가게의 한가한 시간"], [null, "남은 자리 = 사장님이 연 자리 − 예약 인원"]],
+  good: () => ({ tx: "손님은 줄 없이 입장, 사장님은 한가한 시간을 미리 채움" }),
   holes: () => ({ guest: ["#book"], owner: ["#s-book"] }) };
-P.bkfor = { via: { l: "영어 손님이 4명 미리 잡기", b: "미리 잡는 중", min: 1200, done: () => !!T.bkd,
-    run: async () => { const b = await bookPick(); const r = await api("book", { shop: b.id, hour: b.h, people: 4, lang: "en" }); if (!r.ok) throw new Error(r.data.error || "자리를 못 잡았어요"); T.bkd = true; save(); await sleep(900);
-      // 4명을 잡고 나면 그 가게는 4명 목록에서 빠지므로 2명 목록으로 바꿔 「남은 자리 2석 · 1팀이 미리 잡음」이 보이게
+P.bkfor = { via: { l: "영어 손님 4명 예약하기", b: "예약하는 중", min: 1200, done: () => !!T.bkd,
+    run: async () => { const b = await bookPick(); const r = await api("book", { shop: b.id, hour: b.h, people: 4, lang: "en" }); if (!r.ok) throw new Error(r.data.error || "예약하지 못했어요"); T.bkd = true; save(); await sleep(900);
+      // 4명을 예약하고 나면 그 가게는 4명 목록에서 빠지므로 2명 목록으로 바꿔 남은 자리가 준 것이 보이게
       await tap("guest", '#book [data-act="bkp"][data-n="2"]').catch(() => null);
       // 잡은 가게 줄이 위 세 줄 밖이면 「더 보기」를 눌러 그 줄(남은 자리가 준 것)이 보이게
       if (!doc("guest")?.querySelector(`#book .bkr[data-id="${b.id}"]`)) await tap("guest", '#book [data-act="bkall"]').catch(() => null); } },
-  t: "외국인 손님이 잡으면 사장님 앱에 바로 떠요",
-  see: () => `영어로 보는 손님 4명이 ${T.bk ? `${T.bk.name} ${T.bk.h}시` : "한 가게"} 자리를 잡으면 손님 앱의 남은 자리가 줄고, 사장님 앱 「미리 잡은 손님」에 시각·인원·영어 손님이 떠요`,
-  ai: () => [[null, "남은 자리보다 많이 잡을 수 없게 서버가 세고, 잡은 자리에는 할인 쿠폰이 붙어요"]],
-  good: () => ({ tx: "인증 가게를 믿고, 붐비는 큰길 대신 자리가 확정된 가게로 가요" }),
+  t: "외국인 손님 예약, 사장님 앱에 바로 표시",
+  see: "영어 손님 4명 예약 → 남은 자리 줄고, 사장님 앱에 시각·인원 표시",
+  ai: () => [[null, "남은 자리보다 많이 예약 못 하게 서버가 셈, 예약 자리에 할인 쿠폰"]],
+  good: () => ({ tx: "말이 안 통하는 외국인 손님도 자리 확정" }),
   holes: () => ({ guest: [(d) => d.querySelector(`#book .bkr[data-id="${T.bk?.id}"]`) || d.querySelector("#book")], owner: ["#s-book"] }) };
 // 골목 코스(12/18 다시): 조건 고르기를 먼저 보이고, 「AI 추천 받기」를 따로 눌러 AI가 코스를 짜는 모습이 보이게(한 번에 결과로 건너뛰었음)
 P.cond = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
@@ -403,15 +422,15 @@ P.cond = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요"
   good: () => ({ tx: "가입·전화번호 없이 인원과 코스만 고르면 돼요" }),
   holes: () => ({ guest: ["#qcard"] }) };
 P.course = { via: { l: "AI 추천 받기", b: "AI가 빈자리 보고 코스 짜는 중", min: 1800, done: () => !!doc("guest")?.querySelector('.dock [data-act="take"], [data-act="scan"]'), run: recNow },
-  t: "AI가 차마다 빈자리 있는 골목 가게를 골랐어요",
-  see: "1차·2차마다 음식 종류를 AI가 고르고, 빈자리 있는 골목 가게와 걷는 길까지 나와요, 직접 고르거나 「다른 코스 추천」도 돼요",
-  ai: () => [[null, "차마다 사람들이 많이 고르는 종류로 골라요, 1차 고깃집·횟집, 2차 호프(직장인 설문)"], [B.cl, `코스를 고른 이유 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 지도에 23시 큰길 붐빔 예보"]],
-  good: () => ({ tx: "광고비로 순서를 바꾸지 않고, 빈자리와 거리로만 골라요" }),
+  t: "AI 추천: 빈자리 있는 골목 가게 코스",
+  see: "1차·2차 가게와 걷는 길, 「다른 코스 추천」 가능",
+  ai: () => [[B.cl, `코스 고른 이유 한 줄 작성${offAI()}`], [null, "가게는 빈자리·거리로만 선택, 광고비로 순서 안 바꿈"]],
+  good: () => ({ tx: "가입·전화번호 없이 인원과 코스만 선택" }),
   holes: () => ({ guest: [(d) => d.querySelector("ol.course > li") || d.querySelector(".tk .st") || d.querySelector("ol.course, .tk")] }) };
 P.crowd = { via: { l: "다른 손님 3팀 먼저 보내기", b: "다른 손님 3팀에게 빈자리만큼 나눠 주는 중", min: 1800, done: () => !!T.crowd || !!ticket(), run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "다른 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(800); } },
-  t: "한 가게로 몰지 않고 빈자리만큼 나눠 보내요",
-  see: "다른 손님 3팀(4·3·2명)이 먼저 코스를 받아 자리가 찬 가게는 빠지고, 남은 빈자리로 코스가 다시 나와요",
-  ai: () => [[null, "가게마다 빈자리 수를 넘지 않게 나눠 보내요"]],
+  t: "한 가게로 몰지 않고 빈자리만큼 나눠 보냄",
+  see: "다른 손님 3팀이 먼저 받으면 자리가 찬 가게는 빠짐",
+  ai: () => [[null, "가게마다 빈자리 수 안에서만 나눠 보냄"]],
   good: () => { const t = (T.crowd || []).filter((x) => x.stops?.length); if (!t.length) return null; const shops = new Set(t.map((x) => x.stops[0])), moved = t.find((x) => x.full?.length);
     // 팀마다 어디로 갔는지 줄로(숫자만 보이고 지나갔음, 12/18): 자리가 찬 가게는 지우고 다른 가게로
     const rows = t.map((x) => ({ k: `${x.people}명 팀`, from: x.full?.[0] || "", to: x.stops[0] }));
@@ -431,12 +450,12 @@ P.coupon = { via: { l: "이 코스로 쿠폰 받기", b: "쿠폰 받는 중", mi
     run: async () => {
       if (!doc("guest")?.querySelector('.dock [data-act="take"]')) await recNow();
       await tap("guest", '.dock [data-act="take"]'); await waitFor("guest", '[data-act="scan"]', 9000); } },
-  t: "가입·전화번호 없이 쿠폰을 받아요",
-  see: "코스 가게마다 할인 쿠폰, 사장님 앱에는 「방문 예정 4명」이 바로 떠요",
-  ai: () => [[null, "할인은 인원 × 1인 할인, 결제 금액의 20%를 넘지 않게 정해진 계산식으로"]],
+  t: "코스 가게마다 할인 쿠폰",
+  see: "쿠폰 받으면 사장님 앱에 「방문 예정」 인원 바로 표시",
+  ai: () => [[null, "할인은 인원 × 1인 할인, 결제의 20% 안에서 계산식으로"]],
   // short: 끝 장 기록 줄, 쿠폰 표에 실제로 뜬 인원과 쿠폰 받은 가게 수
   good: () => { const d = doc("guest"), n = d?.querySelectorAll(".tk .st").length || 0, ppl = (d?.querySelector(".tk .tkd")?.textContent || "").match(/(\d+)명/)?.[1];
-    return { tx: "할인은 가게가 한가한 시간에만, 이름·전화번호 없이 받고, 쓰면 골목으로 간 손님이 한 명씩 기록돼요", short: n ? `${ppl ? ppl + "명, " : ""}골목 가게 ${n}곳 쿠폰` : "" }; },
+    return { tx: "이름·전화번호 없이 받고, 쓰면 골목 방문으로 기록", short: n ? `${ppl ? ppl + "명, " : ""}골목 가게 ${n}곳 쿠폰` : "" }; },
   holes: () => ({ guest: [(d) => d.querySelector(".tk .tktop") || d.querySelector('[data-act="scan"]'), (d) => d.querySelector(".tk .st")] }) };
 // 문의(손님 앱 + 사장님 앱)
 P.dm = { t: "가기 전에 가게에 물어봐요",
@@ -501,16 +520,16 @@ P.qr = { t: "계산할 때 계산대 QR을 찍어요",
   holes: () => ({ owner: [".qrbox"], guest: "dim" }) };
 P.amt = { via: { l: "계산대 QR 찍기(시연은 번호로)", done: () => !!doc("guest")?.querySelector("#amt, .res.ok"),
     run: async () => { await tap("guest", '[data-act="scan"]'); await sleep(250); await tap("guest", '[data-act="code"]'); const code = ((await waitFor("owner", ".code")).textContent || "").replace(/\D/g, ""); if (code.length < 4) throw new Error("사장님 앱 번호를 못 읽었어요"); await digits("guest", "dig", code); await waitFor("guest", "#amt", 8000); } },
-  t: "결제 금액만 넣으면 돼요",
-  see: "카메라로 찍으면 바로 이 화면, 시연은 사장님 앱 번호 6자리로 넣었어요",
-  ai: null, good: () => ({ tx: "손님은 금액 하나만 넣고, 할인 셈은 서버가 해 사장님은 따로 계산하지 않아요" }),
+  t: "계산대 QR 찍고 금액만 입력",
+  see: "시연은 QR 대신 사장님 앱 번호 6자리 입력",
+  ai: () => [[null, "QR은 30초마다 바뀜, 쿠폰은 그 가게에서 한 번만"]], good: () => ({ tx: "사장님은 포스기 그대로, 할인 계산도 필요 없음" }),
   holes: () => ({ guest: ["#amt"], owner: "dim" }) };
 P.paid = { via: { l: "68,000원 넣고 할인 받기", done: () => !!doc("guest")?.querySelector(".res.ok"),
     run: async () => { await digits("guest", "amt", "68000"); await sleep(200); await tap("guest", '[data-act="pay"]'); await waitFor("guest", ".res.ok", 9000); await waitFor("owner", ".res.ok", 15000); } },
-  t: "할인이 바로 계산되고 두 폰에 같이 떠요",
-  see: "손님은 할인 뒤 낼 금액, 사장님은 할인 금액과 받을 금액",
+  t: "할인 자동 계산, 두 폰에 같은 결과",
+  see: "손님 앱: 낼 금액, 사장님 앱: 받을 금액",
   ai: () => [[null, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`]],
-  good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 ${c.name}에서 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, sub: "사장님은 쓰인 쿠폰 1장에 중개 수수료 1,000원, 서울시 화면에 계산 1건이 바로 쌓여요", short: `${c.people}명 68,000원에 ${won(off)} 할인` }; },
+  good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, sub: "쓰인 쿠폰 1장에 수수료 1,000원, 서울시 화면에 바로 기록", short: `${c.people}명 68,000원에 ${won(off)} 할인` }; },
   holes: () => ({ guest: [".res.ok .resbig", ".res.ok .rcard"], owner: [".res.ok .respay", ".res.ok .rcard"] }) };
 // 택시 합승
 P.ride = { t: "막차 즈음엔 같은 방향끼리 택시 합승",
@@ -537,10 +556,10 @@ P.plate = { via: { l: "방향 고르고 본인 인증 뒤 신청하기", done: (
   good: () => { const x = T.dir; return x?.two ? { n: won(x.two), u: "1인 요금(2명)", cap: `혼자 타면 ${won(x.alone)}${x.three ? ` · 3명이면 ${won(x.three)}` : ""}`, sub: "택시 호출은 택시 앱과 연결 예정", short: `1인 ${won(x.two)}(혼자 ${won(x.alone)})` } : null; },
   holes: () => ({ guest: [".plate"] }) };
 // 서울시 화면
-P.city = { t: "그 밤 기록이 서울시 화면에 모여요",
-  see: "예보와 실제, 골목 가게로 간 손님, 쿠폰 계산이 한 화면에",
-  ai: () => [[B.ai1, "지난 밤마다 예보와 실제를 견줘요"], [B.ai2, "심야버스 건의 줄은 귀가 예보로"]],
-  good: () => { const cp = T.cp; if (!cp) return null; return cp.went ? { n: `${cp.went}/${cp.tickets}팀`, u: "코스 받은 팀이 골목 가게에서 계산", cap: `골목 가게 매출 ${won(cp.amount)} · 서울시는 조사 없이 매일 아침 이 기록을 받아요`, sub: `시연용 예시 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}`, short: `골목 가게 매출 ${won(cp.amount)}` } : { n: `${cp.used}건`, u: "쿠폰 계산", cap: `골목 가게 매출 ${won(cp.amount)}` }; },
+P.city = { t: "그 밤 기록이 서울시 화면에",
+  see: "예보와 실제, 골목 가게로 간 손님, 쿠폰 계산을 한 화면에",
+  ai: () => [[B.ai1, "밤마다 예보와 실제를 비교"]],
+  good: () => { const cp = T.cp; if (!cp) return null; return cp.went ? { n: `${cp.went}/${cp.tickets}팀`, u: "코스 받은 팀이 골목 가게에서 계산", cap: `골목 가게 매출 ${won(cp.amount)} · 서울시는 따로 조사 없이 매일 아침 이 기록 받음`, sub: `시연용 예시 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}`, short: `골목 가게 매출 ${won(cp.amount)}` } : { n: `${cp.used}건`, u: "쿠폰 계산", cap: `골목 가게 매출 ${won(cp.amount)}` }; },
   holes: () => ({ city: ["main section:not(.aiband), #app > section:not(.aiband)"] }) };
 P.stats = { q: false, lead: "일·월·년 통계 보기", t: "번화가 10곳 밤 인구를 일·월·년으로",
   see: "서울 생활인구로 쌓은 10곳 밤 인구, 날을 골라 그 밤도 다시 봐요",
@@ -608,7 +627,7 @@ const ALL = [
       show(["city"]);
       await setSrc("city", `/city?r=${ROOM}#today`);
     } },
-  { c: "미리 잡기", who: "손님 앱 + 사장님 앱 · 밤 10시", ps: [P.book, P.bkfor],
+  { c: "예약", who: "손님 앱 + 사장님 앱 · 밤 10시", ps: [P.book, P.bkfor],
     enter: async () => {
       await setClock(22);
       const b = await bookPick();
@@ -624,22 +643,29 @@ const ALL = [
 const merge = (a, b, c, who) => ({ c, who, ps: [...a.ps, ...b.ps], enter: b.enter, enters: [a.enter, b.enter] });
 // 하나로 합친 둘러보기(12/18): 서울시 → 사장님 → 손님 → 사장님 → 손님 귀가 → 서울시, 웨이팅은 빼고(손님 앱에는 그대로)
 // 사업 계획·데이터·AI 검증은 서비스 화면이 아니라 끝 화면에서 들어가 보게 함
-const STEPS = [ALL[0], merge(ALL[1], ALL[2], "사장님 예보·할인", "사장님 앱"), ALL[3], ALL[10], ALL[5], ALL[6], ALL[7], ALL[8], ALL[9]];
+// 12/19 7단계 14차례로 줄임(낮 12시 예보·웨이팅·문의·택시·통계 차례는 서비스에 그대로, 둘러보기에서만 뺌)
+// 단계의 첫 차례가 화면 속 단추를 눌러야 보이는 것이면(종로·을지로 고르기·AI 추천·계산대 QR) 단계를 열 때 그 단추까지 대신 누름
+const pre = (S, ph, ps, extra = {}) => ({ ...S, ...extra, ps, enter: async () => {
+  await S.enter();
+  if (ph.via && !ph.via.done?.()) { TAPL = ph.via.l; T.bl = ph.via.b || ph.via.l; guide(); try { await ph.via.run(); } finally { TAPL = ""; } }
+} });
+const STEPS = [{ ...ALL[0], ps: [P.map, P.fill] }, ALL[2], pre(ALL[3], P.hero, [P.hero, P.cert], { c: "인증 가게" }), ALL[10],
+  pre(ALL[5], P.course, [P.course, P.crowd, P.coupon]), pre(ALL[7], P.amt, [P.amt, P.paid]), { ...ALL[9], ps: [P.city] }];
+// 위 띠는 4장, 장 이름은 발표 자료 「골목 상권을 살리는 방법」 낱말(붐빔 예보 → 사장님 미리 준비 → 손님을 골목으로 → 실제 방문·결제)
+const CH = [["붐빔 예보", [0]], ["사장님 미리 준비", [1]], ["손님을 골목으로", [2, 3, 4]], ["실제 방문·결제", [5, 6]]];
+const chOf = (i) => CH.findIndex(([, st]) => st.includes(i));
 // 단계 마지막 차례에 다음 단계로 넘어가는 까닭 한 줄(흐름이 끊기지 않게)
 const BRIDGE = [
-  "이 예보가 낮 12시에 골목 가게 사장님 앱으로 가요, 시연은 시범 상권 종로·을지로의 지난 9월 11일(금) 밤이에요",
-  "밤 10시, 사장님이 건 할인이 손님 앱에 떠요",
-  "붐빌 시각을 봤으니, 사장님이 연 할인 자리를 미리 잡아 봐요",
-  "미리 잡지 않아도, 지금 빈자리 있는 가게로 코스를 받을 수 있어요",
-  "코스 가게에 가기 전에 자리를 물어볼 수 있어요",
-  "가게에 가서 계산할 때 쿠폰 할인이 들어가요",
-  "0시, 잘 놀고 난 손님의 집 가는 길도 이어 줘요",
-  "쿠폰·계산·귀가, 이 밤의 기록이 서울시 화면에 쌓여요",
-  "다음 화면에서 사업 계획·데이터·AI 검증 결과로 들어가 볼 수 있어요",
+  "다음: 이 예보로 낮 12시에 사장님이 할인 준비",
+  "다음: 밤 10시, 손님 앱",
+  "다음: 믿고 고른 가게에 줄 없이 예약",
+  "다음: 예약 없이도 빈자리 골목 가게 코스",
+  "다음: 가게 계산대에서 쿠폰 할인",
+  "다음: 이 밤의 기록이 서울시 화면으로",
+  "다음 화면: 사업 계획·데이터·AI 검증 결과",
 ];
-STEPS.forEach((s, j) => { if (BRIDGE[j]) s.bridge = BRIDGE[j]; });
-// 위 단계 메뉴 짧은 이름(9단계가 노트북 폭 1280에 다 들어가게, 12/18 9번이 잘렸음)
-["서울 밤 예보", "사장님 할인", "밤 예보", "미리 잡기", "골목 코스", "문의", "계산", "택시 합승", "서울시"].forEach((x, j) => { if (STEPS[j]) STEPS[j].cs = x; });
+STEPS.forEach((st, j) => { if (BRIDGE[j]) st.bridge = BRIDGE[j]; });
+["붐빔 예보", "한가한 시간 할인", "밤예보 인증 가게", "줄 없이 예약", "골목 코스", "계산대 QR 할인", "서울시 화면"].forEach((x, j) => { if (STEPS[j]) STEPS[j].cs = x; });
 // 합친 단계는 차례가 어느 쪽에서 왔는지에 따라 사장님 앱 칸을 바꿈(낮 12시 칸 ↔ 18시 칸)
 const phEnter = async (S, ph) => { if (ph.focus) { focus("owner", ph.focus); if (S.enters && ph.focus === "offer" && !(await snap())?.prep) await S.enters[1](); } if (ph.enter) await ph.enter(); };
 
@@ -649,19 +675,18 @@ const side = () => (matchMedia("(max-width: 900px)").matches ? "아래" : "왼�
 function btnLabel() {
   const S = STEPS[T.i], nx = S.ps[T.p + 1];
   if (nx) return nx.via && !nx.via.done?.() ? nx.via.l : nx.lead || "다음";
-  return T.i + 1 < STEPS.length ? `다음 단계: ${STEPS[T.i + 1].c}` : "둘러보기 마치기";
+  return T.i + 1 < STEPS.length ? `다음 단계: ${STEPS[T.i + 1].cs || STEPS[T.i + 1].c}` : "둘러보기 마치기";
 }
-// 단추 칸(12/19): 차례가 저절로 넘어가는 동안은 「다음 차례 바로 보기」, 멈췄으면 「이어서 보기」, 단계 끝이면 「다음 단계」
-function ctaHtml(nx) {
+// 단추 칸(12/19): 저절로 넘기지 않고 차례마다 사람이 누름, 읽는 시간은 보는 사람이 정함
+const locked = () => Date.now() < (T.lockUntil || 0);
+function lockNext() { T.lockUntil = Date.now() + 2000; setTimeout(() => { if (!locked()) $("guide").querySelector(".cta.hold")?.classList.remove("hold"); }, 2050); }
+function ctaHtml() {
   if (T.busy) return `<button class="cta" disabled><i class="spin" aria-hidden="true"></i><span class="bl">${esc(T.ff || T.bl || "화면에서 누르는 중")}</span></button>`;
-  if (!nx) return `<button class="cta" data-act="do">${esc(btnLabel())} →</button>`;
-  return T.play ? `<button class="cta quiet" data-act="now">다음 차례 바로 보기 →</button>` : `<button class="cta" data-act="resume">이어서 저절로 보기 ▶</button>`;
+  return `<button class="cta${locked() ? " hold" : ""}" data-act="fwd">${esc(btnLabel())} →</button>`;
 }
 function autoLine(nx, S) {
-  const k = `차례 ${T.p + 1} / ${S.ps.length}`;
-  if (!nx) return `<p class="hint">이 단계 끝 · 단추 한 번이면 다음 단계도 끝까지 저절로 보여 줘요</p>`;
-  if (T.play) return `<p class="hint auto">${T.busy ? "" : `<span class="abar" aria-hidden="true"><i style="animation-duration:${T.dw || 3600}ms"></i></span>`}${k} · 저절로 넘어가요 <button class="skip" data-act="pause">멈추기</button></p>`;
-  return `<p class="hint">${k} · 멈췄어요, ${side()} 화면을 직접 눌러 봐도 돼요</p>`;
+  const k = S.ps.length > 1 ? `차례 ${T.p + 1} / ${S.ps.length} · ` : "";
+  return `<p class="hint">${k}다 보면 단추를 눌러 넘겨요<br>${side()} 화면을 직접 눌러 봐도 돼요</p>`;
 }
 function guide() {
   if (T.i >= STEPS.length) return endGuide();
@@ -672,12 +697,14 @@ function guide() {
   const aiL = ai?.length ? ai.slice(0, 2) : ai;
   const aiRow = aiL?.length ? `<div><dt>${aiL.some(([b]) => b) ? "AI가 한 일" : "서비스가 한 일"}</dt><dd class="ail">${aiL.map(([b, t]) => b ? `<p><span class="badge ${b[0]}">${b[1]}</span><span>${esc(t)}</span></p>` : `<p class="nb">${esc(t)}</p>`).join("")}</dd></div>` : "";
   const goodRow = good ? `<div class="good"><dt>좋은 점</dt><dd>${good.tx ? `<p class="gtx">${esc(good.tx)}</p>` : `<p class="big">${esc(String(good.n))}${good.u ? `<small>${esc(good.u)}</small>` : ""}</p><p class="gc">${esc(good.cap)}</p>${good.rows?.length ? `<ul class="tm">${good.rows.map((r) => `<li><b>${esc(r.k)}</b><span>${r.from ? `<s>${esc(r.from)}</s> 자리 모자람 → ` : "→ "}${esc(r.to)}</span></li>`).join("")}</ul>` : ""}${good.sub ? `<p class="gs">${esc(good.sub)}${/경보 정확도/.test(good.u || "") ? ` · <a href="/ai" target="_blank" rel="noopener">AI 검증 결과</a>` : ""}</p>` : ""}`}</dd></div>` : "";
-  $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>${T.i + 1} / ${STEPS.length}</b> · ${esc(S.who)}</p>${dots}</div>
+  const ci = chOf(T.i), cs = CH[ci][1], sub = cs.length > 1 ? ` (${cs.indexOf(T.i) + 1}/${cs.length})` : "";
+  // 「여기서 볼 것」은 왼쪽 화면 볼 곳 옆 말풍선으로 옮김(12/19), 카드는 제목·한 일·좋은 점
+  $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>${ci + 1} / ${CH.length}장</b> · ${esc(S.cs || S.c)}${sub}</p>${dots}</div>
     <h1 class="gt">${esc(txt(ph.t))}</h1>
-    <dl class="rows"><div><dt>여기서 볼 것</dt><dd>${esc(txt(ph.see))}</dd></div>${aiRow}${goodRow}</dl>
+    <dl class="rows">${aiRow}${goodRow}</dl>
     ${T.err ? `<p class="err" role="alert">${esc(T.err)}</p>` : ""}
     <div class="go">${note ? `<p class="note">${esc(note)}</p>` : ""}
-      <div class="btns"><button class="back" data-act="prev" ${(T.i === 0 && T.p === 0) || T.busy ? "disabled" : ""}>← 이전</button>${ctaHtml(nx)}</div>
+      <div class="btns"><button class="back" data-act="prev" ${(T.i === 0 && T.p === 0) || T.busy ? "disabled" : ""}>← 이전</button>${ctaHtml()}</div>
       ${autoLine(nx, S)}
     </div>`;
   chips();
@@ -689,7 +716,8 @@ function chipEdge() {
   c.classList.toggle("eR", c.scrollLeft + c.clientWidth < c.scrollWidth - 2);
 }
 function chips() {
-  $("chips").innerHTML = STEPS.map((s, j) => `<button data-act="go" data-i="${j}" ${j === T.i ? 'aria-current="step"' : ""} class="${j < T.max || j < T.i ? "done" : ""}" ${T.busy ? "disabled" : ""}><b>${j + 1}</b>${esc(s.cs || s.c)}</button>`).join("")
+  const ci = T.i >= STEPS.length ? CH.length : chOf(T.i);
+  $("chips").innerHTML = CH.map(([t, st], j) => `<button data-act="go" data-i="${st[0]}" ${j === ci ? 'aria-current="step"' : ""} class="${j < ci || st[st.length - 1] < T.max ? "done" : ""}" ${T.busy ? "disabled" : ""}><b>${j + 1}</b>${esc(t)}</button>`).join("")
     + `<button data-act="go" data-i="${STEPS.length}" ${T.i >= STEPS.length ? 'aria-current="step"' : ""} ${T.busy ? "disabled" : ""}><b>✓</b>정리</button>`;
   $("chips").querySelector('[aria-current="step"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   chipEdge();
@@ -703,17 +731,17 @@ function endGuide() {
   const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/now", "실시간 예보 현황"]].filter((x) => x[0]);
   show([]);
   for (const n of NAMES) { delete HOLES[n]; doc(n)?.getElementById("tg-pad")?.remove(); }
-  const rec = STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.c)}</p><p class="rs">${esc(txt(s.ps[0].t))}</p></div><p class="rn">${r ? esc(r) : ""}</p></li>`; }).join("");
-  $("end").innerHTML = `<h2>사업 계획과 데이터, AI 검증 결과도 볼 수 있어요</h2><p>어떻게 돈을 버는지, 서울 자료를 어디에 썼는지, 예보가 얼마나 맞았는지예요, 새 탭에서 열려요</p>
+  const rec = STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.cs || s.c)}</p><p class="rs">${esc(txt(s.ps[0].t))}</p></div><p class="rn">${r ? esc(r) : ""}</p></li>`; }).join("");
+  $("end").innerHTML = `<h2>사업 계획 · 데이터 · AI 검증 결과</h2><p>수익 구조, 서울 열린데이터 활용, 예보 적중 결과(새 탭)</p>
     <div class="more">${more.map(([u, t, d], j) => `<a class="${j === 0 ? "m1" : ""}" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} →</b><span>${esc(d)}</span></a>`).join("")}</div>
-    <h3 class="eh">${STEPS.length}단계로 본 오늘 밤</h3><p>방금 둘러보며 실제로 누른 기록이에요, 아래 화면은 이어서 직접 눌러 볼 수 있어요</p>
+    <h3 class="eh">${STEPS.length}단계로 본 오늘 밤</h3><p>방금 누른 기록, 아래 화면은 이어서 직접 눌러 보기 가능</p>
     <div class="links">${links.map(([u, t]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
     <ol class="recap">${rec}</ol>`;
-  $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>둘러보기 끝</b></p></div><h1 class="gt">오늘 밤 붐빌 동네를 AI가 미리 읽고, 손님을 빈자리 있는 골목 가게로 나눠요</h1>
+  $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>둘러보기 끝</b></p></div><h1 class="gt">AI가 오늘 밤 붐빔 예보, 손님은 빈자리 있는 골목 가게로</h1>
     <dl class="rows"><div><dt>쓰인 AI</dt><dd class="ail">
-      <p><span class="badge ai1">붐빔 예보 AI</span><span>서울 생활인구로 배워 오늘 밤 동네마다 붐빌 시각을 미리 알려요</span></p>
+      <p><span class="badge ai1">붐빔 예보 AI</span><span>서울 생활인구로 학습, 오늘 밤 동네마다 붐빌 시각 예보</span></p>
       <p><span class="badge cl">밤 비서 AI</span><span>할인 안내 문구·번역, 코스 고른 이유, 오늘 밤 행사 찾기${esc(offAI())}</span></p>
-      <p><span class="badge ai2">귀가 예보 AI</span><span>수도권 생활이동으로 배워 새벽 1시쯤 구마다 갈 사람 수를 알려요</span></p></dd></div></dl>
+      <p><span class="badge ai2">귀가 예보 AI</span><span>수도권 생활이동으로 학습, 새벽 1시쯤 구마다 갈 사람 수 예보</span></p></dd></div></dl>
     <div class="go"><a class="cta next" href="/biz" target="_blank" rel="noopener" style="text-decoration:none">사업화 계획 보기 →</a>
       <div class="nav3"><a href="/data" target="_blank" rel="noopener">데이터 활용 내역</a><a href="/ai" target="_blank" rel="noopener">AI 검증 결과</a></div>
       <div class="nav2"><button data-act="prev">← 이전</button><button data-act="again">새 방에서 다시</button></div></div>`;
@@ -722,9 +750,9 @@ function endGuide() {
 
 // ---------- 옮기기 ----------
 function keep() { const S = STEPS[T.i]; if (!S) return; for (const ph of S.ps.slice(0, T.p + 1)) { const g = ph.good?.(); if (g?.short || g?.n) T.rec[T.i] = g.short || `${g.n}${g.u ? " " + g.u : ""}`; } }
-async function goStep(i, p = 0, auto = true) {
+async function goStep(i, p = 0) {
   keep();
-  const tok = ++RUN; T.play = auto; // 화면을 여는 동안에도 「멈추기」가 보이고, 누르면 열린 뒤 저절로 넘기지 않음
+  ++RUN;
   T.i = i; T.p = p; T.err = ""; T.max = Math.max(T.max, i);
   for (const n of NAMES) delete HOLES[n];
   save();
@@ -733,58 +761,43 @@ async function goStep(i, p = 0, auto = true) {
   $("guide").scrollTop = 0;
   try { await STEPS[i].enter(); await showPhase(); }
   catch (e) { T.err = `${e.message}. ${side()} 화면을 직접 눌러 보거나 「새 방에서 다시」를 눌러 주세요`; }
-  T.busy = false; guide();
-  if (auto && T.play && tok === RUN && !T.err) play(); else if (tok === RUN) { T.play = false; guide(); }
+  T.busy = false; T.bl = ""; keep(); save(); lockNext(); guide();
 }
 async function showPhase() {
   const S = STEPS[T.i], ph = S.ps[T.p];
   await phEnter(S, ph);
-  await spot(ph.holes ? ph.holes() : {});
+  await spot(ph.holes ? ph.holes() : {}, txt(ph.see) || "");
 }
-// 저절로 넘기기: 차례마다 볼 곳을 밝혀 머문 뒤(dw, 기본 첫 차례 4.2초·나머지 3.6초) 다음 차례 단추를 대신 누름, 단계 끝에서 멈춤
-let RUN = 0, SKIPW = null;
-const dwell = (ms) => new Promise((res) => { const t = setTimeout(res, ms); SKIPW = () => { clearTimeout(t); res(); }; }).then(() => { SKIPW = null; });
-async function play() {
-  const tok = ++RUN;
-  T.play = true;
-  while (tok === RUN && T.play && T.i < STEPS.length && STEPS[T.i].ps[T.p + 1] && !T.err) {
-    const ph = STEPS[T.i].ps[T.p];
-    T.dw = ph.dw || (T.p === 0 ? 4200 : 3600); guide();
-    await dwell(T.dw);
-    if (tok !== RUN || !T.play) return;
-    await advance();
-  }
-  if (tok === RUN) { T.play = false; guide(); }
-}
-function pause() { RUN++; T.play = false; SKIPW?.(); guide(); }
-// 같은 단계 안 다음 차례로: 화면 속 단추를 대신 누르고 볼 곳을 밝힘
+let RUN = 0;
+// 같은 단계 안 다음 차례로: 화면 속 단추를 대신 누르고(누를 단추 옆 말풍선에 단추 이름) 볼 곳을 밝힘
 async function advance() {
   const S = STEPS[T.i], nx = S.ps[T.p + 1];
   if (!nx) return;
-  T.busy = true; T.err = ""; T.bl = nx.via?.b || ""; guide();
+  T.busy = true; T.err = ""; T.bl = nx.via?.b || nx.via?.l || ""; guide();
   try {
     if (nx.via && !nx.via.done?.()) {
       // 누르는 동안 무엇을 하는지·몇 초를 단추에, 짧아도 min만큼은 보임
       const t0 = Date.now(), b = () => $("guide").querySelector(".cta .bl");
-      const tick = setInterval(() => { const e = b(); if (e) e.textContent = `${nx.via.b || "화면에서 누르는 중"} ${Math.round((Date.now() - t0) / 1000)}초`; }, 250);
-      try { await nx.via.run(); const left = Math.min(nx.via.min || 600, 1200) - (Date.now() - t0); if (left > 0) await sleep(left); } finally { clearInterval(tick); }
+      const tick = setInterval(() => { const e = b(); if (e) e.textContent = `${T.bl || "화면에서 누르는 중"} ${Math.round((Date.now() - t0) / 1000)}초`; }, 250);
+      TAPL = nx.via.l;
+      try { await nx.via.run(); const left = Math.min(nx.via.min || 600, 1200) - (Date.now() - t0); if (left > 0) await sleep(left); } finally { clearInterval(tick); TAPL = ""; }
     }
     T.p++; save();
     await showPhase();
-  } catch (e) { T.err = `${e.message}. 한 번 더 누르거나 ${side()} 화면을 직접 눌러 주세요`; T.play = false; }
-  T.busy = false; T.bl = ""; keep(); save(); guide();
+  } catch (e) { T.err = `${e.message}. 한 번 더 누르거나 ${side()} 화면을 직접 눌러 주세요`; }
+  T.busy = false; T.bl = ""; keep(); save(); lockNext(); guide();
   $("guide").scrollTop = 0;
 }
 // 위 단계 이름: 앞 단계들을 화면 누르기로 빠르게 채운 뒤 j 단계로(뒤로 갈 때는 채운 상태 그대로)
 async function fastTo(j) {
-  RUN++; T.play = false;
+  RUN++;
   if (j <= T.i) return goStep(j);
   T.busy = true; T.err = ""; guide();
   try {
     for (let k = T.i; k < Math.min(j, STEPS.length); k++) {
       const S = STEPS[k];
       T.ff = `${k + 1}단계 ${S.cs || S.c} 채우는 중`; guide();
-      if (k !== T.i) { T.i = k; T.p = 0; await S.enter(); }
+      if (k !== T.i) { T.i = k; T.p = 0; await S.enter(); T.ff = `${k + 1}단계 ${S.cs || S.c} 채우는 중`; }
       for (let p = T.p + 1; p < S.ps.length; p++) { const ph = S.ps[p]; if (ph.via && !ph.via.done?.()) { await phEnter(S, S.ps[p - 1]); await ph.via.run(); } T.p = p; }
       T.max = Math.max(T.max, k + 1); keep(); save();
     }
@@ -793,38 +806,32 @@ async function fastTo(j) {
   return goStep(j);
 }
 async function prev() {
-  RUN++; T.play = false; SKIPW?.();
-  if (T.i >= STEPS.length) return goStep(STEPS.length - 1, STEPS[STEPS.length - 1].ps.length - 1, false);
+  RUN++;
+  if (T.i >= STEPS.length) return goStep(STEPS.length - 1, STEPS[STEPS.length - 1].ps.length - 1);
   if (T.p > 0) { T.busy = true; T.err = ""; T.p--; save(); guide(); try { await showPhase(); } catch { /* 화면이 바뀌었으면 밝히기만 못함 */ } T.busy = false; guide(); return; }
-  if (T.i > 0) goStep(T.i - 1, STEPS[T.i - 1].ps.length - 1, false);
+  if (T.i > 0) goStep(T.i - 1, STEPS[T.i - 1].ps.length - 1);
 }
-// 앞으로: 단계 끝이면 다음 단계, 저절로 넘어가는 중이면 지금 차례 머묾을 끝냄, 멈췄으면 다시 저절로
+// 앞으로: 같은 단계에 다음 차례가 있으면 그 차례(화면 속 단추를 대신 누름), 단계 끝이면 다음 단계
 function forward() {
-  if (T.i >= STEPS.length) return;
-  const S = STEPS[T.i];
-  if (!S.ps[T.p + 1]) return goStep(T.i + 1);
-  if (T.play) SKIPW?.(); else play();
+  if (T.i >= STEPS.length || T.busy || locked()) return;
+  if (STEPS[T.i].ps[T.p + 1]) advance(); else goStep(T.i + 1);
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
   if (!b || b.disabled || !b.closest("#guide, #chips")) return;
   const a = b.dataset.act;
-  if (a === "pause") return pause(); // 화면을 누르는 중에도 멈출 수 있음(지금 누르는 것까지 하고 멈춤)
   if (T.busy) return;
-  if (a === "do") goStep(T.i + 1);
-  else if (a === "now") SKIPW?.();
-  else if (a === "resume") play();
+  if (a === "fwd") forward();
   else if (a === "prev") prev();
   else if (a === "go") fastTo(+b.dataset.i);
   else if (a === "again") { try { sessionStorage.removeItem(SK); } catch { /* 없음 */ } location.href = "/tour" + (QS ? "?" + QS.slice(1) : ""); }
 });
-// 키보드: 오른쪽 화살표·Enter는 앞으로, 왼쪽 화살표는 이전, 빈칸은 멈추기·이어서(글 칸에 쓰는 중이 아닐 때)
+// 키보드: 오른쪽 화살표·Enter·빈칸은 앞으로, 왼쪽 화살표는 이전(글 칸에 쓰는 중이 아닐 때)
 document.addEventListener("keydown", (e) => {
   if (e.target.closest?.("input, textarea, select, button") && e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
   if (e.target.closest?.("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === " ") { e.preventDefault(); if (T.play) pause(); else if (!T.busy) forward(); return; }
   if (T.busy) return;
-  if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); forward(); }
+  if (e.key === "ArrowRight" || e.key === "Enter" || e.key === " ") { e.preventDefault(); forward(); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
 });
 
