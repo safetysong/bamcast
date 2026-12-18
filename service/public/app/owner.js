@@ -88,6 +88,7 @@ function render() {
   ${seatBlock(m)}
   ${P ? "" : jumpBar(m) + tonight(m) + bookBlock(m) + comingBlock(m, X) + todayBlock(m, X) + offNow(m, X) + propDone(m) + inbox(m)
     + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 중개 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}
+  ${certCard(m)}
   ${DEMO}`;
   paintDock(); paintHold(); tick();
 }
@@ -121,6 +122,15 @@ function bookLine(m) {
   const b = m.books || [];
   return b.length ? ` · 지금까지 ${b.length}팀 ${b.reduce((t, x) => t + x.people, 0)}명이 미리 잡음` : "";
 }
+// 밤예보 인증(12/18): 이 앱에는 기준을 넘은 가게만 올라감, 사장님은 인증 상태·다시 보기 기준·명패 키트를 봄(숫자는 시범 운영 때 정할 예시)
+function certCard(m) {
+  const pub = { xbg: "착한가격업소", xai: "착한가격업소", cha: "서울미래유산 「을지로 노가리 골목」" }[m.id];
+  return `<section class="cert" aria-label="밤예보 인증"><p class="cardh"><span class="ctk">${I.ok}</span>밤예보 인증 가게</p>
+    <p class="ct1">맛 · 깨끗함 · 정직한 값 · 분위기·자리 · 외국인 손님, 다섯 기준을 넘어 손님 앱에 올라 있어요${pub ? `<br><b>공공 자료 확인</b> ${pub}` : ""}</p>
+    <ul class="ctl"><li><b>다시 보기</b><span>이 앱으로 온 손님 별점이 3달 평균 4.0 아래면 인증이 잠시 멈춰요</span></li>
+    <li><b>인증 유지</b><span>연 4만 원(현장 점검·다시 보기)</span></li>
+    <li><b>가게 앞 명패 키트</b><span>인증 명패·창문 스티커·외국어 메뉴판 4만 원</span></li></ul></section>`;
+}
 function bookBlock(m) {
   const b = m.books || [];
   if (!b.length && !(m.offer > 0 && m.hours?.length)) return "";
@@ -146,7 +156,7 @@ const fixOk = (m, p) => p.fix && Date.now() + S.off - p.ms <= (m.fixMs || 6e5);
 //   할인 = 인원 × 1인 할인과 결제 금액의 할인율 중 작은 값(ui.js discount, 서버와 같은 셈), 중개 수수료 = 쓴 쿠폰 2장 × 1,000원, 남은 1팀 3명은 방문 예정
 //   오늘 밤 할인을 안 하는 가게(할인 시각 없음·만석)는 쿠폰 손님이 생길 수 없어 예시 대신 한 줄
 // 화면 맨 아래 한 줄: 가게 이름은 실제, 빈자리·할인·손님·실적은 시연용 예시(사진은 실제 가게 사진이 아닌 것이 많아 「사진은 실제」라고 쓰지 않음, /photos)
-const DEMO = `<p class="demo">가게 이름은 실제, 빈자리·할인·손님·실적은 <span class="nw">시연용 예시</span></p>`;
+const DEMO = `<p class="demo">가게 이름은 실제, 빈자리·할인·손님·실적·인증은 <span class="nw">시연용 예시</span></p>`;
 const cpNone = (m) => !m.today?.issued && !m.today?.used && !(m.paid || []).length && !(m.voided || []).length && !m.coming?.teams;
 const canCp = (m) => m.offer > 0 && m.hours?.length > 0 && m.price > 0;
 function sampleOf(m) {

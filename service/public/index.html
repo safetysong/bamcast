@@ -370,6 +370,25 @@ html.nvlock, html.nvlock body { overflow: hidden; }
 .wbig { margin-top: 6px; font-size: 22px; font-weight: 800; }
 .wppl { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 16px; font-weight: 700; }
 /* 오늘 밤 자리 미리 잡기(12/18): 시각 칸 · 가게 · 남은 자리 · 할인 · 미리 잡기 */
+/* 밤예보 인증(12/18): 가게 표의 「인증」, 첫 화면 한 줄, 가게 판 인증 칸, 기준 판 */
+.tags > span.ct { display: inline-flex; align-items: center; gap: 3px; background: transparent; border: 1.5px solid #5EEAD4; color: #5EEAD4; font-weight: 800; }
+.tags > span.ct svg { width: 14px; height: 14px; }
+.tags > span.pb { background: #3B3415; color: #FDE68A; font-weight: 700; }
+.certln { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; padding: 8px 12px; margin-top: 10px; border-radius: 12px; border: 1.5px solid #2B5E59; background: #10302E; color: #CFFAF4; font-size: 15px; font-weight: 700; text-align: left; line-height: 1.35; }
+.certln svg { width: 18px; height: 18px; flex: none; color: #5EEAD4; }
+.certln > span:not(.ar) { flex: 1; min-width: 0; }
+.certln .ar { flex: none; font-size: 20px; color: #5EEAD4; }
+.certb { margin: 12px 0 4px; }
+.certb .certln { margin-top: 0; }
+.publ { margin-top: 8px; font-size: 15px; line-height: 1.45; color: var(--t2); }
+.publ b { color: #FDE68A; }
+.publ a { color: var(--moon); font-weight: 700; }
+.certl { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
+.certl li { display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 12px; background: var(--r2); }
+.certl .cn { width: 26px; height: 26px; border-radius: 50%; flex: none; display: grid; place-items: center; background: #5EEAD4; color: #0B1020; font-weight: 800; font-size: 15px; }
+.certl li > span:last-child { display: grid; gap: 2px; font-size: 15px; line-height: 1.45; color: var(--t2); }
+.certl b { color: var(--t1); font-size: 16px; }
+.certre { margin-top: 12px; padding: 10px 12px; border-left: 3px solid #5EEAD4; font-size: 15px; line-height: 1.45; color: var(--t1); }
 .bksub { margin-top: 4px; font-size: 15px; line-height: 1.45; color: var(--t2); }
 .bklist { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 10px; }
 .bkr { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px; border-radius: 16px; background: var(--r1); color: inherit; text-align: left; }

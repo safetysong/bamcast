@@ -53,7 +53,8 @@ const photo = (id, cls, alt) => {
 };
 // 가게 소개는 이름표 없이 이름 아래 흐린 두 줄(네이버 지도·캐치테이블 목록처럼 이름은 크고 굵게, 소개는 작고 흐리게)
 const oneLine = (id, cls = "one") => (LOOK[id] ? `<span class="${cls}">${esc(lk(LOOK[id].one))}</span>` : "");
-const tagRow = (id) => (LOOK[id]?.tags?.length ? `<span class="tags">${LOOK[id].tags.map((x) => `<span>${esc(lk(x))}</span>`).join("")}</span>` : "");
+// 밤예보 인증(기획자 12/18 19:52): 이 앱의 가게는 모두 인증 기준을 넘은 곳이라는 뜻의 「인증」 표 + 공공 자료로 확인된 가게만 공공 표
+const tagRow = (id) => `<span class="tags"><span class="ct">${I.ok}${t("certTag")}</span>${PUB[id] ? `<span class="pb">${t(PUB[id].k + "S")}</span>` : ""}${(LOOK[id]?.tags || []).map((x) => `<span>${esc(lk(x))}</span>`).join("")}</span>`;
 // 밤 심야버스(서울 열린데이터광장 정류장별 노선·승차, 역 500m 안 N노선과 가장 가까운 N정류장, analysis/1_자정이후_승차상위15역_막차_심야버스.csv)
 const NBUS = { 을지로3가: ["N15 N26 N30 N31 N37 N62 N73", 73], 종로3가: ["N15 N26 N31 N37 N62", 174], 을지로입구: ["N15 N26 N30 N31 N37 N62 N73 N75", 129] };
 
@@ -304,6 +305,18 @@ function ago(at) {
 }
 // 손님 화면 자리 말(12/18): 「빈자리 많음」 대신 「자리 있음」·「자리 몇 개 남음」(빈 가게로 보이지 않게), 사장님 단추 이름은 그대로
 const GST = { 여유: "자리 있음", 보통: "자리 몇 개 남음" };
+// 공공 자료로 원문 확인된 가게만(12/18 조사: 서울시 물가정보 착한가격업소 중구 명단, 서울미래유산 누리집), 확인 못 한 가게는 표 없음
+const PUB = {
+  xbg: { k: "pubGood", u: "https://sftc.seoul.go.kr/seoul/mulga/goodBssh/areaSttus/goodpriceDetail.do?viewType=BODY&bsshSn=15376" },
+  xai: { k: "pubGood", u: "https://sftc.seoul.go.kr/seoul/mulga/goodBssh/areaSttus/goodpriceDetail.do?viewType=BODY&bsshSn=18572" },
+  cha: { k: "pubHer", u: "https://futureheritage.seoul.go.kr/futureHeritageMeet/futureHeritage/view.do?htNo=2579" },
+};
+// 인증 기준 판: 다섯 기준(맛·깨끗함·정직한 값·분위기·외국인 손님) + 다시 보기, 시연 가게는 심사 전이라 예시라고 밝힘
+function certSheet() {
+  const rows = t("certRows").map(([h, d], i) => `<li><span class="cn">${i + 1}</span><span><b>${esc(h)}</b><span>${esc(d)}</span></span></li>`).join("");
+  openSheet(sheetHtml(t("certH"), esc(t("certH")), `<p class="sub">${t("certSub")}</p><ol class="certl">${rows}</ol><p class="certre">${t("certRe")}</p><p class="note">${t("certFine")}</p>`));
+}
+const certBlock = (id) => `<div class="certb"><button class="certln" data-act="cert">${I.ok}<span>${t("certSh")}</span><span class="ar" aria-hidden="true">›</span></button>${PUB[id] ? `<p class="publ"><b>${t("pubH")}</b> ${t(PUB[id].k)} · <a href="${PUB[id].u}" target="_blank" rel="noopener">${t("pubSrc")}</a></p>` : ""}</div>`;
 const stTag = (status) => lvTag(STATUS_LV[status] || 2, v(GST[status] || stName(status)));
 // 오는 손님으로 빈자리가 다 찬 가게는 사장님이 누른 「여유」 대신 「오는 손님으로 빈자리 참」(#43)
 const seatTag = (s) => (closedNow(S.snap, s) ? lvTag(4, t("closedNow")) : fullBy(S.snap, s) ? lvTag(4, t("fullBy")) : stTag(s.status));
@@ -496,6 +509,7 @@ function homeView() {
     <p class="eyebrow">${t(fc.src !== "rt" ? "eyebrow" : fc.mode === "live" ? "eyebrowL" : "eyebrowY", md(mo, da), esc(wd(fc.w)))}${L !== "ko" ? ` · ${t("aiTag")}` : ""}</p>
     <h2>${lvl.lv ? t("heroA", t("heroHr", nx), esc(v(AREA)), esc(v(lvl.name))) : `${t("heroHr", nx)} ${esc(v(AREA))}`}<br>${t("heroSeats", free.length, num(seatSum))}</h2>
     <p class="fcrow"><span>${t("vsUsual", p == null ? "–" : sgn(p))} · ${chg ? t(chg.up ? "fcUpS" : "fcDownS", sgn(chg.n), fc.src !== "rt") : t("fcAhead", t(fc.src === "rt" ? "fcRt" : "fc1h"))}</span></p>
+    <button class="certln hc" data-act="cert">${I.ok}<span>${t("certLn")}</span><span class="ar" aria-hidden="true">›</span></button>
     <div class="mtop">${map}</div>
     ${urgent ? band : ""}
   </section>
@@ -1070,6 +1084,7 @@ function shopSheet(id, fromTicket = false) {
   const menus = lo?.menus?.length ? `<p class="sgh">${t("sigH")}</p><ul class="mns">${lo.menus.map((m) => `<li${m.d ? "" : ' class="nod"'}>${menuPic(m, s.id) ? `<span class="fp mph" style="background-image:url(/img/${menuPic(m, s.id)}.jpg)" aria-hidden="true"></span>` : foodPic(s.menu)}<b>${esc(lk(m.n))}${foreign() ? `<span class="ko" lang="ko">${esc(m.n[0])}</span>` : ""}</b>${m.d ? `<span class="md">${esc(lk(m.d))}</span>` : ""}<em>${won(m.p)}</em></li>`).join("")}</ul>` : "";
   const look = lo ? `${photo(s.id, "hph", v(s.sig || s.menu))}<p class="sone">${oneLine(s.id)}</p><p class="stags">${tagRow(s.id)}</p>${menus}` : sp ? photo(s.id, "hph", v(s.sig || s.menu)) : "";
   const body = `${foreign() && v(s.name) !== s.name ? `<p class="ko" lang="ko">${esc(s.name)}</p>` : ""}${look}
+    ${certBlock(s.id)}
     <div class="sd"><p class="sdtop"><span class="meta">${statusTag(s)}</span>${deal && s.status !== "만석" ? `<span class="cpl">${t("cpLeft", left)}</span>` : ""}</p>
     ${deal ? `<p class="sdbig">${t("teamOff", n, won(n * s.offer))}</p><p class="sdsub">${t("dealSub", rateOf(s), won(s.offer))}</p>${s.pitch?.[L] ? `<p class="sdpl"><span class="aim" title="${esc(t("aiWrote"))}">AI</span><span>${esc(s.pitch[L])}</span></p>` : ""}`
       : `<p class="nodeal">${closedNow(S.snap, s) ? t("closedNow") : s.status === "만석" ? t("fullNow") : t("nodeal")}</p>`}
@@ -1446,6 +1461,7 @@ function act(a, ds) {
   else if (a === "dmh") dmSend("hold", +b.dataset.m);
   else if (a === "bkp") { S.bkP = +b.dataset.n || 2; S.bkAll = false; render(); }
   else if (a === "bkall") { S.bkAll = !S.bkAll; render(); }
+  else if (a === "cert") certSheet();
   else if (a === "bk") { S.bkN = S.bkP || (BKP.includes(S.people) ? S.people : 2); bookSheet(b.dataset.id, +b.dataset.h); }
   else if (a === "bkn") { S.bkN = Math.min(10, Math.max(1, (S.bkN || 2) + +b.dataset.d)); bookSheet(S.bkShop, S.bkH); }
   else if (a === "bkgo") bookGo();
