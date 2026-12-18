@@ -784,7 +784,7 @@ const seen = async () => { await tap(tha, '.fbar [data-act="menus"]'); await tha
 await toAsk(tha); // #145: 음식 종류는 필터 줄 「음식 종류 ▾」 판 안
 let sn = await seen();
 await backRec(tha);
-ok(sn.m === "카페" && sn.fm === "카페" && sn.in && sn.n === 8 && sn.out === 0 && sn.sl === 0, `말로 고른 맨 끝 메뉴가 필터 칩에 켜지고 판 안 칩 8개(아무거나 + 메뉴 7) 모두 화면 안 ${JSON.stringify(sn)}`);
+ok(sn.m === "카페" && sn.fm === "카페" && sn.in && sn.n === 21 && sn.out === 0 && sn.sl === 0, `말로 고른 메뉴가 필터 칩에 켜지고 판 안 칩 21개(아무거나 + 업종·세부 종류 20) 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="1"]');
 await waitText(pc, /시연 시각 1시/);
 await tha.waitForTimeout(2500);

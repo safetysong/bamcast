@@ -10,6 +10,7 @@ import { tIn, wonIn, vIn, LANGS } from "./i18n.js";
 import { dayOf, usualOf } from "./brief.js";
 import { aiStrip, hr } from "./aistrip.js";
 import { dmText } from "./dm.js";
+import { shopPic } from "./look.js";
 
 const $app = document.getElementById("app"), $layer = document.getElementById("layer"), $dock = document.getElementById("dock"), $modal = document.getElementById("modal");
 const SHOP = (Q.get("s") || "").replace(/[^a-z]/g, "").slice(0, 3);
@@ -492,9 +493,20 @@ function preview(m, per, rate) {
     : S.wait ? `<span class="pt" role="status"><i class="spin" aria-hidden="true"></i>AI가 문구를 쓰는 중</span>` : "";
   return `<section class="pv" aria-label="손님 앱 미리 보기"><p class="pvh">손님 앱 미리 보기</p>
     <div class="lcs" role="group" aria-label="손님 말">${LANGS.map(([c, x]) => `<button class="lc" data-act="pl" data-l="${c}" lang="${c}" aria-pressed="${l === c}">${x}</button>`).join("")}</div>
-    <div class="vc"><div class="vr" lang="${l}"><b class="vn">${esc(nm)}</b>${nm !== m.name ? `<span class="vk" lang="ko">${esc(m.name)}</span>` : ""}
+    <div class="vc vcp">${phBox()}<div class="vr" lang="${l}"><b class="vn">${esc(nm)}</b>${nm !== m.name ? `<span class="vk" lang="ko">${esc(m.name)}</span>` : ""}
       <span class="vd">${esc(tIn(l, "deal")(rate))}</span><span class="vcap">${esc(tIn(l, "cap")(wonIn(l, per)))}</span>${line}</div></div></section>`;
 }
+// 가게 사진(12/18): 시범 서비스라 예시 사진을 쓰고, 「사진 바꾸기」로 고른 사진은 이 화면에서만 바로 바뀜(서버에 올리지 않음, 실제 서비스에서는 가게·메뉴 사진 등록)
+function phBox() {
+  const p = S.myPic || (shopPic(SHOP)?.pic ? `/img/${shopPic(SHOP).pic}.jpg` : "");
+  return `<div class="vph">${p ? `<span class="fp" role="img" aria-label="가게 사진" style="background-image:url('${esc(p)}')"></span>` : ""}<span class="phk">${S.myPic ? "고른 사진" : "예시 사진"}</span><label class="phup">사진 바꾸기<input type="file" accept="image/*" class="phin"></label></div>`;
+}
+document.addEventListener("change", (e) => {
+  const f = e.target.closest?.(".phin")?.files?.[0];
+  if (!f || !/^image\//.test(f.type)) return;
+  if (S.myPic) URL.revokeObjectURL(S.myPic);
+  S.myPic = URL.createObjectURL(f); render();
+});
 // 혜택 문구는 준비 때 한 번만 부탁(서버가 AI로 만들고 숫자 지킴이를 거친 것만 저장, AI가 꺼져 있으면 문구 없이 할인 줄만)
 async function ask(m) {
   const P = m.prep;
