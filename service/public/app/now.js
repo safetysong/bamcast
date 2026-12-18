@@ -49,7 +49,7 @@ function row(z, i, home, pin) {
   if (z.none) return `<div class="rw" id="r${i}" data-a="${esc(z.area)}"><p class="an">${esc(z.area)}</p><p class="fc none">서울시 자료 기다리는 중</p></div>`;
   const p = z.pct, w = p == null ? 0 : Math.min(50, Math.abs(p));
   const dv = p == null ? `<div class="dv c1"><div class="dvb"></div><p class="dvv">–</p></div>`
-    : `<div class="dv c1"><div class="dvb" role="img" aria-label="평소보다 ${sg(p)}%"><i class="${p >= 0 ? "up" : "dn"}" data-w="${w}%"></i></div><p class="dvv">${sg(p)}%</p></div>`;
+    : `<div class="dv c1"><div class="dvb" role="img" aria-label="평소보다 ${sg(p)}%"><i class="${p >= 0 ? "up" : "dn"}" data-w="${w}%"></i></div><p class="dvv">${sg(p)}%</p>${p >= 10 && z.lvl === "여유" ? `<p class="gap">평소보다는 많지만, 붐비는 정도는 아직 여유</p>` : ""}</div>`;
   const last = LASTV[z.area] || {}, sn = z.seoulNext || last.sn, snOld = !z.seoulNext && !!last.sn, chg = sn && !snOld && z.now > 0 ? Math.round((sn.v / z.now - 1) * 100) : null;
   const se = sn ? `<p class="fc c2${snOld ? " old" : ""}"><span class="lab">실시간 도시데이터 인구 예측 · 1시간쯤 뒤</span>${ppl(sn.v)}<small>${esc(sn.t)}${snOld ? ` · 마지막으로 받은 값(${esc(last.snAt)})` : chg == null ? "" : ` · 지금보다 ${sg(chg)}%`}</small></p>`
     : NOFC ? "" : `<p class="fc c2 none"><span class="lab">실시간 도시데이터 인구 예측 · 1시간쯤 뒤</span>–</p>`;
@@ -243,7 +243,7 @@ function render() {
     <ol class="what" aria-label="이 화면에서 보는 것"><li><b>지금 사람 수</b><span>실시간 도시데이터 인구, ${esc(EVERY)}</span></li><li><b>평소 대비</b><span>같은 요일·같은 시각 지난 밤들과 견줌</span></li><li><b>1~2시간 뒤</b><span>서울시 예측을 받아 붐빔 예보 AI가 단계로 다시 판단</span></li></ol>
     <p class="use">실시간 밤에는 손님 앱 서울 지도와 사장님 시간표가 이 값을 그대로 써요 · 평소 = 같은 시각 지난 ${Number.isFinite(days) ? `${days}밤` : "밤들"} 평균${same ? "(금·토 밤은 금·토끼리)" : ""}</p>
     <div class="lst${NOFC ? " nofc" : ""}${NOAI ? " noai" : ""}" id="lst" role="table" aria-label="${NOAI ? "발달상권 10곳 지금" : "발달상권 10곳 지금과 2시간쯤 뒤"}">
-      <div class="hd" role="row"><span>발달상권</span><span>지금 실제 · 서울시 혼잡도</span><span>평소 대비(왼쪽 여유 · 오른쪽 붐빔)</span>${NOFC ? "" : "<span>실시간 도시데이터 인구 예측 · 1시간쯤 뒤</span>"}${NOAI ? "" : `<span><b class="hb">붐빔 예보 AI</b> 2시간쯤 뒤 단계</span>`}</div>
+      <div class="hd" role="row"><span>발달상권</span><span>지금 실제 · 혼잡도</span><span>평소 대비(왼쪽 여유 · 오른쪽 붐빔)</span>${NOFC ? "" : "<span>실시간 도시데이터 인구 예측 · 1시간쯤 뒤</span>"}${NOAI ? "" : `<span><b class="hb">붐빔 예보 AI</b> 2시간쯤 뒤 단계</span>`}</div>
       ${A.map((z, i) => row(z, i, !pin && z.area === L.home, z.area === pin)).join("")}
     </div>
     ${scanBlock(SC)}

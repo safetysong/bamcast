@@ -360,19 +360,20 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .bzk b small { font-size: 0.6em; margin-left: 2px; }
 .bzk span { font-size: 15px; color: var(--t3); line-height: 1.45; }
 .bzk .hi { background: linear-gradient(135deg, rgba(157,178,255,.18), rgba(45,212,191,.10)); border-color: rgba(157,178,255,.45); }
-.bzw { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px; }
-.bzw div { padding: 14px 16px; border-radius: 18px; background: var(--r1); border: 1px solid var(--ln); display: grid; gap: 4px; align-content: start; }
-.bzw p { font-size: 15px; font-weight: 700; color: var(--moon); }
-.bzw p small { font-size: 15px; font-weight: 600; color: var(--t3); margin-left: 6px; }
-.bzw b { font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.bzw { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); margin-top: 12px; padding: 16px 4px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); }
+.bzw div { padding: 2px 16px; border-left: 1px solid var(--ln); display: grid; gap: 4px; align-content: start; }
+.bzw div:first-child { border-left: 0; }
+.bzw p { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--moon); }
+.bzw p small { font-size: 13px; font-weight: 600; color: var(--t2); padding: 1px 8px; border-radius: 999px; background: var(--r3); white-space: nowrap; }
+.bzw b { font-size: 19px; font-weight: 800; letter-spacing: -0.01em; }
 .bzw span { font-size: 15px; color: var(--t2); line-height: 1.45; }
 .bzn { margin-top: 12px; font-size: 15px; color: var(--t3); line-height: 1.6; }
 .bzn b { color: var(--t1); }
 .bzn a { color: var(--moon2); text-decoration: underline; text-underline-offset: 3px; }
 .more { display: inline-flex; align-items: center; min-height: 44px; margin-top: 12px; padding: 0 18px; border-radius: 22px; background: rgba(157,178,255,.16); color: var(--moon2); font-size: 16px; font-weight: 800; text-decoration: none; }
 .more:hover { background: rgba(157,178,255,.26); }
-@media (max-width: 960px) { .bzg { grid-template-columns: minmax(0, 1fr); } .bzw { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .biz { padding-top: 30px; } .bzw { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 960px) { .bzg { grid-template-columns: minmax(0, 1fr); } .bzw { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; } .bzw div:nth-child(odd) { border-left: 0; } }
+@media (max-width: 640px) { .biz { padding-top: 30px; } .bzw { grid-template-columns: minmax(0, 1fr); } .bzw div { border-left: 0; } }
 .screens { max-width: 1240px; margin: 0 auto; padding: 30px max(4vw, 16px) 34px; }
 .screens h2 { font-size: 20px; font-weight: 800; }
 .cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
@@ -668,17 +669,17 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <div class="bzk">
         <div><p>시장 크기: 서울 야간 가게 매출</p><b>연 11.1조<small>원</small></b><span>21~06시 생활 업종, 서울시 상권분석서비스 2025</span></div>
         <div class="hi"><p>서울시가 얻는 것(2029년, 추정)</p><b>골목 가게 매출 720억<small>원</small> 증가</b><span>가게 4,500곳 × 보낸 손님 연 400팀(주 8팀 × 50주) × 한 팀 4만 원</span></div>
-        <div><p>서울시 목표(5년 뒤)</p><b>야간소비 연 5조<small>원</small> 추가</b><span>서울시 발표(2026년 8월 20일), 소상공인 야간매출 비중 50% 이상</span></div>
+        <div><p>서울시 목표(5년 뒤)</p><b>야간소비 연 5조<small>원</small> 추가 창출</b><span>서울시 발표(2026년 8월 20일), 소상공인 야간매출 비중 50% 이상</span></div>
       </div>
     </div>
     <div class="bzw">
-      <div><p>골목 가게<small>먼저</small></p><b>보낸 방문객 한 팀 1,000원</b><span>기본 무료, 시범 뒤 간편결제 결제액 3%(건당 최대 1,500원)</span></div>
-      <div><p>자치구<small>먼저</small></p><b>구당 연 2,000만 원</b><span>행사 날 인파 예보·골목 안내, 일·월·년 골목 통계</span></div>
+      <div><p>골목 가게<small>시범 뒤</small></p><b>온 손님 한 팀 1,000원</b><span>기본 무료, 시범 뒤 간편결제 결제액 3%(건당 최대 1,500원)</span></div>
+      <div><p>자치구<small>시범 뒤</small></p><b>구당 연 2,000만 원</b><span>행사 날 인파 예보·골목 안내, 일·월·년 골목 통계</span></div>
       <div><p>기업 데이터<small>2028~</small></p><b>기업당 연 600만 원</b><span>쌓인 골목·시간별 밤 인파 예보 자료, 광고·할인 시간 잡기에</span></div>
       <div><p>귀가 연결<small>2027 하반기~</small></p><b>연결 1명당 500원</b><span>택시 플랫폼·심야 운송에 막차 뒤 귀가 방문객 연결(플랫폼이 냄)</span></div>
       <div><p>인증 가게<small>2027~</small></p><b>심사·유지 연 4만 원</b><span>+ 인증 명패·스티커·외국어 메뉴판 키트 4만 원, 기준을 못 넘으면 떨어짐</span></div>
     </div>
-    <p class="bzn">가게 수익 계산(추정): 빈 시간에 온 한 팀이 4만 원을 쓰면 <b>남는 돈 약 2만 3천 원</b>(재료비 1만 4천 원, 할인 2,000원, 수수료 1,000원) · <b>AI 운영비 2028년 연 약 2,200만 원, 매출의 약 2.0%</b>(가게 1,500곳, 가게 한 곳에 연 약 1만 5천 원, 추정, <a href="/ai#year">계산 보기</a>) · 매출·비용·가게 수는 모두 추정, 서울시 목표는 서울시 보도자료(2026.8.20)</p>
+    <p class="bzn"><b>AI 운영비 2028년 연 약 2,200만 원, 매출의 약 2.0%</b>(<a href="/ai#year">계산 보기</a>) · 매출·비용·가게 수는 모두 추정, 서울시 목표는 서울시 보도자료(2026.8.20)</p>
     <a class="more" href="/biz">수익원·가게 수익·시범 운영 지표까지 사업화 계획 보기 →</a>
   </section>
 
