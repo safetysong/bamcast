@@ -105,3 +105,40 @@ export function budgetHint(d, cond = {}) {
   const need = Math.ceil(Math.min(...more.map((s) => s.price)) / 10000) * 10000;
   return { budget: need, n: more.filter((s) => s.price <= need).length };
 }
+
+// AI 추천(12/18): 손님이 차마다 음식 종류를 안 고르면(「AI」) 사람들이 그 차에 많이 가는 종류 순서(PREF, 근거는 위 주석)로 고르고,
+//   지금 빈자리·가격대·닫는 시각에 맞는 골목 가게가 있는 종류만 씀(없으면 다음 순위), 1·2·3차가 모두 차는 조합을 먼저
+//   손님이 고른 차는 그대로 두고 나머지 차만 고름, 외국어 손님은 1차를 외국인 관광객이 많이 찾는 종류 순서로
+export const AI = "AI";
+// 순서 근거(조사 기록 ../../조사/AI추천_선호통계.md): 차수별 장소를 나눈 자료는 잡코리아 직장인 설문(2005, 414명) 하나
+//   1차 고깃집 57.7% · 생선횟집 32.1%, 2차 호프·소주집 52.7%(노래방 37.4%), 3차 노래방 58.3% · 호프·소주집 13.7%, 노래방은 골목 가게 목록에 없어 뺌
+//   회식 메뉴(커리어 2013, 825명) 삼겹살 30% · 치킨 11.7% · 회 9.8%, 외국인은 서울관광재단 2023 외래관광객 조사(1,600명) 가장 맛있었던 음식 치킨 29.5% · 삼겹살 25.7% · 비빔밥 24.3%, 외국인 카드 결제 카페 많음(한국관광공사 2025)
+export const PREF = {
+  ko: [["고기·구이", "해물·생선", "한식", "국밥·탕", "닭요리", "치킨·호프"],
+       ["치킨·호프", "수제맥주", "이자카야", "곱창·대창", "와인바"],
+       ["이자카야", "치킨·호프", "수제맥주", "와인바", "카페", "디저트"]],
+  fx: [["고기·구이", "한식", "닭요리", "국밥·탕", "해물·생선"],
+       ["치킨·호프", "수제맥주", "이자카야", "와인바"],
+       ["카페", "디저트", "분식", "와인바", "이자카야"]],
+};
+const isAI = (m) => !m || m === AI;
+export function aiMenus(d, cond = {}, n = 2, fx = false) {
+  const own = [cond.menu, cond.menu2, cond.menu3].slice(0, n);
+  const tab = PREF[fx ? "fx" : "ko"];
+  const have = new Set(d.shops.flatMap((s) => [s.menu, ...(s.kinds || [])]));
+  // 선호 순서로 다 안 되면 마지막에 「종류 상관없이」("")도 해 봄(차 수를 지키는 쪽이 먼저)
+  const rank = (i) => (isAI(own[i]) ? [...tab[i].filter((m) => have.has(m)), ""] : [own[i]]);
+  const r = [0, 1, 2].map((i) => (i < n ? rank(i) : [""]));
+  let best = null;
+  for (const a of r[0]) for (const b of r[1]) {
+    if (b && b === a && isAI(own[1])) continue;
+    for (const c of r[2]) {
+      if (c && (c === b || c === a) && isAI(own[2])) continue;
+      const cs = pickCourse(d, { ...cond, menu: a, menu2: b, menu3: c }, n);
+      const menus = [a, b, c].slice(0, n).map((m, i) => m || cs[i]?.menu || "");
+      if (cs.length === n) return { menus, cs };
+      if (!best || cs.length > best.cs.length) best = { menus, cs };
+    }
+  }
+  return best;
+}
