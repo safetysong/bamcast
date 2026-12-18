@@ -17,11 +17,13 @@
 /* 손님 PC 화면(12/16 22:23 기획자 지시)
    서비스 머리줄 그대로 → 왼쪽: 손님 앱이 하는 일 세 단계와 내 폰으로 여는 QR, 오른쪽: 폰 그림 안 실제 손님 앱 */
 body { background: var(--bg); color: var(--t1); }
-.flow { list-style: none; display: grid; gap: 12px; margin-top: 26px; counter-reset: f; }
-.flow li { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 14px; align-items: start; padding: 16px 18px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); }
-.flow li::before { counter-increment: f; content: counter(f); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: rgba(157,178,255,.16); color: var(--moon2); font-size: 18px; font-weight: 800; }
-.flow b { display: block; font-size: 19px; font-weight: 800; line-height: 1.35; }
-.flow span { display: block; font-size: 16px; color: var(--t2); margin-top: 2px; line-height: 1.45; }
+.g4 { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 22px; }
+.g4 li { padding: 16px 18px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); }
+.g4 .k { display: inline-block; font-size: 14px; font-weight: 800; color: #0B1020; background: var(--moon); border-radius: 6px; padding: 1px 8px; }
+.g4 li:nth-child(1) .k { background: #FFD66B; } .g4 li:nth-child(3) .k { background: #5EEAD4; }
+.g4 b { display: block; margin-top: 8px; font-size: 20px; font-weight: 800; line-height: 1.3; }
+.g4 span { display: block; margin-top: 4px; font-size: 16px; color: var(--t2); line-height: 1.45; }
+@media (max-width: 640px) { .g4 { grid-template-columns: minmax(0, 1fr); } }
 .qrw { display: flex; align-items: center; gap: 18px; margin-top: 22px; padding: 16px 18px; border-radius: 16px; border: 1px dashed var(--ln); }
 .qrw .qr { flex: none; width: 120px; height: 120px; border-radius: 10px; overflow: hidden; background: #fff; }
 .qrw .qr svg { display: block; width: 100%; height: 100%; }
@@ -55,15 +57,15 @@ body { background: var(--bg); color: var(--t1); }
 <main class="pv">
   <section class="pvl">
     <p class="eb">손님 앱</p>
-    <h1>믿고 가는 인증 가게, 오늘 밤 빈자리를 미리 잡아요</h1>
-    <p class="sub">큰길 인기 가게 웨이팅에 몰린 손님 일부가 기준을 넘은 골목 가게로 조금씩 옮겨 가게 해요</p>
-    <ol class="flow">
-      <li><div><b>밤예보 인증 가게만 올려요</b><span>맛·깨끗함·정직한 값·분위기·외국인 손님 기준을 넘은 가게만, 그래서 처음 보는 가게도 고민 없이 골라요</span></div></li>
-      <li><div><b>낮 12시 예보로 빈자리가 열려요</b><span>사장님이 오늘 밤 한가할 시간을 보고 할인을 걸면, 그 시간 자리가 손님 앱에 열려요</span></div></li>
-      <li><div><b>미리 잡고 할인받아요</b><span>2·4·6명 자리를 바로 확정, 웨이팅 없이 가서 계산대 QR로 할인</span></div></li>
-      <li><div><b>외국인 손님도 같은 앱으로</b><span>5개 언어, 사장님 화면엔 「영어 손님 4명」처럼 미리 보여요</span></div></li>
+    <h1>믿고 가는 인증 가게,<br>오늘 밤 빈자리를 미리 잡아요</h1>
+    <p class="sub">인기 가게 줄 대신, 기준을 넘은 골목 가게의 빈 시간 자리로</p>
+    <ol class="g4">
+      <li><p class="k">인증</p><b>기준을 넘은 가게만</b><span>맛·깨끗함·정직한 값·분위기·외국인 손님 기준, 처음 가는 곳도 믿고 골라요</span></li>
+      <li><p class="k">낮 12시 예보</p><b>한가할 시간 자리가 열려요</b><span>사장님이 할인을 걸면 그 시간 빈자리가 앱에 떠요</span></li>
+      <li><p class="k">미리 잡기</p><b>2·4·6명 바로 확정</b><span>줄 서지 않고 가서 계산대 QR로 할인</span></li>
+      <li><p class="k">5개 언어</p><b>외국인 손님도 같은 앱</b><span>사장님 화면엔 「영어 손님 4명」처럼 미리 떠요</span></li>
     </ol>
-    <p class="whyal"><b>왜 골목 상권으로 이어지나요</b>인증으로 믿음을 주고, 확정 자리와 할인으로 갈 까닭을 줘요, 큰 변화보다 빈 시간 자리를 조금씩 채우는 것이 목표예요</p>
+    <p class="whyal"><b>그래서 골목으로 가요</b>인증으로 믿음을, 확정 자리와 할인으로 갈 까닭을 줘요, 빈 시간 자리를 조금씩 채우는 것이 목표예요</p>
     <div class="qrw"><div class="qr" id="qr" aria-hidden="true"></div><div><b>내 폰으로 열기</b><span>폰 카메라로 찍으면 같은 앱이 열려요</span></div></div>
     <div class="pilotw"><b>시범 서비스 안내</b><ul>
       <li><span>붐빔 예보</span>서울 번화가 10곳 모두 실제 자료(생활인구·지하철)로 분석</li>
