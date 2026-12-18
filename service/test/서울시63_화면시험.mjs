@@ -111,7 +111,7 @@ ok(up.filter((x) => x.hot).every((x) => x.anim === "hot") && up.some((x) => x.ho
 ok(/골목 가게로 간 비율 100 ?% ?▲1팀 코스 받은 1팀\(2명\) 중 1팀 계산/.test(await txt(city, ".nums")), `골목으로 간 비율 100% · 코스 받은 1팀 중 1팀 ${await txt(city, ".nums")}`);
 const ev = await city.$$eval(".evs li", (xs) => xs.map((x) => ({ t: x.querySelector("b")?.textContent, ag: x.querySelector(".ag")?.textContent })));
 ok(ev.length >= 1 && ev.length <= 3 && ev.every((e) => /^22:\d\d$/.test(e.t) && /전$|방금/.test(e.ag)), `방금 일어난 일: 시연 시계 시각 22:MM + 「N분 전」, 3줄 안 ${JSON.stringify(ev)}`);
-ok(await city.evaluate(() => { const n = document.querySelector(".now").getBoundingClientRect(); return n.bottom <= innerHeight; }), "숫자 칸과 방금 일어난 일이 1440×900 첫 화면 안");
+ok(await city.evaluate(() => { const m = document.querySelector(".mapc .map").getBoundingClientRect(), c = document.getElementById("chart").getBoundingClientRect(), n = document.querySelector(".now").getBoundingClientRect(); return m.top < innerHeight && c.top < innerHeight && n.top > m.top; }), "10곳 예보 지도·그래프가 1440×900 첫 화면에 보이고, 숫자 칸은 그 아래");
 await look(city, "서울시 판 계산 뒤");
 await shot(city, "c_서울시판_오름");
 // 움직임 줄이기 설정이면 빛남 없이 ▲만
