@@ -33,7 +33,7 @@ ok("틀린 열쇠 403", R.call("crowd", "a", { rm: true, admin: "XXXXXXXXXX" }).
 const P = new LiveCore(mk(), () => t);
 ok("기본 공용 판은 못 보냄", P.call("crowd", "a", { admin: "x" }).status === 403);
 R.call("clock", "a", { rm: true, admin: A, h: 18 });
-const pr = R.call("crowd", "a", { rm: true, admin: A });
+const pr = R.call("crowd", "a", { rm: true, admin: A, menu: "한식" });
 ok("18시 준비 때는 409", pr.status === 409 && /22시/.test(pr.error), pr);
 ok("준비 때 막히면 티켓 0", snap().cp.tickets === 0);
 R.call("clock", "a", { rm: true, admin: A, h: 22 });
@@ -45,7 +45,7 @@ ok("처음엔 자리 찬 곳 없음", filledBy(d0, { people: 2 }).length === 0);
 
 // 3 가상 손님 3팀(한식): 4명 우기식당(6석 → 2석), 3명 대동옥 을지로본점(우기식당 2석이라 못 앉아 다음 한식집으로), 2명 우기식당(2석 → 0석)
 //   2차는 22시에 90분 넘게 여는 술집: 참프루 7석에 4+3명이 차서 2명 팀은 만선호프로
-const c1 = R.call("crowd", "a", { rm: true, admin: A });
+const c1 = R.call("crowd", "a", { rm: true, admin: A, menu: "한식" });
 const T = c1.teams || [];
 ok("3팀 보냄", T.length === 3 && T.every((x) => x.stops.length), c1);
 ok("1팀 4명 → 우기식당 을지로점", T[0]?.people === 4 && T[0].stops[0] === "우기식당 을지로점" && !T[0].full.length, T[0]);
@@ -88,9 +88,9 @@ R.call("pay", "b", { rm: true, ticket: tk, hold: ck.hold, amount: 40000 });
 ok("계산한 팀은 오는 중에서 빠짐", snap().cp.per.xar.coming.people === 3, snap().cp.per.xar.coming);
 
 // 6 두 번 더 보내면 한식이 다 차고 다른 메뉴로, 2차도 자리가 차면 나눔(#41), 골목 가게 47곳이라 9팀 모두 자리 받음(#121)
-const c2 = R.call("crowd", "a", { rm: true, admin: A });
+const c2 = R.call("crowd", "a", { rm: true, admin: A, menu: "한식" });
 ok("다음 3팀: 2차 자리 찬 곳은 그 팀 2차에서 빠짐", c2.teams.some((x) => x.full2.length) && c2.teams.every((x) => !x.full2.includes(x.stops[1])), c2.teams);
-const c3 = R.call("crowd", "a", { rm: true, admin: A });
+const c3 = R.call("crowd", "a", { rm: true, admin: A, menu: "한식" });
 ok("한식 다 차면 다른 메뉴로 보냄", c3.teams.some((x) => x.menu === "" && x.stops.length && x.full.length), c3.teams);
 ok("다른 메뉴로 간 팀 설명에 한식 자리 참", c3.teams.filter((x) => x.menu === "").every((x) => x.full.length > 0), c3.teams);
 const d3 = snap();

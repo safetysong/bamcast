@@ -5,7 +5,7 @@
 import { ROOM, store, esc, discount, kstClock, level, STATUS_LV, stName, lvTag, api, connect, readPay, scanner } from "./ui.js";
 import { L, LANGS, setLang, own, t, tIn, tErr, won, num, v, vIn, thumb, md, wd, hr, hrS } from "./i18n.js";
 import { dmText, sugQ, ui, HOLD_ANS, HOLD_MIN } from "./dm.js";
-import { courseOptions, fits, mainOk, menuOk, budUp, budMin, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy, freeSeats, closedNow } from "./course.js";
+import { courseOptions, fits, mainOk, menuOk, budUp, budMin, couponNow as cpNow, nextHour as nhOf, budgetHint, filledBy, fullBy, freeSeats, closedNow, aiMenus, AI } from "./course.js";
 import { alleyMap, walkMin, nvMount, nvRoute, nvAttrs } from "./alleymap.js";
 import { LOOK, shopPic, menuPic } from "./look.js";
 import { seoulMap, gap } from "./seoulmap.js";
@@ -69,7 +69,7 @@ if (!/(^#|&)pay=/.test(location.hash) && window.top === window) {
 }
 const S = {
   snap: null, view: ROOM && new URLSearchParams(location.search).get("v") !== "seoul" ? "home" : "seoul", // v=seoul: 방이 있어도 서울 전체부터(둘러보기 밤 예보 단계) area: "", link: "", started: false, busy: false, err: "", note: "",
-  people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "", menu2: "", menu3: "", mslot: 1, budget: 0, quiet: false, soup: false, mild: false, pick: null,
+  people: Math.min(10, Math.max(1, +store.get("people") || 2)), menu: "AI", menu2: "AI", menu3: "AI", mslot: 1, budget: 0, quiet: false, soup: false, mild: false, pick: null,
   // 동네 화면 두 단계(12/18): ready=false면 조건 고르기, 「추천 받기」를 누르면 추천 가게(n=1)·추천 코스(n=2), alt = 「다른 코스 추천」 몇 번째
   n: 2, ready: false, alt: 0,
   q: "", asking: 0, why: null, askErr: "", heard: null, heardAI: false, dirty: false, askOpen: false, aiOn: false,
@@ -91,7 +91,7 @@ const CK = "c." + (ROOM || "live"), HK = "h." + (ROOM || "live"), KEEP_MS = 6 * 
 (() => {
   const c = store.get(CK);
   if (c && Date.now() - c.at < KEEP_MS) {
-    S.menu = typeof c.menu === "string" ? c.menu : ""; S.menu2 = typeof c.menu2 === "string" ? c.menu2 : ""; S.menu3 = typeof c.menu3 === "string" ? c.menu3 : ""; S.budget = +c.budget || 0; S.quiet = !!c.quiet; S.soup = !!c.soup; S.mild = !!c.mild;
+    S.menu = typeof c.menu === "string" && c.menu ? c.menu : AI; S.menu2 = typeof c.menu2 === "string" && c.menu2 ? c.menu2 : AI; S.menu3 = typeof c.menu3 === "string" && c.menu3 ? c.menu3 : AI; S.budget = +c.budget || 0; S.quiet = !!c.quiet; S.soup = !!c.soup; S.mild = !!c.mild;
     S.pick = Array.isArray(c.pick) && c.pick.length ? c.pick : null; S.why = c.why || null; S.heard = Array.isArray(c.heard) ? c.heard : null; S.heardAI = c.heardAI === true; S.q = typeof c.q === "string" ? c.q : ""; S.askOpen = !!(S.q || S.heard);
   }
   const h = store.get(HK);
@@ -185,7 +185,23 @@ function onSnap(d) {
 // ---------- 코스 고르기: 규칙은 course.js 하나(서버 말로 찾기와 같음), 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳 ----------
 const nextHour = (h) => nhOf(S.snap.fc, h);
 const couponNow = (s) => cpNow(S.snap, s);
-const cond = () => ({ people: S.people, menu: S.menu, menu2: S.n >= 2 ? S.menu2 : "", menu3: S.n >= 3 ? S.menu3 : "", budget: S.budget, quiet: S.quiet, soup: S.soup, mild: S.mild });
+// 손님이 고른 조건 그대로(차마다 음식 종류는 고른 종류나 「AI」 = AI 추천)
+const baseCond = () => ({ people: S.people, menu: S.menu, menu2: S.n >= 2 ? S.menu2 : "", menu3: S.n >= 3 ? S.menu3 : "", budget: S.budget, quiet: S.quiet, soup: S.soup, mild: S.mild });
+// AI 추천(12/18): 「AI」인 차는 사람들이 그 차에 많이 가는 종류 순서(course.js PREF)로, 지금 맞는 골목 가게가 있는 종류를 고름, 같은 스냅샷·조건이면 다시 셈하지 않음
+let aiMemo = { snap: null, key: "", val: null };
+const aiPlan = () => {
+  const b = baseCond(), key = JSON.stringify([b, S.n, foreign()]);
+  if (aiMemo.snap !== S.snap || aiMemo.key !== key) aiMemo = { snap: S.snap, key, val: aiMenus(S.snap, b, S.n, foreign()) };
+  return aiMemo.val;
+};
+const isAI = (m) => !m || m === AI;
+// 코스 고르기에 넘기는 조건: AI 추천인 차는 AI가 고른 종류로 바꿈(고를 종류가 없으면 빈 값 = 앞 차와 다른 종류)
+const cond = () => {
+  const b = baseCond(), m = [b.menu, b.menu2, b.menu3];
+  const ms = m.some((x, i) => i < S.n && isAI(x)) ? aiPlan()?.menus || [] : [];
+  const r = (i) => (i >= S.n ? "" : isAI(m[i]) ? ms[i] || "" : m[i]);
+  return { ...b, menu: r(0), menu2: r(1), menu3: r(2) };
+};
 const FLAGS = { quiet: "cQuiet", soup: "cSoup", mild: "cMild" };
 const byScore = (a, b) => (a.status === "여유" ? 0 : 100) + (couponNow(a) ? 0 : 50) + a.walk - ((b.status === "여유" ? 0 : 100) + (couponNow(b) ? 0 : 50) + b.walk);
 // 조건에 맞는 코스 후보들(첫째는 pickCourse와 같음), 「다른 코스 추천」이 alt로 돌아가며 보임
@@ -199,8 +215,9 @@ function course() {
 // 조건 요약 한 줄(결과 칸 머리·고정 단추 아래): 2명 · 1차 → 2차 · 한식 · 1인 2만 원
 // 가격대 글: 양수는 「1인 N원까지」, 음수는 「1인 N원 이상」
 const budTxt = (b) => (b < 0 ? t("budOver", won(-b)) : t("budgetChip", won(b)));
-const condSum = () => [t("ppl", S.people), t("s" + S.n), ...(S.n < 2 ? [S.menu ? v(S.menu) : ""] : [S.menu, S.menu2, S.menu3].slice(0, S.n).map((m, i) => (m ? `${t("mSlot", i + 1)} ${v(m)}` : ""))), S.budget ? budTxt(S.budget) : "", ...Object.keys(FLAGS).filter((k) => S[k]).map((k) => t(FLAGS[k]))].filter(Boolean);
-const fitCount = () => S.snap.shops.filter((s) => fits(s, cond(), S.snap) && mainOk(s, cond())).length;
+const condSum = () => [t("ppl", S.people), t("s" + S.n), ...(S.n < 2 ? [isAI(S.menu) ? "" : v(S.menu)] : [S.menu, S.menu2, S.menu3].slice(0, S.n).map((m, i) => (isAI(m) ? "" : `${t("mSlot", i + 1)} ${v(m)}`))), S.budget ? budTxt(S.budget) : "", ...Object.keys(FLAGS).filter((k) => S[k]).map((k) => t(FLAGS[k]))].filter(Boolean);
+// 고르기 칸의 「조건에 맞는 가게 n곳」: AI 추천인 1차는 종류를 묶지 않고 셈(AI가 고르기 전 후보 수)
+const fitCount = () => { const c = { ...baseCond() }; if (isAI(c.menu)) c.menu = ""; return S.snap.shops.filter((s) => fits(s, c, S.snap) && mainOk(s, c)).length; };
 // AI가 쓴 고른 까닭: 지금 보이는 코스·언어가 그 글을 쓸 때와 같을 때만 보임(가게를 바꿔 고르거나 언어를 바꾸면 정해진 문장으로)
 const aiWhy = (cs) => (S.why && S.why.lang === L && S.why.ids === cs.map((s) => s.id).join() ? S.why.text : "");
 
@@ -217,13 +234,13 @@ function stepsHtml(rest = false) {
 }
 // ---------- 말로 찾기: 서버(/api/ask)가 인원·메뉴·1인 예산·안 붐비는·국물·안 매운을 뽑고 같은 규칙으로 코스, AI가 켜져 있으면 까닭 한 줄 ----------
 // 쓴 글은 지우지 않고, 서버가 알아들은 칸(heard)을 「알아들은 것: 2명 · 국물 · 안 매운」 한 줄로 보임
-const heardOf = (c, ks) => ks.map((k) => (k === "people" ? t("ppl", c.people) : k === "menu" ? v(c.menu) : k === "budget" ? budTxt(c.budget) : t(FLAGS[k]))).join(" · ");
+const heardOf = (c, ks) => ks.map((k) => (k === "people" ? t("ppl", c.people) : k === "menu" ? (isAI(c.menu) ? "" : v(c.menu)) : k === "budget" ? budTxt(c.budget) : t(FLAGS[k]))).join(" · ");
 const heardText = (ks) => heardOf(S, ks);
 // 알아들은 조건을 칩에 넣음(단계 줄 heard 소식과 끝 답 둘 다)
 function useHeard(r) {
   if (!Array.isArray(r.heard) || !r.heard.length) return;
   S.people = r.people; store.set("people", S.people);
-  S.menu = r.menu || ""; S.menu2 = ""; S.menu3 = ""; S.budget = r.budget || 0;
+  S.menu = r.menu || AI; S.menu2 = AI; S.menu3 = AI; S.budget = r.budget || 0;
   S.quiet = !!r.quiet; S.soup = !!r.soup; S.mild = !!r.mild;
 }
 // 고른 이유 속 숫자(단위 붙은 것)를 셋까지: 단계 줄 「고른 이유 속 17,000원 · 4분, 가게 정보와 같아요」
@@ -404,14 +421,19 @@ function homeView() {
     <div class="qrow"><span class="ql">${t("lPpl")}</span><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}" ${S.people <= 1 ? "disabled" : ""}>−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}" ${S.people >= 10 ? "disabled" : ""}>+</button></span></div>
     <div class="qrow"><span class="ql">${t("lStops")}</span><span class="seg">${[1, 2, 3].map((n) => `<button class="chip" data-act="stops" data-n="${n}" aria-pressed="${S.n === n}">${t("s" + n)}</button>`).join("")}</span></div>
     <div class="fbar" role="group" aria-label="${esc(t("filterAria"))}">
-      ${[S.menu, S.menu2, S.menu3].slice(0, S.n).map((m, i) => `<button class="chip" data-act="menus" data-slot="${i + 1}" data-m="${esc(m)}" aria-haspopup="dialog" aria-pressed="${!!m}">${S.n > 1 ? `<span class="slt">${t("mSlot", i + 1)}</span> ` : ""}${m ? esc(v(m)) : t("menuDd")}${dd}</button>`).join("")}
+      ${[S.menu, S.menu2, S.menu3].slice(0, S.n).map((m, i) => {
+        // AI 추천인 차: 추천을 받은 뒤에는 AI가 고른 종류에 AI 표, 받기 전에는 「AI 추천」, 손님이 고른 차는 채운 칩
+        const am = isAI(m) && S.ready ? [cond().menu, cond().menu2, cond().menu3][i] : "";
+        const lab = !isAI(m) ? esc(v(m)) : am ? `${esc(v(am))} <span class="aim">AI</span>` : `<span class="aim">AI</span> ${t("aiPick")}`;
+        return `<button class="chip${isAI(m) ? " aic" : ""}" data-act="menus" data-slot="${i + 1}" data-m="${esc(m)}" aria-haspopup="dialog" aria-pressed="${!isAI(m)}">${S.n > 1 ? `<span class="slt">${t("mSlot", i + 1)}</span> ` : ""}${lab}${dd}</button>`;
+      }).join("")}
+      ${[S.menu, S.menu2, S.menu3].slice(0, S.n).some((m) => !isAI(m)) ? `<button class="chip aic" data-act="allai">${t("allAI")}</button>` : ""}
       <button class="chip" data-act="buds" data-b="${S.budget}" aria-haspopup="dialog" aria-pressed="${!!S.budget}">${S.budget ? budTxt(S.budget) : t("budDd")}${dd}</button>
       ${Object.keys(FLAGS).map(fchip).join("")}
     </div>
   </div>`;
   const stop = (s, i) => {
-    const w2 = walkFrom(cs, i);
-    const ord = `<span class="ord">${w2 ? t("ord2", i + 1, w2) : t("ord", i + 1, s.walk)}</span>`;
+    const ord = `<span class="ord">${i ? t("mSlot", i + 1) : t("ord", i + 1, s.walk)}</span>`;
     // #70: 사진이 있는 가게는 맨 위 음식 사진(순서는 사진 위 띠) → 이름 → 사장님 한마디 → 장점 표 → 메뉴·값·자리 → 할인
     const pic = photo(s.id, "cph", v(s.sig || s.menu));
     return `<li><button class="stop${pic ? " pc" : ""}" data-act="shop" data-id="${s.id}" data-slot="${i}">
@@ -422,9 +444,9 @@ function homeView() {
   };
   const why = aiWhy(cs), hint = cs.length ? null : budgetHint(d, cond());
   // 역 앞 큰길 가게: 같은 메뉴·예산에 맞는 곳 수와 다음 시각 동네 예보 단계(지어낸 대기 분 없음)
-  const mains = (d.main || []).filter((s) => menuOk(s, S.menu) && budUp(s, S.budget) && budMin(s, S.budget) && !S.soup);
+  const c0 = cond(); const mains = (d.main || []).filter((s) => menuOk(s, c0.menu) && budUp(s, S.budget) && budMin(s, S.budget) && !S.soup);
   // 끝의 「· 23시 붐빔 예상」은 한 덩어리로 묶어 좁은 폰에서 「예상」 한 낱말만 떨어지지 않게(#36, 한국어 360폭)
-  const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name), S.menu ? v(S.menu) : "") : t("mapMain", t("heroHr", nx), v(lvl.name)), mk = mtx.lastIndexOf(" · ");
+  const mtx = mains.length ? t("mainOut", mains.length, t("heroHr", nx), v(lvl.name), c0.menu ? v(c0.menu) : "") : t("mapMain", t("heroHr", nx), v(lvl.name)), mk = mtx.lastIndexOf(" · ");
   const head = mk < 0 ? esc(mtx) : `${esc(mtx.slice(0, mk))} · <span class="nw">${esc(mtx.slice(mk + 3))}</span>`;
   // 골목 지도(기획자 12/10 지시): 시안 A(12/14)로 맨 위 제목 바로 아래(큰길 붐빔과 골목 빈자리를 한 번에), 지도 머리줄(큰길 가게를 뺀 까닭)은 코스 아래 한 줄로
   const map = alleyMap({ shops: d.shops, course: cs, mains, lv: lvl.lv, head, mainCls: mains.length ? "mainout" : "", isFull: (s) => fullBy(d, s), waits: d.wait || {}, pick: true });
@@ -434,8 +456,9 @@ function homeView() {
   // AI가 쓴 까닭은 코스 위(AI가 한 일이 먼저 보이게), 정해진 규칙 문장은 카드 아래
   const list = cs.length
     ? `${fullLine}${why ? `<p class="why"><b>${t("whyH")}</b> <span class="aim" title="${esc(t("aiWrote"))}">AI</span> ${esc(why)}</p>` : ""}
-       <ol class="course">${cs.map((s, i) => (i ? `<li class="gap">${t("then")}</li>` : "") + stop(s, i)).join("")}</ol>
-       ${cs.length < S.n && !S.pick ? `<p class="note short" role="status">${esc(t("shortC", cs.length + 1, [S.menu, S.menu2, S.menu3][cs.length] ? v([S.menu, S.menu2, S.menu3][cs.length]) : ""))}</p>` : ""}
+       ${[S.menu, S.menu2, S.menu3].slice(0, S.n).some(isAI) && !S.pick ? `<p class="aib"><span class="aim">AI</span> ${esc(t("aiBasis", [c0.menu, c0.menu2, c0.menu3].slice(0, cs.length).map((m) => v(m)).join(" → ")))}</p>` : ""}
+       <ol class="course">${cs.map((s, i) => (i ? `<li class="gap"><span class="wk">${t("walkGap", walkFrom(cs, i) ?? s.walk)}</span></li>` : "") + stop(s, i)).join("")}</ol>
+       ${cs.length < S.n && !S.pick ? `<p class="note short" role="status">${esc(t("shortC", cs.length + 1, [c0.menu, c0.menu2, c0.menu3][cs.length] ? v([c0.menu, c0.menu2, c0.menu3][cs.length]) : ""))}</p>` : ""}
        <details class="whyd"><summary>${t("whySum")}</summary><p>${String(t("why")).replace(/^<b>[^<]*<\/b>\s*/, "")}</p></details><p class="note">${head}</p>`
     : `${fullLine}<div class="empty"><p>${hint ? t("hintB", won(hint.budget), hint.n) : S.quiet || S.soup || S.mild ? t("emptyC") : S.budget ? t("emptyB") : t("empty", S.people)}</p>${hint ? `<button class="chip" data-act="braise" data-b="${hint.budget}">${t("hintGo", won(hint.budget))}</button>` : ""}</div>`;
   const askPill = `<button class="pill askpill" data-act="askopen" aria-expanded="${askShow}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="2.6"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>${t("askPill")}${S.aiOn ? ` <span class="aim">AI</span>` : ""}</button>`;
@@ -1081,7 +1104,7 @@ function menuSheet(slot = 1) {
   S.mslot = slot; const cur = slot === 2 ? S.menu2 : slot === 3 ? S.menu3 : S.menu, hd = S.n > 1 ? `${t("mSlot", slot)} ${t("menuH")}` : t("menuH");
   const have = new Set(S.snap.shops.flatMap((s) => [s.menu, ...(s.kinds || [])]));
   const menus = [...KORDER.filter((m) => have.has(m)), ...[...have].filter((m) => !KORDER.includes(m))];
-  openSheet(sheetHtml(hd, hd, `${slot > 1 ? `<p class="sub">${t("mNext")}</p>` : ""}<div class="opts" data-row="menu"><button class="chip" data-act="menu" data-m="" aria-pressed="${!cur}">${t("any")}</button>
+  openSheet(sheetHtml(hd, hd, `<p class="sub">${t("mAI", slot)}</p><div class="opts" data-row="menu"><button class="chip aic" data-act="menu" data-m="AI" aria-pressed="${isAI(cur)}"><span class="aim">AI</span> ${t("aiPick")}</button>
     ${menus.map((m) => `<button class="chip" data-act="menu" data-m="${esc(m)}" aria-pressed="${cur === m}">${esc(v(m))}</button>`).join("")}</div>`));
 }
 // 가격대: 1만~5만 원까지, 그리고 5만 원 이상(음수로 둠, 1차에만 적용)
@@ -1282,6 +1305,7 @@ function act(a, ds) {
   const b = { dataset: ds };
   // 조건을 손으로 바꾸면 AI 까닭은 지움(그 조건으로 쓴 글이라 같은 코스가 나와도 맞지 않을 수 있음)
   if (a === "ppl") { S.people = Math.min(10, Math.max(1, S.people + +b.dataset.d)); store.set("people", S.people); S.pick = null; S.alt = 0; S.why = null; S.heard = null; S.steps = null; render(); }
+  else if (a === "allai") { S.menu = S.menu2 = S.menu3 = AI; S.pick = null; S.alt = 0; S.why = null; S.heard = null; S.steps = null; render(); }
   else if (a === "menu") { if (S.mslot === 2) S.menu2 = b.dataset.m; else if (S.mslot === 3) S.menu3 = b.dataset.m; else S.menu = b.dataset.m; S.pick = null; S.alt = 0; S.why = null; S.heard = null; S.steps = null; S.sheet = ""; render(); }
   else if (a === "nobudget") { S.budget = 0; S.pick = null; S.alt = 0; S.why = null; S.heard = null; S.steps = null; S.sheet = ""; render(); }
   else if (a === "bud") { S.budget = +b.dataset.b || 0; S.pick = null; S.alt = 0; S.why = null; S.heard = null; S.steps = null; S.sheet = ""; render(); }

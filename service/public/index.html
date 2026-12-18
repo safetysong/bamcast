@@ -283,6 +283,11 @@ html.nvlock, html.nvlock body { overflow: hidden; }
 .amap .mlg .kln { width: 18px; height: 0; border-radius: 0; border-top: 4px dotted var(--moon); }
 .why { margin-top: 14px; font-size: 16px; color: var(--t2); line-height: 1.5; }
 .why b { color: var(--t1); }
+.aib { margin-top: 12px; font-size: 15px; color: var(--t2); line-height: 1.5; } /* AI 추천 근거 한 줄(12/18) */
+.chip.aic:not([aria-pressed="true"]) { border-color: var(--moon2); color: var(--t1); } /* AI 추천인 차 칩: 테두리만 AI 색 */
+.chip .aim { margin-right: 0; font-size: 15px; line-height: 18px; padding: 0 5px; }
+.chip[aria-pressed="true"] .aim { color: #0B1020; border-color: #0B1020; }
+.gap .wk { font-variant-numeric: tabular-nums; }
 /* 고른 순서: 한 줄 요약만 보이고 눌러야 펼침 */
 .whyd { margin-top: 12px; font-size: 16px; color: var(--t2); line-height: 1.5; }
 .whyd summary { display: flex; align-items: center; gap: 6px; min-height: 44px; cursor: pointer; list-style: none; }

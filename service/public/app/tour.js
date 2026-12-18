@@ -206,7 +206,7 @@ const ro = (w) => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xac00;
 const B = { ai1: ["ai1", "붐빔 예보 AI"], ai2: ["ai2", "귀가 예보 AI"], cl: ["cl", "밤 비서 AI"] };
 const offAI = () => (T.ai ? "" : " · 지금은 AI 대신 정해진 문장으로 보여요");
 const ownerUrl = (id) => `/shop?r=${ROOM}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(mine.keys[id])}`;
-// 손님 앱 동네 화면은 조건 고르는 칸부터(12/18): 둘러보기에서는 「추천 받기」를 대신 눌러 추천 코스를 보여 줌
+// 손님 앱 동네 화면은 조건 고르는 칸부터(12/18): 둘러보기에서는 「AI 추천 받기」를 대신 눌러 AI가 차마다 고른 코스를 보여 줌
 async function recNow() {
   await waitFor("guest", '[data-act="rec"], [data-act="take"], [data-act="scan"]', 9000).catch(() => null);
   if (!doc("guest")?.querySelector('.dock [data-act="rec"]')) return;
@@ -306,8 +306,8 @@ P.strip = { q: false, lead: "시간대별 흐름 보기", t: "시각마다 평�
   ai: () => [[B.ai1, "낮 12시 예보(점선)와 밤에 고친 예보를 한 줄에 보여 줘요"]],
   good: null, holes: () => ({ guest: [".stripw"] }) };
 P.course = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
-  see: "인원·코스(1차만·2차까지·3차까지)·음식 종류·가격대를 고르고 「추천 받기」, 빈자리 있는 골목 가게로 코스와 「다른 코스 추천」",
-  ai: () => [[B.cl, `코스를 고른 이유 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 지도에 23시 큰길 붐빔 예보"], [null, "가게마다 남은 빈자리만큼만 보내 한 가게로 몰리지 않아요"]],
+  see: "인원·코스(1차만·2차까지·3차까지)를 고르고 「AI 추천 받기」, 차마다 음식 종류를 AI가 골라 빈자리 있는 골목 가게와 걷는 길까지, 직접 고르거나 「다른 코스 추천」도 돼요",
+  ai: () => [[null, "AI 추천: 차마다 사람들이 많이 가는 종류 순서(직장인 설문 1차 고깃집·횟집, 2차 호프, 외국어는 서울관광재단 외국인 조사)로, 지금 빈자리 있는 종류만"], [B.cl, `코스를 고른 이유 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 지도에 23시 큰길 붐빔 예보"], [null, "가게마다 남은 빈자리만큼만 보내 한 가게로 몰리지 않아요"]],
   good: () => ({ tx: "광고비로 순서를 바꾸지 않고, 빈자리와 거리로만 골라요" }),
   holes: () => ({ guest: ["ol.course, .tk, .tkt"] }) };
 P.crowd = { q: false, via: { l: "다른 손님 3팀 먼저 보내기", done: () => !!T.crowd || !!ticket(), run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "다른 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(800); } },

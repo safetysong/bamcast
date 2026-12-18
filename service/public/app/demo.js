@@ -222,13 +222,13 @@ function scenes(d) {
       <dt>좋은 점</dt><dd class="good">${g ? `<b class="big">${esc(g.n)}</b><span class="gt">${esc(g.t)}${g.s && !g.bars ? `<small>${esc(g.s)}</small>` : ""}</span>${g.bars ? `<div class="gb"><p>${esc(g.bt)}</p>${g.bars.map(([k, v, tx], i, A) => `<div class="${i ? "" : "me"}"><span>${esc(k)}</span><i><b style="width:${Math.max(2, Math.round((v / Math.max(...A.map((x) => x[1]), 1)) * 100))}%"></b></i><em>${esc(tx)}</em></div>`).join("")}</div>` : ""}` : "불러오는 중"}</dd></dl>
     ${acts.length ? `<ol class="acts" aria-label="이 장면에서 누를 것">${acts.map((a, i) => `<li><i>${"①②③④"[i]}</i>${a}</li>`).join("")}</ol>` : ""}</div>`;
 }
-// 22시 손님 몰림 장면(처음 보는 발표자 「단추가 없어서 무대에서 제일 불안」): 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음,
+// 22시 손님 몰림 장면(처음 보는 발표자 「단추가 없어서 무대에서 제일 불안」): 가상 손님 3팀(4·3·2명, 1차는 손님 앱과 같은 AI 추천 종류)이 차례로 지금 코스를 받음,
 //   손님 앱과 같은 규칙이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로, 내 폰 코스에서도 자리 찬 가게가 빠짐(장면 2의 첫 단추)
 function crowdBox(d) {
   const r = S.crowd;
-  const team = (x) => `<li><b>${x.people}명</b><span>${x.stops.length ? esc(x.stops.join(" → ")) : "자리 없음, 못 보냄"}</span>${x.full.length ? `<em>${esc(x.full.join("·"))} 빈자리 모자람${x.menu ? "" : ", 한식 자리가 없어 다른 메뉴로"}</em>` : ""}${(x.full2 || []).length ? `<em>2차 ${esc(x.full2.join("·"))} 빈자리 모자람</em>` : ""}</li>`;
+  const team = (x) => `<li><b>${x.people}명</b><span>${x.stops.length ? esc(x.stops.join(" → ")) : "자리 없음, 못 보냄"}</span>${x.full.length ? `<em>${esc(x.full.join("·"))} 빈자리 모자람${x.menu ? "" : ", 그 종류 자리가 없어 다른 메뉴로"}</em>` : ""}${(x.full2 || []).length ? `<em>2차 ${esc(x.full2.join("·"))} 빈자리 모자람</em>` : ""}</li>`;
   return `<div class="crowd"><div class="ch"><button data-act="crowd" ${S.busy || d.prep ? "disabled" : ""}>가상 손님 3팀 보내기</button>
-    <p>${d.prep ? "18시 준비 때는 영업 전, 22시로 넘긴 뒤 눌러요" : "한식 4·3·2명 팀이 차례로 코스를 받음, 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로"}</p></div>
+    <p>${d.prep ? "18시 준비 때는 영업 전, 22시로 넘긴 뒤 눌러요" : "4·3·2명 팀이 AI 추천 코스를 차례로 받음, 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로"}</p></div>
     ${r ? `<ol aria-label="방금 보낸 가상 손님">${r.map(team).join("")}</ol>` : ""}</div>`;
 }
 // AI 오늘 밤 조사 「지금 찾기」(#98): 관제판(12/16 다시, 조사 `검사/실시간분석_조사_1216.md` 추천안 A)

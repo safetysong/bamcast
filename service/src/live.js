@@ -8,7 +8,7 @@
 import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
-import { pickCourse, filledBy, openFor } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
+import { pickCourse, filledBy, openFor, aiMenus } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
 import { RATIO, ratioOf, usualMix } from "../src/usualfill.js"; // 평소 채움: 같은 요일 묶음 밤이 2밤 안 될 때 서울시 생활인구 금·토 비율로 채움(analysis/고도화/결과18)
 import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
 import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
@@ -850,15 +850,16 @@ export class LiveCore {
     if (!fake && nocp !== true) this.log("ticket", `쿠폰 받음 ${people}명: ${ss.map((s) => s.name).join(" → ")}${got ? `, 쿠폰 ${got}장` : ""}`);
     return { ticket: this.ticketView(id) };
   }
-  // 시연 관리자 화면: 가상 손님 3팀(한식 4·3·2명)이 차례로 지금 코스를 받음, 손님 앱과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
-  //   한식 가게가 모두 차면 그 팀은 아무 메뉴로, 그래도 없으면 못 보냄, 숫자 칸마다 「가상 N팀 포함」
-  crowd({ admin }) {
+  // 시연 관리자 화면: 가상 손님 3팀(4·3·2명, 1차는 AI 추천 종류)이 차례로 지금 코스를 받음, 손님 앱과 같은 규칙(course.js)이라 앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로
+  //   그 종류 가게가 모두 차면 그 팀은 아무 메뉴로, 그래도 없으면 못 보냄, 숫자 칸마다 「가상 N팀 포함」
+  crowd({ admin, menu }) {
     if (!this.get("room") || !admin || admin !== this.get("admin")) return { error: "시연 관리자 화면에서만 보내요", status: 403 };
     if (this.get("prep")) return { error: "18시 준비 때는 영업 전이에요, 22시로 넘긴 뒤 보내 주세요", status: 409 };
     const teams = [];
     for (const people of CROWD) {
       const d = { shops: this.shops(), clock: this.clock, fc: { h: H }, cp: { per: this.cpStats() } };
-      let cond = { people, menu: CROWD_MENU }, cs = pickCourse(d, cond);
+      // 12/18 손님 앱 기본이 AI 추천이라 가상 손님도 같은 AI 추천 1차 종류(직장인 설문 순서)로, 고를 게 없으면 한식
+      let cond = { people, menu: (typeof menu === "string" && menu) || aiMenus(d, { people }, 2)?.menus?.[0] || CROWD_MENU }, cs = pickCourse(d, cond); // menu는 시험에서 고정할 때만
       const full = filledBy(d, cond).map((s) => s.name);
       if (!cs.length) { cond = { people, menu: "" }; cs = pickCourse(d, cond); }
       // 2차 자리 모자람: 2차 예정 인원을 안 뺐다면 갔을 2차 가게가 지금 2차와 다르면 그 이름(#41)
