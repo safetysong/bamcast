@@ -101,7 +101,7 @@ await shot(v, "v01b_첫화면_전체", true);
 await step("고르기", async () => {
   await tap(v.locator('[data-act="ppl"][data-d="1"]')); await sleep(200); await tap(v.locator('[data-act="ppl"][data-d="1"]'));
   await sleep(300);
-  await tap(v.locator('.fbar [data-act="menus"]'));
+  await tap(v.locator('.fbar [data-act="menus"][data-slot="1"]'));
   await sleep(300);
   await tap(v.locator('.sheet [data-act="menu"]'), 1);
   await sleep(300);

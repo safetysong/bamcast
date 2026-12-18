@@ -10,7 +10,7 @@ import fs from "node:fs";
 // #145(12/18): 음식 종류는 필터 줄 「음식 종류 ▾」를 눌러 판에서 고르고 「추천 받기」 → 추천 칸
 async function pickMenu(p, m) {
   if (await p.$('[data-act="redo"]')) await p.click('[data-act="redo"]');
-  await p.click('.fbar [data-act="menus"]');
+  await p.click('.fbar [data-act="menus"][data-slot="1"]');
   await p.click(`.sheet [data-act="menu"][data-m="${m}"]`);
   await p.waitForTimeout(300);
   await p.click('.dock [data-act="rec"]');

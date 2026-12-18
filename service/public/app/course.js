@@ -1,7 +1,7 @@
 // 코스 고르기 규칙: 손님 앱(visitor.js)과 서버 말로 찾기(src/index.js /api/ask)가 같은 규칙을 씀
 // 만석 빼고 남은 빈자리(오는 중 인원을 뺀 값)가 인원 이상·1인 가격이 예산 안, 사장님이 「여유」를 누른 골목 가게 먼저, 그다음 지금 할인되는 곳, 가까운 곳(광고비로 순서를 바꾸지 않음)
 // d = /api/live 스냅샷(shops·clock·fc·cp), 조건 = { people 인원, menu "" 아무거나(업종 menu나 세부 종류 kinds 하나), budget 1인 가격대 원(0 = 상관없음, 양수 = 그 값까지(모든 차), 음수 = 그 값 이상(1차만)),
-//   quiet 붐비지 않는 곳 = 사장님이 「여유」를 누른 곳만(1·2차 모두), mild 안 매운 = 매운 정도 0만(1·2차 모두), soup 국물 = 1차만(메뉴처럼) }
+//   menu2·menu3 2·3차 음식 종류("" = 앞 차와 다른 업종), quiet 붐비지 않는 곳 = 사장님이 「여유」를 누른 곳만(1·2차 모두), mild 안 매운 = 매운 정도 0만(1·2차 모두), soup 국물 = 1차만(메뉴처럼) }
 export const nextHour = (fc, h) => fc.h[(fc.h.indexOf(h) + 1) % fc.h.length];
 // 닫는 시각(shops.json close, 「22:30」, 새벽 0~5시는 24시를 넘긴 값으로 셈): 지금 시각(정시)부터 need분 넘게 남아야 연 가게로 봄
 //   1차는 60분, 2차는 1차를 먹고 가니 90분, 3차는 150분(#118, 22시에 닫는 가게가 22시 코스에 들던 것, #120 12/17 기획자 지시: 1차도 닫기 1시간 넘게 남은 곳만, 22:30에 닫는 가게가 22시 1차로 들던 것), close가 없거나 시각을 모르면 연 것으로 봄
@@ -36,6 +36,8 @@ export const filledBy = (d, cond = {}) => d.shops.filter((s) => s.status !== "�
 // 1차(밥집) 조건: 음식 종류(업종이나 세부 종류)·국물·가격대 하한
 export const menuOk = (s, menu) => !menu || s.menu === menu || (s.kinds || []).includes(menu);
 export const mainOk = (s, { menu = "", soup = false, budget = 0 } = {}) => menuOk(s, menu) && (!soup || !!s.soup) && budMin(s, budget);
+// 2·3차 음식 종류(menu2·menu3): 고르면 그 종류만(앞 차와 같은 업종이어도 됨), 안 고르면 앞 차와 다른 업종
+const nextOk = (s, prev, menu) => (menu ? menuOk(s, menu) : s.menu !== prev.menu);
 
 // 1차는 밥집, 2차는 술집·카페가 먼저(같은 「여유」·할인 안에서만 앞서고 여유·할인 순서는 그대로, #121 가게 넓히기 뒤 칵테일바가 1차로 오던 것)
 const DRINK = new Set(["이자카야", "치킨·호프", "카페"]);
@@ -48,14 +50,14 @@ export function pickCourse(d, cond = {}, n = 2) {
   const first = ok.filter((s) => mainOk(s, cond)).sort(by1)[0];
   if (!first) return [];
   if (n < 2) return [first];
-  const second = d.shops.filter((s) => s.id !== first.id && s.menu !== first.menu && fits(s, cond, d, true)).sort(by2)[0];
+  const second = d.shops.filter((s) => s.id !== first.id && nextOk(s, first, cond.menu2) && fits(s, cond, d, true)).sort(by2)[0];
   if (!second) return [first];
   const third = n > 2 ? thirdOf(d, cond, first, second) : null;
   return third ? [first, second, third] : [first, second];
 }
 const pen2 = (d, s) => score(d, s) + (DRINK.has(s.menu) ? 0 : 30);
 function thirdsOf(d, cond, a, b) {
-  const ok = d.shops.filter((s) => s.id !== a.id && s.id !== b.id && s.menu !== b.menu && fits(s, cond, d, 3)).sort((x, y) => pen2(d, x) + (x.menu === a.menu ? 40 : 0) - pen2(d, y) - (y.menu === a.menu ? 40 : 0));
+  const ok = d.shops.filter((s) => s.id !== a.id && s.id !== b.id && nextOk(s, b, cond.menu3) && fits(s, cond, d, 3)).sort((x, y) => pen2(d, x) + (x.menu === a.menu ? 40 : 0) - pen2(d, y) - (y.menu === a.menu ? 40 : 0));
   return ok;
 }
 const thirdOf = (d, cond, a, b) => thirdsOf(d, cond, a, b)[0] || null;
@@ -72,7 +74,7 @@ export function courseOptions(d, cond = {}, n = 2, max = 6) {
   else {
     cands = [];
     for (const f of firsts) {
-      const sec = d.shops.filter((s) => s.id !== f.id && s.menu !== f.menu && fits(s, cond, d, true)).sort((a, b) => pen2(a) - pen2(b)).slice(0, 4);
+      const sec = d.shops.filter((s) => s.id !== f.id && nextOk(s, f, cond.menu2) && fits(s, cond, d, true)).sort((a, b) => pen2(a) - pen2(b)).slice(0, 4);
       if (!sec.length) cands.push({ c: [f], v: pen1(f) + 200 });
       for (const s of sec) {
         if (n < 3) { cands.push({ c: [f, s], v: pen1(f) + pen2(s) }); continue; }
