@@ -64,8 +64,8 @@ for (const W of [390, 360]) {
     await p.waitForSelector(".amap svg", { timeout: 15000 });
     await p.evaluate("document.fonts.ready");
     // #145(12/18): 들어가면 조건 고르는 칸(음식 종류는 필터 줄 판에서), 「추천 받기」를 눌러야 코스·지도 번호가 나옴
-    await p.waitForSelector('.fbar [data-act="menus"]', { timeout: 5000 });
-    await p.click('.fbar [data-act="menus"]');
+    await p.waitForSelector('.fbar [data-act="menus"][data-slot="1"]', { timeout: 5000 });
+    await p.click('.fbar [data-act="menus"][data-slot="1"]');
     await p.waitForSelector('.sheet [data-act="menu"]', { timeout: 5000 });
     const chips = await p.$$eval('.sheet [data-act="menu"]', (bs) => bs.map((b) => b.dataset.m));
     await p.click('.sheet [data-act="close"]');
@@ -73,7 +73,7 @@ for (const W of [390, 360]) {
     ok(chips.length >= 5, `${W} ${lang}: 메뉴 칩 ${chips.length}개`);
     for (const m of chips) {
       if (await p.$('[data-act="redo"]')) await p.click('[data-act="redo"]');
-      await p.click('.fbar [data-act="menus"]');
+      await p.click('.fbar [data-act="menus"][data-slot="1"]');
       await p.click(`.sheet [data-act="menu"][data-m="${m}"]`);
       await p.waitForTimeout(250);
       await p.click('.dock [data-act="rec"]');
