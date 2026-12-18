@@ -1,7 +1,7 @@
 // 서비스 첫 화면(start.html). 12/15 15시 18분 기획자 지시로 다시 만듦
 // 고용24 일터 미리보기 소개와 같은 방식: 물체마다 「언제 어디로」를 적어 두고 시각 t의 모습을 계산해 그림,
 // 화면 안에서 일이 차례로 일어나고(자료가 AI로 날아가 앉음, 막대가 차오름, 마우스가 단추를 누름, 손님 점이 골목 빈자리로 감), 아래에 영상 조작 줄(재생·멈춤, 5초 뒤로, 장면 이름, 장면마다 나뉜 위치 막대, 크게 보기)
-// 이야기는 시간 순서: 데이터 읽기 → 예보 → 저녁 6시 사장님 할인 → 밤 10시 손님 골목으로 → 묻고 방문 예약 → 아침 7시 서울시 통계
+// 이야기는 시간 순서: 데이터 읽기 → 예보 → 저녁 6시 사장님 할인 → 밤 10시 손님 골목으로 → 묻고 방문 예약 → 같은 밤 서울시 결과(그림 속 「오늘 밤 지금까지」와 같은 밤)
 // #117(12/17 기획자 지시): 장면 1·3·4·5·6의 화면은 실제 서비스를 찍은 그림(tools/영상화면_찍기.mjs → public/img/v)
 // 숫자는 손으로 쓰지 않음: 기본 판 스냅샷(GET /api/live, 9월 11일 밤 다시 보기)과 verify.json(score.js와 같은 말)
 // 폰(640 아래)은 무대를 숨기고 멈춘 칸(.pflow)을 보임, 같은 숫자를 data-k로 함께 채움
@@ -90,9 +90,15 @@ function picture(d, V) {
   const three = [];
   for (const o of OPEN) if (three.length < 3 && inV(o) && three.every((t) => Math.hypot(q(t).x - q(o).x, q(t).y - q(o).y) >= 56)) three.push(o);
   for (const o of OPEN) if (three.length < 3 && !three.includes(o)) three.push(o);
-  // 몰리는 집(맨 앞 = jamK)은 장면 3 사장님 가게(보통 비는 집)도, 손님 폰 코스 1차(그림 속 우기식당, ba)도 아닌 집으로: 장면끼리 말이 어긋나지 않게
-  const keep = new Set([shopO?.id, V?.g?.shop || "ba"]), jx = three.findIndex((o) => !keep.has(o.x.id));
-  if (jx > 0) three.unshift(three.splice(jx, 1)[0]);
+  // 손님 폰(그림 g1)이 보이는 코스 두 집을 지도의 「나눠 보낸」 두 집으로(폰과 지도가 같은 가게를 가리키게, v.json g.course)
+  // 몰리는 집(맨 앞 = jamK, 끝에 「만석」)은 그 두 집, 장면 3 사장님 가게, 장면 5·6 가게, 장면 8 서울시 기록(c.rec)에 나오는 가게가 아닌 집으로: 만석인 가게로 손님이 간 기록처럼 보이지 않게
+  const crs = (V?.g?.course || []).map((id) => OPEN.find((o) => o.x.id === id)).filter((o) => o && inV(o));
+  const keep = new Set([shopO?.id, V?.wa?.shop, V?.dm?.shop, ...(V?.g?.course || []), ...(V?.c?.rec || [])].filter(Boolean));
+  //   두 집과 100m(그림 56칸) 넘게 떨어진 집을 먼저, 없으면 80m(44칸) 넘게(이름표가 겹치지 않을 만큼)
+  const far = (o, list, m) => list.every((t) => Math.hypot(q(t).x - q(o).x, q(t).y - q(o).y) >= m);
+  const jam = crs.length === 2 && [56, 44, 0].reduce((got, m) => got || OPEN.find((o) => !keep.has(o.x.id) && inV(o) && far(o, crs, m)), null);
+  if (jam) three.splice(0, 3, jam, ...crs);
+  else { const jx = three.findIndex((o) => !keep.has(o.x.id)); if (jx > 0) three.unshift(three.splice(jx, 1)[0]); }
   $("mapS").innerHTML = three.map((o) => `<div class="shp" data-id="${esc(o.x.id)}">${picOf(o.x.id) ? `<img src="/img/${esc(picOf(o.x.id))}.jpg" alt="">` : `<span class="nopic"></span>`}<b>${esc(o.x.name)}</b><div class="seat">${'<i></i>'.repeat(Math.min(o.f, 8))}</div><span><em>0명</em> / 빈자리 <u class="fr">${o.f}</u>석<b class="wt"></b></span><div class="que"></div></div>`).join("");
   mapDraw(three);
 }
@@ -120,15 +126,19 @@ const clockT = (hm) => {
 
 function proof(v) {
   // 12/16 23시 기획자 지시: 장면 2 숫자 칸을 첫 화면 큰 숫자 카드와 같은 말·숫자로(SC.top, 1시간 뒤 붐빔 예보, 견줄 상대 기존 방식)
-  const T = SC.top(v), e1 = SC.pick(v, /1시간/);
-  if (T && e1 && e1.ai) {
-    $("n1k").textContent = "경보 정확도"; $("n1").textContent = `${T.acc}%`; $("n1s").textContent = `${SC.OLD} ${T.accOld}%`;
-    $("n2k").textContent = "잘못된 경보 비율"; $("n2").textContent = `약 ${T.k}배 낮음`; $("n2s").textContent = `밤예보 AI ${T.far}%, ${SC.OLD} ${T.farOld}%`;
-    $("n3").textContent = SC.pct(e1.ai.인원정확도);
+  // 12/18 밤: 발표 5·11쪽과 같은 말·숫자로(1시간 앞 경보 정확도와 잘못된 경보 비율은 생활인구만 볼 때와 견줌, 셋째 칸은 6시 뒤 갑자기 붐빈 곳 미리 잡음, verify.json 새붐빔)
+  const e1 = SC.pick(v, /1시간/), NB = v && v.새붐빔 && v.새붐빔.전체, BS = `${SC.BASE_SHORT} 볼 때`;
+  if (e1 && e1.ai && e1.지속성) {
+    $("n1k").textContent = "경보 정확도"; $("n1").textContent = SC.pct(SC.hit(e1.ai)); $("n1s").textContent = `${BS} ${SC.pct(SC.hit(e1.지속성))}`;
+    $("n2k").textContent = "잘못된 경보 비율"; $("n2").textContent = SC.pct(e1.ai.오보율); $("n2s").textContent = `${BS} ${SC.pct(e1.지속성.오보율)}`;
     all("n1k").forEach((el) => { el.textContent = "경보 정확도"; });
-    all("n1").forEach((el) => { el.textContent = `${T.acc}%`; });
-    all("n1s").forEach((el) => { el.textContent = `${SC.OLD} ${T.accOld}%`; });
-    all("n3").forEach((el) => { el.textContent = SC.pct(e1.ai.인원정확도); });
+    all("n1").forEach((el) => { el.textContent = SC.pct(SC.hit(e1.ai)); });
+    all("n1s").forEach((el) => { el.textContent = `${BS} ${SC.pct(SC.hit(e1.지속성))}`; });
+    if (NB && NB.모두 > 0) {
+      $("n3").innerHTML = `${esc(num(NB.ai))}<small>개 / ${esc(num(NB.모두))}개 중</small>`; $("n3s").textContent = `${BS} ${num(NB.그대로 ?? 0)}개`;
+      all("n3").forEach((el) => { el.textContent = `${num(NB.모두)}개 중 ${num(NB.ai)}개`; });
+      all("n3s").forEach((el) => { el.textContent = `${BS} ${num(NB.그대로 ?? 0)}개`; });
+    }
     return;
   }
   const e = SC.pick(v);
@@ -137,10 +147,8 @@ function proof(v) {
   $("n1").innerHTML = `${esc(n1)}`;
   if (e.지속성) $("n1s").textContent = `${SC.BASE} ${SC.pct(SC.hit(e.지속성))}`;
   if (e.지속성) $("n2").textContent = SC.part(e.ai.오보, e.지속성.오보);
-  $("n3").textContent = SC.pct(e.ai.인원정확도);
   all("n1").forEach((el) => { el.textContent = n1; });
   if (e.지속성) all("n1s").forEach((el) => { el.textContent = `${SC.BASE} ${SC.pct(SC.hit(e.지속성))}`; });
-  all("n3").forEach((el) => { el.textContent = SC.pct(e.ai.인원정확도); });
 }
 
 
@@ -216,7 +224,7 @@ const CH = [
   [33.5, "미리 잡기", "할인 시간 빈자리는 미리 잡아요", "밤 10:00", 1],
   [40.5, "문의하고 예약", "가게에 바로 묻고 예약까지", "밤 10:06", 1],
   [52, "택시 합승", "막차 놓쳐도 같은 방향끼리 합승", "밤 12:00", 1],
-  [60, "서울시 결과", "다음 날 아침, 서울시는 결과를 봐요", "아침 7:00", 0],
+  [60, "서울시 결과", "같은 밤, 서울시도 바로 결과를 봐요", "", 1],   // 12/18: 그림 속 서울시 화면이 「오늘 밤 지금까지」라 아침 시계를 빼고 같은 밤으로(장면 7 밤 12시보다 이른 시각을 적으면 거꾸로 가 보여 시계 없이)
 ];
 const END = 66.5;
 const B = (i) => CH[i][0];
@@ -246,24 +254,24 @@ function build(V) {
     const hh = i === 0 && t < T0 + 4.0 ? "서울 밤 매출은 어디로 몰릴까요?" : CH[i][2];   // 장면 0: 답을 먼저 말하지 않고 그림이 답을 보인 뒤 답 문장
     if (capK.textContent !== kk) capK.textContent = kk;
     if (capH.textContent !== hh) capH.textContent = hh;
-    if (clkT.textContent !== CH[i][3]) { clkT.textContent = CH[i][3]; clk.classList.toggle("nt", !!CH[i][4]); clk.classList.toggle("am", i === CH.length - 1); }
+    if (clkT.textContent !== CH[i][3]) { clkT.textContent = CH[i][3]; clk.classList.toggle("nt", !!CH[i][4]); }
     clk.style.opacity = CH[i][3] ? k : 0;
   });
 
-  // 하늘: 낮(장면 1·2) → 저녁·밤(장면 3~7, 12월 저녁 6시는 이미 어두움) → 아침(장면 8), 장면이 바뀔 때 0.9초 동안 섞임
+  // 하늘: 낮(장면 1·2) → 저녁·밤(장면 3~8, 12월 저녁 6시는 이미 어두움), 장면이 바뀔 때 0.9초 동안 섞임
   const skyD = $("skyD"), skyN = $("skyN"), skyM = $("skyM"), nt1 = !!CH[1][4];
   FN.push((t) => {
-    const n = Math.max(1 - P(t, -0.9, 0.9), nt1 ? 1 - P(t, B(2) - 0.4, 0.9) : 0, P(t, B(3) - 0.4, 0.9) * (1 - P(t, B(8) - 0.4, 0.9))), m = P(t, B(8) - 0.4, 0.9);   // 장면 0은 밤, 장면 1은 찍은 시각이 밤이면 밤
+    const n = Math.max(1 - P(t, -0.9, 0.9), nt1 ? 1 - P(t, B(2) - 0.4, 0.9) : 0, P(t, B(3) - 0.4, 0.9)), m = 0;   // 장면 0은 밤, 장면 1은 찍은 시각이 밤이면 밤, 장면 8도 같은 밤
     skyN.style.opacity = n; skyM.style.opacity = m; skyD.style.opacity = 1 - Math.max(n, m);
   });
   const exm = document.querySelector(".exm");
   if (exm) FN.push((t) => { exm.style.opacity = win(t, B(3), B(8), 0.4); });
   /* 장면 0 (−7.5~0초), 12/18 시안 A 지도 빛기둥: 서울 동 경계(비스듬히 본 지도) 위에 상권 1,577곳 점이 찍히고(0.4초~) →
-     번화가 249곳 점이 분홍으로 물듦(1.5초) → 점마다 밤 매출 빛기둥이 솟음(1.9초~, 번화가 중앙값이 골목의 14배) →
+     번화가 249곳 점이 주황으로 물듦(1.5초, 골목 등 나머지는 파랑, 발표 2쪽 지도와 같은 색) → 점마다 밤 매출 빛기둥이 솟음(1.9초~, 번화가 중앙값이 골목의 14배) →
      오른쪽에 63%(2.8초)와 14배(4.6초), 점 자리는 그림용(img/v/s0.json, 숫자는 서울시 상권분석서비스) */
   const cv0 = $("cv0"), S0 = window.__S0;
   if (cv0 && S0) {
-    const [bx0, by0, bx1] = S0.bbox, MX = 84, MY = 262, MS = 700 / (bx1 - bx0), SQ = 0.6;
+    const [bx0, by0, bx1] = S0.bbox, MX = 84, MY = 240, MS = 700 / (bx1 - bx0), SQ = 0.6;
     const px = (x) => MX + (x - bx0) * MS, py = (y) => MY + (y - by0) * MS * SQ;
     const map = document.createElement("canvas"); map.width = 2560; map.height = 1440;   // 크게 보기(1920 폭)에서도 또렷하게 2배로 그림
     {
@@ -292,10 +300,10 @@ function build(V) {
       for (const q of pts) {
         const a = P(t, 0.4 + 0.8 * q.r, 0.25); if (a <= 0) continue;
         if (q.hot) {
-          g.fillStyle = `rgba(${Math.round(lerp(201, 255, col))},${Math.round(lerp(213, 95, col))},${Math.round(lerp(255, 162, col))},${a})`;
+          g.fillStyle = `rgba(${Math.round(lerp(201, 255, col))},${Math.round(lerp(213, 181, col))},${Math.round(lerp(255, 71, col))},${a})`;
           g.beginPath(); g.arc(q.x, q.y, 2.2 + 1.3 * col, 0, 7); g.fill();
         } else {
-          g.fillStyle = `rgba(${Math.round(lerp(201, 45, col))},${Math.round(lerp(213, 212, col))},${Math.round(lerp(255, 191, col))},${a * 0.75 * dimA})`;
+          g.fillStyle = `rgba(${Math.round(lerp(201, 90, col))},${Math.round(lerp(213, 162, col))},${Math.round(lerp(255, 240, col))},${a * 0.75 * dimA})`;
           g.beginPath(); g.arc(q.x, q.y, 2, 0, 7); g.fill();
         }
       }
@@ -304,14 +312,14 @@ function build(V) {
         const u = ec(P(t, 1.9 + 0.8 * q.d, 1.1)); if (u <= 0) continue;
         if (q.hot) {
           const h = Math.min(200, H0 * q.v) * u, w = 3.4, gr = g.createLinearGradient(0, q.y, 0, q.y - h);
-          gr.addColorStop(0, "rgba(255,190,220,.62)"); gr.addColorStop(0.3, "rgba(255,95,165,.45)"); gr.addColorStop(1, "rgba(214,31,105,0)");
+          gr.addColorStop(0, "rgba(255,226,170,.62)"); gr.addColorStop(0.3, "rgba(255,181,71,.45)"); gr.addColorStop(1, "rgba(230,130,20,0)");
           g.fillStyle = gr; g.beginPath(); g.moveTo(q.x - w, q.y); g.lineTo(q.x + w, q.y); g.lineTo(q.x, q.y - h); g.closePath(); g.fill();
           const rg = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 10);
-          rg.addColorStop(0, `rgba(255,95,162,${0.18 * u})`); rg.addColorStop(1, "rgba(255,95,162,0)");
+          rg.addColorStop(0, `rgba(255,181,71,${0.18 * u})`); rg.addColorStop(1, "rgba(255,181,71,0)");
           g.fillStyle = rg; g.fillRect(q.x - 10, q.y - 10, 20, 20);
         } else {
           const h = Math.min(34, H0 * q.v) * u; if (h < 1) continue;
-          g.fillStyle = "rgba(45,212,191,.38)"; g.fillRect(q.x - 0.75, q.y - h, 1.5, h);
+          g.fillStyle = "rgba(90,162,240,.38)"; g.fillRect(q.x - 0.75, q.y - h, 1.5, h);
         }
       }
       g.globalCompositeOperation = "source-over";
@@ -324,6 +332,7 @@ function build(V) {
   inn($("r02"), T0 + 1.6, { dy: 14, d: 0.5, b: 0 });
   inn($("r03"), T0 + 2.8, { dy: 14, d: 0.5, b: 0 });
   inn($("r04"), T0 + 4.6, { dy: 14, d: 0.5, b: 0 });
+  inn($("lgm"), T0 + 1.7, { dy: 0, d: 0.5, b: 0 });   // 지도 아래 범례: 점이 주황·파랑으로 물들 때
   inn($("nt0"), T0 + 5.2, { dy: 0, d: 0.5, b: 0 });
   inn($("src0"), T0 + 0.4, { dy: 0, d: 0.5, b: 0 });
 
@@ -360,6 +369,7 @@ function build(V) {
     FN.push((t) => { const r = win(t, B(2) + 3.9, B(3), 0.3); pi.style.boxShadow = r > 0.01 ? `0 0 0 ${3 * r}px #fff, 0 0 ${26 * r}px ${4 * r}px rgba(244,114,182,.6)` : ""; });
   } else base(call, { o: 0 });
   ["m1", "m2", "m3"].forEach((id, i) => inn($(id), B(2) + 5.0 + i * 0.9, { dx: 30, dy: 0 }));
+  inn($("m4"), B(2) + 7.0, { dy: 0, b: 0 });
 
   // 폰 그림 배율(폰 화면 폭 ÷ 찍은 폰 폭)과 누르는 곳 자리(v.json, 찍은 폰 기준 CSS px)
   const KP = ($("o3p").offsetWidth || 320) / (V.phone?.w || 390);
@@ -388,7 +398,9 @@ function build(V) {
   T($("ph1"), B(4) + 5.6, 0.35, { o: 0 });
   inn($("gp"), B(4) + 0.6, { dy: 24 });
   const gpp = $("gpp"), gMax = Math.max(0, (V.g?.h || 1150) - (gpp.parentNode.offsetHeight || 500) / KP);
-  base(gpp, {}); T(gpp, B(4) + 3.0, 1.4, { y: -Math.min(360, gMax) * KP }, eio); T(gpp, B(4) + 8.0, 1.4, { y: -Math.min(530, gMax) * KP }, eio);
+  // 내려 보는 자리: 코스 카드 머리와 1차(y1 위 200), 2차(y2 위 40), 옛 v.json이면 예전 자리
+  const gy1 = V.g?.y1 != null ? V.g.y1 - 200 : 360, gy2 = V.g?.y2 != null ? V.g.y2 - 40 : 530;
+  base(gpp, {}); T(gpp, B(4) + 3.0, 1.4, { y: -Math.min(gy1, gMax) * KP }, eio); T(gpp, B(4) + 8.0, 1.4, { y: -Math.min(gy2, gMax) * KP }, eio);
   const MAP = MAPV;
   if (MAP) {
     const shopsEl = [...$("mapS").children];
