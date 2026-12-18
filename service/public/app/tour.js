@@ -14,10 +14,10 @@ const mine = ROOM ? store.get("demo." + ROOM) : null;
 const Q = new URLSearchParams(location.search).get("q") === "1";
 const QS = Q ? "&q=1" : "";
 const SK = "tour2." + ROOM + (Q ? ".q" : "");
-if (Q) { const b = document.querySelector(".brand span"); if (b) b.textContent = "핵심만 둘러보기(약 2분)"; document.title = "밤예보 AI · 핵심만 둘러보기(약 2분)"; }
+// 12/18 둘러보기를 하나로(전체·핵심 차이가 작았음), 옛 주소 /tour?q=1도 같은 둘러보기
 const T = { i: 0, p: 0, max: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, wt: null, wq: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); } catch { /* 저장 안 되는 창 */ }
-const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, wq: T.wq, dir: T.dir })); } catch { /* 없음 */ } };
+const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, wq: T.wq, dir: T.dir, p4: T.p4 })); } catch { /* 없음 */ } };
 
 // ---------- 방 ----------
 async function openRoom() {
@@ -195,12 +195,12 @@ async function tap(n, sel) {
   const el = await waitFor(n, sel);
   const keep = HOLES[n];
   HOLES[n] = [sel]; center(n, sel); paint(n);
-  await sleep(330);
+  await sleep(480);
   const cur = find(doc(n), sel) || el;
   if (cur.disabled) throw new Error("화면 속 단추가 아직 눌리지 않아요");
   cur.click();
   HOLES[n] = keep; paint(n);
-  await sleep(140);
+  await sleep(260);
 }
 async function digits(n, act, ds) { for (const c of ds) await tap(n, `[data-act="${act}"][data-k="${c}"]`); }
 
@@ -310,24 +310,41 @@ P.strip = { q: false, lead: "시간대별 흐름 보기", t: "시각마다 평�
   see: "19시~새벽 3시 막대, 점선은 낮 12시에 낸 예보",
   ai: () => [[B.ai1, "낮 12시 예보(점선)와 밤에 고친 예보를 한 줄에 보여 줘요"]],
   good: null, holes: () => ({ guest: [".stripw"] }) };
-P.course = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
-  see: "인원·코스(1차만·2차까지·3차까지)를 고르고 「AI 추천 받기」, 차마다 음식 종류를 AI가 골라 빈자리 있는 골목 가게와 걷는 길까지, 직접 고르거나 「다른 코스 추천」도 돼요",
+// 골목 코스(12/18 다시): 조건 고르기를 먼저 보이고, 「AI 추천 받기」를 따로 눌러 AI가 코스를 짜는 모습이 보이게(한 번에 결과로 건너뛰었음)
+P.cond = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
+  see: "인원(2명)과 코스(1차만·2차까지·3차까지)를 고르면, 아래 「AI 추천 받기」로 AI가 차마다 가게를 골라요",
+  ai: () => [[null, "지금 빈자리가 있는 골목 가게만 고를 수 있게 세어 두었어요"]],
+  good: () => ({ tx: "가입·전화번호 없이 인원과 코스만 고르면 돼요" }),
+  holes: () => ({ guest: ["#qcard"] }) };
+P.course = { via: { l: "AI 추천 받기", b: "AI가 빈자리 보고 코스 짜는 중", min: 1800, done: () => !!doc("guest")?.querySelector('.dock [data-act="take"], [data-act="scan"]'), run: recNow },
+  t: "AI가 차마다 빈자리 있는 골목 가게를 골랐어요",
+  see: "1차·2차마다 음식 종류를 AI가 고르고, 빈자리 있는 골목 가게와 걷는 길까지 나와요, 직접 고르거나 「다른 코스 추천」도 돼요",
   ai: () => [[null, "AI 추천: 차마다 사람들이 많이 가는 종류 순서(직장인 설문 1차 고깃집·횟집, 2차 호프, 외국어는 서울관광재단 외국인 조사)로, 지금 빈자리 있는 종류만"], [B.cl, `코스를 고른 이유 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 지도에 23시 큰길 붐빔 예보"], [null, "가게마다 남은 빈자리만큼만 보내 한 가게로 몰리지 않아요"]],
   good: () => ({ tx: "광고비로 순서를 바꾸지 않고, 빈자리와 거리로만 골라요" }),
   holes: () => ({ guest: ["ol.course, .tk, .tkt"] }) };
-P.crowd = { via: { l: "다른 손님 3팀 먼저 보내기", done: () => !!T.crowd || !!ticket(), run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "다른 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(800); } },
+P.crowd = { via: { l: "다른 손님 3팀 먼저 보내기", b: "다른 손님 3팀에게 빈자리만큼 나눠 주는 중", min: 1800, done: () => !!T.crowd || !!ticket(), run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "다른 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(800); } },
   t: "한 가게로 몰지 않고 빈자리만큼 나눠 보내요",
   see: "다른 손님 3팀(4·3·2명)이 먼저 코스를 받아 자리가 찬 가게는 빠지고, 남은 빈자리로 코스가 다시 나와요",
   ai: () => [[null, "가게마다 빈자리 수를 넘지 않게 나눠 보내요"]],
   good: () => { const t = (T.crowd || []).filter((x) => x.stops?.length); if (!t.length) return null; const shops = new Set(t.map((x) => x.stops[0])), moved = t.find((x) => x.full?.length);
-    return { n: `${t.length}팀 → ${shops.size}곳`, u: "", cap: moved ? `${moved.people}명 팀은 자리가 찬 ${moved.full[0]} 대신 ${ro(moved.stops[0])}` : `다른 손님 ${t.length}팀이 빈자리만큼 골목 가게로`, short: `${t.length}팀을 ${shops.size}곳에 나눔` }; },
-  holes: () => ({ guest: ["ol.course"] }) };
-P.coupon = { via: { l: "4명으로 바꾸고 쿠폰 받기", done: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
+    // 팀마다 어디로 갔는지 줄로(숫자만 보이고 지나갔음, 12/18): 자리가 찬 가게는 지우고 다른 가게로
+    const rows = t.map((x) => ({ k: `${x.people}명 팀`, from: x.full?.[0] || "", to: x.stops[0] }));
+    return { n: `${t.length}팀 → ${shops.size}곳`, u: "", rows, cap: moved ? `${moved.people}명 팀은 자리가 찬 ${moved.full[0]} 대신 ${ro(moved.stops[0])}` : `다른 손님 ${t.length}팀이 빈자리만큼 골목 가게로`, short: `${t.length}팀을 ${shops.size}곳에 나눔` }; },
+  holes: () => ({ guest: [(d) => d.querySelector("ol.course > li") || d.querySelector("ol.course")] }) };
+P.ppl = { via: { l: "4명으로 바꾸고 다시 추천", b: "4명 자리가 있는 가게로 다시 고르는 중", min: 1500, done: () => !!T.p4 || !!ticket(),
     run: async () => {
       if (doc("guest")?.querySelector('[data-act="redo"]')) { await tap("guest", '[data-act="redo"]'); await waitFor("guest", ".qform", 9000); }
-      for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]'); await sleep(150); }
-      await recNow();
-      await tap("guest", '[data-act="take"]'); await waitFor("guest", '[data-act="scan"]', 9000); } },
+      for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]'); await sleep(300); }
+      await recNow(); T.p4 = true; save(); } },
+  t: "4명이면 4명이 앉을 수 있는 가게로 다시 골라요",
+  see: "인원을 4명으로 바꾸면 빈자리가 4석이 안 되는 가게는 빠지고, 코스가 다시 나와요",
+  ai: () => [[null, "인원·빈자리·거리로 다시 골라요, 광고비로 순서를 바꾸지 않아요"]],
+  good: () => ({ tx: "자리가 없는 가게로 보내 헛걸음하게 하지 않아요" }),
+  holes: () => ({ guest: [(d) => d.querySelector("ol.course > li") || d.querySelector("ol.course")] }) };
+P.coupon = { via: { l: "이 코스로 쿠폰 받기", b: "쿠폰 받는 중", min: 1000, done: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
+    run: async () => {
+      if (!doc("guest")?.querySelector('.dock [data-act="take"]')) await recNow();
+      await tap("guest", '.dock [data-act="take"]'); await waitFor("guest", '[data-act="scan"]', 9000); } },
   t: "가입·전화번호 없이 쿠폰을 받아요",
   see: "코스 가게마다 할인 쿠폰, 사장님 앱에는 「방문 예정 4명」이 바로 떠요",
   ai: () => [[null, "할인은 인원 × 1인 할인, 결제 금액의 20%를 넘지 않게 정해진 계산식으로"]],
@@ -383,7 +400,7 @@ P.wing = { via: { l: "웨이팅 신청", done: () => !!doc("guest")?.querySelect
   good: () => { const w = doc("guest")?.querySelector(".wcard:not(.call):not(.end) .wd")?.textContent?.trim(); if (w && w !== T.wq) { T.wq = w; save(); }
     return { tx: "줄 앞에 서 있지 않고, 기다리는 동안 골목 가게에서 1차를 해요", short: T.wq || "" }; },
   holes: () => ({ guest: [".wcard"], owner: [(d) => { const w = myWait(); return (w && d.querySelector(`[data-a="waitCall"][data-id="${w}"]`)?.closest("li")) || d.querySelector(".list li:last-child"); }] }) };
-P.wcall = { via: { l: "사장님: 이 팀 호출 누르기", done: () => !!doc("guest")?.querySelector(".wcard.call"),
+P.wcall = { q: false, via: { l: "사장님: 이 팀 호출 누르기", done: () => !!doc("guest")?.querySelector(".wcard.call"),
     run: async () => { const w = myWait(); await tap("owner", w ? `[data-a="waitCall"][data-id="${w}"]` : ".list li:last-child [data-a=\"waitCall\"]"); await waitFor("guest", ".wcard.call", 15000); } },
   t: "차례가 되면 폰으로 호출해요",
   see: "호출을 받으면 손님 앱에 「입장 차례예요」, 10분 안에 가게로, 관리판에는 호출 뒤 지난 시간",
@@ -445,9 +462,27 @@ P.stats = { q: false, lead: "일·월·년 통계 보기", t: "발달상권 10�
   good: null, enter: async () => { F.city.ifr.contentWindow.location.hash = "stats"; await sleep(300); },
   holes: () => ({ city: [".sts .sbars"] }) };
 
+// 사업 계획(12/18, 사업성이 보이게): /biz 사업화 계획 화면, 숫자는 그 화면(bizchart.js S)과 같음
+const bizSec = (id) => (d) => d.getElementById(id)?.closest("section") || d.getElementById(id);
+P.biz0 = { t: "골목 결제 기록이 쌓이면 돈이 도는 구조예요",
+  see: "5년 매출(수익원별)과 비용 그래프, 2028년 흑자 전환, 2031년 매출 연 70.6억 원(추정)",
+  ai: () => [[null, "서울시 화면에 쌓인 골목 결제·쿠폰 기록이 그대로 청구와 성과의 근거가 돼요"]],
+  good: () => ({ tx: "서울 야간 가게 매출 연 11.1조 원 중 주요 번화가 1.7조 원부터 들어가요(서울시 상권분석서비스 2025)" }),
+  holes: () => ({ city: ["#chart"] }) };
+P.biz1 = { lead: "누가 얼마를 내는지 보기", t: "가게·자치구·기업이 얻는 만큼 내요",
+  see: "골목 가게는 보낸 방문객 한 팀 1,000원, 자치구는 연 2,000만 원(행사 날 인파 예보·골목 통계), 관광 기업은 연 600만 원, 귀가 연결은 1명당 500원",
+  ai: () => [[null, "가게 수수료는 계산대 QR로 쿠폰이 쓰인 건만 세요"]],
+  good: () => ({ tx: "가게는 손님이 실제로 와서 쿠폰을 쓴 만큼만 내요, 안 오면 0원" }),
+  holes: () => ({ city: [bizSec("wH")] }) };
+P.biz2 = { lead: "대·중견기업 공동 시험 보기", t: "대·중견기업과 시범 8주를 함께 시험해요",
+  see: "통신·결제·택시·편의점·호텔이 시범 8주에 함께 시험할 것과 기대 효과",
+  ai: () => [[B.ai1, "통신사 실시간 유동인구로 매시간 예보해 적중률을 비교해요"]],
+  good: () => ({ tx: "시범 8주 목표: 이용 1만 명, 참여 가게 100곳, 참여 가게 야간 매출 대조 상권보다 15% 더" }),
+  holes: () => ({ city: [bizSec("cH")] }) };
+
 // 단계: c 머리 이름, who 카드 위 이름, enter 화면 준비(차례가 바뀌어도 그대로인 것), ps 차례
 const ALL = [
-  { c: "대회장 성수", who: "실시간 예보 현황 · 지금", ps: [P.venue, P.scan],
+  { c: "서울 밤 예보", who: "서울시 · 실시간 예보 현황", ps: [P.venue, P.scan],
     enter: async () => { label("city", "실시간 예보 현황 · 대회장 성수"); show(["city"]); await setSrc("city", `/now?pin=${encodeURIComponent(VENUE)}`); T.venue = await venue(); save(); } },
   { c: "낮 12시 예보", who: "사장님 앱 · 낮 12시", ps: [P.noon, P.quiet], enter: () => ownerAt("fc") },
   { c: "18시 할인", who: "사장님 앱 · 18시", ps: [P.offer, P.pv], enter: () => ownerAt("offer") },
@@ -463,13 +498,14 @@ const ALL = [
       await Promise.all([setSrc("guest", guestUrl()), setSrc("owner", `/wait?r=${ROOM}&s=${encodeURIComponent(w.id)}&k=${encodeURIComponent(mine.keys[w.id])}`)]);
       if (!doc("guest")?.querySelector(".wcard")) { await tap("guest", '[data-act="list"]'); await waitFor("guest", ".bigr", 8000).catch(() => null); }
     } },
-  { c: "골목 코스", who: "손님 앱 · 종로·을지로", ps: [P.course, P.crowd, P.coupon],
+  { c: "골목 코스", who: "손님 앱 · 종로·을지로", ps: [P.cond, P.course, P.crowd, P.ppl, P.coupon],
     enter: async () => {
       await setClock(22);
       const w = myWait();
       if (w && T.wt?.id) await api("waitSeat", { shop: T.wt.id, key: mine.keys[T.wt.id], id: w }).catch(() => null); // 웨이팅 단계에서 호출받은 손님은 큰길 가게에 들어간 것으로(손님 앱 맨 위 호출 카드 정리)
       label("guest", "손님 앱 · 종로·을지로"); show(["guest"]); await setSrc("guest", guestUrl(), !!w);
-      await recNow();
+      // 조건 고르기 칸으로 돌림(앞서 추천을 받아 둔 방이면), 「AI 추천 받기」는 다음 차례 단추가 누름
+      if (!ticket() && doc("guest")?.querySelector('[data-act="redo"]')) await tap("guest", '[data-act="redo"]').catch(() => null);
     } },
   { c: "가게에 문의", who: "손님 앱 + 사장님 앱", ps: [P.dm, P.dmo, P.dma, P.dmh],
     enter: async () => {
@@ -504,11 +540,23 @@ const ALL = [
       await setSrc("city", `/city?r=${ROOM}#today`);
     } },
 ];
-// 핵심만: 사장님 예보·할인을 한 단계로, 차례 가운데 q:false는 뺌
+// 사업 계획 단계: 서울시 화면 틀에 /biz
+const BIZ = { c: "사업 계획", who: "사업화 계획", ps: [P.biz0, P.biz1, P.biz2],
+  enter: async () => { label("city", "사업화 계획"); show(["city"]); await setSrc("city", "/biz"); } };
 const merge = (a, b, c, who) => ({ c, who, ps: [...a.ps, ...b.ps], enter: b.enter, enters: [a.enter, b.enter] });
-// 핵심(12/18 다시): 예보 → 나눠 보냄 → 계산 → 서울시 기록 다섯 단계만(웨이팅·문의·택시는 전체 둘러보기에)
-const STEPS = (Q ? [merge(ALL[1], ALL[2], "사장님 예보·할인", "사장님 앱"), ALL[3], ALL[5], ALL[7], ALL[9]] : ALL)
-  .map((s) => ({ ...s, ps: Q ? s.ps.filter((p) => p.q !== false) : s.ps }));
+// 하나로 합친 둘러보기(12/18): 서울시 → 사장님 → 손님 → 사장님 → 서울시 → 사업 계획, 웨이팅·택시는 빼고(손님 앱에는 그대로)
+const STEPS = [ALL[0], merge(ALL[1], ALL[2], "사장님 예보·할인", "사장님 앱"), ALL[3], ALL[5], ALL[6], ALL[7], ALL[9], BIZ];
+// 단계 마지막 차례에 다음 단계로 넘어가는 까닭 한 줄(흐름이 끊기지 않게)
+const BRIDGE = [
+  "이 예보가 낮 12시에 골목 가게 사장님 앱으로 가요, 시연은 시범 상권 종로·을지로의 지난 9월 11일(금) 밤이에요",
+  "밤 10시, 사장님이 건 할인이 손님 앱에 떠요",
+  "붐빌 시각을 봤으니, 큰길 대신 빈자리 있는 골목 코스를 받아요",
+  "코스 가게에 가기 전에 자리를 물어볼 수 있어요",
+  "가게에 가서 계산할 때 쿠폰 할인이 들어가요",
+  "이 계산 한 건이 서울시 화면에 바로 쌓여요",
+  "이 기록이 쌓이면 누가 얼마를 내는지 볼게요",
+];
+STEPS.forEach((s, j) => { if (BRIDGE[j]) s.bridge = BRIDGE[j]; });
 // 합친 단계는 차례가 어느 쪽에서 왔는지에 따라 사장님 앱 칸을 바꿈(낮 12시 칸 ↔ 18시 칸)
 const phEnter = async (S, ph) => { if (ph.focus) { focus("owner", ph.focus); if (S.enters && ph.focus === "offer" && !(await snap())?.prep) await S.enters[1](); } if (ph.enter) await ph.enter(); };
 
@@ -524,14 +572,15 @@ function guide() {
   if (T.i >= STEPS.length) return endGuide();
   const S = STEPS[T.i], ph = S.ps[T.p], good = ph.good ? ph.good() : null, ai = ph.ai ? ph.ai() : null;
   const nx = S.ps[T.p + 1], willTap = !!(nx?.via && !nx.via.done?.());
+  const note = !nx && S.bridge ? S.bridge : ph.note;
   const dots = S.ps.length > 1 ? `<span class="pd" aria-label="차례 ${T.p + 1} / ${S.ps.length}">${S.ps.map((_, j) => `<i class="${j < T.p ? "d" : j === T.p ? "on" : ""}"></i>`).join("")}</span>` : "";
   const aiRow = ai?.length ? `<div><dt>${ai.some(([b]) => b) ? "AI가 한 일" : "서비스가 한 일"}</dt><dd class="ail">${ai.map(([b, t]) => b ? `<p><span class="badge ${b[0]}">${b[1]}</span><span>${esc(t)}</span></p>` : `<p class="nb">${esc(t)}</p>`).join("")}</dd></div>` : "";
-  const goodRow = good ? `<div class="good"><dt>좋은 점</dt><dd>${good.tx ? `<p class="gtx">${esc(good.tx)}</p>` : `<p class="big">${esc(String(good.n))}${good.u ? `<small>${esc(good.u)}</small>` : ""}</p><p class="gc">${esc(good.cap)}</p>${good.sub ? `<p class="gs">${esc(good.sub)}${/경보 정확도/.test(good.u || "") ? ` · <a href="/ai" target="_blank" rel="noopener">AI 검증 결과</a>` : ""}</p>` : ""}`}</dd></div>` : "";
+  const goodRow = good ? `<div class="good"><dt>좋은 점</dt><dd>${good.tx ? `<p class="gtx">${esc(good.tx)}</p>` : `<p class="big">${esc(String(good.n))}${good.u ? `<small>${esc(good.u)}</small>` : ""}</p><p class="gc">${esc(good.cap)}</p>${good.rows?.length ? `<ul class="tm">${good.rows.map((r) => `<li><b>${esc(r.k)}</b><span>${r.from ? `<s>${esc(r.from)}</s> 자리 모자람 → ` : "→ "}${esc(r.to)}</span></li>`).join("")}</ul>` : ""}${good.sub ? `<p class="gs">${esc(good.sub)}${/경보 정확도/.test(good.u || "") ? ` · <a href="/ai" target="_blank" rel="noopener">AI 검증 결과</a>` : ""}</p>` : ""}`}</dd></div>` : "";
   $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>${T.i + 1} / ${STEPS.length}</b> · ${esc(S.who)}</p>${dots}</div>
     <h1 class="gt">${esc(txt(ph.t))}</h1>
     <dl class="rows"><div><dt>여기서 볼 것</dt><dd>${esc(txt(ph.see))}</dd></div>${aiRow}${goodRow}</dl>
     ${T.err ? `<p class="err" role="alert">${esc(T.err)}</p>` : ""}
-    <div class="go">${ph.note ? `<p class="note">${esc(ph.note)}</p>` : ""}
+    <div class="go">${note ? `<p class="note">${esc(note)}</p>` : ""}
       <div class="btns"><button class="back" data-act="prev" ${(T.i === 0 && T.p === 0) || T.busy ? "disabled" : ""}>← 이전</button>
       <button class="cta${willTap ? "" : " next"}" data-act="do" ${T.busy ? "disabled" : ""}>${T.busy ? `<i class="spin" aria-hidden="true"></i>화면에서 누르는 중` : `${esc(btnLabel())} →`}</button></div>
       <p class="hint">${willTap ? `단추를 누르면 ${side()} 화면의 실제 단추를 대신 눌러요` : `${side()} 화면을 직접 눌러 봐도 돼요`}${T.i + 1 < STEPS.length ? ` · <button class="skip" data-act="skip" ${T.busy ? "disabled" : ""}>이 단계 건너뛰기</button>` : ""}</p>
@@ -562,10 +611,10 @@ function endGuide() {
   $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>둘러보기 끝</b></p></div><h1 class="gt">오늘 밤 붐빌 동네를 AI가 미리 읽고, 손님을 빈자리 있는 골목 가게로 나눠요</h1>
     <dl class="rows"><div><dt>쓰인 AI</dt><dd class="ail">
       <p><span class="badge ai1">붐빔 예보 AI</span><span>서울 생활인구로 배워 오늘 밤 동네마다 붐빌 시각을 미리 알려요</span></p>
-      <p><span class="badge cl">밤 비서 AI</span><span>할인 안내 문구·번역, 코스 고른 이유, 오늘 밤 행사 찾기${esc(offAI())}</span></p>${Q ? "" : `
-      <p><span class="badge ai2">귀가 예보 AI</span><span>수도권 생활이동으로 배워 새벽 1시쯤 구마다 갈 사람 수를 알려요</span></p>`}</dd></div></dl>
+      <p><span class="badge cl">밤 비서 AI</span><span>할인 안내 문구·번역, 코스 고른 이유, 오늘 밤 행사 찾기${esc(offAI())}</span></p>
+      <p><span class="badge ai2">귀가 예보 AI</span><span>수도권 생활이동으로 배워 새벽 1시쯤 구마다 갈 사람 수를 알려요</span></p></dd></div></dl>
     <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기 →</a>
-      <div class="nav2"><button data-act="prev">← 이전</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">전체 둘러보기(약 5분)</a>` : `<a href="/tour?q=1">핵심만 둘러보기(약 2분)</a>`}</div></div>`;
+      <div class="nav2"><button data-act="prev">← 이전</button><button data-act="again">새 방에서 다시</button></div></div>`;
   chips();
 }
 
@@ -593,7 +642,12 @@ async function next() {
   if (!nx) return goStep(T.i + 1);
   T.busy = true; T.err = ""; guide();
   try {
-    if (nx.via && !nx.via.done?.()) await nx.via.run();
+    if (nx.via && !nx.via.done?.()) {
+      // 누르는 동안 무엇을 하는지·몇 초를 단추에(너무 빨리 지나가 AI가 일하는 게 안 보였음, 12/18), 짧아도 min만큼은 보임
+      const t0 = Date.now(), b = () => $("guide").querySelector('[data-act="do"]');
+      const tick = setInterval(() => { const e = b(); if (e) e.innerHTML = `<i class="spin" aria-hidden="true"></i>${esc(nx.via.b || "화면에서 누르는 중")} ${Math.round((Date.now() - t0) / 1000)}초`; }, 250);
+      try { await nx.via.run(); const left = (nx.via.min || 900) - (Date.now() - t0); if (left > 0) await sleep(left); } finally { clearInterval(tick); }
+    }
     T.p++; save();
     await showPhase();
   } catch (e) { T.err = `${e.message}. 한 번 더 누르거나 ${side()} 화면을 직접 눌러 주세요`; }
