@@ -1,7 +1,7 @@
 // 서비스 첫 화면(start.html). 12/15 15시 18분 기획자 지시로 다시 만듦
 // 고용24 일터 미리보기 소개와 같은 방식: 물체마다 「언제 어디로」를 적어 두고 시각 t의 모습을 계산해 그림,
 // 화면 안에서 일이 차례로 일어나고(자료가 AI로 날아가 앉음, 막대가 차오름, 마우스가 단추를 누름, 손님 점이 골목 빈자리로 감), 아래에 영상 조작 줄(재생·멈춤, 5초 뒤로, 장면 이름, 장면마다 나뉜 위치 막대, 크게 보기)
-// 이야기는 시간 순서: 데이터 읽기 → 예보 → 저녁 6시 사장님 할인 → 밤 10시 손님 골목으로 → 묻고 방문 예약 → 아침 7시 서울시 통계
+// 이야기는 시간 순서: 데이터 읽기 → 예보 → 저녁 6시 사장님 할인 → 밤 10시 손님 골목으로 → 묻고 방문 예약 → 같은 밤 서울시 결과(그림 속 「오늘 밤 지금까지」와 같은 밤)
 // #117(12/17 기획자 지시): 장면 1·3·4·5·6의 화면은 실제 서비스를 찍은 그림(tools/영상화면_찍기.mjs → public/img/v)
 // 숫자는 손으로 쓰지 않음: 기본 판 스냅샷(GET /api/live, 9월 11일 밤 다시 보기)과 verify.json(score.js와 같은 말)
 // 폰(640 아래)은 무대를 숨기고 멈춘 칸(.pflow)을 보임, 같은 숫자를 data-k로 함께 채움
@@ -90,9 +90,15 @@ function picture(d, V) {
   const three = [];
   for (const o of OPEN) if (three.length < 3 && inV(o) && three.every((t) => Math.hypot(q(t).x - q(o).x, q(t).y - q(o).y) >= 56)) three.push(o);
   for (const o of OPEN) if (three.length < 3 && !three.includes(o)) three.push(o);
-  // 몰리는 집(맨 앞 = jamK)은 장면 3 사장님 가게(보통 비는 집)도, 손님 폰 코스 1차(그림 속 우기식당, ba)도 아닌 집으로: 장면끼리 말이 어긋나지 않게
-  const keep = new Set([shopO?.id, V?.g?.shop || "ba"]), jx = three.findIndex((o) => !keep.has(o.x.id));
-  if (jx > 0) three.unshift(three.splice(jx, 1)[0]);
+  // 손님 폰(그림 g1)이 보이는 코스 두 집을 지도의 「나눠 보낸」 두 집으로(폰과 지도가 같은 가게를 가리키게, v.json g.course)
+  // 몰리는 집(맨 앞 = jamK, 끝에 「만석」)은 그 두 집, 장면 3 사장님 가게, 장면 5·6 가게, 장면 8 서울시 기록(c.rec)에 나오는 가게가 아닌 집으로: 만석인 가게로 손님이 간 기록처럼 보이지 않게
+  const crs = (V?.g?.course || []).map((id) => OPEN.find((o) => o.x.id === id)).filter((o) => o && inV(o));
+  const keep = new Set([shopO?.id, V?.wa?.shop, V?.dm?.shop, ...(V?.g?.course || []), ...(V?.c?.rec || [])].filter(Boolean));
+  //   두 집과 100m(그림 56칸) 넘게 떨어진 집을 먼저, 없으면 80m(44칸) 넘게(이름표가 겹치지 않을 만큼)
+  const far = (o, list, m) => list.every((t) => Math.hypot(q(t).x - q(o).x, q(t).y - q(o).y) >= m);
+  const jam = crs.length === 2 && [56, 44, 0].reduce((got, m) => got || OPEN.find((o) => !keep.has(o.x.id) && inV(o) && far(o, crs, m)), null);
+  if (jam) three.splice(0, 3, jam, ...crs);
+  else { const jx = three.findIndex((o) => !keep.has(o.x.id)); if (jx > 0) three.unshift(three.splice(jx, 1)[0]); }
   $("mapS").innerHTML = three.map((o) => `<div class="shp" data-id="${esc(o.x.id)}">${picOf(o.x.id) ? `<img src="/img/${esc(picOf(o.x.id))}.jpg" alt="">` : `<span class="nopic"></span>`}<b>${esc(o.x.name)}</b><div class="seat">${'<i></i>'.repeat(Math.min(o.f, 8))}</div><span><em>0명</em> / 빈자리 <u class="fr">${o.f}</u>석<b class="wt"></b></span><div class="que"></div></div>`).join("");
   mapDraw(three);
 }
@@ -218,7 +224,7 @@ const CH = [
   [33.5, "미리 잡기", "할인 시간 빈자리는 미리 잡아요", "밤 10:00", 1],
   [40.5, "문의하고 예약", "가게에 바로 묻고 예약까지", "밤 10:06", 1],
   [52, "택시 합승", "막차 놓쳐도 같은 방향끼리 합승", "밤 12:00", 1],
-  [60, "서울시 결과", "다음 날 아침, 서울시는 결과를 봐요", "아침 7:00", 0],
+  [60, "서울시 결과", "같은 밤, 서울시도 바로 결과를 봐요", "", 1],   // 12/18: 그림 속 서울시 화면이 「오늘 밤 지금까지」라 아침 시계를 빼고 같은 밤으로(장면 7 밤 12시보다 이른 시각을 적으면 거꾸로 가 보여 시계 없이)
 ];
 const END = 66.5;
 const B = (i) => CH[i][0];
@@ -248,14 +254,14 @@ function build(V) {
     const hh = i === 0 && t < T0 + 4.0 ? "서울 밤 매출은 어디로 몰릴까요?" : CH[i][2];   // 장면 0: 답을 먼저 말하지 않고 그림이 답을 보인 뒤 답 문장
     if (capK.textContent !== kk) capK.textContent = kk;
     if (capH.textContent !== hh) capH.textContent = hh;
-    if (clkT.textContent !== CH[i][3]) { clkT.textContent = CH[i][3]; clk.classList.toggle("nt", !!CH[i][4]); clk.classList.toggle("am", i === CH.length - 1); }
+    if (clkT.textContent !== CH[i][3]) { clkT.textContent = CH[i][3]; clk.classList.toggle("nt", !!CH[i][4]); }
     clk.style.opacity = CH[i][3] ? k : 0;
   });
 
-  // 하늘: 낮(장면 1·2) → 저녁·밤(장면 3~7, 12월 저녁 6시는 이미 어두움) → 아침(장면 8), 장면이 바뀔 때 0.9초 동안 섞임
+  // 하늘: 낮(장면 1·2) → 저녁·밤(장면 3~8, 12월 저녁 6시는 이미 어두움), 장면이 바뀔 때 0.9초 동안 섞임
   const skyD = $("skyD"), skyN = $("skyN"), skyM = $("skyM"), nt1 = !!CH[1][4];
   FN.push((t) => {
-    const n = Math.max(1 - P(t, -0.9, 0.9), nt1 ? 1 - P(t, B(2) - 0.4, 0.9) : 0, P(t, B(3) - 0.4, 0.9) * (1 - P(t, B(8) - 0.4, 0.9))), m = P(t, B(8) - 0.4, 0.9);   // 장면 0은 밤, 장면 1은 찍은 시각이 밤이면 밤
+    const n = Math.max(1 - P(t, -0.9, 0.9), nt1 ? 1 - P(t, B(2) - 0.4, 0.9) : 0, P(t, B(3) - 0.4, 0.9)), m = 0;   // 장면 0은 밤, 장면 1은 찍은 시각이 밤이면 밤, 장면 8도 같은 밤
     skyN.style.opacity = n; skyM.style.opacity = m; skyD.style.opacity = 1 - Math.max(n, m);
   });
   const exm = document.querySelector(".exm");
@@ -392,7 +398,9 @@ function build(V) {
   T($("ph1"), B(4) + 5.6, 0.35, { o: 0 });
   inn($("gp"), B(4) + 0.6, { dy: 24 });
   const gpp = $("gpp"), gMax = Math.max(0, (V.g?.h || 1150) - (gpp.parentNode.offsetHeight || 500) / KP);
-  base(gpp, {}); T(gpp, B(4) + 3.0, 1.4, { y: -Math.min(360, gMax) * KP }, eio); T(gpp, B(4) + 8.0, 1.4, { y: -Math.min(530, gMax) * KP }, eio);
+  // 내려 보는 자리: 코스 카드 머리와 1차(y1 위 200), 2차(y2 위 40), 옛 v.json이면 예전 자리
+  const gy1 = V.g?.y1 != null ? V.g.y1 - 200 : 360, gy2 = V.g?.y2 != null ? V.g.y2 - 40 : 530;
+  base(gpp, {}); T(gpp, B(4) + 3.0, 1.4, { y: -Math.min(gy1, gMax) * KP }, eio); T(gpp, B(4) + 8.0, 1.4, { y: -Math.min(gy2, gMax) * KP }, eio);
   const MAP = MAPV;
   if (MAP) {
     const shopsEl = [...$("mapS").children];

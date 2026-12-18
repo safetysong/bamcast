@@ -1,7 +1,7 @@
 // 소개 영상(첫 화면 1분 소개)에 넣을 실제 서비스 화면 찍기(#117, 12/17 10시 09분 기획자 지시)
 //   장면 1: 실시간 예보 현황(/now)의 「AI가 방금 한 일」 칸이 한 줄씩 차는 모습(배포판에서 GET으로 받아 둔 자료를 끼움)
 //   장면 3: 사장님 앱 18:00 준비 「오늘 밤 제안」 → 할인 등록
-//   장면 4: 손님 앱 22시 첫 화면(코스)
+//   장면 4: 손님 앱 22시 첫 화면(코스), 소개 영상 지도판에 두 집이 함께 보이는 코스(지도도 이 두 집으로 나눠 보냄)
 //   장면 5 미리 잡기: 손님 앱 「오늘 밤 자리 미리 잡기」 4명 → 할인 시간 한 줄 → 미리 잡기 → 티켓(12/18 밤, 웨이팅에서 바꿈)
 //   장면 6 질문하기: 쿠폰을 받지 않은 영어 손님이 가게에 묻고 사장님이 AI 추천 답변을 누름, 방문 예약
 //   장면 7 택시 합승: 밤 12시 손님 첫 화면 막차 띠 → 방향 고르기·본인 인증 → 합승 매칭 완료
@@ -109,16 +109,32 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await p.waitForSelector('[data-act="rec"]'); // #145(12/18): 조건 고르는 칸 → 「추천 받기」
   await p.locator('.dock [data-act="rec"]').click();
   await p.waitForSelector('[data-act="take"]');
+  // 소개 영상 장면 4 지도판에 두 집이 함께 보이는 코스가 나올 때까지 「다른 코스 추천」(지도판 안쪽·서로 100m 넘게, app/start.js 장면 4와 같은 기준)
+  const inMap = () => p.evaluate(async () => {
+    const { xyOf } = await import("/app/nvbase.js");
+    const ids = [...document.querySelectorAll(".course .stop[data-id]")].map((e) => e.dataset.id);
+    const d = await (await fetch(`/api/live${location.search}`)).json();
+    const xy = ids.map((id) => { const s = d.shops.find((x) => x.id === id); return s && Array.isArray(s.ll) ? xyOf(s.ll) : null; });
+    const ok = ids.length === 2 && xy.every((q) => q && q[0] > 150 && q[0] < 350 && q[1] > 34 && q[1] < 226) && Math.hypot(xy[0][0] - xy[1][0], xy[0][1] - xy[1][1]) >= 56;
+    return { ids, ok };
+  });
+  let crs = await inMap();
+  for (let i = 0; i < 6 && !crs.ok; i++) { await p.locator('[data-act="alt"]').first().click(); await sleep(500); crs = await inMap(); }
+  if (!crs.ok) errors.push("guest22: 지도판에 두 집이 보이는 코스가 없음");
   await p.evaluate(() => window.scrollTo(0, 0));
+  await p.mouse.move(1, 300);   // 「다른 코스 추천」을 누른 마우스가 맨 위로 올린 지도 위에 남아 가게 말풍선이 뜨지 않게
   await p.waitForSelector(".amap.nv", { timeout: 12000 }).catch(() => errors.push("guest22: 네이버 지도가 안 뜸")); await sleep(3500); // 지도 조각이 다 그려질 때까지
   const dock = p.locator(".dock").first();
   const db = await box(dock);
   await jpg(p, "gd", { clip: { x: 0, y: db.y, width: PW, height: PH - db.y } });
-  await p.addStyleTag({ content: ".dock{visibility:hidden!important}" });
+  // 「오늘 밤 자리 미리 잡기」 칸(장면 5에서 따로 보임)은 숨겨 지도 바로 아래 코스 카드가 오게
+  await p.addStyleTag({ content: ".dock{visibility:hidden!important} #book{display:none!important}" }); await sleep(300);
   const full = await p.evaluate(() => document.documentElement.scrollHeight);
-  const H = Math.min(full, 1150);
+  // y1: 코스 카드(1차) 위, y2: 2차 위, 문서 맨 위 기준 CSS px(영상이 이 자리로 내려 봄)
+  const at = await p.evaluate(() => { const c = document.querySelector(".course"), st = document.querySelectorAll(".course > li:not(.gap)"), y = (e) => (e ? Math.round(e.getBoundingClientRect().top + scrollY) : null); return { c: y(c), s2: y(st[1]), end: c ? Math.round(c.getBoundingClientRect().bottom + scrollY) : 0 }; });
+  const H = Math.min(full, Math.max(1150, at.end + 40));
   await jpg(p, "g1", { fullPage: true, clip: { x: 0, y: 0, width: PW, height: H } });
-  M.g = { h: H, dock: PH - db.y };
+  M.g = { h: H, dock: PH - db.y, course: crs.ids, y1: at.c, y2: at.s2 };
   await ctx.close();
 }
 
@@ -232,7 +248,9 @@ const room = R.room, admin = R.admin, keys = R.keys;
   // 영상이 내려 보는 자리: 예보와 실제 그래프 칸 위(y1)와 일·월·년 통계 칸 위(y2), 문서 맨 위 기준 CSS px
   // y0: 「오늘 밤 지금까지」 결과 칸 위(골목 가게로 간 비율·쿠폰·할인·택시 합승), 장면 8은 여기부터 보임
   const at = await p.evaluate(() => { const y = (q) => { const e = document.querySelector(q); return e ? Math.round(e.getBoundingClientRect().top + scrollY) : null; }; return { now: y('section[aria-label="오늘 밤 지금까지"]'), chart: y("#chart"), rep: y("#stats") }; });
-  M.c = { w: 1280, h: H, y0: at.now != null ? Math.max(0, at.now - 16) : null, y1: at.chart != null ? Math.max(0, at.chart - 60) : null, y2: at.rep != null ? Math.max(0, at.rep - 16) : null };
+  // rec: 「방금 일어난 일」에 이름이 나오는 가게(소개 영상 장면 4 지도에서 「만석」 가게로 고르지 않음)
+  const rec = await p.evaluate(async () => { const tx = document.querySelector(".evw")?.textContent || ""; const d = await (await fetch(`/api/live${location.search}`)).json(); return (d.shops || []).filter((s) => tx.includes(s.name)).map((s) => s.id); });
+  M.c = { w: 1280, h: H, y0: at.now != null ? Math.max(0, at.now - 16) : null, y1: at.chart != null ? Math.max(0, at.chart - 60) : null, y2: at.rep != null ? Math.max(0, at.rep - 16) : null, rec };
   await ctx.close();
 }
 

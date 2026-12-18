@@ -22,7 +22,7 @@
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
 /* 서비스 첫 화면(12/15 15시 18분 기획자 지적으로 다시): 위 제목·단추, 아래 1분 소개 영상(고용24 일터 미리보기 방식: 화면 안에서 일이 차례로 일어나고, 아래 영상 조작 줄)
-   이야기는 시간 순서: 낮 12시 데이터 읽기 → 예보 → 사장님 할인 → 밤 9시 40분 손님 골목으로 → 묻고 방문 예약 → 아침 7시 서울시 통계 */
+   이야기는 시간 순서: 낮 12시 데이터 읽기 → 예보 → 사장님 할인 → 밤 9시 40분 손님 골목으로 → 묻고 방문 예약 → 택시 합승 → 같은 밤 서울시 결과 */
 body { background: var(--bg); color: var(--t1); }
 
 /* 머리줄: 본문과 다른 바탕·아래 선으로 나눔(C-N1215클라우8) */
@@ -95,7 +95,7 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .st { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; transform-origin: 0 0; overflow: hidden; font-size: 20px; cursor: default; }
 .st .bgd { position: absolute; inset: 0; background-image: radial-gradient(rgba(157,178,255,.10) 1.3px, transparent 1.5px); background-size: 32px 32px;
   -webkit-mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000, transparent 90%); mask-image: radial-gradient(ellipse 70% 70% at 50% 45%, #000, transparent 90%); }
-/* 하늘: 이야기 속 시각마다 바탕이 바뀜(낮 12시 파란 낮 · 밤 9시 깊은 밤과 달빛 · 아침 7시 새벽빛) */
+/* 하늘: 이야기 속 시각마다 바탕이 바뀜(낮 12시 파란 낮 · 밤 깊은 밤과 달빛, 장면 8 서울시 결과도 같은 밤, 새벽빛 .sky.m은 지금 쓰지 않음) */
 .sky { position: absolute; inset: 0; pointer-events: none; }
 .sky.d { background: radial-gradient(circle at 90% 0%, rgba(253,230,138,.30), rgba(253,230,138,0) 34%), linear-gradient(180deg, #23397E 0%, #172656 48%, #101A3A 100%); }
 .sky.n { background: radial-gradient(circle at 90% 2%, rgba(201,213,255,.20), rgba(201,213,255,0) 28%), linear-gradient(180deg, #04060E 0%, #070B1A 60%, #0B1026 100%); }
@@ -591,7 +591,7 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
           </div></div></div>
         </div>
 
-        <!-- 장면 8 (다음 날 아침 7시): 실제 서울시 화면(어젯밤 예보와 실제) 한 장 -->
+        <!-- 장면 8 (같은 밤): 실제 서울시 화면(오늘 밤 지금까지 결과) 한 장 -->
         <div class="g" id="g8">
           <div class="cityv o" id="city"><div class="chd"><img alt="" data-v="c1"></div><div class="vw"><div class="pan" id="cityp"><img alt="" data-v="c1"></div></div></div>
           <i class="endg" id="endg" aria-hidden="true"></i>
@@ -639,8 +639,8 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       <p class="t2">쿠폰 없이도 묻고, 사장님은 AI 추천 답변을 한 번 눌러 <b>4초 만에 답</b></p><p class="t2" style="font-size:15px">메뉴는 5개 언어, AI 대화는 다른 언어도</p></section>
     <section class="col"><p class="no">7 · 택시 합승</p><h3>막차 놓쳐도 같은 방향끼리 합승</h3>
       <p class="t2">같은 방향·본인 인증한 같은 성별끼리 <b data-k="fare">나눠 내요</b></p><p class="t2" data-k="gather"></p></section>
-    <section class="col"><p class="no">8 · 다음 날 아침</p><h3>다음 날 아침, 서울시는 결과를 봐요</h3>
-      <p class="t2">어젯밤 예보와 실제를 <b>한 장</b>으로</p></section>
+    <section class="col"><p class="no">8 · 같은 밤</p><h3>같은 밤, 서울시도 바로 결과를 봐요</h3>
+      <p class="t2">오늘 밤 예보와 실제를 <b>한 장</b>으로</p></section>
   </div></div>
 
   <section class="diff" aria-labelledby="diffH">
