@@ -88,8 +88,9 @@ console.log("방", ROOM);
 // 2) 손님: 4명으로 티켓
 const v = await page(PHONE, "손님");
 await v.goto(`${BASE}/?r=${ROOM}`);
-await toRec(v); await v.waitForSelector('[data-act="take"]');
+await v.waitForSelector('[data-act="rec"]'); // #145: 조건 칸에서 4명 고르고 「추천 받기」
 for (let i = 0; i < 2; i++) await tap(v, '[data-act="ppl"][data-d="1"]');
+await toRec(v); await v.waitForSelector('[data-act="take"]');
 await shot(v, "1_손님_첫화면");
 await look(v, "손님 첫 화면");
 ok(/자료: 서울 열린데이터광장 생활인구/.test(await v.innerText(".fcinfo .src").catch(() => "")), "손님 첫 화면 출처 한 줄");
@@ -275,7 +276,7 @@ ok(/택시 합승 1인\s+[\d,]+~[\d,]+원/.test(await r1.innerText("button.band"
 const band0 = (await r1.innerText("button.band")).match(/1인\s+([\d,]+)~/)?.[1], band1 = (await r1.innerText("button.band")).match(/~([\d,]+)원/)?.[1];
 await shot(r1, "16_손님_첫화면_막차띠");
 await look(r1, "손님 첫 화면 막차 띠");
-await tap(r1, '[data-act="take"]');
+await toRec(r1); await tap(r1, '[data-act="take"]');
 await r1.waitForSelector(".st.rd");
 ok(/택시 합승/.test(await r1.innerText(".st.rd")), "티켓에 귀가 줄");
 await shot(r1, "17_손님_티켓_귀가줄");
@@ -547,7 +548,7 @@ for (const [l, re, f] of [["ja", /お会計の20%引き[\s\S]*1人最大2,000ウ
 await tap(en, '[data-act="lang"]');
 await tap(en, '.lg[data-l="en"]');
 await en.waitForFunction(() => document.documentElement.lang === "en");
-await tap(en, '[data-act="take"]');
+await toRec(en); await tap(en, '[data-act="take"]');
 await en.waitForSelector('[data-act="scan"]');
 const tkEn = await en.evaluate((r) => JSON.parse(localStorage.getItem("bamcast.t." + r)), ROOM);
 const snapEn = await (await fetch(`${BASE}/api/live?r=${ROOM}&t=${tkEn}`)).json();
@@ -753,14 +754,21 @@ const ask = async (p, q) => {
   await p.press('.ask input[name="q"]', "Enter");
   return p.waitForFunction(() => !document.querySelector(".ask input")?.disabled && !document.querySelector(".askst:not(.heard)"), null, { timeout: 10000 }).then(() => true).catch(() => false);
 };
-const condsOf = (p) => p.evaluate(() => ({
-  ppl: document.querySelector(".conds .step span")?.textContent.trim(),
-  // #63: 메뉴·예산은 조건 줄의 「메뉴 ▾」「1인 예산 ▾」 칩(누르면 아래 판에서 고름)
-  menu: document.querySelector('.conds [data-act="menus"]')?.dataset.m,
-  bud: (() => { const b = document.querySelector('.conds [data-act="buds"]'); return b?.getAttribute("aria-pressed") === "true" ? b.textContent.replace(/[▾\s]+/g, " ").trim() : ""; })(),
-  stops: document.querySelectorAll(".course .stop").length,
-  empty: document.querySelector(".empty")?.innerText.replace(/\s+/g, " ") || "",
-}));
+// #145(12/18): 조건은 고르는 칸(.qform)에서 고르고, 추천 칸 머리에는 고른 조건 한 줄(.csum)만 보임 → 둘 중 보이는 쪽에서 읽음
+const condsOf = (p) => p.evaluate(() => {
+  const c = document.querySelector(".csum"), q = document.querySelector(".qform");
+  const sp = c ? [...c.querySelectorAll(".cs .nw")].map((x) => x.textContent.trim()) : [];
+  return {
+    ppl: c ? sp[0] : q?.querySelector(".step span")?.textContent.trim(),
+    menu: c ? c.dataset.m : q?.querySelector('[data-act="menu"][aria-pressed="true"]')?.dataset.m,
+    bud: c ? (+c.dataset.b ? sp.find((x) => /\d,\d{3}/.test(x)) || "?" : "") : q?.querySelector('[data-act="bud"][aria-pressed="true"]')?.textContent.trim() || "",
+    stops: document.querySelectorAll(".course .stop").length,
+    empty: document.querySelector(".empty")?.innerText.replace(/\s+/g, " ") || "",
+  };
+});
+// 추천 칸이면 「조건 바꾸기」로 고르는 칸을 엶 / 고르는 칸이면 「추천 받기」
+const toAsk = async (p) => { if (await p.$('[data-act="redo"]')) { await tap(p, '[data-act="redo"]'); await p.waitForSelector(".qform"); } };
+const backRec = async (p) => { if (await p.$('.dock [data-act="rec"]')) { await tap(p, '.dock [data-act="rec"]'); await p.waitForSelector(".csum"); } };
 const tha = await page({ ...PHONE, locale: "th-TH" }, "손님 태국어 말로 찾기");
 await tha.goto(`${BASE}/?r=${ROOM}`);
 await openAsk(tha);
@@ -773,16 +781,16 @@ await hangul(tha, "말로 찾기 태국어");
 // 메뉴 칩 줄은 여러 줄로 감쌈: 맨 끝 메뉴(카페)를 말로 골라도, 판이 바뀌어 다시 그려도 모든 칩이 화면 안(옆으로 밀면 끝 칩이 숨었음)
 ok(await ask(tha, "coffee for two"), "카페 찾기 끝남");
 const seen = () => tha.evaluate(() => { const vw = document.documentElement.clientWidth, r = document.querySelector('[data-row="menu"]'), c = r?.querySelector('[aria-pressed="true"]'); if (!c) return "칩 없음"; const all = [...r.querySelectorAll(".chip")], inV = (x) => { const b = x.getBoundingClientRect(); return b.left >= 0 && b.right <= vw + 0.5; }; return { m: c.dataset.m, in: inV(c), n: all.length, out: all.filter((x) => !inV(x)).length, sl: Math.round(r.scrollLeft) }; });
-await tap(tha, '[data-act="menus"]'); // #63: 메뉴 칩은 아래 판 안
+await toAsk(tha); // #145: 메뉴 칩은 고르는 칸 안(판 없이 그 자리)
 let sn = await seen();
-await tap(tha, '.sheet [data-act="close"]');
+await backRec(tha);
 ok(sn.m === "카페" && sn.in && sn.n === 8 && sn.out === 0 && sn.sl === 0, `말로 고른 맨 끝 메뉴 칩과 칩 8개(아무거나 + 메뉴 7) 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="1"]');
 await waitText(pc, /시연 시각 1시/);
 await tha.waitForTimeout(2500);
-await tap(tha, '[data-act="menus"]');
+await toAsk(tha);
 sn = await seen();
-await tap(tha, '.sheet [data-act="close"]');
+await backRec(tha);
 ok(sn.m === "카페" && sn.in && sn.out === 0, `판이 바뀌어 다시 그려도 메뉴 칩 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="22"]');
 await waitText(pc, /시연 시각 22시/);
@@ -797,8 +805,8 @@ await look(tha, "말로 찾기 빈 코스");
 await tap(tha, '[data-act="braise"]');
 cs = await condsOf(tha);
 ok(cs.stops >= 1 && /20,000/.test(cs.bud), `예산 올리기 단추 → 1인 2만 원 칩·코스 ${JSON.stringify(cs)}`);
-await tap(tha, '[data-act="buds"]'); // #63: 「상관없음」은 예산 아래 판 안
-await tap(tha, '[data-act="nobudget"]');
+await toAsk(tha); // #145: 「상관없음」은 고르는 칸 1인 예산 줄
+await tap(tha, '.qform [data-act="nobudget"]');
 cs = await condsOf(tha);
 ok(!cs.bud && cs.menu === "한식", `예산 칩 ✕ → 예산 빠짐 ${JSON.stringify(cs)}`);
 // 쓰는 중에 판이 바뀜(시연 시각 0시): 칸을 다시 그리지 않음 → 칸을 떠나면 그때 다시 그림, 쓰던 글은 남음
@@ -861,7 +869,7 @@ ok(dockH.h <= 140 && !dockH.band && dockH.infoBand, `아래 고정 칸 낮게(�
 await kask.evaluate(() => document.querySelector(".secth").scrollIntoView({ block: "start" }));
 await shot(kask, "48_손님_AI까닭");
 await look(kask, "AI 까닭");
-await tap(kask, '[data-act="ppl"][data-d="1"]');
+await toAsk(kask); await tap(kask, '[data-act="ppl"][data-d="1"]'); await backRec(kask); // #145: 조건 바꾸기 → 인원 → 추천 받기
 ok(!(await kask.$(".why")) && /광고비로 순서를 바꾸지 않아요/.test(await kask.textContent(".whyd p")), "인원을 바꾸면 AI 까닭 대신 정해진 문장(고른 순서 펼침)");
 await kask.unroute("**/api/ask*");
 await look(kask, "말로 찾기 한국어");

@@ -106,7 +106,10 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await post("clock", room, { h: 22, admin }); await sleep(500);
   const ctx = await phone("ko"), p = await pageOf(ctx, "guest22");
   await p.goto(`${SHOW}/?r=${room}`);
+  await p.waitForSelector('[data-act="rec"]'); // #145(12/18): 조건 고르는 칸 → 「추천 받기」
+  await p.locator('.dock [data-act="rec"]').click();
   await p.waitForSelector('[data-act="take"]');
+  await p.evaluate(() => window.scrollTo(0, 0));
   await p.waitForSelector(".amap.nv", { timeout: 12000 }).catch(() => errors.push("guest22: 네이버 지도가 안 뜸")); await sleep(3500); // 지도 조각이 다 그려질 때까지
   const dock = p.locator(".dock").first();
   const db = await box(dock);

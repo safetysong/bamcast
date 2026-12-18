@@ -206,6 +206,13 @@ const ro = (w) => { const c = String(w).trim().slice(-1).charCodeAt(0) - 0xac00;
 const B = { ai1: ["ai1", "붐빔 예보 AI"], ai2: ["ai2", "귀가 예보 AI"], cl: ["cl", "밤 비서 AI"] };
 const offAI = () => (T.ai ? "" : " · 지금은 AI 대신 정해진 문장으로 보여요");
 const ownerUrl = (id) => `/shop?r=${ROOM}&s=${encodeURIComponent(id)}&k=${encodeURIComponent(mine.keys[id])}`;
+// 손님 앱 동네 화면은 조건 고르는 칸부터(12/18): 둘러보기에서는 「추천 받기」를 대신 눌러 추천 코스를 보여 줌
+async function recNow() {
+  await waitFor("guest", '[data-act="rec"], [data-act="take"], [data-act="scan"]', 9000).catch(() => null);
+  if (!doc("guest")?.querySelector('.dock [data-act="rec"]')) return;
+  await tap("guest", '.dock [data-act="rec"]');
+  await waitFor("guest", '[data-act="take"], .empty', 9000).catch(() => null);
+}
 const guestUrl = (x = "") => `/?r=${ROOM}&lang=ko${x}`; // 안내 글이 한국어라 손님 앱도 한국어로(외국어는 문의 단계 설명으로)
 // 사장님 앱 가게: 18시 할인 제안이 있는 첫 가게(제안은 서버가 낮 12시 예보로 셈)
 async function pickShop() {
@@ -299,7 +306,7 @@ P.strip = { q: false, lead: "시간대별 흐름 보기", t: "시각마다 평�
   ai: () => [[B.ai1, "낮 12시 예보(점선)와 밤에 고친 예보를 한 줄에 보여 줘요"]],
   good: null, holes: () => ({ guest: [".stripw"] }) };
 P.course = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
-  see: "사장님이 「빈자리 많음」을 누른 골목 가게로 1차·2차 코스, 걸어서 몇 분·1인 값·할인",
+  see: "인원·1차만 또는 1차 → 2차·메뉴·1인 예산을 고르고 「추천 받기」, 빈자리 있는 골목 가게로 코스와 「다른 코스 추천」",
   ai: () => [[B.cl, `코스를 고른 이유 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 지도에 23시 큰길 붐빔 예보"], [null, "가게마다 남은 빈자리만큼만 보내 한 가게로 몰리지 않아요"]],
   good: () => ({ tx: "광고비로 순서를 바꾸지 않고, 빈자리와 거리로만 골라요" }),
   holes: () => ({ guest: ["ol.course, .tk, .tkt"] }) };
@@ -311,7 +318,11 @@ P.crowd = { q: false, via: { l: "다른 손님 3팀 먼저 보내기", done: () 
     return { n: `${t.length}팀 → ${shops.size}곳`, u: "", cap: moved ? `${moved.people}명 팀은 자리가 찬 ${moved.full[0]} 대신 ${ro(moved.stops[0])}` : `다른 손님 ${t.length}팀이 빈자리만큼 골목 가게로`, short: `${t.length}팀을 ${shops.size}곳에 나눔` }; },
   holes: () => ({ guest: ["ol.course"] }) };
 P.coupon = { via: { l: "4명으로 바꾸고 쿠폰 받기", done: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
-    run: async () => { for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]'); await sleep(150); } await tap("guest", '[data-act="take"]'); await waitFor("guest", '[data-act="scan"]', 9000); } },
+    run: async () => {
+      if (doc("guest")?.querySelector('[data-act="redo"]')) { await tap("guest", '[data-act="redo"]'); await waitFor("guest", ".qform", 9000); }
+      for (let i = 0; i < 2; i++) { await tap("guest", '[data-act="ppl"][data-d="1"]'); await sleep(150); }
+      await recNow();
+      await tap("guest", '[data-act="take"]'); await waitFor("guest", '[data-act="scan"]', 9000); } },
   t: "가입·전화번호 없이 쿠폰을 받아요",
   see: "코스 가게마다 할인 쿠폰, 사장님 앱에는 「방문 예정 4명」이 바로 떠요",
   ai: () => [[null, "할인은 인원 × 1인 할인, 결제 금액의 20%를 넘지 않게 정해진 계산식으로"]],
@@ -453,6 +464,7 @@ const ALL = [
       const w = myWait();
       if (w && T.wt?.id) await api("waitSeat", { shop: T.wt.id, key: mine.keys[T.wt.id], id: w }).catch(() => null); // 웨이팅 단계에서 호출받은 손님은 큰길 가게에 들어간 것으로(손님 앱 맨 위 호출 카드 정리)
       label("guest", "손님 앱 · 종로·을지로"); show(["guest"]); await setSrc("guest", guestUrl(), !!w);
+      await recNow();
     } },
   { c: "가게에 문의", who: "손님 앱 + 사장님 앱", ps: [P.dm, P.dmo, P.dma, P.dmh],
     enter: async () => {
