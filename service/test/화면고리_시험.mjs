@@ -796,7 +796,7 @@ await tap(pc, '[data-act="clock"][data-h="22"]');
 await waitText(pc, /시연 시각 22시/);
 ok(await ask(tha, "4 คน คนละ 10000 วอน"), "태국어 예산 찾기 끝남");
 cs = await condsOf(tha);
-ok(cs.ppl === "4 คน" && cs.menu === "" && /10,000/.test(cs.bud) && cs.stops >= 1, `「4 คน คนละ 10000 วอน」 → 4명·아무거나·1인 1만 원 칩 ${JSON.stringify(cs)}`);
+ok(cs.ppl === "4 คน" && cs.menu === "AI" && /10,000/.test(cs.bud) && cs.stops >= 1, `「4 คน คนละ 10000 วอน」 → 4명·AI 추천·1인 1만 원 칩 ${JSON.stringify(cs)}`);
 ok(await ask(tha, "อาหารเกาหลี คนละ 10000 วอน"), "한식 1만 원 찾기 끝남");
 cs = await condsOf(tha);
 ok(cs.ppl === "4 คน" && cs.menu === "한식" && cs.stops === 0 && /20,000/.test(cs.empty) && /\b1\b/.test(cs.empty), `한식 1인 1만 원 → 빈 코스, 「2만 원이면 1곳」(#121 가게 넓히기 뒤 22시 1인 2만 원 안 골목 한식집이 생김) ${JSON.stringify(cs)}`);
