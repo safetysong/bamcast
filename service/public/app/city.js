@@ -443,16 +443,6 @@ function today() {
     ${act}
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
-  <section class="now" aria-label="오늘 밤 지금까지">
-    <div class="nw">
-      <div class="sh"><h3>오늘 밤 지금까지</h3><p class="unit">${d.prep ? "18시 사장님 준비, 손님 전" : `19~${d.clock}시`}</p>${d.smp ? `<span class="tag ex">시연용 예시 · 손님 ${cp.tickets}팀을 미리 보내 본 기록</span>` : empty ? `<span class="tag">시연에서 손님을 보내면 채워져요</span>` : cp.fake ? `<span class="tag">시연용 예시 손님 ${cp.fake}팀 포함</span>` : ""}</div>
-      <div class="nums${empty ? " zero" : ""}">${cards}</div>
-      ${d.dm && (d.dm.q || d.dm.hold) ? `<p class="dmline"><b>손님·사장님 문의</b> 질문 ${d.dm.q}건 · 방문 예약 ${d.dm.hold}건(잡힘 ${d.dm.held}) · 외국어 ${d.dm.foreign}건${d.dm.sec != null ? ` · 사장님 답까지 보통 ${d.dm.sec < 60 ? `${d.dm.sec}초` : `${Math.round(d.dm.sec / 60)}분`}` : ""}</p>` : ""}
-    </div>
-    <div class="evw"><div class="sh"><h3>방금 일어난 일</h3>${!d.smp && evs.some((e) => /가상/.test(e.text)) ? `<span class="tag ex">시연용 예시 손님 포함</span>` : ""}</div>
-      ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(evTx(e.text))}"><b>${esc(e.t)}</b><span class="tx"><span class="tt">${esc(evTx(e.text))}</span>${e.n > 1 ? `<span class="n">${e.k === "ticket" ? `· ${e.n}팀` : `× ${e.n}`}</span>` : ""}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
-    </div>
-  </section>
   <div class="grid${d.prep ? " noseat" : ""}">
     ${d.prep ? "" : seatBoard(d, h, L)}
     <section class="col mapc">
@@ -475,7 +465,17 @@ function today() {
       ${rtOn() ? rtAcc(d, hi) : `<p class="acc">${accLine()}<br>이 밤 예보도 주마다 그 전 밤까지 자료로만 다시 학습한 AI가 냄(이 밤 자료는 학습에 안 씀)</p>`}
       ${evrLine(d)}
     </section>
-  </div>`;
+  </div>
+  <section class="now" aria-label="오늘 밤 지금까지">
+    <div class="nw">
+      <div class="sh"><h3>오늘 밤 지금까지</h3><p class="unit">${d.prep ? "18시 사장님 준비, 손님 전" : `19~${d.clock}시`}</p>${d.smp ? `<span class="tag ex">시연용 예시 · 손님 ${cp.tickets}팀을 미리 보내 본 기록</span>` : empty ? `<span class="tag">시연에서 손님을 보내면 채워져요</span>` : cp.fake ? `<span class="tag">시연용 예시 손님 ${cp.fake}팀 포함</span>` : ""}</div>
+      <div class="nums${empty ? " zero" : ""}">${cards}</div>
+      ${d.dm && (d.dm.q || d.dm.hold) ? `<p class="dmline"><b>손님·사장님 문의</b> 질문 ${d.dm.q}건 · 방문 예약 ${d.dm.hold}건(잡힘 ${d.dm.held}) · 외국어 ${d.dm.foreign}건${d.dm.sec != null ? ` · 사장님 답까지 보통 ${d.dm.sec < 60 ? `${d.dm.sec}초` : `${Math.round(d.dm.sec / 60)}분`}` : ""}</p>` : ""}
+    </div>
+    <div class="evw"><div class="sh"><h3>방금 일어난 일</h3>${!d.smp && evs.some((e) => /가상/.test(e.text)) ? `<span class="tag ex">시연용 예시 손님 포함</span>` : ""}</div>
+      ${evs.length ? `<ul class="evs">${evs.map((e) => `<li title="${esc(evTx(e.text))}"><b>${esc(e.t)}</b><span class="tx"><span class="tt">${esc(evTx(e.text))}</span>${e.n > 1 ? `<span class="n">${e.k === "ticket" ? `· ${e.n}팀` : `× ${e.n}`}</span>` : ""}</span><span class="ag">${esc(ago(e.at))}</span></li>`).join("")}</ul>` : `<p class="none">아직 없음</p>`}
+    </div>
+  </section>`;
 }
 // ---------- 서울 야간경제 데이터: 날짜 고르기 ----------
 // 고를 수 있는 날 = 오늘(서울시 실시간 도시데이터 지금 인구) + 2026-08-14~11-29 날마다(서울 생활인구 시각마다 실제·평소·AI 낮 12시·1시간 전 예보, city_days.json)

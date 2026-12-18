@@ -3,6 +3,8 @@
 <head>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta charset="utf-8">
+<!-- 글꼴·스타일 파일을 받는 동안 흰 화면이 번쩍이지 않게 바탕색부터(12/18) -->
+<style>html{background:#0B1020}</style>
 <!-- 참여 코드 없이 들어오면 서비스 첫 화면(/)으로(12/14 기획자 지시), 참여 코드 붙은 QR·#pay 주소·?app=1·?lang=은 손님 앱 그대로 -->
 <script>(function () { var q = new URLSearchParams(location.search); if (!/^\d{4}$/.test(q.get("r") || "") && !q.has("app") && !q.has("lang") && !location.hash) location.replace("/"); })();</script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">

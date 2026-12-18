@@ -3,6 +3,8 @@
 <head>
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <meta charset="utf-8">
+<!-- 글꼴·스타일 파일을 받는 동안 흰 화면이 번쩍이지 않게 바탕색부터(12/18) -->
+<style>html{background:#141B2E}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#141B2E">
 <meta name="robots" content="noindex">
@@ -413,6 +415,16 @@ body.dark .band.past .why .ai { border-color: currentColor; }
 }
 .dmline { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: var(--inkbg, #EEF1FF); font-size: 16px; line-height: 1.5; }
 .dmline b { margin-right: 8px; }
+/* 12/18 노트북(높이 820 아래)에서 첫 화면에 띠·지도·그래프가 같이 보이게: 날짜 줄·띠·칸 사이를 줄이고 지도·동네 단추를 낮춤 */
+@media (min-width: 1000px) and (max-height: 820px) {
+  .main { padding-top: 12px; }
+  .dbar { margin-bottom: 8px; }
+  .band { padding: 12px 24px; }
+  .grid { margin-top: 12px; }
+  .map svg { max-height: min(52vh, 420px); width: auto; max-width: 100%; margin: 0 auto; }
+  .side > .arow { margin-bottom: 8px; gap: 5px; }
+  .side > .arow button { min-height: 36px; padding: 0 11px; font-size: 15px; }
+}
 </style>
 </head>
 <body class="light dark">
