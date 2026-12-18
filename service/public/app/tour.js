@@ -20,7 +20,7 @@ const W = (ms) => sleep(ms);
 // 12/18 둘러보기를 하나로(전체·핵심 차이가 작았음), 옛 주소 /tour?q=1도 같은 둘러보기
 const T = { i: 0, p: 0, max: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, wt: null, wq: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); } catch { /* 저장 안 되는 창 */ }
-const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, wq: T.wq, dir: T.dir, p4: T.p4, bk: T.bk, bkd: T.bkd })); } catch { /* 없음 */ } };
+const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, wq: T.wq, dir: T.dir, p4: T.p4, bk: T.bk, bkd: T.bkd, alt: T.alt })); } catch { /* 없음 */ } };
 
 // ---------- 방 ----------
 async function openRoom() {
@@ -193,6 +193,8 @@ function center(n, sel) {
     d.defaultView.scrollBy(0, el.getBoundingClientRect().top - off);
     return;
   }
+  const pd0 = d.getElementById("tg-pad"), se = d.scrollingElement || d.documentElement;
+  if (se.scrollHeight - (pd0?.offsetHeight || 0) <= vh + 2) { pd0?.remove(); if (d.defaultView.scrollY) d.defaultView.scrollTo(0, 0); return; }
   if (r.top >= vh * 0.18 && r.bottom <= vh * 0.82) return;
   fade(d);
   el.scrollIntoView({ block: r.height > vh * 0.6 ? "start" : "center" });
@@ -335,15 +337,15 @@ const myWait = () => { try { return JSON.parse(doc("guest")?.defaultView.localSt
 //   holes 볼 곳, via 이 차례로 올 때 큰 단추가 대신 하는 일({l 단추 글, run, done}), lead via 없이 올 때 단추 글, note 단추 위 한 줄, q 핵심에도 넣음
 const P = {};
 P.map = { t: "서울 번화가 10곳, 평소보다 얼마나 붐빌지",
-  see: "점 색: 지금 혼잡도(서울시 실시간 도시데이터)",
+  see: "점 색: 현재 서울시 실시간 데이터로 낸 붐빔 예보",
   ai: () => [[B.ai1, "실시간 인구를 받아 평소(같은 요일 지난 4주 평균)와 비교"]],
-  good: () => ({ tx: "붐빌 동네를 서울 전체 한 화면에서 확인" }),
+  good: () => ({ tx: "가기 전에 붐빌 동네를 알아 헛걸음·긴 줄을 피함" }),
   holes: () => ({ city: [".duo"] }), dw: 4200 };
 P.fill = { via: { l: "AI가 표 채우는 모습 보기", b: "AI가 10곳을 예보하는 중", min: 600, run: async () => { await tap("city", "#replay"); } },
   t: "AI가 10곳 예보를 한 줄씩 채움",
   see: "동네마다 지금 인원 · 평소 대비 % · 1~2시간 뒤 붐빔",
   ai: () => [[B.ai1, "평소보다 10% 넘게 많으면 「붐빔」 경보"]],
-  good: () => ({ tx: "사람 손 없이 예보가 계속 새로 채워짐" }),
+  good: () => ({ tx: "사람이 조사하지 않아도 예보가 계속 최신으로 바뀜" }),
   holes: () => ({ city: ["#lst"] }), dw: 5200 };
 P.venue = { q: false, t: "지금 대회장 성수부터 봐요",
   see: "서울시 실시간 인구로 본 성수카페거리의 지금 사람 수, 평소보다 몇 %, 2시간쯤 뒤 붐빌지",
@@ -368,14 +370,15 @@ P.quiet = { q: false, lead: "우리 가게 한가한 때 보기", t: "예보에�
 P.offer = { t: "18시, 한가한 시간에만 할인 등록",
   see: "AI가 채운 할인 제안, 사장님은 「할인 등록」 한 번",
   ai: () => [[B.ai1, "할인 시간: 낮 12시 예보로 고름"], [B.cl, `할인 안내 한 줄 + 외국어 4개 번역${offAI()}`], [null, "할인율·쿠폰 장수: AI 아닌 정해진 계산식"]],
-  good: () => (T.shop ? { n: hrs(T.shop.hours), u: "에만 할인", cap: `쿠폰 ${T.shop.n}장, 결제의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "쿠폰이 쓰일 때만 수수료 1장 1,000원, 손님이 안 오면 0원", short: `${hrs(T.shop.hours)}에만 할인` } : null),
+  // 좋은 점(12/19): 할인 조건 나열이 아니라 왜 좋은지, 밤예보로 손님이 적을 때를 알고 그때만 할인해 손님을 끌어옴
+  good: () => ({ tx: "밤예보로 손님이 적을 날·시간을 미리 알고, 그때만 할인 등록해 손님을 끌어옴", short: T.shop ? `${hrs(T.shop.hours)}에만 할인` : "" }),
   focus: "offer", holes: () => ({ owner: ["section.offer, .plandone"] }) };
 P.pv = { via: { l: "「할인 등록」 누르기", done: () => !!doc("owner")?.querySelector(".plandone"), run: async () => { await tap("owner", '[data-act="up"]'); await waitFor("owner", ".plandone", 9000); } },
   t: "등록 즉시 손님 앱에 할인 표시",
-  see: "손님이 보는 화면 미리 보기, 언어 단추로 5개 언어 확인",
+  see: "손님 앱에 뜰 할인 카드 미리 보기, 언어 단추로 5개 언어 확인",
   ai: () => [[B.cl, `안내 한 줄 작성 + 영어·태국어·일본어·중국어 번역${offAI()}`]],
-  good: () => ({ n: "0자", u: "사장님이 쓴 글", cap: "누른 단추는 「할인 등록」 하나", short: "사장님 글 0자, 단추 하나" }),
-  focus: "offer", holes: () => ({ owner: ["section.pv, .plandone"] }) };
+  good: () => ({ tx: "AI의 예보 분석·추천대로 사장님은 확인 후 등록만(10초)", short: "사장님은 확인 후 등록만" }),
+  focus: "offer", holes: () => ({ owner: ["section.pv"] }) }; // 테두리는 설명하는 미리 보기 칸에만(위 「등록함」 칸에 걸려 있었음)
 P.seoul = { t: "밤 10시, 손님은 서울 번화가 10곳 예보부터 봐요",
   see: "서울 지도 위 번화가 10곳의 23시 붐빔 예보, 동네마다 평소보다 몇 %",
   ai: () => [[B.ai1, "저녁 6시에 그 밤을 다시 예보하고, 밤에는 1시간마다 지금 인구를 넣어 고쳐요"]],
@@ -383,9 +386,9 @@ P.seoul = { t: "밤 10시, 손님은 서울 번화가 10곳 예보부터 봐요"
   holes: () => ({ guest: [".smap"] }) };
 P.hero = { via: { l: "붐빌 동네 종로·을지로 누르기", done: () => { const d = doc("guest"); return !!d?.querySelector("section.hero") && !d.querySelector(".smap"); }, run: async () => { await tap("guest", '.arow[data-a="종로·을지로"]'); label("guest", "손님 앱 · 종로·을지로"); await waitFor("guest", "section.hero"); } },
   t: "종로·을지로: 큰길은 붐빔, 골목은 빈자리",
-  see: "1시간 뒤 붐빔 예보 + 빈자리 있는 골목 가게 수",
-  ai: () => [[B.ai1, "낮 12시 예보를 밤에 지금 인구로 다시 예보"]],
-  good: () => { const k = SC.top(T.V); return k ? { n: `${k.acc}%`, u: "경보 정확도", cap: `1시간 전 붐빔 예보, ${SC.CMP} ${k.accOld}% · 잘못된 경보 비율 ${k.far}%(${SC.CMP} ${k.farOld}%)`, short: `경보 정확도 ${k.acc}%(${SC.CMP} ${k.accOld}%)` } : null; },
+  see: "큰길 붐빔 예상, 지도에 빈자리 있는 골목 가게(초록·노랑)",
+  ai: () => [[B.ai1, "밤에는 지금 인구로 붐빔 예보를 다시 고침"]],
+  good: () => ({ tx: "붐비는 큰길 대신 지금 빈자리 있는 골목 가게를 바로 찾음", short: "큰길 대신 빈자리 골목 가게" }),
   holes: () => ({ guest: ["section.hero"] }), note: "시연: 서울 생활인구로 다시 본 지난 9월 11일(금) 밤" };
 // 인증(12/18): 아무 가게나 올리지 않고 기준을 넘은 가게만, 손님은 믿고 감
 P.cert = { via: { l: "「인증 가게만 보여요」 누르기", done: () => !!doc("guest")?.querySelector(".sheet .certl"), run: async () => { await tap("guest", '.hero [data-act="cert"]'); await waitFor("guest", ".sheet .certl", 6000); } },
@@ -416,16 +419,16 @@ P.bkfor = { via: { l: "영어 손님 4명 예약하기", b: "예약하는 중", 
   good: () => ({ tx: "말이 안 통하는 외국인 손님도 자리 확정" }),
   holes: () => ({ guest: [(d) => d.querySelector(`#book .bkr[data-id="${T.bk?.id}"]`) || d.querySelector("#book")], owner: ["#s-book"] }) };
 // 골목 코스(12/18 다시): 조건 고르기를 먼저 보이고, 「AI 추천 받기」를 따로 눌러 AI가 코스를 짜는 모습이 보이게(한 번에 결과로 건너뛰었음)
-P.cond = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
-  see: "인원(2명)과 코스(1차만·2차까지·3차까지)를 고르면, 아래 「AI 추천 받기」로 AI가 차마다 가게를 골라요",
-  ai: () => [[null, "고를 수 있는 가게는 지금 빈자리가 있는 골목 가게뿐이에요"]],
-  good: () => ({ tx: "가입·전화번호 없이 인원과 코스만 고르면 돼요" }),
+P.cond = { t: "인원과 몇 차까지 갈지 고르기",
+  see: "인원(− +)과 코스(1차만·2차까지·3차까지) 선택",
+  ai: () => [[null, "추천 대상: 지금 빈자리 있는 골목 가게만"]],
+  good: () => ({ tx: "가입·전화번호 없이 인원과 차수만 고르면 끝" }),
   holes: () => ({ guest: ["#qcard"] }) };
 P.course = { via: { l: "AI 추천 받기", b: "AI가 빈자리 보고 코스 짜는 중", min: 1800, done: () => !!doc("guest")?.querySelector('.dock [data-act="take"], [data-act="scan"]'), run: recNow },
   t: "AI 추천: 빈자리 있는 골목 가게 코스",
   see: "1차·2차 가게와 걷는 길, 「다른 코스 추천」 가능",
-  ai: () => [[B.cl, `코스 고른 이유 한 줄 작성${offAI()}`], [null, "가게는 빈자리·거리로만 선택, 광고비로 순서 안 바꿈"]],
-  good: () => ({ tx: "가입·전화번호 없이 인원과 코스만 선택" }),
+  ai: () => [[B.cl, `코스 고른 이유 한 줄 작성${offAI()}`], [null, "빈자리·거리로만 선택, 한 가게로 몰지 않음, 광고비로 순서 안 바꿈"]],
+  good: () => ({ tx: "줄 서는 큰길 대신 바로 앉을 골목 가게 코스, 골목 가게에는 새 손님" }),
   holes: () => ({ guest: [(d) => d.querySelector("ol.course > li") || d.querySelector(".tk .st") || d.querySelector("ol.course, .tk")] }) };
 P.crowd = { via: { l: "다른 손님 3팀 먼저 보내기", b: "다른 손님 3팀에게 빈자리만큼 나눠 주는 중", min: 1800, done: () => !!T.crowd || !!ticket(), run: async () => { const r = await admin("crowd"); if (!r.ok) throw new Error(r.data.error || "다른 손님을 못 보냈어요"); T.crowd = r.data.teams; save(); await sleep(800); } },
   t: "한 가게로 몰지 않고 빈자리만큼 나눠 보냄",
@@ -436,6 +439,21 @@ P.crowd = { via: { l: "다른 손님 3팀 먼저 보내기", b: "다른 손님 3
     const rows = t.map((x) => ({ k: `${x.people}명 팀`, from: x.full?.[0] || "", to: x.stops[0] }));
     return { n: `${t.length}팀 → ${shops.size}곳`, u: "", rows, cap: moved ? `${moved.people}명 팀은 자리가 찬 ${moved.full[0]} 대신 ${ro(moved.stops[0])}` : `다른 손님 ${t.length}팀이 빈자리만큼 골목 가게로`, short: `${t.length}팀을 ${shops.size}곳에 나눔` }; },
   holes: () => ({ guest: [(d) => d.querySelector("ol.course > li") || d.querySelector("ol.course")] }) };
+// 다른 코스·전체 가게(12/19): AI 추천이 마음에 안 들 때 다시 받거나 직접 고르는 길도 둘러보기에서 보이게
+P.alt = { via: { l: "「다른 코스 추천」 누르기", done: () => !!T.alt,
+    run: async () => { const b = doc("guest")?.querySelector('[data-act="alt"]'); if (b && !b.disabled) await tap("guest", '[data-act="alt"]'); T.alt = true; save(); } },
+  t: "마음에 안 들면 다른 코스 추천",
+  see: "「다른 코스 추천」 한 번에 다른 골목 가게로 다시 짬",
+  ai: () => [[null, "빈자리 있는 다른 가게로 다시 조합"]],
+  good: () => ({ tx: "추천이 마음에 안 들어도 단추 하나로 다시 받음" }),
+  holes: () => ({ guest: [(d) => d.querySelector("ol.course > li") || d.querySelector("ol.course")] }) };
+P.all = { via: { l: "「전체 가게 현황 보기」 누르기", done: () => !!doc("guest")?.querySelector(".sheet"),
+    run: async () => { await tap("guest", '[data-act="list"]'); await waitFor("guest", ".sheet", 6000); } },
+  t: "전체 가게 빈자리·할인 한눈에",
+  see: "모든 가게의 빈자리·할인, 자리 찬 가게는 맨 뒤",
+  ai: () => [[null, "빈자리는 사장님 앱에서 바꾸면 바로 반영"]],
+  good: () => ({ tx: "AI 추천 말고 직접 골라도 빈자리 있는 가게를 바로 확인" }),
+  holes: () => ({ guest: [".sheet"] }) };
 P.ppl = { via: { l: "4명으로 바꾸고 다시 추천", b: "4명 자리가 있는 가게로 다시 고르는 중", min: 1500, done: () => !!T.p4 || !!ticket(),
     run: async () => {
       if (doc("guest")?.querySelector('[data-act="redo"]')) { await tap("guest", '[data-act="redo"]'); await waitFor("guest", ".qform", 9000); }
@@ -448,6 +466,7 @@ P.ppl = { via: { l: "4명으로 바꾸고 다시 추천", b: "4명 자리가 있
   holes: () => ({ guest: [(d) => d.querySelector("ol.course > li") || d.querySelector("ol.course")] }) };
 P.coupon = { via: { l: "이 코스로 쿠폰 받기", b: "쿠폰 받는 중", min: 1000, done: () => !!ticket() && !!doc("guest")?.querySelector('[data-act="scan"]'),
     run: async () => {
+      const sh = doc("guest")?.querySelector('.sheet [data-act="close"]'); if (sh) { sh.click(); await sleep(350); } // 전체 가게 현황을 닫고
       if (!doc("guest")?.querySelector('.dock [data-act="take"]')) await recNow();
       await tap("guest", '.dock [data-act="take"]'); await waitFor("guest", '[data-act="scan"]', 9000); } },
   t: "코스 가게마다 할인 쿠폰",
@@ -455,7 +474,7 @@ P.coupon = { via: { l: "이 코스로 쿠폰 받기", b: "쿠폰 받는 중", mi
   ai: () => [[null, "할인은 인원 × 1인 할인, 결제의 20% 안에서 계산식으로"]],
   // short: 끝 장 기록 줄, 쿠폰 표에 실제로 뜬 인원과 쿠폰 받은 가게 수
   good: () => { const d = doc("guest"), n = d?.querySelectorAll(".tk .st").length || 0, ppl = (d?.querySelector(".tk .tkd")?.textContent || "").match(/(\d+)명/)?.[1];
-    return { tx: "이름·전화번호 없이 받고, 쓰면 골목 방문으로 기록", short: n ? `${ppl ? ppl + "명, " : ""}골목 가게 ${n}곳 쿠폰` : "" }; },
+    return { tx: "손님은 할인, 사장님은 올 손님 수를 미리 앎, 이름·전화번호 필요 없음", short: n ? `${ppl ? ppl + "명, " : ""}골목 가게 ${n}곳 쿠폰` : "" }; },
   holes: () => ({ guest: [(d) => d.querySelector(".tk .tktop") || d.querySelector('[data-act="scan"]'), (d) => d.querySelector(".tk .st")] }) };
 // 문의(손님 앱 + 사장님 앱)
 P.dm = { t: "가기 전에 가게에 물어봐요",
@@ -529,7 +548,7 @@ P.paid = { via: { l: "68,000원 넣고 할인 받기", done: () => !!doc("guest"
   t: "할인 자동 계산, 두 폰에 같은 결과",
   see: "손님 앱: 낼 금액, 사장님 앱: 받을 금액",
   ai: () => [[null, `할인 = 인원 × 1인 할인, 결제 금액의 ${T.cshop?.rate || 20}%를 넘지 않게, 쿠폰은 한 번만`]],
-  good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { n: won(off), u: "할인", cap: `${c.people}명이 68,000원 낼 때(${c.people}명 × ${won(c.per)}, 결제의 ${c.rate}% 안)`, sub: "쓰인 쿠폰 1장에 수수료 1,000원, 서울시 화면에 바로 기록", short: `${c.people}명 68,000원에 ${won(off)} 할인` }; },
+  good: () => { const c = T.cshop; if (!c) return null; const off = discount(c.people, c.per, 68000, c.rate); return { tx: "손님·사장님 폰에 같은 금액, 따로 계산하거나 다툴 일 없음", short: `${c.people}명 68,000원에 ${won(off)} 할인` }; },
   holes: () => ({ guest: [".res.ok .resbig", ".res.ok .rcard"], owner: [".res.ok .respay", ".res.ok .rcard"] }) };
 // 택시 합승
 P.ride = { t: "막차 즈음엔 같은 방향끼리 택시 합승",
@@ -559,7 +578,7 @@ P.plate = { via: { l: "방향 고르고 본인 인증 뒤 신청하기", done: (
 P.city = { t: "그 밤 기록이 서울시 화면에",
   see: "예보와 실제, 골목 가게로 간 손님, 쿠폰 계산을 한 화면에",
   ai: () => [[B.ai1, "밤마다 예보와 실제를 비교"]],
-  good: () => { const cp = T.cp; if (!cp) return null; return cp.went ? { n: `${cp.went}/${cp.tickets}팀`, u: "코스 받은 팀이 골목 가게에서 계산", cap: `골목 가게 매출 ${won(cp.amount)} · 서울시는 따로 조사 없이 매일 아침 이 기록 받음`, sub: `시연용 예시 ${cp.fake || 0}팀 포함 · 중개 수수료 ${won(cp.fee)}`, short: `골목 가게 매출 ${won(cp.amount)}` } : { n: `${cp.used}건`, u: "쿠폰 계산", cap: `골목 가게 매출 ${won(cp.amount)}` }; },
+  good: () => { const cp = T.cp; if (!cp) return null; return { tx: "서울시는 따로 조사 없이 골목 방문·매출 기록을 매일 받아 정책 효과 확인", short: `골목 가게 매출 ${won(cp.amount)}` }; },
   holes: () => ({ city: ["main section:not(.aiband), #app > section:not(.aiband)"] }) };
 P.stats = { q: false, lead: "일·월·년 통계 보기", t: "번화가 10곳 밤 인구를 일·월·년으로",
   see: "서울 생활인구로 쌓은 10곳 밤 인구, 날을 골라 그 밤도 다시 봐요",
@@ -650,7 +669,7 @@ const pre = (S, ph, ps, extra = {}) => ({ ...S, ...extra, ps, enter: async () =>
   if (ph.via && !ph.via.done?.()) { TAPL = ph.via.l; T.bl = ph.via.b || ph.via.l; guide(); try { await ph.via.run(); } finally { TAPL = ""; } }
 } });
 const STEPS = [{ ...ALL[0], ps: [P.map, P.fill] }, ALL[2], pre(ALL[3], P.hero, [P.hero, P.cert], { c: "인증 가게" }), ALL[10],
-  pre(ALL[5], P.course, [P.course, P.crowd, P.coupon]), pre(ALL[7], P.amt, [P.amt, P.paid]), { ...ALL[9], ps: [P.city] }];
+  { ...ALL[5], ps: [P.cond, P.course, P.alt, P.all, P.coupon] }, pre(ALL[7], P.amt, [P.amt, P.paid]), { ...ALL[9], ps: [P.city] }];
 // 위 띠는 4장, 장 이름은 발표 자료 「골목 상권을 살리는 방법」 낱말(붐빔 예보 → 사장님 미리 준비 → 손님을 골목으로 → 실제 방문·결제)
 const CH = [["붐빔 예보", [0]], ["사장님 미리 준비", [1]], ["손님을 골목으로", [2, 3, 4]], ["실제 방문·결제", [5, 6]]];
 const chOf = (i) => CH.findIndex(([, st]) => st.includes(i));

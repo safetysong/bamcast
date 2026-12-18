@@ -1296,7 +1296,7 @@ async function check(code, demo) {
   else if (d.kind === "bad") { S.err = t("badCode"); S.digits = ""; S.view = "code"; }
   else if (d.kind === "used" || d.kind === "other") { S.result = d; S.view = "result"; }
   else { S.err = tErr(d.error) || t("rescan"); S.view = S.ticket ? "scan" : "home"; }
-  render();
+  render(); scrollTo(0, 0); // 앞 화면에서 내려간 채로 금액 화면 위가 잘려 보였음
 }
 let timerT = 0;
 function tickTimer() {
@@ -1420,9 +1420,9 @@ function act(a, ds) {
   else if (a === "take") take();
   else if (a === "ticket") { S.tkBack = S.view === "home"; S.view = "ticket"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "home") { S.view = "home"; S.err = ""; render(); scrollTo(0, 0); }
-  else if (a === "scan") { stopCam(); S.view = "scan"; S.err = ""; render(); }
+  else if (a === "scan") { stopCam(); S.view = "scan"; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "cam") startCam();
-  else if (a === "code") { stopCam(); S.view = "code"; S.digits = ""; S.err = ""; render(); }
+  else if (a === "code") { stopCam(); S.view = "code"; S.digits = ""; S.err = ""; render(); scrollTo(0, 0); }
   else if (a === "skipc") { stopCam(); check("", true); }
   else if (a === "dig") {
     S.digits = b.dataset.k === "del" ? S.digits.slice(0, -1) : (S.digits + b.dataset.k).slice(0, 6);
