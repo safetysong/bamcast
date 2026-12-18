@@ -1198,7 +1198,7 @@ function budSheet() {
 function langSheet() {
   const rows = LANGS.map(([code, name]) => `<li><button class="lg" data-act="setlang" data-l="${code}" lang="${code}" aria-pressed="${code === L}">
     <span class="b" style="flex:1"><span class="nm" style="display:block">${name}</span><span class="meta">${tIn(code, "aiTag")}</span></span>${code === L ? `<span class="ck">${I.check}</span>` : ""}</button></li>`).join("");
-  openSheet(sheetHtml(t("langH"), `${I.globe} ${t("langH")}`, `<ul class="list">${rows}</ul>`));
+  openSheet(sheetHtml(t("langH"), `${I.globe} ${t("langH")}`, `<ul class="list">${rows}</ul><p class="note">${t("langMore")}</p>`));
 }
 // 길 보기(#63 2): 골목 지도에 코스(1·2 번호와 걷는 길) + 네이버 지도에서 그 가게 찾기(12/17 기획자 지시, 단추 글 mapApp과 맞춤)
 function routeSheet(id) {
