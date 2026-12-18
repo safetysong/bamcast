@@ -90,24 +90,31 @@ f.addEventListener("load", () => { ph.querySelector(".wait")?.remove(); noBar();
 ph.append(f);
 // 폰 그림: 앱 안 화면은 갤럭시 S25 크기(360×780 CSS px) 그대로 두고, 폰 틀 전체를 PC 화면 높이에 맞춰 키움(사장님 화면과 같은 규칙)
 // 12/17 22:42 기획자 지시
-//   배율 = 머리줄 아래 남는 높이 / 780(0.85~1.25), 1366×768은 약 0.87(폰 아래 쿠폰 단추까지 한 화면에), 1440×900은 약 1.02, 1920×1080은 1.25(450×975)
-//   0.85 아래로는 줄이지 않음(앱 안 15px 글이 13px 아래로 작아짐), 그보다 낮은 창은 폰이 따라오는 자리(sticky)를 올려 내리면 폰 아래 끝까지 보이게
 //   배율은 iframe에 transform으로만 줌: 앱 문서 안 크기·좌표는 그대로 360×780이라 누름·지도·QR 좌표가 안 어긋남
 const PW = 360, PH = 780;
+// 12/18 폰 모양: 폭은 실제 폰 비율 그대로(앱 360을 1.083배 = 390, 화면이 아주 높으면 1.25배까지), 높이를 줄여 넓적해지지 않게
+//   화면이 낮으면 폰은 화면 아래 끝까지 두고 그 아래(둥근 아랫부분)는 잘라 보임, 앱 문서 높이는 보이는 만큼만 줘서 앱 아래 고정 단추가 잘린 끝 바로 위에 옴
+//   좁은 창(900 이하, 한 칸 배치)은 페이지가 위아래로 흐르므로 자르지 않고 폰 전체
 function phoneBox() {
-  const top = document.querySelector(".snav").offsetHeight, pv = document.querySelector(".pv"), pvr = document.querySelector(".pvr");
+  const top = document.querySelector(".snav").offsetHeight, pv = document.querySelector(".pv"), pvr = document.querySelector(".pvr"), cap = pvr.querySelector(".pcap");
   const pad = innerHeight < 900 ? 14 : 24;
-  const k = Math.min(1.25, Math.max(0.85, (innerHeight - top - pad - 16) / PH));
-  const w = Math.round(PW * k), h = Math.round(PH * k);
+  const k = Math.min(1.25, Math.max(390 / PW, (innerHeight - top - pad - 60) / PH));
+  const w = Math.round(PW * k), h = Math.round(PH * k), avail = innerHeight - top - pad;
+  const full = innerWidth <= 900 || h + 60 <= avail;
   pv.style.paddingTop = pad + "px";
-  pvr.style.top = Math.min(top + pad, innerHeight - h - 16) + "px";
-  return { w, h, k };
+  pv.style.paddingBottom = full ? "" : "0";
+  pv.querySelector(".pvl").style.paddingBottom = full ? "" : "40px";
+  pvr.style.top = top + pad + "px";
+  pvr.style.height = full ? "" : avail + "px";
+  pvr.style.clipPath = full ? "" : "inset(-60px -90px 0 -90px)";
+  if (cap) cap.hidden = !full;
+  return { w, h, k, fh: full ? PH : Math.max(320, Math.floor(avail / k)) };
 }
 function fit() {
   if (innerWidth <= 760) { location.replace("/?app=1"); return; }
-  const { w, h, k } = phoneBox();
+  const { w, h, k, fh } = phoneBox();
   ph.style.width = w + "px"; ph.style.height = h + "px";
-  f.style.width = PW + "px"; f.style.height = PH + "px"; f.style.transform = `scale(${k})`;
+  f.style.width = PW + "px"; f.style.height = fh + "px"; f.style.transform = `scale(${k})`;
 }
 // 폰 안 화면 오른쪽 스크롤 막대(윈도우 크롬에서 보임)는 감추고 스크롤은 그대로(같은 주소라 안 문서에 직접 넣음, 앱 쪽 html.framed와 겹쳐 둠)
 function noBar() {

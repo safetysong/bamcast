@@ -54,6 +54,8 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .dvb i { position: absolute; top: 0; bottom: 0; border-radius: 8px; }
 .dvb i.up { left: 50%; background: var(--c3); } .dvb i.dn { right: 50%; background: var(--c1); }
 .dvv { font-size: 18px; font-weight: 800; text-align: right; white-space: nowrap; }
+/* 평소보다 많은데 지금 혼잡도 단계는 여유일 때 한 줄(평소 대비와 혼잡도는 잣대가 다름) */
+.dv .gap { grid-column: 1 / -1; font-size: 15px; line-height: 1.4; color: var(--t2); margin-top: -2px; }
 .fc { font-size: 18px; font-weight: 800; white-space: nowrap; }
 .fc small { display: block; font-size: 15px; font-weight: 600; color: var(--t3); white-space: normal; }
 .fc.none { font-size: 15px; font-weight: 600; color: var(--t3); }
