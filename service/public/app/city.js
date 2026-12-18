@@ -333,7 +333,7 @@ try { if (window.top !== window) document.body.classList.add("inframe"); } catch
 const SNAV = [["/guest", "손님"], ["/owner", "사장님"], ["/city", "서울시"], ["/now", "AI·데이터"], ["/biz", "사업화 계획"]];
 function nav() {
   return `<header class="snav"><div class="in"><a class="sb" href="/" target="_top" aria-label="밤예보 AI 처음 화면"><i aria-hidden="true"></i>밤예보 AI</a>
-    <nav aria-label="화면"><ul>${SNAV.map(([h, t]) => `<li><a class="sl" href="${h}" target="_top"${h === "/city" ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}<li><a class="sl go2" href="/tour" target="_top">전체 둘러보기</a></li></ul></nav></div></header>
+    <nav aria-label="화면"><ul>${SNAV.map(([h, t]) => `<li><a class="sl" href="${h}" target="_top"${h === "/city" ? ' aria-current="page"' : ""}>${t}</a></li>`).join("")}<li><a class="sl go2" href="/tour" target="_top">서비스 둘러보기</a></li></ul></nav></div></header>
     <div class="ssub"><div class="in"><nav class="tabs2" aria-label="서울시 화면 안 자리">${TABS.map(([k, t]) => `<button data-act="jump" data-t="${k}">${t}</button>`).join("")}</nav>
     <p class="navr">${navR()}</p></div></div>`;
 }

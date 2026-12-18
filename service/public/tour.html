@@ -7,7 +7,7 @@
 <style>html{background:#0B1020}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
-<title>밤예보 AI · 전체 둘러보기(약 5분)</title>
+<title>밤예보 AI · 서비스 둘러보기(약 4분)</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
@@ -71,6 +71,12 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 .good dd .big { font-size: 34px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; color: var(--t1); font-variant-numeric: tabular-nums; }
 .good dd .big small { font-size: 17px; font-weight: 700; color: var(--t2); margin-left: 6px; letter-spacing: 0; }
 .gc { font-size: 15px; line-height: 1.5; color: var(--t2); margin-top: 6px; }
+/* 3팀 나눠 보냄: 팀마다 간 가게 한 줄(자리가 찬 가게는 줄 그음) */
+.tm { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.tm li { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 8px; align-items: baseline; font-size: 15px; line-height: 1.45; padding: 7px 10px; border-radius: 10px; background: var(--r2); }
+.tm b { color: var(--moon); font-weight: 800; white-space: nowrap; }
+.tm span { color: var(--t1); word-break: keep-all; }
+.tm s { color: var(--t3); }
 .gs { font-size: 15px; line-height: 1.5; color: var(--t3); margin-top: 4px; }
 .gs a { color: var(--moon); }
 .gtx { font-size: 17px; font-weight: 700; line-height: 1.5; }
@@ -130,7 +136,7 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 </head>
 <body>
 <header class="tb">
-  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI <span>전체 둘러보기(약 5분)</span></a>
+  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI <span>서비스 둘러보기(약 4분)</span></a>
   <nav class="chips" id="chips" aria-label="둘러보기 단계"></nav>
   <a class="out" href="/">처음 화면</a>
 </header>
