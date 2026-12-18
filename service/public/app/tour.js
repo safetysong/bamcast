@@ -17,7 +17,7 @@ const SK = "tour2." + ROOM + (Q ? ".q" : "");
 // 12/18 둘러보기를 하나로(전체·핵심 차이가 작았음), 옛 주소 /tour?q=1도 같은 둘러보기
 const T = { i: 0, p: 0, max: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, wt: null, wq: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); } catch { /* 저장 안 되는 창 */ }
-const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, wq: T.wq, dir: T.dir, p4: T.p4 })); } catch { /* 없음 */ } };
+const save = () => { try { sessionStorage.setItem(SK, JSON.stringify({ i: T.i, p: T.p, max: T.max, venue: T.venue, shop: T.shop, cshop: T.cshop, crowd: T.crowd, crowdPaid: T.crowdPaid, rec: T.rec, dm: T.dm, wt: T.wt, wq: T.wq, dir: T.dir, p4: T.p4, bk: T.bk, bkd: T.bkd })); } catch { /* 없음 */ } };
 
 // ---------- 방 ----------
 async function openRoom() {
@@ -287,6 +287,17 @@ async function venue() {
 }
 const hrs = (hs) => `${hs[0]}시~${(hs[hs.length - 1] + 1) % 24 === 0 ? "밤 12" : (hs[hs.length - 1] + 1) % 24}시`;
 const DEMO = "여기부터는 시범 상권 종로·을지로의 지난 9월 11일(금) 밤을 서울 생활인구로 다시 봐요";
+// 미리 잡기 가게: 18시에 할인을 건 가게에 4명 자리가 남았으면 그 가게, 아니면 4명 자리가 남은 다른 가게(열쇠가 있는)
+async function bookPick() {
+  if (T.bk) return T.bk;
+  const d = await snap(), bk = d?.book || {};
+  const slot = (id) => (bk[id] || []).find((x) => x.left >= 4);
+  const id = T.shop && slot(T.shop.id) ? T.shop.id : Object.keys(bk).find((k) => slot(k) && mine.keys[k]);
+  if (!id) throw new Error("미리 잡을 자리가 남은 가게가 없어요");
+  const s = (d.shops || []).find((x) => x.id === id);
+  T.bk = { id, name: s?.name || id, h: slot(id).h }; save();
+  return T.bk;
+}
 // 큰길 웨이팅 가게: 웨이팅을 받는 첫 가게(열쇠는 방을 열 때 받음)
 async function waitShop() {
   if (T.wt?.id) return T.wt;
@@ -322,13 +333,13 @@ P.quiet = { q: false, lead: "우리 가게 한가한 때 보기", t: "예보에�
   ai: () => [[B.ai1, "가게가 보통 한가한 때 가운데, 오늘 밤 동네 사람이 평소만큼 이상일 시간만 골라요"]],
   good: null, focus: "fc", holes: () => ({ owner: [".fct li.on"] }) };
 P.offer = { t: "18시, 한가한 시간에만 할인을 걸어요",
-  see: "할인 시간·할인율·1인 최대·쿠폰 장수를 미리 채워 둔 제안, 사장님은 「할인 등록」 한 번이면 끝",
+  see: "할인 시간·할인율·1인 최대·쿠폰 장수, 그리고 그 시간 예상 빈자리까지 채워 둔 제안, 사장님은 「할인 등록」 한 번이면 끝",
   ai: () => [[B.ai1, "할인 시간은 낮 12시 예보로 골랐어요"], [B.cl, `손님에게 보일 할인 안내 한 줄과 외국어 4개 번역${offAI()}`], [null, "할인율·1인 최대·쿠폰 장수는 정해진 계산식으로 채우고, AI 문구에는 숫자를 넣지 않아요"]],
   good: () => (T.shop ? { n: hrs(T.shop.hours), u: "에만 할인", cap: `한가한 ${T.shop.hours.length}시간에 쿠폰 ${T.shop.n}장, 결제 금액의 ${T.shop.rate}% 할인(1인 최대 ${won(T.shop.per)})`, sub: "쿠폰이 쓰일 때만 중개 수수료 1장 1,000원, 손님이 안 오면 0원", short: `${hrs(T.shop.hours)}에만 할인` } : null),
   focus: "offer", holes: () => ({ owner: ["section.offer, .plandone"] }) };
 P.pv = { via: { l: "「할인 등록」 누르기", done: () => !!doc("owner")?.querySelector(".plandone"), run: async () => { await tap("owner", '[data-act="up"]'); await waitFor("owner", ".plandone", 9000); } },
   t: "등록하면 손님 앱에 이렇게 보여요",
-  see: "손님 앱 가게 카드에 붙는 할인 안내, 외국어 손님에게는 그 말로",
+  see: "손님 앱 가게 카드에 붙는 할인 안내(외국어 손님에게는 그 말로), 할인 시간의 빈자리는 손님이 미리 잡을 수 있게 열려요",
   ai: () => [[B.cl, `안내 한 줄을 쓰고 영어·태국어·일본어·중국어로 옮겨요${offAI()}`]],
   good: () => ({ tx: "사장님이 직접 쓸 글은 없어요, 누른 단추는 「할인 등록」 하나" }),
   focus: "offer", holes: () => ({ owner: ["section.pv, .plandone"] }) };
@@ -343,10 +354,34 @@ P.hero = { via: { l: "붐빌 동네 종로·을지로 누르기", done: () => { 
   ai: () => [[B.ai1, "낮 12시 예보를 밤 시각마다 지금 인구로 고쳐, 달라진 만큼을 함께 보여 줘요"]],
   good: () => ({ tx: "붐비는 큰길의 가게가 아닌, 골목의 빈자리 있는 가게를 우선 안내해요" }),
   holes: () => ({ guest: ["section.hero"] }), note: "시연은 서울 생활인구로 지난 9월 11일(금) 밤을 다시 봐요" };
-P.strip = { q: false, lead: "시간대별 흐름 보기", t: "시각마다 평소보다 몇 %인지 한눈에",
+// 인증(12/18): 아무 가게나 올리지 않고 기준을 넘은 가게만, 손님은 믿고 감
+P.cert = { via: { l: "「인증 가게만 보여요」 누르기", done: () => !!doc("guest")?.querySelector(".sheet .certl"), run: async () => { await tap("guest", '.hero [data-act="cert"]'); await waitFor("guest", ".sheet .certl", 6000); } },
+  t: "기준을 넘은 인증 가게만 올라와요",
+  see: "맛 평점·리뷰, 위생 행정처분, 정직한 값, 분위기·자리, 외국인 손님 준비, 다섯 가지 기준, 별점이 떨어지면 인증을 멈춰요",
+  ai: () => [[null, "착한가격업소·서울미래유산처럼 공공 자료로 확인된 표시는 가게 판에 원문 링크와 함께 보여요"]],
+  good: () => ({ tx: "손님은 고민 없이 믿고 가고, 맛있지만 골목에 있어 안 보이던 가게가 먼저 보여요" }),
+  holes: () => ({ guest: [".sheet"] }), note: "시연 가게는 심사 전이라 기준 숫자는 예시, 공공 자료 표시(3곳)만 실제예요" };
+P.strip = { q: false, via: { l: "시간대별 흐름 보기", done: () => !doc("guest")?.querySelector(".sheet .certl"), run: async () => { doc("guest")?.querySelector('.sheet [data-act="close"]')?.click(); await sleep(350); } }, t: "시각마다 평소보다 몇 %인지 한눈에",
   see: "19시~새벽 3시 막대, 점선은 낮 12시에 낸 예보",
   ai: () => [[B.ai1, "낮 12시 예보(점선)와 밤에 고친 예보를 한 줄에 보여 줘요"]],
   good: null, holes: () => ({ guest: [".stripw"] }) };
+// 미리 잡기(12/18): 낮 12시 예보로 고른 한가한 시간에 사장님이 할인을 걸면 그 시간 빈자리가 손님 앱에 열리고, 손님이 미리 잡음
+P.book = { t: "사장님이 연 할인 자리를 미리 잡아요",
+  see: "18시에 할인을 등록한 가게의 그 시간 빈자리, 인원(2·4·6명)을 고르면 그 인원이 앉을 수 있는 시각과 가게만 나와요",
+  ai: () => [[B.ai1, "자리가 열리는 시간은 낮 12시 예보로 고른 가게의 한가한 시간이에요"], [null, "남은 자리는 사장님이 연 자리에서 미리 잡은 인원을 빼고 세요"]],
+  good: () => ({ tx: "손님은 줄 서지 않고 할인 자리를 확정하고, 사장님은 한가한 시간 자리를 미리 채워요" }),
+  holes: () => ({ guest: ["#book"], owner: ["#s-book"] }) };
+P.bkfor = { via: { l: "영어 손님이 4명 미리 잡기", b: "미리 잡는 중", min: 1200, done: () => !!T.bkd,
+    run: async () => { const b = await bookPick(); const r = await api("book", { shop: b.id, hour: b.h, people: 4, lang: "en" }); if (!r.ok) throw new Error(r.data.error || "자리를 못 잡았어요"); T.bkd = true; save(); await sleep(900);
+      // 4명을 잡고 나면 그 가게는 4명 목록에서 빠지므로 2명 목록으로 바꿔 「남은 자리 2석 · 1팀이 미리 잡음」이 보이게
+      await tap("guest", '#book [data-act="bkp"][data-n="2"]').catch(() => null);
+      // 잡은 가게 줄이 위 세 줄 밖이면 「더 보기」를 눌러 그 줄(남은 자리가 준 것)이 보이게
+      if (!doc("guest")?.querySelector(`#book .bkr[data-id="${b.id}"]`)) await tap("guest", '#book [data-act="bkall"]').catch(() => null); } },
+  t: "외국인 손님이 잡으면 사장님 앱에 바로 떠요",
+  see: () => `영어로 보는 손님 4명이 ${T.bk ? `${T.bk.name} ${T.bk.h}시` : "한 가게"} 자리를 잡으면 손님 앱의 남은 자리가 줄고, 사장님 앱 「미리 잡은 손님」에 시각·인원·영어 손님이 떠요`,
+  ai: () => [[null, "남은 자리보다 많이 잡을 수 없게 서버가 세고, 잡은 자리에는 할인 쿠폰이 붙어요"]],
+  good: () => ({ tx: "인증 가게를 믿고, 붐비는 큰길 대신 자리가 확정된 가게로 가요" }),
+  holes: () => ({ guest: [(d) => d.querySelector(`#book .bkr[data-id="${T.bk?.id}"]`) || d.querySelector("#book")], owner: ["#s-book"] }) };
 // 골목 코스(12/18 다시): 조건 고르기를 먼저 보이고, 「AI 추천 받기」를 따로 눌러 AI가 코스를 짜는 모습이 보이게(한 번에 결과로 건너뛰었음)
 P.cond = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
   see: "인원(2명)과 코스(1차만·2차까지·3차까지)를 고르면, 아래 「AI 추천 받기」로 AI가 차마다 가게를 골라요",
@@ -506,7 +541,7 @@ const ALL = [
     enter: async () => { label("city", "실시간 예보 현황 · 대회장 성수"); show(["city"]); await setSrc("city", `/now?pin=${encodeURIComponent(VENUE)}`); T.venue = await venue(); save(); } },
   { c: "낮 12시 예보", who: "사장님 앱 · 낮 12시", ps: [P.noon, P.quiet], enter: () => ownerAt("fc") },
   { c: "18시 할인", who: "사장님 앱 · 18시", ps: [P.offer, P.pv], enter: () => ownerAt("offer") },
-  { c: "밤 예보", who: "손님 앱 · 밤 10시", ps: [P.seoul, P.hero, P.strip],
+  { c: "밤 예보", who: "손님 앱 · 밤 10시", ps: [P.seoul, P.hero, P.cert, P.strip],
     enter: async () => { await setClock(22); label("guest", "손님 앱 · 서울 전체"); show(["guest"]); await setSrc("guest", guestUrl("&v=seoul")); } },
   { c: "큰길 웨이팅", who: "손님 앱 + 웨이팅 관리", ps: [P.wlist, P.wing, P.wcall],
     enter: async () => {
@@ -559,16 +594,29 @@ const ALL = [
       show(["city"]);
       await setSrc("city", `/city?r=${ROOM}#today`);
     } },
+  { c: "미리 잡기", who: "손님 앱 + 사장님 앱 · 밤 10시", ps: [P.book, P.bkfor],
+    enter: async () => {
+      await setClock(22);
+      const b = await bookPick();
+      doc("guest")?.querySelector('.sheet [data-act="close"]')?.click();
+      label("guest", "손님 앱 · 종로·을지로"); label("owner", `사장님 앱 · ${b.name}`);
+      show(["guest", "owner"]);
+      focus("owner", "book");
+      await Promise.all([setSrc("guest", guestUrl()), setSrc("owner", ownerUrl(b.id))]);
+      focus("owner", "book");
+      await tap("guest", '#book [data-act="bkp"][data-n="4"]').catch(() => null);
+    } },
 ];
 const merge = (a, b, c, who) => ({ c, who, ps: [...a.ps, ...b.ps], enter: b.enter, enters: [a.enter, b.enter] });
 // 하나로 합친 둘러보기(12/18): 서울시 → 사장님 → 손님 → 사장님 → 손님 귀가 → 서울시, 웨이팅은 빼고(손님 앱에는 그대로)
 // 사업 계획·데이터·AI 검증은 서비스 화면이 아니라 끝 화면에서 들어가 보게 함
-const STEPS = [ALL[0], merge(ALL[1], ALL[2], "사장님 예보·할인", "사장님 앱"), ALL[3], ALL[5], ALL[6], ALL[7], ALL[8], ALL[9]];
+const STEPS = [ALL[0], merge(ALL[1], ALL[2], "사장님 예보·할인", "사장님 앱"), ALL[3], ALL[10], ALL[5], ALL[6], ALL[7], ALL[8], ALL[9]];
 // 단계 마지막 차례에 다음 단계로 넘어가는 까닭 한 줄(흐름이 끊기지 않게)
 const BRIDGE = [
   "이 예보가 낮 12시에 골목 가게 사장님 앱으로 가요, 시연은 시범 상권 종로·을지로의 지난 9월 11일(금) 밤이에요",
   "밤 10시, 사장님이 건 할인이 손님 앱에 떠요",
-  "붐빌 시각을 봤으니, 큰길 대신 빈자리 있는 골목 코스를 받아요",
+  "붐빌 시각을 봤으니, 사장님이 연 할인 자리를 미리 잡아 봐요",
+  "미리 잡지 않아도, 지금 빈자리 있는 가게로 코스를 받을 수 있어요",
   "코스 가게에 가기 전에 자리를 물어볼 수 있어요",
   "가게에 가서 계산할 때 쿠폰 할인이 들어가요",
   "0시, 잘 놀고 난 손님의 집 가는 길도 이어 줘요",
@@ -576,6 +624,8 @@ const BRIDGE = [
   "다음 화면에서 사업 계획·데이터·AI 검증 결과로 들어가 볼 수 있어요",
 ];
 STEPS.forEach((s, j) => { if (BRIDGE[j]) s.bridge = BRIDGE[j]; });
+// 위 단계 메뉴 짧은 이름(9단계가 노트북 폭 1280에 다 들어가게, 12/18 9번이 잘렸음)
+["서울 밤 예보", "사장님 할인", "밤 예보", "미리 잡기", "골목 코스", "문의", "계산", "택시 합승", "서울시"].forEach((x, j) => { if (STEPS[j]) STEPS[j].cs = x; });
 // 합친 단계는 차례가 어느 쪽에서 왔는지에 따라 사장님 앱 칸을 바꿈(낮 12시 칸 ↔ 18시 칸)
 const phEnter = async (S, ph) => { if (ph.focus) { focus("owner", ph.focus); if (S.enters && ph.focus === "offer" && !(await snap())?.prep) await S.enters[1](); } if (ph.enter) await ph.enter(); };
 
@@ -613,7 +663,7 @@ function chipEdge() {
   c.classList.toggle("eR", c.scrollLeft + c.clientWidth < c.scrollWidth - 2);
 }
 function chips() {
-  $("chips").innerHTML = STEPS.map((s, j) => `<button data-act="go" data-i="${j}" ${j === T.i ? 'aria-current="step"' : ""} class="${j < T.max || j < T.i ? "done" : ""}" ${j > T.max || T.busy ? "disabled" : ""}><b>${j + 1}</b>${esc(s.c)}</button>`).join("")
+  $("chips").innerHTML = STEPS.map((s, j) => `<button data-act="go" data-i="${j}" ${j === T.i ? 'aria-current="step"' : ""} class="${j < T.max || j < T.i ? "done" : ""}" ${j > T.max || T.busy ? "disabled" : ""}><b>${j + 1}</b>${esc(s.cs || s.c)}</button>`).join("")
     + `<button data-act="go" data-i="${STEPS.length}" ${T.i >= STEPS.length ? 'aria-current="step"' : ""} ${T.max < STEPS.length || T.busy ? "disabled" : ""}><b>✓</b>정리</button>`;
   $("chips").querySelector('[aria-current="step"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   chipEdge();
