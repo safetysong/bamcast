@@ -86,7 +86,7 @@ function render() {
   ${P ? aiNow(m) : ""}
   ${P ? offerBlock(m) + fcBlock(P) + evBlock(P) + aheadBlock(P) : qrBlock(m)}
   ${seatBlock(m)}
-  ${P ? "" : jumpBar(m) + tonight(m) + comingBlock(m, X) + todayBlock(m, X) + offNow(m, X) + propDone(m) + inbox(m)
+  ${P ? "" : jumpBar(m) + tonight(m) + bookBlock(m) + comingBlock(m, X) + todayBlock(m, X) + offNow(m, X) + propDone(m) + inbox(m)
     + `<p class="terms"><b>쿠폰</b> 1장에 손님 한 팀, 쓰인 쿠폰마다 중개 수수료 ${won(m.fee || 1000)}(가게 부담, 달마다 모아 청구)</p>`}
   ${DEMO}`;
   paintDock(); paintHold(); tick();
@@ -115,6 +115,18 @@ function seatBlock(m) {
 const agoOf = (at) => { const n = Math.max(0, Math.floor((Date.now() + S.off - at) / 60e3)); return n < 1 ? "방금" : n < 60 ? `${n}분 전` : `${Math.floor(n / 60)}시간 전`; };
 const stLabel = (m) => (m.statusT ? agoOf(m.statusT) + " 바꿈" : "");
 // 오는 중 칸은 늘 두 줄(높이 고정): 위 오는 팀, 아래 새 손님에게 남은 빈자리(#43 오는 손님 몫을 뺌, #63 점검 13), 만석이면 다시 물을 때
+// 오늘 밤 미리 잡은 손님(12/18): 낮 12시 예보로 연 할인 시간의 자리를 손님이 손님 앱에서 미리 잡음, 시각마다 팀·인원
+const LANG_NM = { en: "영어", th: "태국어", ja: "일본어", zh: "중국어" };
+function bookLine(m) {
+  const b = m.books || [];
+  return b.length ? ` · 지금까지 ${b.length}팀 ${b.reduce((t, x) => t + x.people, 0)}명이 미리 잡음` : "";
+}
+function bookBlock(m) {
+  const b = m.books || [];
+  if (!b.length && !(m.offer > 0 && m.hours?.length)) return "";
+  const rows = b.map((x) => `<li><b>${hrT(x.h)}</b> ${x.people}명${LANG_NM[x.lang] ? ` · ${LANG_NM[x.lang]} 손님` : ""}<span>${esc(x.at)} 잡음</span></li>`).join("");
+  return `<div class="coming bkown${b.length ? "" : " none"}" id="s-book"><p class="c1"><b>${b.length ? `미리 잡은 손님 <span class="nw">${b.length}팀 · ${b.reduce((t, x) => t + x.people, 0)}명</span>` : "미리 잡은 손님 없음"}</b><span>${hrsT(m.hours)} 할인 시간 자리 ${m.bookCap || 0}석</span></p>${rows ? `<ul class="bkrows">${rows}</ul>` : ""}</div>`;
+}
 function comingBlock(m, X) {
   const c = X ? X.coming : m.coming, f = m.full, full = m.status === "만석", fill = !full && m.seats > 0 && c.people >= m.seats;
   // 「오는 중」은 사장님 앱에서 안 쓰는 말이라 「방문 예정」(캐치테이블·네이버 예약 사장님 화면의 말)으로, 쿠폰 받고 2시간 안 쓴 팀
@@ -458,7 +470,7 @@ const holdUi = (H) => `<div class="hold" role="status"><p>${esc(H.label)} · <sp
 function offerBlock(m) {
   const P = m.prep, o = P.offer, H = S.hold && S.hold.kind === "plan" ? S.hold : null;
   if (P.plan && !S.redo && !H) {
-    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 등록함</b>${hrsT(n.hours)} · 결제 금액의 ${n.rate}% 할인 (1인 최대 ${won(n.per)}) · 쿠폰 ${n.n}장` : `<b>오늘은 할인 안 함</b>`;
+    const n = P.now, sum = P.plan === "y" && n ? `<b>오늘 할인 등록함</b>${hrsT(n.hours)} · 결제 금액의 ${n.rate}% 할인 (1인 최대 ${won(n.per)}) · 쿠폰 ${n.n}장${P.cap ? ` · 손님 앱에 미리 잡을 자리 ${P.cap}석 열림` : ""}${bookLine(m)}` : `<b>오늘은 할인 안 함</b>`;
     return `<div class="plandone"><p>${sum}</p>${o ? `<button class="redo" data-act="redo" ${S.busy || S.hold ? "disabled" : ""}>바꾸기</button>` : ""}</div>${P.plan === "y" && n ? preview(m, n.per, n.rate) : ""}`;
   }
   if (!o) return `<p class="nooffer">오늘 할인 제안 없음</p>`;
@@ -470,7 +482,7 @@ function offerBlock(m) {
       <div class="pb two"><button class="main" data-act="up" ${dis}>이대로 등록</button><button data-act="noedit" ${dis}>닫기</button></div>`
     : `<div class="pb"><button class="main" data-act="up" ${dis}>할인 등록</button></div>
       <div class="pb two"><button data-act="edit" ${dis}>고치기</button><button data-act="skip" ${dis}>오늘은 안 함</button></div>`;
-  // #69 기획자 고름 나: 흰 카드, 질문 한 줄 크게 → 아이콘 줄 셋(돈·쿠폰·까닭) → 할인 등록 단추
+  // #69 기획자 고름 나: 흰 카드, 질문 한 줄 크게 → 아이콘 줄(까닭 예보 → 예상 빈자리·미리 잡기 → 돈 → 쿠폰, 12/18 이야기 순서) → 할인 등록 단추
   const irow = (ic, b, sp) => `<div class="ir"><span class="ic">${ic}</span><span class="tx"><b>${b}</b>${sp ? `<span>${sp}</span>` : ""}</span></div>`;
   const bill = m.price ? m.price * 4 : 0;
   return `<section class="prop offer wh" aria-label="18시 할인 제안">
@@ -478,9 +490,10 @@ function offerBlock(m) {
     <p class="ph">${hrsT(o.hours)},<br>결제 금액의 ${rate}% 할인할까요?</p>
     <p class="psub">1인 최대 ${won(per)}</p>
     <div class="irs">
+      ${irow(I.spark, whySub(P), `낮 12시 ${P.src === "rt" ? "" : "AI "}예보, 아래 시간표에서 시각별로 봐요`)}
+      ${P.cap ? irow(I.users, `${hrsT(o.hours)} 예상 빈자리 ${P.cap}석`, "할인을 등록하면 손님이 이 자리를 손님 앱에서 미리 잡아요(평소 이 시간 빈자리, 예시)") : ""}
       ${bill ? irow(I.users, `4명 ${won(bill)}이면 ${won(discount(4, per, bill, rate))} 할인`, `쓰인 쿠폰 1장에 중개 수수료 ${won(m.fee || 1000)}(가게 부담)`) : ""}
       ${irow(I.tk, `쿠폰 ${o.n}장`, `${hrsT(o.hours).split("~")[1]}에 자동으로 끝나요`)}
-      ${irow(I.spark, whySub(P), `낮 12시 ${P.src === "rt" ? "" : "AI "}예보, 아래 시간표에서 시각별로 봐요`)}
     </div>
     ${act}
   </section>${preview(m, per, rate)}`;

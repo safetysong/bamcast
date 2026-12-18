@@ -302,7 +302,9 @@ function ago(at) {
   const m = Math.max(0, Math.round((S.snap.now - at) / 60e3));
   return m < 1 ? t("ago0") : m < 60 ? t("agoM", m) : t("agoH", Math.floor(m / 60));
 }
-const stTag = (status) => lvTag(STATUS_LV[status] || 2, v(stName(status)));
+// 손님 화면 자리 말(12/18): 「빈자리 많음」 대신 「자리 있음」·「자리 몇 개 남음」(빈 가게로 보이지 않게), 사장님 단추 이름은 그대로
+const GST = { 여유: "자리 있음", 보통: "자리 몇 개 남음" };
+const stTag = (status) => lvTag(STATUS_LV[status] || 2, v(GST[status] || stName(status)));
 // 오는 손님으로 빈자리가 다 찬 가게는 사장님이 누른 「여유」 대신 「오는 손님으로 빈자리 참」(#43)
 const seatTag = (s) => (closedNow(S.snap, s) ? lvTag(4, t("closedNow")) : fullBy(S.snap, s) ? lvTag(4, t("fullBy")) : stTag(s.status));
 const statusTag = (s) => seatTag(s) + (s.t && !fullBy(S.snap, s) && !closedNow(S.snap, s) ? `<span>${t("setAgo", ago(s.t))}</span>` : "");
@@ -497,6 +499,7 @@ function homeView() {
     <div class="mtop">${map}</div>
     ${urgent ? band : ""}
   </section>
+  ${bookSect()}
   ${S.ready ? recSect : askSect}
   <section class="sect fcinfo">
     <div class="stripw"><p class="sh"><span>${t("stripH")}</span></p><div class="strip" aria-label="${esc(t("stripAria"))}">${strip}</div></div>
@@ -590,6 +593,66 @@ function areaView() {
   </section>`;
 }
 
+// ---------- 오늘 밤 자리 미리 잡기(12/18) ----------
+//   서버 snap.book: 가게마다 지금 시각 이후 할인 시각의 자리(cap 평소 그 시간 빈자리, left 남은 자리, teams 미리 잡은 팀)
+//   인원(2·4·6명)을 고르면 그 인원이 앉을 자리가 남은 시각만, 이른 시각 → 남은 자리 많은 순, 처음엔 3줄
+const BKP = [2, 4, 6];
+function bookSlots(p) {
+  const d = S.snap, out = [];
+  for (const [id, hs] of Object.entries(d.book || {})) {
+    const s = d.shops.find((x) => x.id === id);
+    if (!s || closedNow(d, s)) continue;
+    for (const x of hs) if (x.left >= p) out.push({ s, ...x });
+  }
+  const hi = (h) => (h < 6 ? h + 24 : h);
+  return out.sort((a, b) => hi(a.h) - hi(b.h) || b.left - a.left || a.s.walk - b.s.walk);
+}
+function bookSect() {
+  if (!S.snap.book || !Object.keys(S.snap.book).length) return "";
+  const p = S.bkP || (BKP.includes(S.people) ? S.people : 2), all = bookSlots(p), rows = S.bkAll ? all : all.slice(0, 3);
+  const row = (x) => `<li><button class="bkr" data-act="bk" data-id="${esc(x.s.id)}" data-h="${x.h}">
+    <span class="bkt">${hrS(x.h)}</span>
+    <span class="b">${shopNm(x.s.name)}<span class="meta"><span>${t("menuPrice", esc(v(x.s.sig || x.s.menu)), won(x.s.price))}</span></span>
+      <span class="bkl">${t("bkRow", p, x.left)}</span><span class="deal">${t("deal", rateOf(x.s))}</span>${x.teams ? `<span class="bkn">${t("bkTeams", x.teams)}</span>` : ""}</span>
+    <span class="bkgo">${t("bkGo")}</span></button></li>`;
+  return `<section class="sect bksect" id="book">
+    <div class="secth"><b>${t("bkH")}</b></div>
+    <p class="bksub">${t("bkSub")}</p>
+    <div class="qrow"><span class="ql">${t("lPpl")}</span><span class="seg">${BKP.map((n) => `<button class="chip" data-act="bkp" data-n="${n}" aria-pressed="${p === n}">${t("ppl", n)}</button>`).join("")}</span></div>
+    ${all.length ? `<ul class="bklist">${rows.map(row).join("")}</ul>` : `<p class="note">${t("bkNone", p)}</p>`}
+    ${all.length > 3 ? `<button class="ghost wide" data-act="bkall">${S.bkAll ? t("bkLess") : t("bkMore", all.length - 3)}</button>` : ""}
+  </section>`;
+}
+function bookSheet(id, h) {
+  const d = S.snap, s = d.shops.find((x) => x.id === id), x = (d.book?.[id] || []).find((y) => y.h === h);
+  if (!s || !x) return;
+  if (S.bkShop !== id || S.bkH !== h) S.err = "";
+  S.bkShop = id; S.bkH = h;
+  const p = Math.min(Math.max(1, S.bkN || S.bkP || 2), Math.max(1, x.left));
+  S.bkN = p;
+  const body = `<p class="wsum">${nwDots(t("listRow", esc(v(s.sig || s.menu)), won(s.price), s.walk))}</p>
+    <p class="wbig bkb">${hrS(h)} · ${t("bkRow", p, x.left)}</p>
+    <div class="wppl"><span>${t("lPpl")}</span><span class="step"><button data-act="bkn" data-d="-1" aria-label="${esc(t("minus"))}" ${p <= 1 ? "disabled" : ""}>−</button><span>${t("ppl", p)}</span><button data-act="bkn" data-d="1" aria-label="${esc(t("plus"))}" ${p >= Math.min(10, x.left) ? "disabled" : ""}>+</button></span></div>
+    <p class="deal">${t("deal", rateOf(s))}</p><p class="capl">${t("cap", won(s.offer))}</p>
+    <p class="note">${t("bkSure")}</p>
+    ${hasCp() ? `<p class="note">${t("bkNew")}</p>` : ""}
+    ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
+    <button class="cta wgo" data-act="bkgo" ${S.busy ? "disabled" : ""}>${t("bkCta", hrS(h), p)}</button>
+    <p class="note">${t("demoShops")}</p>`;
+  openSheet(sheetHtml(v(s.name), esc(v(s.name)), body));
+}
+async function bookGo() {
+  if (S.busy || !S.bkShop) return;
+  S.busy = true; S.err = ""; bookSheet(S.bkShop, S.bkH);
+  const mine = store.get(MK), prev = mine && (!S.tk || S.tk === mine) ? mine : undefined;
+  const r = await api("book", { shop: S.bkShop, hour: S.bkH, people: S.bkN, lang: L, prev, rq: reqId(KK, 8) });
+  S.busy = false;
+  if (!r.ok) { S.err = r.data?.left != null ? t("bkFull", r.data.left) : tErr(r.data?.error) || t("bkFail"); return bookSheet(S.bkShop, S.bkH); }
+  closeSheet();
+  S.tk = r.data.ticket.id; store.set(TK, S.tk); store.set(MK, S.tk); store.set(KK, null); S.ticket = r.data.ticket; S.pick = null; S.note = ""; S.view = "ticket"; S.tkBack = true;
+  render(); conn.refresh(true); scrollTo(0, 0);
+}
+
 function ticketView() {
   const tk = S.ticket;
   if (!tk) return homeView();
@@ -601,12 +664,13 @@ function ticketView() {
   const row = (s, i) => {
     const c = s.coupon, used = c && c.used, now = next && next.id === s.id, w2 = walkFrom(tk.stops, i);
     // 사장님이 「금액이 달라요」로 계산을 취소함(#63 사장님 5): 쿠폰은 안 쓴 것으로 돌아와 QR을 다시 찍어 맞는 금액을 넣음
-    const line = !c ? `<p class="s">${t("noCoupon")}</p>`
+    const bk = tk.book && tk.book.shop === s.id ? `<p class="s on bkd">${t("bkDone", hrS(tk.book.hour), tk.book.people)}</p>` : "";
+    const line = bk + (!c ? `<p class="s">${t("noCoupon")}</p>`
       : used ? `<p class="s on">${t("gotOff", won(c.off), won(c.amount - c.off))}</p>`
-      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", c.rate)}</p><p class="s capl">${t("cap", won(c.per))} · ${t("teamMax", tk.people, won(tk.people * c.per))}</p>`;
+      : `${c.voided ? `<p class="s vd" role="status">${t("voided", won(c.voided.amount))}</p>` : ""}<p class="s on">${t("deal", c.rate)}</p><p class="s capl">${t("cap", won(c.per))} · ${t("teamMax", tk.people, won(tk.people * c.per))}</p>`);
     // 가게 이름을 누르면 가게 판, 지금 갈 가게에는 「길 보기」(#63 2)
     return `<div class="st ${used ? "used" : ""} ${now ? "now" : ""}"><span class="k">${t("stopK", i + 1)}</span><div class="b">
-      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2, i + 1) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided && !dmHeld(s.id) ? `<span class="mine">${t("seatMe", tk.people)}</span>` : ""}</p>${line}
+      <button class="n tsn" data-act="tshop" data-id="${esc(s.id)}">${shopNm(s.name, "nn")}</button><p class="s"><span>${w2 ? t("walkSt2", esc(v(s.menu)), w2, i + 1) : t("walkSt", esc(v(s.menu)), s.walk)}</span>${now && counted && !c?.voided && !dmHeld(s.id) && bk === "" ? `<span class="mine">${t("seatMe", tk.people)}</span>` : ""}</p>${line}
       ${dmHoldPill(s.id)}<span class="minis">${now ? `<button class="mini" data-act="route" data-id="${esc(s.id)}">${I.pin}${t("route")}</button>` : ""}${askBtn(s.id)}${now && foreign() ? `<button class="mini" data-act="staff">${t("staffBtn")}</button>` : ""}</span></div>
       ${used ? `<span class="stamp" aria-label="${esc(t("usedAt", c.used))}"><b>${t("stamp")}</b><em>${c.used}</em></span>` : ""}</div>`;
   };
@@ -1380,6 +1444,11 @@ function act(a, ds) {
   else if (a === "dm") dmOpen(b.dataset.id);
   else if (a === "dmq") dmSend(b.dataset.q);
   else if (a === "dmh") dmSend("hold", +b.dataset.m);
+  else if (a === "bkp") { S.bkP = +b.dataset.n || 2; S.bkAll = false; render(); }
+  else if (a === "bkall") { S.bkAll = !S.bkAll; render(); }
+  else if (a === "bk") { S.bkN = S.bkP || (BKP.includes(S.people) ? S.people : 2); bookSheet(b.dataset.id, +b.dataset.h); }
+  else if (a === "bkn") { S.bkN = Math.min(10, Math.max(1, (S.bkN || 2) + +b.dataset.d)); bookSheet(S.bkShop, S.bkH); }
+  else if (a === "bkgo") bookGo();
 }
 render();
 // 글꼴이 늦게 들어오면 골목 지도 글씨 폭을 대신 글꼴로 쟀을 수 있어, 다 들어온 뒤 한 번 다시 그림(입력 중이면 건너뜀)
