@@ -2,7 +2,7 @@
 //   장면 1: 실시간 예보 현황(/now)의 「AI가 방금 한 일」 칸이 한 줄씩 차는 모습(배포판에서 GET으로 받아 둔 자료를 끼움)
 //   장면 3: 사장님 앱 18:00 준비 「오늘 밤 제안」 → 할인 등록
 //   장면 4: 손님 앱 22시 첫 화면(코스)
-//   장면 5 웨이팅: 손님 앱 가게 목록 → 큰길 맛집 원격 줄서기 → 첫 화면 맨 위 내 웨이팅 카드(12/17 밤 영상 계획)
+//   장면 5 미리 잡기: 손님 앱 「오늘 밤 자리 미리 잡기」 4명 → 할인 시간 한 줄 → 미리 잡기 → 티켓(12/18 밤, 웨이팅에서 바꿈)
 //   장면 6 질문하기: 쿠폰을 받지 않은 영어 손님이 가게에 묻고 사장님이 AI 추천 답변을 누름, 방문 예약
 //   장면 7 택시 합승: 밤 12시 손님 첫 화면 막차 띠 → 방향 고르기·본인 인증 → 합승 매칭 완료
 //   장면 8: 서울시 화면(오늘 밤 결과 칸) 한 장
@@ -122,29 +122,29 @@ const room = R.room, admin = R.admin, keys = R.keys;
   await ctx.close();
 }
 
-// 장면 5 웨이팅: 22시 손님 앱(한국어), 가게 목록 맨 아래 큰길 맛집 「원격 줄서기」 → 인원 고르고 줄서기 → 첫 화면 맨 위 내 웨이팅 카드
+// 장면 5 미리 잡기(12/18 밤): 22시 손님 앱(한국어) 「오늘 밤 자리 미리 잡기」 칸에서 4명을 고르고 → 사장님이 연 할인 시간 한 줄을 누름 → 「미리 잡기」 → 티켓에 「n명 자리 잡음 · 확정」
+//   (전에는 웨이팅 장면이었으나 「기다리는 동안 골목에서 1차」는 집에서 기다리면 된다는 반론에 약해 바꿈)
 {
-  const ctx = await phone("ko"), p = await pageOf(ctx, "guestWait");
+  const ctx = await phone("ko"), p = await pageOf(ctx, "guestBook");
   await p.goto(`${SHOW}/?r=${room}`);
-  await p.waitForSelector('[data-act="list"]'); await sleep(1500);
-  await p.locator('[data-act="list"]').first().click(); await p.waitForSelector('[data-act="wjoin"]'); await sleep(500);
-  // 판 안에서 큰길 맛집 줄이 판 가운데쯤 오게 내림
-  await p.evaluate(() => { const b = document.querySelector('[data-act="wjoin"]'); b.closest("li").scrollIntoView({ block: "center" }); }); await sleep(600);
+  await p.waitForSelector("#book", { timeout: 15000 }); await sleep(1200);
+  await p.locator('#book [data-act="bkp"][data-n="4"]').first().click(); await sleep(500);
+  await p.evaluate(() => scrollBy(0, document.querySelector("#book").getBoundingClientRect().top - 10)); await sleep(600);   // 칸 제목·인원 칩이 맨 위에
   await jpg(p, "wa1");
-  const j = await box(p.locator('[data-act="wjoin"]'));
-  const wid = await p.locator('[data-act="wjoin"]').first().getAttribute("data-id");
-  const line = ((await p.locator('[data-act="wjoin"]').first().locator("xpath=ancestor::li[1]").locator(".bj").textContent().catch(() => "")) || "").trim();
-  const wname = ((await p.locator('[data-act="wjoin"]').first().locator("xpath=ancestor::li[1]").locator(".nm, b").first().textContent().catch(() => "")) || "").trim();
-  await p.locator('[data-act="wjoin"]').first().click(); await p.waitForSelector('[data-act="wgo"]'); await sleep(400);
-  for (let i = 0; i < 1; i++) { await p.locator('[data-act="wppl"][data-d="1"]').first().click(); await sleep(250); }
-  await sleep(400);
+  const r1 = p.locator("#book .bkr").first();
+  const j = await box(r1);
+  const wid = await r1.getAttribute("data-id");
+  const line = ((await r1.locator(".bkl").textContent().catch(() => "")) || "").trim();
+  const wname = ((await r1.locator(".b").first().evaluate((e) => (e.firstChild && e.firstChild.textContent) || "").catch(() => "")) || "").trim();
+  const hr = ((await r1.locator(".bkt").textContent().catch(() => "")) || "").trim();
+  await r1.click(); await p.waitForSelector('.sheet [data-act="bkgo"]'); await sleep(700);
   await jpg(p, "wa2");
-  const g = await box(p.locator('[data-act="wgo"]'));
-  await p.locator('[data-act="wgo"]').first().click(); await p.waitForSelector(".wcard", { timeout: 9000 }); await sleep(2600);   // 「n번으로 줄 섰어요」 알림이 사라진 뒤
+  const g = await box(p.locator('.sheet [data-act="bkgo"]'));
+  await p.locator('.sheet [data-act="bkgo"]').first().click(); await p.waitForSelector(".st .bkd", { timeout: 9000 }); await sleep(1200);
   await p.evaluate(() => scrollTo(0, 0)); await sleep(300);
   await jpg(p, "wa3");
-  const card = await box(p.locator(".wcard"));
-  M.wa = { shop: wid, name: wname, line, j, g, card };
+  const card = await box(p.locator(".tk"));
+  M.wa = { shop: wid, name: wname, line, hr, j, g, card };
   await ctx.close();
 }
 
