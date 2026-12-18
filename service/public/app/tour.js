@@ -591,7 +591,7 @@ function endGuide() {
   show([]);
   for (const n of NAMES) { delete HOLES[n]; doc(n)?.getElementById("tg-pad")?.remove(); }
   const rec = STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.c)}</p><p class="rs">${esc(txt(s.ps[0].t))}</p></div><p class="rn">${r ? esc(r) : ""}</p></li>`; }).join("");
-  $("end").innerHTML = `<h2>서비스 뒤의 근거도 들어가 보세요</h2><p>방금 본 서비스가 어떤 자료로, 얼마나 맞게, 어떻게 돈을 버는지예요, 새 탭에서 열려요</p>
+  $("end").innerHTML = `<h2>사업 계획과 데이터, AI 검증 결과도 볼 수 있어요</h2><p>어떻게 돈을 버는지, 서울 자료를 어디에 썼는지, 예보가 얼마나 맞았는지예요, 새 탭에서 열려요</p>
     <div class="more">${more.map(([u, t, d], j) => `<a class="${j === 0 ? "m1" : ""}" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} →</b><span>${esc(d)}</span></a>`).join("")}</div>
     <h3 class="eh">${STEPS.length}단계로 본 오늘 밤</h3><p>방금 둘러보며 실제로 누른 기록이에요, 아래 화면은 이어서 직접 눌러 볼 수 있어요</p>
     <div class="links">${links.map(([u, t]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
