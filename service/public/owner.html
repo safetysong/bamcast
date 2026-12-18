@@ -86,7 +86,7 @@ body { background: var(--bg); color: var(--t1); }
         <li><b>방문 예정</b>오는 팀과 인원이 바로 떠요</li>
         <li><b>계산대 QR</b>쿠폰 확인과 할인 계산이 30초</li>
         <li><b>손님 문의</b>AI가 쓴 답을 골라 보내요</li>
-        <li><b>웨이팅 관리 · 큰길 가게</b>원격 줄서기와 호출</li></ul></section>
+        <li><b>웨이팅 관리 · 큰길 가게</b>웨이팅 받기와 호출</li></ul></section>
     </div>
     <div class="lh"><h2>모의 가게 목록</h2><span id="lcnt"></span><span>가게 이름은 실제, 빈자리·할인·웨이팅은 시연용 예시</span></div>
     <ul class="shops" id="shops" aria-label="모의 가게"><li class="ld">가게 여는 중</li></ul>
@@ -153,7 +153,7 @@ function paint() {
   const shown = S.all || selAt >= MORE ? list : list.slice(0, MORE);
   $("lcnt").textContent = `골목 가게 ${S.shops.length}곳 · 큰길 가게 ${S.waits.length}곳`;
   $("shops").innerHTML = shown.map(({ s, w }) => w ? `<li><button type="button" data-s="${esc(w.id)}" aria-current="${w.id === S.sel}">
-    <span class="k">큰길 가게 · 웨이팅 관리</span><span class="n">${esc(w.name)}</span><span class="m">원격 줄서기 · 호출 · 착석</span>
+    <span class="k">큰길 가게 · 웨이팅 관리</span><span class="n">${esc(w.name)}</span><span class="m">웨이팅 · 호출 · 착석</span>
     <span class="row"><span class="st s4">웨이팅 ${w.n}팀</span><span class="off">약 ${w.min}분</span></span></button></li>` : `<li><button type="button" data-s="${esc(s.id)}" aria-current="${s.id === S.sel}">
     <span class="k">골목 가게 · ${esc(s.menu)}</span><span class="n">${esc(s.name)}</span><span class="m">${esc(s.sig)} · ${won(s.price)}</span>
     <span class="row"><span class="st s${STATUS_LV[s.status] || 2}">${esc(stName(s.status))}</span>${s.offer > 0 && s.hours?.length ? `<span class="off">${s.hours.map((h) => h + "시").join("·")} 할인</span>` : ""}</span>${cnt(S.per[s.id])}</button></li>`).join("");

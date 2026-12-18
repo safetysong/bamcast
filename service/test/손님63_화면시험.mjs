@@ -59,7 +59,7 @@ await sleep(700);
 // #70·#118 기준 그대로: 추천 칸으로 옮긴 뒤 1차 사진·이름·사장님 한마디 첫 줄이 보임
 const c1 = await box(v, ".course .stop .one"), n1 = await box(v, ".course .stop .nm"), d1 = await box(v, ".dock");
 ok(c1 && n1 && d1 && n1.top >= 0 && n1.bottom <= d1.top && c1.top + 24 <= d1.top, "390×844: 「추천 받기」 뒤 1차 사진·이름·사장님 한마디 첫 줄이 보임", { n1, c1, d1 });
-ok(/^오늘 밤 추천 코스$/.test(await v.innerText(".rsect .secth b")) && (await v.locator(".course .stop").count()) === 2, "1차 → 2차(기본)면 「오늘 밤 추천 코스」 두 곳");
+ok(/^오늘 밤 추천 코스$/.test(await v.innerText(".rsect .secth b")) && (await v.locator(".course .stop").count()) === 2, "2차까지(기본)면 「오늘 밤 추천 코스」 두 곳");
 await clean(v, "추천 코스");
 await shot(v, "1_추천코스_390");
 for (const [w, h] of [[360, 640], [375, 667]]) {
@@ -89,24 +89,39 @@ const ids1 = await v.evaluate(() => [...document.querySelectorAll(".course .stop
 ok(/^1\/\d+$/.test(an0) && /^2\/\d+$/.test(await v.innerText(".altb .altn")) && ids1 !== ids0, "「다른 코스 추천」: 1/N → 2/N, 다른 가게 묶음", { an0, ids0, ids1 });
 await v.locator('[data-act="redo"]').click();
 await v.waitForSelector(".qform");
-ok((await v.locator('.qform [data-act="menu"]').count()) === 8, "메뉴: 판 없이 그 자리에 아무거나 + 메뉴 7개(#121 분식·양식)");
-await v.locator('.qform [data-act="menu"][data-m="한식"]').click();
-await v.locator('.qform [data-act="bud"][data-b="20000"]').click();
+ok((await v.locator('.qform .fbar .chip').count()) === 5 && /^음식 종류/.test(await v.innerText('.fbar [data-act="menus"]')) && /^가격대/.test(await v.innerText('.fbar [data-act="buds"]')), "필터 줄 한 줄: 음식 종류 ▾ · 가격대 ▾ + 켜고 끄는 칩 셋");
+await v.locator('.fbar [data-act="menus"]').click();
+await v.waitForSelector('.sheet [data-act="menu"]');
+ok((await v.locator('.sheet [data-act="menu"]').count()) === 8, "음식 종류 판: 아무거나 + 메뉴 7개(#121 분식·양식)");
+await v.locator('.sheet [data-act="menu"][data-m="한식"]').click();
+await sleep(300);
+await v.locator('.fbar [data-act="buds"]').click();
+await v.waitForSelector('.sheet [data-act="bud"]');
+await v.locator('.sheet [data-act="bud"][data-b="20000"]').click();
+await sleep(300);
+ok((await v.getAttribute('.fbar [data-act="menus"]', "aria-pressed")) === "true" && (await v.getAttribute('.fbar [data-act="menus"]', "data-m")) === "한식" && (await v.getAttribute('.fbar [data-act="buds"]', "data-b")) === "20000" && !(await v.$(".sheet")), "한식·2만 원 고르면 판이 닫히고 필터 칩에 고른 값이 켜짐");
+await v.locator('.fbar [data-act="flag"][data-k="quiet"]').click();
 await sleep(200);
-ok((await v.getAttribute('.qform [data-act="menu"][data-m="한식"]', "aria-pressed")) === "true" && (await v.getAttribute('.qform [data-act="bud"][data-b="20000"]', "aria-pressed")) === "true" && !(await v.$(".sheet")), "한식·2만 원 고르면 그 칩이 켜짐(아래 판 없음)");
+ok((await v.getAttribute('.fbar [data-act="flag"][data-k="quiet"]', "aria-pressed")) === "true", "「안 붐비는 곳」 칩 눌러 켜짐");
+await v.locator('.fbar [data-act="flag"][data-k="quiet"]').click();
+await sleep(200);
 await shot(v, "2_조건_한식");
-await v.locator('.qform [data-act="nobudget"]').click();
+await v.locator('.fbar [data-act="buds"]').click();
+await v.locator('.sheet [data-act="nobudget"]').click();
+await sleep(300);
 await v.locator('.qform [data-act="stops"][data-n="1"]').click();
 await v.locator('[data-act="rec"]').click();
 await v.waitForSelector('[data-act="take"]');
 ok(/^오늘 밤 추천 가게$/.test(await v.innerText(".rsect .secth b")) && (await v.locator(".course .stop").count()) === 1 && /^이 가게로 할인 쿠폰 받기$/.test(await v.innerText('[data-act="take"]')) && /^2명 · 1차만 · 한식$/.test((await v.innerText(".csum .cs")).replace(/\s+/g, " ")), "1차만 · 한식 → 「오늘 밤 추천 가게」 한 곳, 「이 가게로 할인 쿠폰 받기」, 조건 한 줄");
 await shot(v, "2_추천가게");
 await v.locator('[data-act="redo"]').click();
-await v.locator('.qform [data-act="menu"][data-m=""]').click();
+await v.locator('.fbar [data-act="menus"]').click();
+await v.locator('.sheet [data-act="menu"][data-m=""]').click();
+await sleep(300);
 await v.locator('.qform [data-act="stops"][data-n="2"]').click();
 await v.locator('[data-act="rec"]').click();
 await v.waitForSelector('[data-act="take"]');
-ok((await v.locator(".course .stop").count()) === 2, "다시 1차 → 2차 · 아무거나 → 두 곳");
+ok((await v.locator(".course .stop").count()) === 2, "다시 2차까지 · 아무거나 → 두 곳");
 
 // ③ 가게 판에서 2차 바꾸기 → 알림·빛남
 await v.locator('[data-act="list"]').click();

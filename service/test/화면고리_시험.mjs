@@ -754,14 +754,14 @@ const ask = async (p, q) => {
   await p.press('.ask input[name="q"]', "Enter");
   return p.waitForFunction(() => !document.querySelector(".ask input")?.disabled && !document.querySelector(".askst:not(.heard)"), null, { timeout: 10000 }).then(() => true).catch(() => false);
 };
-// #145(12/18): 조건은 고르는 칸(.qform)에서 고르고, 추천 칸 머리에는 고른 조건 한 줄(.csum)만 보임 → 둘 중 보이는 쪽에서 읽음
+// #145(12/18): 조건은 고르는 칸(.qform, 음식 종류·가격대는 필터 줄 칩의 data-m·글)에서 고르고, 추천 칸 머리에는 고른 조건 한 줄(.csum)만 보임 → 둘 중 보이는 쪽에서 읽음
 const condsOf = (p) => p.evaluate(() => {
   const c = document.querySelector(".csum"), q = document.querySelector(".qform");
   const sp = c ? [...c.querySelectorAll(".cs .nw")].map((x) => x.textContent.trim()) : [];
   return {
     ppl: c ? sp[0] : q?.querySelector(".step span")?.textContent.trim(),
-    menu: c ? c.dataset.m : q?.querySelector('[data-act="menu"][aria-pressed="true"]')?.dataset.m,
-    bud: c ? (+c.dataset.b ? sp.find((x) => /\d,\d{3}/.test(x)) || "?" : "") : q?.querySelector('[data-act="bud"][aria-pressed="true"]')?.textContent.trim() || "",
+    menu: c ? c.dataset.m : q?.querySelector('.fbar [data-act="menus"]')?.dataset.m,
+    bud: c ? (+c.dataset.b ? sp.find((x) => /\d,\d{3}/.test(x)) || "?" : "") : q?.querySelector('.fbar [data-act="buds"][aria-pressed="true"]')?.textContent.replace("▾", "").trim() || "",
     stops: document.querySelectorAll(".course .stop").length,
     empty: document.querySelector(".empty")?.innerText.replace(/\s+/g, " ") || "",
   };
@@ -778,20 +778,20 @@ ok(await ask(tha, "2 คน อาหารเกาหลี"), "태국어로 �
 let cs = await condsOf(tha);
 ok(cs.ppl === "2 คน" && cs.menu === "한식" && !cs.bud && cs.stops >= 1, `「2 คน อาหารเกาหลี」 → 2명·한식·코스 ${JSON.stringify(cs)}`);
 await hangul(tha, "말로 찾기 태국어");
-// 메뉴 칩 줄은 여러 줄로 감쌈: 맨 끝 메뉴(카페)를 말로 골라도, 판이 바뀌어 다시 그려도 모든 칩이 화면 안(옆으로 밀면 끝 칩이 숨었음)
+// 음식 종류 판 안 칩은 여러 줄로 감쌈: 맨 끝 메뉴(카페)를 말로 골라도, 판이 바뀌어 다시 그려도 필터 칩에 카페가 켜지고 판 안 모든 칩이 화면 안
 ok(await ask(tha, "coffee for two"), "카페 찾기 끝남");
-const seen = () => tha.evaluate(() => { const vw = document.documentElement.clientWidth, r = document.querySelector('[data-row="menu"]'), c = r?.querySelector('[aria-pressed="true"]'); if (!c) return "칩 없음"; const all = [...r.querySelectorAll(".chip")], inV = (x) => { const b = x.getBoundingClientRect(); return b.left >= 0 && b.right <= vw + 0.5; }; return { m: c.dataset.m, in: inV(c), n: all.length, out: all.filter((x) => !inV(x)).length, sl: Math.round(r.scrollLeft) }; });
-await toAsk(tha); // #145: 메뉴 칩은 고르는 칸 안(판 없이 그 자리)
+const seen = async () => { await tap(tha, '.fbar [data-act="menus"]'); await tha.waitForSelector('.sheet [data-row="menu"]'); const r0 = await tha.evaluate(() => { const vw = document.documentElement.clientWidth, f = document.querySelector('.fbar [data-act="menus"]'), r = document.querySelector('.sheet [data-row="menu"]'), c = r?.querySelector('[aria-pressed="true"]'); if (!c) return "칩 없음"; const all = [...r.querySelectorAll(".chip")], inV = (x) => { const b = x.getBoundingClientRect(); return b.left >= 0 && b.right <= vw + 0.5; }; return { m: c.dataset.m, fm: f?.dataset.m, in: inV(c), n: all.length, out: all.filter((x) => !inV(x)).length, sl: Math.round(r.scrollLeft) }; }); await tap(tha, '.sheet [data-act="close"]'); await tha.waitForTimeout(300); return r0; };
+await toAsk(tha); // #145: 음식 종류는 필터 줄 「음식 종류 ▾」 판 안
 let sn = await seen();
 await backRec(tha);
-ok(sn.m === "카페" && sn.in && sn.n === 8 && sn.out === 0 && sn.sl === 0, `말로 고른 맨 끝 메뉴 칩과 칩 8개(아무거나 + 메뉴 7) 모두 화면 안 ${JSON.stringify(sn)}`);
+ok(sn.m === "카페" && sn.fm === "카페" && sn.in && sn.n === 8 && sn.out === 0 && sn.sl === 0, `말로 고른 맨 끝 메뉴가 필터 칩에 켜지고 판 안 칩 8개(아무거나 + 메뉴 7) 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="1"]');
 await waitText(pc, /시연 시각 1시/);
 await tha.waitForTimeout(2500);
 await toAsk(tha);
 sn = await seen();
 await backRec(tha);
-ok(sn.m === "카페" && sn.in && sn.out === 0, `판이 바뀌어 다시 그려도 메뉴 칩 모두 화면 안 ${JSON.stringify(sn)}`);
+ok(sn.m === "카페" && sn.fm === "카페" && sn.in && sn.out === 0, `판이 바뀌어 다시 그려도 메뉴 칩 모두 화면 안 ${JSON.stringify(sn)}`);
 await tap(pc, '[data-act="clock"][data-h="22"]');
 await waitText(pc, /시연 시각 22시/);
 ok(await ask(tha, "4 คน คนละ 10000 วอน"), "태국어 예산 찾기 끝남");
@@ -805,8 +805,9 @@ await look(tha, "말로 찾기 빈 코스");
 await tap(tha, '[data-act="braise"]');
 cs = await condsOf(tha);
 ok(cs.stops >= 1 && /20,000/.test(cs.bud), `예산 올리기 단추 → 1인 2만 원 칩·코스 ${JSON.stringify(cs)}`);
-await toAsk(tha); // #145: 「상관없음」은 고르는 칸 1인 예산 줄
-await tap(tha, '.qform [data-act="nobudget"]');
+await toAsk(tha); // #145: 「상관없음」은 필터 줄 「가격대 ▾」 판 안
+await tap(tha, '.fbar [data-act="buds"]');
+await tap(tha, '.sheet [data-act="nobudget"]');
 cs = await condsOf(tha);
 ok(!cs.bud && cs.menu === "한식", `예산 칩 ✕ → 예산 빠짐 ${JSON.stringify(cs)}`);
 // 쓰는 중에 판이 바뀜(시연 시각 0시): 칸을 다시 그리지 않음 → 칸을 떠나면 그때 다시 그림, 쓰던 글은 남음

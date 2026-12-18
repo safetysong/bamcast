@@ -1324,7 +1324,7 @@ export class LiveCore {
     if (this.waitLine(shop).length >= MAX_WAIT) return { error: "지금은 웨이팅이 너무 많아요", status: 409 };
     const id = this.waitAdd(shop, people, false, typeof lang === "string" ? lang.slice(0, 5) : "ko");
     const me = this.waitMine(id);
-    this.log("wait", `${s.name} 원격 줄서기 ${people}명 (${me.no}번, 앞 ${me.ahead}팀)`);
+    this.log("wait", `${s.name} 웨이팅 ${people}명 (${me.no}번, 앞 ${me.ahead}팀)`);
     return { wait: me };
   }
   // 손님: 순서 미루기(맨 뒤로, 최대 2번, 호출 전만)

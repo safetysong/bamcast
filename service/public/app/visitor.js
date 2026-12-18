@@ -392,17 +392,19 @@ function homeView() {
     ${S.steps && S.asking && !S.askErr ? stepsHtml() : S.asking ? `<p class="askst" role="status"><i class="spin" aria-hidden="true"></i>${t(S.asking === 1 ? "asking1" : "asking2")}</p>` : ""}
     ${S.askErr ? `<p class="askst bad" role="alert">${esc(S.askErr)}</p>` : ""}
     ${S.heard && !S.asking && !S.askErr ? `<p class="askst heard${S.heard.length ? "" : " none"}${S.steps?.done ? " sdone" : ""}" role="status"><span>${S.heard.length ? `${S.heardAI ? `<span class="aim" title="${esc(t("aiHeard"))}">AI</span> ` : ""}${esc(t("heard", heardText(S.heard)))}` : esc(t("heardNone"))}</span></p>${S.steps?.done ? stepsHtml(true) : ""}${(S.askNote || []).map((k) => `<p class="askst note" role="status">${esc(t(k))}</p>`).join("")}` : ""}`;
-  // 조건 고르기(12/18): 들어오자마자 코스를 들이밀지 않고 인원 · 몇 곳(1차만/1차 → 2차) · 1차 메뉴 · 1인 예산을 먼저 고름
-  //   고르는 단추를 그 자리에 다 펼침(눌러서 여는 판 없이 한눈에), 고를 때마다 아래 고정 단추에 「조건에 맞는 골목 가게 N곳」
-  const menus = [...new Set(d.shops.map((s) => s.menu))];
-  const bs = BUDS.includes(S.budget) || !S.budget ? BUDS : [...BUDS, S.budget].sort((a, b) => a - b);
-  const flags = Object.keys(FLAGS).filter((k) => S[k]);
+  // 조건 고르기(12/18): 들어오자마자 코스를 들이밀지 않고 인원 · 코스(1차만/2차까지)를 먼저, 음식 종류·가격대·그 밖은 한 줄 필터
+  //   고르기 단추를 모두 펼치지 않고 예약 앱 필터(캐치테이블: 인원·가격대·음식 종류)처럼 한 줄로 둠
+  //   「음식 종류 ▾」「가격대 ▾」는 누르면 아래 판, 「안 붐비는 곳」「국물」「안 매운」은 눌러서 켜고 끔, 고른 칩은 채워진 색
+  const dd = `<span class="dd" aria-hidden="true">▾</span>`;
+  const fchip = (k) => `<button class="chip" data-act="flag" data-k="${k}" aria-pressed="${!!S[k]}">${t(FLAGS[k])}</button>`;
   const conds = `<div class="conds qform" role="group" aria-label="${esc(t("condAria"))}">
     <div class="qrow"><span class="ql">${t("lPpl")}</span><span class="step"><button data-act="ppl" data-d="-1" aria-label="${esc(t("minus"))}" ${S.people <= 1 ? "disabled" : ""}>−</button><span>${t("ppl", S.people)}</span><button data-act="ppl" data-d="1" aria-label="${esc(t("plus"))}" ${S.people >= 10 ? "disabled" : ""}>+</button></span></div>
     <div class="qrow"><span class="ql">${t("lStops")}</span><span class="seg">${[1, 2].map((n) => `<button class="chip" data-act="stops" data-n="${n}" aria-pressed="${S.n === n}">${t("s" + n)}</button>`).join("")}</span></div>
-    <div class="qrow qcol"><span class="ql">${t("lMenu")}</span><div class="opts" data-row="menu"><button class="chip" data-act="menu" data-m="" aria-pressed="${!S.menu}">${t("any")}</button>${menus.map((m) => `<button class="chip" data-act="menu" data-m="${esc(m)}" aria-pressed="${S.menu === m}">${esc(v(m))}</button>`).join("")}</div></div>
-    <div class="qrow qcol"><span class="ql">${t("lBud")}</span><div class="opts"><button class="chip" data-act="nobudget" aria-pressed="${!S.budget}">${t("budAny")}</button>${bs.map((b) => `<button class="chip" data-act="bud" data-b="${b}" aria-pressed="${S.budget === b}">${esc(won(b))}</button>`).join("")}</div></div>
-    ${flags.length ? `<div class="qrow qcol"><span class="ql">${t("lMore")}</span><div class="opts">${flags.map((k) => `<button class="chip bud" data-act="nocond" data-k="${k}" aria-pressed="true" aria-label="${esc(t(FLAGS[k]) + ", " + t("condOff"))}">${t(FLAGS[k])}<span aria-hidden="true">✕</span></button>`).join("")}</div></div>` : ""}
+    <div class="fbar" role="group" aria-label="${esc(t("filterAria"))}">
+      <button class="chip" data-act="menus" data-m="${esc(S.menu)}" aria-haspopup="dialog" aria-pressed="${!!S.menu}">${S.menu ? esc(v(S.menu)) : t("menuDd")}${dd}</button>
+      <button class="chip" data-act="buds" data-b="${S.budget}" aria-haspopup="dialog" aria-pressed="${!!S.budget}">${S.budget ? t("budgetChip", won(S.budget)) : t("budDd")}${dd}</button>
+      ${Object.keys(FLAGS).map(fchip).join("")}
+    </div>
   </div>`;
   const stop = (s, i) => {
     const w2 = walkFrom(cs, i);
@@ -1281,6 +1283,7 @@ function act(a, ds) {
     const tx = document.querySelector(".copytx");
     if (tx) { tx.focus(); tx.select(); let done = false; try { done = document.execCommand("copy"); } catch { done = false; } if (done) { closeSheet(); toast(t(b.dataset.k || "linkCopied")); } }
   }
+  else if (a === "flag" && FLAGS[b.dataset.k]) { S[b.dataset.k] = !S[b.dataset.k]; S.pick = null; S.alt = 0; S.why = null; S.heard = null; S.steps = null; render(); }
   else if (a === "nocond" && FLAGS[b.dataset.k]) { S[b.dataset.k] = false; S.pick = null; S.alt = 0; S.why = null; S.heard = null; S.steps = null; render(); }
   else if (a === "braise") { S.budget = +b.dataset.b; S.pick = null; S.alt = 0; S.why = null; S.heard = null; S.steps = null; render(); }
   else if (a === "shop") shopSheet(b.dataset.id);

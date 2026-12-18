@@ -63,13 +63,13 @@ html.framed, html.framed * { scrollbar-width: none; } html.framed ::-webkit-scro
 .chip.dirc small { margin-left: 8px; font-size: 15px; font-weight: 600; }
 .chip .dd { margin-left: 4px; font-size: 15px; }
 .conds .chip { padding: 0 14px; }
-/* 조건 고르기 칸(12/18): 줄마다 왼쪽 이름표·오른쪽 고르기, 메뉴·예산은 이름표 아래 칩 줄, 고른 칩은 달빛 색 */
+/* 조건 고르기 칸(12/18): 인원·코스 줄은 왼쪽 이름표·오른쪽 고르기, 그 아래 필터 줄(음식 종류 ▾·가격대 ▾는 판을 엶, 나머지는 켜고 끄기), 고른 칩은 달빛 색 */
 .qform { margin-top: 14px; padding: 2px 16px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); }
 .qrow { display: flex; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 12px 0; }
 .qrow + .qrow { border-top: 1px solid var(--ln); }
 .qrow.qcol { display: block; }
 .ql { font-size: 16px; font-weight: 700; color: var(--t2); white-space: nowrap; }
-.qcol .opts { margin-top: 10px; }
+.fbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0 14px; border-top: 1px solid var(--ln); }
 .seg { display: inline-flex; gap: 6px; }
 .seg .chip { padding: 0 14px; }
 /* 추천 칸: 고른 조건 한 줄(+ 조건 바꾸기) · 다른 코스 추천 · 전체 가게 현황 */

@@ -116,7 +116,7 @@ if (!SHORT) {
   await tap(demo, '[data-act="crowd"]');
   await wait(9);
 }
-await say1("심사위원 폰: 4명·1차 → 2차를 고르고 「추천 받기」, 지도는 실제 을지로3가 골목");
+await say1("심사위원 폰: 4명·2차까지를 고르고 「추천 받기」, 지도는 실제 을지로3가 골목");
 for (let i = 0; i < 2; i++) { await tap(JUDGE.p, '[data-act="ppl"][data-d="1"]'); await new Promise((r) => setTimeout(r, 500)); }
 await wait(3);
 await tap(JUDGE.p, '.dock [data-act="rec"]');

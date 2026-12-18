@@ -306,7 +306,7 @@ P.strip = { q: false, lead: "시간대별 흐름 보기", t: "시각마다 평�
   ai: () => [[B.ai1, "낮 12시 예보(점선)와 밤에 고친 예보를 한 줄에 보여 줘요"]],
   good: null, holes: () => ({ guest: [".stripw"] }) };
 P.course = { t: "큰길 대신 빈자리 있는 골목 가게로 코스를 짜요",
-  see: "인원·1차만 또는 1차 → 2차·메뉴·1인 예산을 고르고 「추천 받기」, 빈자리 있는 골목 가게로 코스와 「다른 코스 추천」",
+  see: "인원·1차만 또는 2차까지·음식 종류·가격대를 고르고 「추천 받기」, 빈자리 있는 골목 가게로 코스와 「다른 코스 추천」",
   ai: () => [[B.cl, `코스를 고른 이유 한 줄과 말로 찾기(5개 말)${offAI()}`], [B.ai1, "코스 지도에 23시 큰길 붐빔 예보"], [null, "가게마다 남은 빈자리만큼만 보내 한 가게로 몰리지 않아요"]],
   good: () => ({ tx: "광고비로 순서를 바꾸지 않고, 빈자리와 거리로만 골라요" }),
   holes: () => ({ guest: ["ol.course, .tk, .tkt"] }) };
@@ -365,12 +365,12 @@ P.dmh = { q: false, via: { l: "10분 뒤 도착으로 방문 예약", done: () =
   good: () => ({ tx: "전화 없이 자리를 잡아 두고 가요" }),
   holes: () => ({ guest: [".dmb.ok"], owner: "dim" }) };
 // 큰길 웨이팅(손님 앱 + 웨이팅 관리판)
-P.wlist = { t: "큰길 맛집은 줄 서지 않고 원격 줄서기",
+P.wlist = { t: "큰길 맛집은 줄 서지 않고 폰으로 웨이팅",
   see: "모든 가게 목록 아래 큰길 웨이팅 가게, 웨이팅 몇 팀·약 몇 분 예상을 보고 폰으로 줄을 서요",
   ai: () => [[B.ai1, "큰길이 붐빌 시각은 AI 예보로 미리 알려 줘요"], [null, "웨이팅 팀 수는 가게 웨이팅 관리판에서 바로 와요"]],
   good: () => ({ tx: "골목으로 나눠 보내면서도, 큰길 가게 손님을 빼앗지 않아요" }),
   holes: () => ({ guest: [(d) => d.querySelector(`[data-act="wjoin"][data-id="${T.wt?.id}"]`)?.closest("li") || d.querySelector(".bigr.wr")], owner: "dim" }) };
-P.wing = { via: { l: "원격 줄서기 신청", done: () => !!doc("guest")?.querySelector(".wcard"),
+P.wing = { via: { l: "웨이팅 신청", done: () => !!doc("guest")?.querySelector(".wcard"),
     run: async () => { await tap("guest", `[data-act="wjoin"][data-id="${T.wt.id}"]`); await waitFor("guest", '[data-act="wgo"]'); await sleep(250); await tap("guest", '[data-act="wgo"]'); await waitFor("guest", ".wcard", 9000); } },
   t: "내 차례는 폰으로 봐요",
   see: "손님 앱 맨 위에 「웨이팅 중 · 몇 번 · 내 앞 몇 팀」, 가게 웨이팅 관리판 목록에도 바로 들어가요",

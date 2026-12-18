@@ -7,10 +7,12 @@ import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
 // 12/18 동네 화면 두 단계: 조건 고르기 → 「추천 받기」를 눌러야 코스·쿠폰 단추가 나옴(티켓 화면이면 그대로)
-// #145(12/18): 메뉴는 고르는 칸(.qform)에서 고르고 「추천 받기」 → 추천 칸
+// #145(12/18): 음식 종류는 필터 줄 「음식 종류 ▾」를 눌러 판에서 고르고 「추천 받기」 → 추천 칸
 async function pickMenu(p, m) {
   if (await p.$('[data-act="redo"]')) await p.click('[data-act="redo"]');
-  await p.click(`.qform [data-act="menu"][data-m="${m}"]`);
+  await p.click('.fbar [data-act="menus"]');
+  await p.click(`.sheet [data-act="menu"][data-m="${m}"]`);
+  await p.waitForTimeout(300);
   await p.click('.dock [data-act="rec"]');
   await p.waitForSelector('[data-act="take"], .empty', { timeout: 8000 });
 }

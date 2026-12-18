@@ -101,8 +101,13 @@ await shot(v, "v01b_첫화면_전체", true);
 await step("고르기", async () => {
   await tap(v.locator('[data-act="ppl"][data-d="1"]')); await sleep(200); await tap(v.locator('[data-act="ppl"][data-d="1"]'));
   await sleep(300);
-  await tap(v.locator('.qform [data-act="menu"]'), 1);
-  await tap(v.locator('.qform [data-act="bud"]'), 1);
+  await tap(v.locator('.fbar [data-act="menus"]'));
+  await sleep(300);
+  await tap(v.locator('.sheet [data-act="menu"]'), 1);
+  await sleep(300);
+  await tap(v.locator('.fbar [data-act="buds"]'));
+  await sleep(300);
+  await tap(v.locator('.sheet [data-act="bud"]'), 0);
   await sleep(400);
   await shot(v, "v02_인원메뉴_고름");
   await tap(v.locator('.dock [data-act="rec"]'));
@@ -111,7 +116,9 @@ await step("고르기", async () => {
   await shot(v, "v02b_추천코스");
   await tap(v.locator('[data-act="redo"]'));
   await v.waitForSelector(".qform");
-  await tap(v.locator('.qform [data-act="nobudget"]'));
+  await tap(v.locator('.fbar [data-act="buds"]'));
+  await sleep(300);
+  await tap(v.locator('.sheet [data-act="nobudget"]'));
   await tap(v.locator('.dock [data-act="rec"]'));
   await v.waitForSelector('[data-act="take"], .empty');
   await sleep(300);
