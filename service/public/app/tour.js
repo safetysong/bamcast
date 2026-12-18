@@ -337,9 +337,9 @@ const myWait = () => { try { return JSON.parse(doc("guest")?.defaultView.localSt
 //   holes 볼 곳, via 이 차례로 올 때 큰 단추가 대신 하는 일({l 단추 글, run, done}), lead via 없이 올 때 단추 글, note 단추 위 한 줄, q 핵심에도 넣음
 const P = {};
 P.map = { t: "서울 번화가 10곳, 평소보다 얼마나 붐빌지",
-  see: "점 색: 현재 서울시 실시간 데이터로 낸 붐빔 예보",
+  see: "현재 서울시 실시간 붐빔 예보 데이터",
   ai: () => [[B.ai1, "실시간 인구를 받아 평소(같은 요일 지난 4주 평균)와 비교"]],
-  good: () => ({ tx: "가기 전에 붐빌 동네를 알아 헛걸음·긴 줄을 피함" }),
+  good: () => ({ tx: "밤예보 데이터를 통해 붐빌 동네를 미리 파악해서 헛걸음 및 긴 웨이팅을 피함" }),
   holes: () => ({ city: [".duo"] }), dw: 4200 };
 P.fill = { via: { l: "AI가 표 채우는 모습 보기", b: "AI가 10곳을 예보하는 중", min: 600, run: async () => { await tap("city", "#replay"); } },
   t: "AI가 10곳 예보를 한 줄씩 채움",
