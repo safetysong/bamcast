@@ -188,7 +188,7 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
   const o = [base(), `<path class="band b${lv || 0}" d="${M.band}"/>`, ...routes, ...roads, ...marks, `<circle class="stn" cx="${sx}" cy="${sy}" r="8"/>`, text(staAt, sta, "sta"), ...nums];
   const aria = `${t("mapH")}: ${sta} → ${course.map((s, i) => `${i + 1} ${v(s.name)}`).join(" → ")}`;
   const lg = [
-    `<span><i class="k1"></i>${esc(v("빈자리 많음"))}</span>`, `<span><i class="k2"></i>${esc(v("빈자리 조금"))}</span>`, `<span class="lx"><b class="kx" aria-hidden="true">✕</b>${esc(v("만석"))}</span>`,
+    `<span><i class="k1"></i>${esc(v("자리 있음"))}</span>`, `<span><i class="k2"></i>${esc(v("자리 몇 개 남음"))}</span>`, `<span class="lx"><b class="kx" aria-hidden="true">✕</b>${esc(v("만석"))}</span>`,
     ring ? `<span><i class="kr"></i>${esc(t("fullBy"))}</span>` : "",
     mains.length ? `<span><i class="ksq"></i>${esc(t("mapBig"))}</span>` : "",
     course.length ? `<span><i class="kln"></i>${esc(t("mapWalk"))}</span>` : "",
@@ -196,7 +196,7 @@ export function alleyMap({ shops, course, mains, lv, head, mainCls = "", isFull 
   ].join("");
   // 네이버 지도용 자료(그림 좌표 → 위경도): 코스 번호·걷는 길·다른 골목 가게·큰길 가게·붐빔 띠
   // 가게 점을 누르거나(폰) 커서를 올리면(PC) 뜨는 간략 정보(12/17 15:04 기획자 지시): 이름·메뉴·역에서 걷는 분·빈자리, 네이버 지도 검색은 원래 한글 이름으로
-  const stTx = { k1: v("빈자리 많음"), k2: v("빈자리 조금"), k4: t("fullNow"), x: t("fullNow"), ring: t("fullBy") };
+  const stTx = { k1: v("자리 있음"), k2: v("자리 몇 개 남음"), k4: t("fullNow"), x: t("fullNow"), ring: t("fullBy") };
   // id·c(코스 몇 차)·w(원격 줄서기 받는 큰길 가게): 카드 단추(코스에 넣기·자세히·줄서기)
   const inf = (s, k, st, x = {}) => ({ id: s.id, ...x, n: v(s.name), q: s.name, a: [v(s.sig || s.menu || ""), s.walk ? t("walkStn", s.walk) : ""].filter(Boolean).join(" · "), b: st ?? (k !== "x" && k !== "k4" && k !== "ring" && s.seats > 0 ? t("nvSeat", s.seats) : stTx[k] || ""), k }); // 빈자리 수가 있으면 「빈자리 n석」만(색이 많음·조금을 말함)
   const nv = {

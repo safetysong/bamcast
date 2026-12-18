@@ -44,7 +44,21 @@
 .coming b small { font-size: 16px; font-weight: 700; color: var(--l2); margin-left: 8px; }
 .coming .c1 span { font-size: 18px; font-weight: 600; color: var(--l2); }
 .coming.none { background: #fff; border: 1px solid var(--lln); }
+.cert { margin: 16px; padding: 16px; border-radius: 16px; border: 1.5px solid #99E2D8; background: #F0FBF9; }
+.cert .cardh { display: flex; align-items: center; gap: 8px; }
+.cert .ctk { margin: 0; width: 24px; height: 24px; border-radius: 50%; background: #0F766E; color: #fff; display: grid; place-items: center; flex: none; }
+.cert .ctk svg { width: 15px; height: 15px; }
+.cert .ct1 { margin-top: 8px; font-size: 15px; line-height: 1.5; }
+.cert .ct1 b { color: #0F766E; }
+.cert .ctl { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.cert .ctl li { display: grid; gap: 2px; padding-top: 8px; border-top: 1px solid #CDEFEA; font-size: 15px; line-height: 1.45; }
+.cert .ctl span { color: var(--l2); }
 .coming.none b { color: var(--l2); }
+/* 미리 잡은 손님(12/18): 시각 · 인원 · 잡은 때 */
+.bkrows { list-style: none; margin: 8px 0 0; padding: 0; }
+.bkrows li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; padding: 6px 0; border-top: 1px solid var(--lln); font-size: 17px; color: var(--l1); }
+.bkrows li b { font-size: 17px; }
+.bkrows li span { margin-left: auto; font-size: 15px; color: var(--l2); }
 .seatl { margin-top: 6px; font-size: 18px; font-weight: 700; color: var(--l1); line-height: 1.4; }
 .seatl.full { color: #9A3412; }
 /* 오늘: 세 칸 + 쿠폰 10장 한 줄 + 오늘 계산 목록 */
@@ -432,6 +446,7 @@ body[data-tf="dm"] #app > :not(header.top, .coming) { display: none !important; 
 body[data-tf="fc"] #app > :not(header.top, section.fc:not(.evs, .ahd)) { display: none !important; }
 body[data-tf="offer"] #app > :not(header.top, section.offer, .plandone, .pv, .nooffer) { display: none !important; }
 body[data-tf="qr"] #app > :not(header.top, section.qr, .coming, .lockno) { display: none !important; }
+body[data-tf="book"] #app > :not(header.top, #s-book) { display: none !important; } /* 둘러보기 「미리 잡기」: 미리 잡은 손님 칸만 */
 </style>
 </head>
 <body class="light">

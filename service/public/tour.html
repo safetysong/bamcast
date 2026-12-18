@@ -17,17 +17,17 @@
    큰 단추는 카드 바닥에 붙여 노트북(1366×768)에서도 늘 보이게, 900px 아래는 안내 위 · 화면 아래 */
 html, body { height: 100%; }
 body { background: var(--bg); color: var(--t1); overflow: hidden; }
-.tb { height: 64px; display: flex; align-items: center; gap: 16px; padding: 0 max(2vw, 16px); border-bottom: 1px solid var(--ln); background: var(--bg); }
+.tb { height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 max(2vw, 16px); border-bottom: 1px solid var(--ln); background: var(--bg); }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; letter-spacing: -0.02em; text-decoration: none; white-space: nowrap; }
 .brand i { width: 22px; height: 22px; background: url(/icon.svg) center/cover no-repeat; border-radius: 7px; }
 .brand span { color: var(--t3); font-weight: 600; }
-.chips { display: flex; gap: 6px; margin-left: auto; overflow-x: auto; scrollbar-width: none; min-width: 0; }
+.chips { display: flex; gap: 4px; margin-left: auto; overflow-x: auto; scrollbar-width: none; min-width: 0; }
 .chips::-webkit-scrollbar { display: none; }
 /* 단계가 화면 밖으로 이어지면 그쪽 끝을 흐리게(잘린 글자가 「장님 예보」처럼 읽히지 않게), 이름은 eL·eR(화면 틀 .fr·.fl과 겹치면 막대가 세로로 쌓임) */
 .chips.eL { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 36px); mask-image: linear-gradient(90deg, transparent 0, #000 36px); }
 .chips.eR { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent 100%); }
 .chips.eL.eR { -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); mask-image: linear-gradient(90deg, transparent 0, #000 36px, #000 calc(100% - 36px), transparent 100%); }
-.chips button { flex: none; height: 40px; padding: 0 12px 0 8px; border-radius: 20px; border: 1px solid var(--ln); background: transparent; color: var(--t3); font: 600 15px/1 inherit; font-family: inherit; display: inline-flex; align-items: center; gap: 7px; cursor: pointer; white-space: nowrap; }
+.chips button { flex: none; height: 40px; padding: 0 9px 0 5px; border-radius: 20px; border: 1px solid var(--ln); background: transparent; color: var(--t3); font: 600 14px/1 inherit; font-family: inherit; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap; }
 .chips button b { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; background: var(--r2); color: var(--t2); }
 .chips button.done b { background: var(--moon); color: #0B1020; }
 .chips button[aria-current="step"] { border-color: #FF922B; color: var(--t1); background: var(--r2); }
@@ -125,7 +125,8 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 .nav3 a { display: grid; place-items: center; height: 48px; border-radius: 12px; background: var(--r2); color: var(--t1); font-size: 16px; font-weight: 700; text-decoration: none; }
 @media (max-width: 700px) { .more { grid-template-columns: minmax(0, 1fr); } }
 
-@media (max-width: 1400px) { .brand span { display: none; } .main { grid-template-columns: minmax(0, 1fr) 420px; } }
+@media (max-width: 1600px) { .brand span { display: none; } }
+@media (max-width: 1400px) { .main { grid-template-columns: minmax(0, 1fr) 420px; } }
 @media (max-height: 800px) and (min-width: 901px) { .gt { font-size: 22px; } .rows > div { padding: 10px 0; } .rows dd { font-size: 15px; } .good dd .big { font-size: 30px; } .guide { gap: 10px; padding-top: 14px; } }
 @media (max-width: 900px) {
   body { overflow: auto; }
