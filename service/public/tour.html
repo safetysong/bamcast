@@ -7,7 +7,7 @@
 <style>html{background:#0B1020}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
-<title>밤예보 AI · 서비스 둘러보기(약 3분)</title>
+<title>밤예보 AI · 서비스 둘러보기(약 2분)</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
@@ -95,6 +95,13 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 .hint { font-size: 15px; line-height: 1.5; color: var(--t3); text-align: center; }
 .skip { border: 0; background: none; padding: 0 2px; color: var(--t2); font: 600 15px/1.5 inherit; font-family: inherit; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 32px; }
 .skip:disabled { opacity: .5; }
+/* 저절로 넘어가는 중(12/19): 단추는 조용한 색, 아래 막대가 다음 차례까지 남은 시간 */
+.cta.quiet { background: var(--r2); color: var(--t1); box-shadow: inset 0 0 0 1px var(--ln); }
+.cta.quiet:hover { background: var(--r2); box-shadow: inset 0 0 0 1px var(--t3); }
+.hint.auto { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.abar { width: 64px; height: 6px; border-radius: 3px; background: var(--ln); overflow: hidden; }
+.abar i { display: block; height: 100%; width: 100%; background: #FF922B; transform-origin: 0 50%; animation: ab linear forwards; }
+@keyframes ab { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 .nav2 { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .nav2 button, .nav2 a { display: inline-flex; align-items: center; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--ln); background: transparent; color: var(--t2); font: 600 15px/1 inherit; font-family: inherit; text-decoration: none; cursor: pointer; }
 .nav2 button:hover, .nav2 a:hover { background: var(--r2); color: var(--t1); }
@@ -146,12 +153,12 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
   .recap li { grid-template-columns: 30px minmax(0, 1fr); }
   .recap .rn { grid-column: 2; text-align: left; }
 }
-@media (prefers-reduced-motion: reduce) { .cta .spin { animation: none; } .pd i { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .cta .spin { animation: none; } .abar i { animation: none; transform: none; } .pd i { transition: none; } }
 </style>
 </head>
 <body>
 <header class="tb">
-  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI <span>서비스 둘러보기(약 3분)</span></a>
+  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI <span>서비스 둘러보기(약 2분)</span></a>
   <nav class="chips" id="chips" aria-label="둘러보기 단계"></nav>
   <a class="out" href="/">처음 화면</a>
 </header>

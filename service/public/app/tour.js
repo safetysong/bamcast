@@ -12,11 +12,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const $ = (id) => document.getElementById(id);
 const mine = ROOM ? store.get("demo." + ROOM) : null;
 const Q = new URLSearchParams(location.search).get("q") === "1";
-// ?pitch=1: 발표용 둘러보기(12/18 23시 기획자 제안): 화면 누르기를 빠르게, 설명은 짧게, 위 단계 이름으로 아무 단계나 바로(앞 단계는 자동으로 빠르게 채움)
-const PITCH = new URLSearchParams(location.search).get("pitch") === "1";
-const QS = (Q ? "&q=1" : "") + (PITCH ? "&pitch=1" : "");
-const SK = "tour2." + ROOM + (Q ? ".q" : "") + (PITCH ? ".p" : "");
-const W = (ms) => sleep(PITCH ? Math.min(ms, 140) : ms);
+// 12/19 발표판·일반판을 하나로(약 2분): 단계마다 한 번 누르면 그 단계 차례가 저절로 넘어가고(차례마다 볼 곳을 밝혀 머묾), 단계 끝에서 멈춤
+//   옛 주소 ?pitch=1도 같은 판, 위 단계 이름을 누르면 앞 단계를 빠르게 채우고 그 단계로
+const QS = Q ? "&q=1" : "";
+const SK = "tour3." + ROOM + (Q ? ".q" : "");
+const W = (ms) => sleep(ms);
 // 12/18 둘러보기를 하나로(전체·핵심 차이가 작았음), 옛 주소 /tour?q=1도 같은 둘러보기
 const T = { i: 0, p: 0, max: 0, busy: false, err: "", shop: null, cshop: null, crowd: null, dm: null, wt: null, wq: null, rec: {}, ai: false, V: null };
 try { Object.assign(T, JSON.parse(sessionStorage.getItem(SK)) || {}); } catch { /* 저장 안 되는 창 */ }
@@ -238,7 +238,7 @@ async function digits(n, act, ds) {
     const k = find(doc(n), `[data-act="${act}"][data-k="${c}"]`);
     if (!k || k.disabled) throw new Error("화면 속 숫자 단추가 아직 눌리지 않아요");
     k.click();
-    await sleep(PITCH ? 25 : 90);
+    await sleep(60);
   }
   HOLES[n] = keep; paint(n);
   await sleep(150);
@@ -315,6 +315,17 @@ const myWait = () => { try { return JSON.parse(doc("guest")?.defaultView.localSt
 // 차례: t 제목, see 여기서 볼 것, ai AI가 한 일([표, 글]…, 표가 없으면 보통 글), good 좋은 점({n,u,cap,sub} 큰 숫자 또는 {tx} 한 줄)
 //   holes 볼 곳, via 이 차례로 올 때 큰 단추가 대신 하는 일({l 단추 글, run, done}), lead via 없이 올 때 단추 글, note 단추 위 한 줄, q 핵심에도 넣음
 const P = {};
+P.map = { t: "서울 번화가 10곳 실시간 예보 현황",
+  see: "서울 지도 위 번화가 10곳의 2시간쯤 뒤 붐빔(색), 오른쪽은 AI가 방금 한 일",
+  ai: () => [[B.ai1, "서울시 실시간 인구를 받을 때마다 10곳의 2시간쯤 뒤 붐빔을 다시 예보해요"]],
+  good: () => ({ tx: "어느 동네가 곧 붐빌지 서울 전체를 한 화면에서 봐요" }),
+  holes: () => ({ city: [".duo"] }), dw: 4200 };
+P.fill = { via: { l: "AI가 표 채우는 모습 보기", b: "AI가 10곳을 예보하는 중", min: 600, run: async () => { await tap("city", "#replay"); } },
+  t: "AI가 10곳 예보를 한 줄씩 채워요",
+  see: "발달상권마다 지금 사람 수, 평소 대비, 1~2시간 뒤 붐빔 예보가 차례로 채워져요",
+  ai: () => [[B.ai1, "서울시 혼잡도 예측과 다르게 볼 때는 AI가 조정한 값을 보여 줘요"]],
+  good: () => ({ tx: "사람이 표를 만들지 않아도 1시간마다 새 예보가 채워져요" }),
+  holes: () => ({ city: ["#lst"] }), dw: 5200 };
 P.venue = { q: false, t: "지금 대회장 성수부터 봐요",
   see: "서울시 실시간 인구로 본 성수카페거리의 지금 사람 수, 평소보다 몇 %, 2시간쯤 뒤 붐빌지",
   ai: () => [[B.ai1, "서울시가 주는 지금 인구와 인구 예측을 받아, 2시간쯤 뒤 붐빌지 다시 판단해요"]],
@@ -540,11 +551,11 @@ P.stats = { q: false, lead: "일·월·년 통계 보기", t: "번화가 10곳 �
 
 // 단계: c 머리 이름, who 카드 위 이름, enter 화면 준비(차례가 바뀌어도 그대로인 것), ps 차례
 const ALL = [
-  { c: "서울 밤 예보", who: "서울시 · 실시간 예보 현황", ps: [P.venue, P.scan],
-    enter: async () => { label("city", "실시간 예보 현황 · 대회장 성수"); show(["city"]); await setSrc("city", `/now?pin=${encodeURIComponent(VENUE)}`); T.venue = await venue(); save(); } },
-  { c: "낮 12시 예보", who: "사장님 앱 · 낮 12시", ps: [P.noon, P.quiet], enter: () => ownerAt("fc") },
+  { c: "서울 밤 예보", who: "서울시 · 실시간 예보 현황", ps: [P.map, P.fill, P.venue, P.scan],
+    enter: async () => { label("city", "실시간 예보 현황 · 서울 번화가 10곳"); show(["city"]); await setSrc("city", `/now?pin=${encodeURIComponent(VENUE)}`); T.venue = await venue(); save(); } },
+  { c: "낮 12시 예보", who: "사장님 앱 · 낮 12시", ps: [P.noon], enter: () => ownerAt("fc") },
   { c: "18시 할인", who: "사장님 앱 · 18시", ps: [P.offer, P.pv], enter: () => ownerAt("offer") },
-  { c: "밤 예보", who: "손님 앱 · 밤 10시", ps: [P.seoul, P.hero, P.cert, P.strip],
+  { c: "밤 예보", who: "손님 앱 · 밤 10시", ps: [P.seoul, P.hero, P.cert],
     enter: async () => { await setClock(22); label("guest", "손님 앱 · 서울 전체"); show(["guest"]); await setSrc("guest", guestUrl("&v=seoul")); } },
   { c: "큰길 웨이팅", who: "손님 앱 + 웨이팅 관리", ps: [P.wlist, P.wing, P.wcall],
     enter: async () => {
@@ -565,7 +576,7 @@ const ALL = [
       // 조건 고르기 칸으로 돌림(앞서 추천을 받아 둔 방이면), 「AI 추천 받기」는 다음 차례 단추가 누름
       if (!ticket() && doc("guest")?.querySelector('[data-act="redo"]')) await tap("guest", '[data-act="redo"]').catch(() => null);
     } },
-  { c: "가게에 문의", who: "손님 앱 + 사장님 앱", ps: [P.dm, P.dmo, P.dma, P.dmh],
+  { c: "가게에 문의", who: "손님 앱 + 사장님 앱", ps: [P.dm, P.dmo, P.dma],
     enter: async () => {
       await setClock(22);
       const c1 = await firstStop();
@@ -586,7 +597,7 @@ const ALL = [
       await Promise.all([setSrc("guest", guestUrl()), setSrc("owner", ownerUrl(c1.id))]);
       focus("owner", "qr");
     } },
-  { c: "택시 합승", who: "손님 앱 · 0시", ps: [P.ride, P.rdir, P.plate],
+  { c: "택시 합승", who: "손님 앱 · 0시", ps: [P.ride, P.plate],
     enter: async () => { const d = await setClock(0); T.dir = d?.dirs?.[0] || T.dir || null; save(); label("guest", "손님 앱 · 0시"); show(["guest"]); await setSrc("guest", guestUrl(), true); } },
   { c: "서울시 화면", who: "서울시 화면", ps: [P.city, P.stats],
     enter: async () => {
@@ -640,24 +651,34 @@ function btnLabel() {
   if (nx) return nx.via && !nx.via.done?.() ? nx.via.l : nx.lead || "다음";
   return T.i + 1 < STEPS.length ? `다음 단계: ${STEPS[T.i + 1].c}` : "둘러보기 마치기";
 }
+// 단추 칸(12/19): 차례가 저절로 넘어가는 동안은 「다음 차례 바로 보기」, 멈췄으면 「이어서 보기」, 단계 끝이면 「다음 단계」
+function ctaHtml(nx) {
+  if (T.busy) return `<button class="cta" disabled><i class="spin" aria-hidden="true"></i><span class="bl">${esc(T.ff || T.bl || "화면에서 누르는 중")}</span></button>`;
+  if (!nx) return `<button class="cta" data-act="do">${esc(btnLabel())} →</button>`;
+  return T.play ? `<button class="cta quiet" data-act="now">다음 차례 바로 보기 →</button>` : `<button class="cta" data-act="resume">이어서 저절로 보기 ▶</button>`;
+}
+function autoLine(nx, S) {
+  const k = `차례 ${T.p + 1} / ${S.ps.length}`;
+  if (!nx) return `<p class="hint">이 단계 끝 · 단추 한 번이면 다음 단계도 끝까지 저절로 보여 줘요</p>`;
+  if (T.play) return `<p class="hint auto">${T.busy ? "" : `<span class="abar" aria-hidden="true"><i style="animation-duration:${T.dw || 3600}ms"></i></span>`}${k} · 저절로 넘어가요 <button class="skip" data-act="pause">멈추기</button></p>`;
+  return `<p class="hint">${k} · 멈췄어요, ${side()} 화면을 직접 눌러 봐도 돼요</p>`;
+}
 function guide() {
   if (T.i >= STEPS.length) return endGuide();
   const S = STEPS[T.i], ph = S.ps[T.p], good = ph.good ? ph.good() : null, ai = ph.ai ? ph.ai() : null;
-  const nx = S.ps[T.p + 1], willTap = !!(nx?.via && !nx.via.done?.());
+  const nx = S.ps[T.p + 1];
   const note = !nx && S.bridge ? S.bridge : ph.note;
   const dots = S.ps.length > 1 ? `<span class="pd" aria-label="차례 ${T.p + 1} / ${S.ps.length}">${S.ps.map((_, j) => `<i class="${j < T.p ? "d" : j === T.p ? "on" : ""}"></i>`).join("")}</span>` : "";
-  const aiL = PITCH && ai?.length ? ai.slice(0, 1) : ai;
+  const aiL = ai?.length ? ai.slice(0, 2) : ai;
   const aiRow = aiL?.length ? `<div><dt>${aiL.some(([b]) => b) ? "AI가 한 일" : "서비스가 한 일"}</dt><dd class="ail">${aiL.map(([b, t]) => b ? `<p><span class="badge ${b[0]}">${b[1]}</span><span>${esc(t)}</span></p>` : `<p class="nb">${esc(t)}</p>`).join("")}</dd></div>` : "";
   const goodRow = good ? `<div class="good"><dt>좋은 점</dt><dd>${good.tx ? `<p class="gtx">${esc(good.tx)}</p>` : `<p class="big">${esc(String(good.n))}${good.u ? `<small>${esc(good.u)}</small>` : ""}</p><p class="gc">${esc(good.cap)}</p>${good.rows?.length ? `<ul class="tm">${good.rows.map((r) => `<li><b>${esc(r.k)}</b><span>${r.from ? `<s>${esc(r.from)}</s> 자리 모자람 → ` : "→ "}${esc(r.to)}</span></li>`).join("")}</ul>` : ""}${good.sub ? `<p class="gs">${esc(good.sub)}${/경보 정확도/.test(good.u || "") ? ` · <a href="/ai" target="_blank" rel="noopener">AI 검증 결과</a>` : ""}</p>` : ""}`}</dd></div>` : "";
   $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>${T.i + 1} / ${STEPS.length}</b> · ${esc(S.who)}</p>${dots}</div>
     <h1 class="gt">${esc(txt(ph.t))}</h1>
-    <dl class="rows">${PITCH ? "" : `<div><dt>여기서 볼 것</dt><dd>${esc(txt(ph.see))}</dd></div>`}${aiRow}${goodRow}</dl>
+    <dl class="rows"><div><dt>여기서 볼 것</dt><dd>${esc(txt(ph.see))}</dd></div>${aiRow}${goodRow}</dl>
     ${T.err ? `<p class="err" role="alert">${esc(T.err)}</p>` : ""}
     <div class="go">${note ? `<p class="note">${esc(note)}</p>` : ""}
-      <div class="btns"><button class="back" data-act="prev" ${(T.i === 0 && T.p === 0) || T.busy ? "disabled" : ""}>← 이전</button>
-      <button class="cta${willTap ? "" : " next"}" data-act="do" ${T.busy ? "disabled" : ""}>${T.busy ? `<i class="spin" aria-hidden="true"></i>${esc(T.ff || "화면에서 누르는 중")}` : `${esc(btnLabel())} →`}</button></div>
-      ${PITCH ? `<p class="hint">발표용 · 위 단계 이름을 누르면 앞 단계를 빠르게 채우고 바로 넘어가요</p>` : ""}
-      <p class="hint"${PITCH ? " hidden" : ""}>${willTap ? `단추를 누르면 ${side()} 화면의 실제 단추를 대신 눌러요` : `${side()} 화면을 직접 눌러 봐도 돼요`}${T.i + 1 < STEPS.length ? ` · <button class="skip" data-act="skip" ${T.busy ? "disabled" : ""}>이 단계 건너뛰기</button>` : ""}</p>
+      <div class="btns"><button class="back" data-act="prev" ${(T.i === 0 && T.p === 0) || T.busy ? "disabled" : ""}>← 이전</button>${ctaHtml(nx)}</div>
+      ${autoLine(nx, S)}
     </div>`;
   chips();
 }
@@ -668,8 +689,8 @@ function chipEdge() {
   c.classList.toggle("eR", c.scrollLeft + c.clientWidth < c.scrollWidth - 2);
 }
 function chips() {
-  $("chips").innerHTML = STEPS.map((s, j) => `<button data-act="go" data-i="${j}" ${j === T.i ? 'aria-current="step"' : ""} class="${j < T.max || j < T.i ? "done" : ""}" ${(j > T.max && !PITCH) || T.busy ? "disabled" : ""}><b>${j + 1}</b>${esc(s.cs || s.c)}</button>`).join("")
-    + `<button data-act="go" data-i="${STEPS.length}" ${T.i >= STEPS.length ? 'aria-current="step"' : ""} ${(T.max < STEPS.length && !PITCH) || T.busy ? "disabled" : ""}><b>✓</b>정리</button>`;
+  $("chips").innerHTML = STEPS.map((s, j) => `<button data-act="go" data-i="${j}" ${j === T.i ? 'aria-current="step"' : ""} class="${j < T.max || j < T.i ? "done" : ""}" ${T.busy ? "disabled" : ""}><b>${j + 1}</b>${esc(s.cs || s.c)}</button>`).join("")
+    + `<button data-act="go" data-i="${STEPS.length}" ${T.i >= STEPS.length ? 'aria-current="step"' : ""} ${T.busy ? "disabled" : ""}><b>✓</b>정리</button>`;
   $("chips").querySelector('[aria-current="step"]')?.scrollIntoView({ inline: "center", block: "nearest" });
   chipEdge();
   if (!chipEdge.on) { chipEdge.on = 1; $("chips").addEventListener("scroll", chipEdge, { passive: true }); addEventListener("resize", chipEdge); }
@@ -701,8 +722,9 @@ function endGuide() {
 
 // ---------- 옮기기 ----------
 function keep() { const S = STEPS[T.i]; if (!S) return; for (const ph of S.ps.slice(0, T.p + 1)) { const g = ph.good?.(); if (g?.short || g?.n) T.rec[T.i] = g.short || `${g.n}${g.u ? " " + g.u : ""}`; } }
-async function goStep(i, p = 0) {
+async function goStep(i, p = 0, auto = true) {
   keep();
+  const tok = ++RUN; T.play = auto; // 화면을 여는 동안에도 「멈추기」가 보이고, 누르면 열린 뒤 저절로 넘기지 않음
   T.i = i; T.p = p; T.err = ""; T.max = Math.max(T.max, i);
   for (const n of NAMES) delete HOLES[n];
   save();
@@ -712,34 +734,50 @@ async function goStep(i, p = 0) {
   try { await STEPS[i].enter(); await showPhase(); }
   catch (e) { T.err = `${e.message}. ${side()} 화면을 직접 눌러 보거나 「새 방에서 다시」를 눌러 주세요`; }
   T.busy = false; guide();
+  if (auto && T.play && tok === RUN && !T.err) play(); else if (tok === RUN) { T.play = false; guide(); }
 }
 async function showPhase() {
   const S = STEPS[T.i], ph = S.ps[T.p];
   await phEnter(S, ph);
   await spot(ph.holes ? ph.holes() : {});
 }
-async function next() {
+// 저절로 넘기기: 차례마다 볼 곳을 밝혀 머문 뒤(dw, 기본 첫 차례 4.2초·나머지 3.6초) 다음 차례 단추를 대신 누름, 단계 끝에서 멈춤
+let RUN = 0, SKIPW = null;
+const dwell = (ms) => new Promise((res) => { const t = setTimeout(res, ms); SKIPW = () => { clearTimeout(t); res(); }; }).then(() => { SKIPW = null; });
+async function play() {
+  const tok = ++RUN;
+  T.play = true;
+  while (tok === RUN && T.play && T.i < STEPS.length && STEPS[T.i].ps[T.p + 1] && !T.err) {
+    const ph = STEPS[T.i].ps[T.p];
+    T.dw = ph.dw || (T.p === 0 ? 4200 : 3600); guide();
+    await dwell(T.dw);
+    if (tok !== RUN || !T.play) return;
+    await advance();
+  }
+  if (tok === RUN) { T.play = false; guide(); }
+}
+function pause() { RUN++; T.play = false; SKIPW?.(); guide(); }
+// 같은 단계 안 다음 차례로: 화면 속 단추를 대신 누르고 볼 곳을 밝힘
+async function advance() {
   const S = STEPS[T.i], nx = S.ps[T.p + 1];
-  if (!nx) return goStep(T.i + 1);
-  T.busy = true; T.err = ""; guide();
+  if (!nx) return;
+  T.busy = true; T.err = ""; T.bl = nx.via?.b || ""; guide();
   try {
     if (nx.via && !nx.via.done?.()) {
-      // 누르는 동안 무엇을 하는지·몇 초를 단추에(너무 빨리 지나가 AI가 일하는 게 안 보였음, 12/18), 짧아도 min만큼은 보임
-      const t0 = Date.now(), b = () => $("guide").querySelector('[data-act="do"]');
-      const tick = setInterval(() => { const e = b(); if (e) e.innerHTML = `<i class="spin" aria-hidden="true"></i>${esc(nx.via.b || "화면에서 누르는 중")} ${Math.round((Date.now() - t0) / 1000)}초`; }, 250);
-      try { await nx.via.run(); const left = (PITCH ? 0 : nx.via.min || 900) - (Date.now() - t0); if (left > 0) await sleep(left); } finally { clearInterval(tick); }
+      // 누르는 동안 무엇을 하는지·몇 초를 단추에, 짧아도 min만큼은 보임
+      const t0 = Date.now(), b = () => $("guide").querySelector(".cta .bl");
+      const tick = setInterval(() => { const e = b(); if (e) e.textContent = `${nx.via.b || "화면에서 누르는 중"} ${Math.round((Date.now() - t0) / 1000)}초`; }, 250);
+      try { await nx.via.run(); const left = Math.min(nx.via.min || 600, 1200) - (Date.now() - t0); if (left > 0) await sleep(left); } finally { clearInterval(tick); }
     }
     T.p++; save();
-    // 발표용: 발표에서 말로 넘길 차례는 화면만 누르고 건너뜀(뒤 차례 단추가 그 화면 상태를 씀)
-    while (PITCH && PSKIP.has(S.ps[T.p]) && S.ps[T.p + 1]) { const z = S.ps[T.p + 1]; await phEnter(S, S.ps[T.p]); if (z.via && !z.via.done?.()) await z.via.run(); T.p++; save(); }
     await showPhase();
-  } catch (e) { T.err = `${e.message}. 한 번 더 누르거나 ${side()} 화면을 직접 눌러 주세요`; }
-  T.busy = false; keep(); save(); guide();
+  } catch (e) { T.err = `${e.message}. 한 번 더 누르거나 ${side()} 화면을 직접 눌러 주세요`; T.play = false; }
+  T.busy = false; T.bl = ""; keep(); save(); guide();
   $("guide").scrollTop = 0;
 }
-// 발표용: 앞 단계들을 화면 누르기로 빠르게 채운 뒤 j 단계로(뒤로 갈 때는 채운 상태 그대로)
-const PSKIP = new Set([P.quiet, P.strip, P.ppl]);
+// 위 단계 이름: 앞 단계들을 화면 누르기로 빠르게 채운 뒤 j 단계로(뒤로 갈 때는 채운 상태 그대로)
 async function fastTo(j) {
+  RUN++; T.play = false;
   if (j <= T.i) return goStep(j);
   T.busy = true; T.err = ""; guide();
   try {
@@ -755,24 +793,38 @@ async function fastTo(j) {
   return goStep(j);
 }
 async function prev() {
-  if (T.i >= STEPS.length) return goStep(STEPS.length - 1, STEPS[STEPS.length - 1].ps.length - 1);
+  RUN++; T.play = false; SKIPW?.();
+  if (T.i >= STEPS.length) return goStep(STEPS.length - 1, STEPS[STEPS.length - 1].ps.length - 1, false);
   if (T.p > 0) { T.busy = true; T.err = ""; T.p--; save(); guide(); try { await showPhase(); } catch { /* 화면이 바뀌었으면 밝히기만 못함 */ } T.busy = false; guide(); return; }
-  if (T.i > 0) goStep(T.i - 1, STEPS[T.i - 1].ps.length - 1);
+  if (T.i > 0) goStep(T.i - 1, STEPS[T.i - 1].ps.length - 1, false);
+}
+// 앞으로: 단계 끝이면 다음 단계, 저절로 넘어가는 중이면 지금 차례 머묾을 끝냄, 멈췄으면 다시 저절로
+function forward() {
+  if (T.i >= STEPS.length) return;
+  const S = STEPS[T.i];
+  if (!S.ps[T.p + 1]) return goStep(T.i + 1);
+  if (T.play) SKIPW?.(); else play();
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]");
-  if (!b || b.disabled || T.busy || !b.closest("#guide, #chips")) return;
+  if (!b || b.disabled || !b.closest("#guide, #chips")) return;
   const a = b.dataset.act;
-  if (a === "do") next();
+  if (a === "pause") return pause(); // 화면을 누르는 중에도 멈출 수 있음(지금 누르는 것까지 하고 멈춤)
+  if (T.busy) return;
+  if (a === "do") goStep(T.i + 1);
+  else if (a === "now") SKIPW?.();
+  else if (a === "resume") play();
   else if (a === "prev") prev();
-  else if (a === "skip") goStep(T.i + 1);
-  else if (a === "go") PITCH ? fastTo(+b.dataset.i) : goStep(+b.dataset.i);
+  else if (a === "go") fastTo(+b.dataset.i);
   else if (a === "again") { try { sessionStorage.removeItem(SK); } catch { /* 없음 */ } location.href = "/tour" + (QS ? "?" + QS.slice(1) : ""); }
 });
-// 키보드: 오른쪽 화살표·Enter는 큰 단추, 왼쪽 화살표는 이전(글 칸에 쓰는 중이 아닐 때)
+// 키보드: 오른쪽 화살표·Enter는 앞으로, 왼쪽 화살표는 이전, 빈칸은 멈추기·이어서(글 칸에 쓰는 중이 아닐 때)
 document.addEventListener("keydown", (e) => {
-  if (T.busy || e.target.closest?.("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
-  if (e.key === "ArrowRight") { e.preventDefault(); T.i < STEPS.length && next(); }
+  if (e.target.closest?.("input, textarea, select, button") && e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+  if (e.target.closest?.("input, textarea, select") || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === " ") { e.preventDefault(); if (T.play) pause(); else if (!T.busy) forward(); return; }
+  if (T.busy) return;
+  if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); forward(); }
   else if (e.key === "ArrowLeft") { e.preventDefault(); prev(); }
 });
 
