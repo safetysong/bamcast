@@ -151,7 +151,7 @@ const avgOf = (a, f, e) => { const xs = SJ.areas[a].n.slice(f, e + 1).filter((v)
 const manOf = (x) => (x >= 1e4 ? (x / 1e4).toFixed(1) + "만" : Math.round(x / 100) * 100 + "");
 const last = Math.min(ix(ty, tm + 1, 1) - 1, SJ.areas["종로·을지로"].n.length - 1);
 ok(Object.keys(SJ.areas).length === 10 && SJ.from === "2017-01-01", `통계 자료: 10곳, 2017-01-01부터 ${SJ.from}~${SJ.to}`);
-ok(await city.locator('select[data-ch="sta"] option').count() === 10 && await city.$eval('select[data-ch="sta"]', (e) => e.value) === "종로·을지로", "동네 고르기 10곳, 처음은 시범 동네");
+ok(await city.locator('select[data-ch="sta"] option').count() === 11 && await city.$eval('select[data-ch="sta"] option', (e) => e.value) === "발달상권 10곳 합" && await city.$eval('select[data-ch="sta"]', (e) => e.value) === "종로·을지로", "동네 고르기 10곳 합 + 10곳, 처음은 시범 동네");
 ok(await city.locator('select[data-ch="stym"] option').count() === (ty - 2017) * 12 + tm, `달 고르기: 2017년 1월부터 ${ty}년 ${tm}월까지`);
 // 첫 화면 달(stats.js firstYm): 마지막 달(자료 덜 참)이 아니라 시범 동네 자료가 다 찼고 붐빈 밤이 있는 가장 최근 달
 const [dy, dm] = (await city.$eval('select[data-ch="stym"]', (e) => e.value)).split("-").map(Number), dLast = ix(dy, dm + 1, 1) - 1;
@@ -160,7 +160,7 @@ const t1 = await txt(city, "#stats .stiles > div:first-child .v");
 ok(t1 === manOf(avgOf("종로·을지로", ix(dy, dm, 1), dLast)) + "명", `일별 첫 칸 밤 평균 인구 = stats.json 셈 ${t1} / ${manOf(avgOf("종로·을지로", ix(dy, dm, 1), dLast))}명`);
 ok(await city.locator("#stats .cols .cl").count() === dLast - ix(dy, dm, 1) + 1, `일별 막대 = 그 달 밤 수 ${await city.locator("#stats .cols .cl").count()}`);
 ok(await city.locator("#stats .stiles > div").count() === 4 && /전년 같은 기간 대비/.test(await txt(city, "#stats .stiles")) && /붐빈 밤/.test(await txt(city, "#stats .stiles")), "숫자 칸 넷(밤 평균·전년 대비·붐빈 밤·가장 붐빈 밤)");
-ok(await city.locator("#stats .s10 tbody tr").count() === 10 && (await txt(city, "#stats .s10 tr.me td:first-child")) === "종로·을지로", "10곳 표, 고른 동네 줄 강조");
+ok(await city.locator("#stats .s10 tbody tr").count() === 11 && (await txt(city, "#stats .s10 tr.me td:first-child")) === "종로·을지로" && (await txt(city, "#stats .s10 tr.tot td:first-child")) === "발달상권 10곳 합", "10곳 표 + 맨 아래 합계 줄, 고른 동네 줄 강조");
 const pol = await city.$$eval("#stats .pol li", (xs) => xs.map((x) => x.querySelector("b").textContent));
 ok(pol.join() === "붐빈 밤 · 가장 붐빈 밤,늦은 밤(0~3시) 인구,전년 같은 기간 대비", `정책에 쓰는 곳 세 줄 ${pol.join()}`);
 // 월별: 다 찬 마지막 해 12달, 2017~2022년 고르면 옅은 막대

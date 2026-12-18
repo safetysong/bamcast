@@ -434,13 +434,13 @@ function today() {
   ].join("");
   const ebN = eb ? `${eb.ws.length && eb.ws.every((w) => w === "금" || w === "토") ? "가을 금·토" : "가을"} ${eb.nights}밤` : "";
   return `
+  ${dbar(0)}
   <section class="band" aria-label="지금 할 일">
-    <div class="bt"><div class="bkr"><p class="k">${isLive(d) ? "지금 할 일" : `시연 밤 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 손님·사장님 화면과 같은 밤`} · 시범 운영 동네</p>${picker()}</div>
+    <div class="bt"><div class="bkr"><p class="k">${isLive(d) ? "지금 할 일" : `시연 밤 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 손님·사장님 화면과 같은 밤`} · 시범 운영 동네</p></div>
       <h2>${esc(AREA)}, ${h}시 ${esc(L.name)}${p == null ? "" : " 예상"}<em>${pv == null ? "" : `${ppl(pv)} · `}${p == null ? "" : `${esc(usual())}보다 ${sign(p)}`}</em></h2>
       <div class="why"><div class="wi">${why}</div></div>
       ${old && old.h !== h ? `<p class="old">지난 ${old.h}시 구청 할인 제안: ${old.n}곳 중 ${old.yes}곳 받음${old.no ? `, 안 받음 ${old.no}곳` : ""}${oldWait ? `, 응답 없이 제안 마감 ${oldWait}곳` : ""}</p>` : ""}</div>
     ${act}
-    ${calView()}
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <section class="now" aria-label="오늘 밤 지금까지">
@@ -489,6 +489,11 @@ function picker() {
   const d = S.snap, k = curDay(), room = d.fc.src === "rt" ? "" : d.fc.night;
   const t = k === "live" ? `오늘 ${dayOf(todayId(), wOf(todayId()))} 실시간` : `${dayOf(k, wOf(k))} 밤${k === room ? " · 시연 밤" : ""}`;
   return `<div class="npk"><button type="button" class="npb" data-act="cal" aria-expanded="${S.cal}" aria-controls="cal">${esc(t)}<span>날짜 고르기</span></button></div>`;
+}
+// 날짜 고르기 줄(12/18 지적: 큰 띠 안 날짜 고르기가 어색함): 큰 띠 밖 위 한 줄, 왼쪽 날짜 고르기 · 오른쪽 시연 밤(오늘 밤)으로 돌아가기, 달력은 그 줄 바로 아래
+function dbar(go, room = "") {
+  const back = go ? `<button type="button" class="gob" data-act="unpick">${room ? `시연 밤(${esc(room)})으로 돌아가기` : "오늘 밤으로 돌아가기"}</button>` : "";
+  return `<div class="dbar"><div class="dl"><span class="dlk">볼 날짜</span>${picker()}</div>${back}</div>${calView()}`;
 }
 function calView() {
   if (!S.cal) return "";
@@ -541,7 +546,7 @@ function nightGap(a, k) {
 }
 function pastView() {
   const d = S.snap, H = S.D.night.h, n = H.length, N = dayRec(S.pick);
-  if (!N) return `<section class="band past" aria-label="서울 야간경제 데이터"><div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터</p>${picker()}</div><h2>날마다 자료 불러오는 중</h2></div>${calView()}</section>`;
+  if (!N) return `${dbar(0)}<section class="band past" aria-label="서울 야간경제 데이터"><div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터</p></div><h2>날마다 자료 불러오는 중</h2></div></section>`;
   const day = dayOf(S.pick, N.w), A = S.area, nm = nameOf(A);
   // 갈래(kindOf): fc = 앞으로 밤(AI 예보만), a = 실제·평소만, "" = 실제와 AI 예보 둘 다
   const kd = kindOf(N), K = kd === "fc" ? "n" : "a", made = mdOf(N.f), lag = DAYS?.lag || "서울 생활인구는 4~5일 늦게 공개돼요";
@@ -559,12 +564,11 @@ function pastView() {
     : `<p class="acc">이 밤 ${esc(nm)} 예보 오차(시각마다 평소 대비 % 차이 평균): AI 1시간 전 예보 <b>${nightGap(A, "r")}%p</b> · AI 낮 12시 예보 ${nightGap(A, "n")}%p · 작을수록 잘 맞음<br>이 밤 예보도 그 전 밤까지 자료로만 학습한 AI가 냄(이 밤 자료는 학습에 안 씀)</p>`;
   const room = d.fc.src === "rt" ? "" : dayOf(d.fc.night, d.fc.w);
   return `
+  ${dbar(1, room)}
   <section class="band past" aria-label="서울 야간경제 데이터">
-    <div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터 · ${esc(day)} 밤${N.tag ? ` · ${esc(N.tag)}` : ""}</p>${picker()}</div>
+    <div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터 · ${esc(day)} 밤${N.tag ? ` · ${esc(N.tag)}` : ""}</p></div>
       <h2>${esc(A)}, 가장 붐${kd === "fc" ? "빌" : "빈"} ${pk.i >= 0 ? `${H[pk.i]}시` : ""} ${esc(L.name)}${kd === "fc" && pk.p != null ? " 예상" : ""}<em>${v == null ? "" : `${ppl(v)} · `}${pk.p == null ? "" : `${esc(usual())}보다 ${sign(pk.p)}`}</em></h2>
       <div class="why"><div class="wi">${why}</div></div></div>
-    <button type="button" class="go" data-act="unpick">${room ? `시연 밤(${esc(room)})으로` : "오늘 밤으로"}</button>
-    ${calView()}
   </section>
   <p class="pnote">쿠폰·택시 합승·구청 할인 제안 기록은 ${room ? `시연 밤(${esc(room)})` : "오늘 밤"} 화면에 있어요 · 이 밤은 ${kd === "fc" ? "AI 예보만" : kd === "a" ? "생활인구만" : "생활인구와 AI 예보만"}</p>
   ${areaRow()}
@@ -602,11 +606,10 @@ function liveView() {
   const head = !xs.length ? `<h2>실시간 도시데이터 인구를 기다리는 중이에요</h2>`
     : `<h2>${esc(A)}, ${esc(atL)}${at.slice(0, 10) === td ? " 지금" : ""} ${esc(lvOf(me?.pct ?? null).name)}<em>${me ? `${ppl(me.now)}${me.pct == null ? "" : ` · 평소보다 ${sign(me.pct)}`}` : ""}</em></h2>`;
   return `
+  ${dbar(1, room)}
   <section class="band past" aria-label="서울 야간경제 데이터">
-    <div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터 · 오늘 ${esc(day)} · 실시간 도시데이터 인구${at ? ` ${esc(atL)} 기준` : ""}</p>${picker()}</div>
+    <div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터 · 오늘 ${esc(day)} · 실시간 도시데이터 인구${at ? ` ${esc(atL)} 기준` : ""}</p></div>
       ${head}</div>
-    <button type="button" class="go" data-act="unpick">${room ? `시연 밤(${esc(room)})으로` : "오늘 밤으로"}</button>
-    ${calView()}
   </section>
   <p class="pnote">오늘은 지금 한 시점의 사람 수 · 시각마다 실제 그림은 지난 날(${esc(mdOf(DAYS?.first || "2026-08-14"))}~${esc(mdOf(DAYS?.actual_last || "2026-11-29"))})을 고르면 보여요${DAYS?.days?.[td]?.f ? ` · <button type="button" class="lnk" data-act="pick" data-n="${td}">오늘 밤 AI 예보 보기</button>` : ""}</p>
   ${areaRow()}
@@ -627,7 +630,7 @@ function liveView() {
 // 아래 「일·월·년 통계」 + 이 방 밤의 서울시 건의(심야버스·행사 분산·소음, /api/advice)
 function statsSec(d) {
   const tail = `<h3>서울시 건의 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 자료로</h3>${advice(d)}`;
-  return statsSection({ area: S.area === ALL ? AREA : S.area, areas: Object.keys(S.D.org), picks: new Set([...Object.keys(S.D.night.nights), ...Object.keys(DAYS?.days || {})]), tail });
+  return statsSection({ area: S.area, areas: Object.keys(S.D.org), picks: new Set([...Object.keys(S.D.night.nights), ...Object.keys(DAYS?.days || {})]), tail });
 }
 // 자리만큼 나눠 보냄(이 팀만의 것): 공고 예시처럼 모두에게 같은 알림을 보내면 한 가게로 다시 몰림, 우리는 가게마다 빈자리만큼만 코스에 넣고 차면 다음 가게로
 //   외부 전문가 심사(12/10) 「숫자 띠 + 할인 쿠폰이라 공고 예시와 같은 앱으로 읽힘, 자리만큼 나눠 보냄은 작은 글자뿐」 → 빈자리 칸에 오는 손님을 채워 그림으로
