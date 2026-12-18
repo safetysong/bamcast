@@ -462,23 +462,6 @@ P.stats = { q: false, lead: "일·월·년 통계 보기", t: "발달상권 10�
   good: null, enter: async () => { F.city.ifr.contentWindow.location.hash = "stats"; await sleep(300); },
   holes: () => ({ city: [".sts .sbars"] }) };
 
-// 사업 계획(12/18, 사업성이 보이게): /biz 사업화 계획 화면, 숫자는 그 화면(bizchart.js S)과 같음
-const bizSec = (id) => (d) => d.getElementById(id)?.closest("section") || d.getElementById(id);
-P.biz0 = { t: "골목 결제 기록이 쌓이면 돈이 도는 구조예요",
-  see: "5년 매출(수익원별)과 비용 그래프, 2028년 흑자 전환, 2031년 매출 연 70.6억 원(추정)",
-  ai: () => [[null, "서울시 화면에 쌓인 골목 결제·쿠폰 기록이 그대로 청구와 성과의 근거가 돼요"]],
-  good: () => ({ tx: "서울 야간 가게 매출 연 11.1조 원 중 주요 번화가 1.7조 원부터 들어가요(서울시 상권분석서비스 2025)" }),
-  holes: () => ({ city: ["#chart"] }) };
-P.biz1 = { lead: "누가 얼마를 내는지 보기", t: "가게·자치구·기업이 얻는 만큼 내요",
-  see: "골목 가게는 보낸 방문객 한 팀 1,000원, 자치구는 연 2,000만 원(행사 날 인파 예보·골목 통계), 관광 기업은 연 600만 원, 귀가 연결은 1명당 500원",
-  ai: () => [[null, "가게 수수료는 계산대 QR로 쿠폰이 쓰인 건만 세요"]],
-  good: () => ({ tx: "가게는 손님이 실제로 와서 쿠폰을 쓴 만큼만 내요, 안 오면 0원" }),
-  holes: () => ({ city: [bizSec("wH")] }) };
-P.biz2 = { lead: "대·중견기업 공동 시험 보기", t: "대·중견기업과 시범 8주를 함께 시험해요",
-  see: "통신·결제·택시·편의점·호텔이 시범 8주에 함께 시험할 것과 기대 효과",
-  ai: () => [[B.ai1, "통신사 실시간 유동인구로 매시간 예보해 적중률을 비교해요"]],
-  good: () => ({ tx: "시범 8주 목표: 이용 1만 명, 참여 가게 100곳, 참여 가게 야간 매출 대조 상권보다 15% 더" }),
-  holes: () => ({ city: [bizSec("cH")] }) };
 
 // 단계: c 머리 이름, who 카드 위 이름, enter 화면 준비(차례가 바뀌어도 그대로인 것), ps 차례
 const ALL = [
@@ -540,12 +523,10 @@ const ALL = [
       await setSrc("city", `/city?r=${ROOM}#today`);
     } },
 ];
-// 사업 계획 단계: 서울시 화면 틀에 /biz
-const BIZ = { c: "사업 계획", who: "사업화 계획", ps: [P.biz0, P.biz1, P.biz2],
-  enter: async () => { label("city", "사업화 계획"); show(["city"]); await setSrc("city", "/biz"); } };
 const merge = (a, b, c, who) => ({ c, who, ps: [...a.ps, ...b.ps], enter: b.enter, enters: [a.enter, b.enter] });
-// 하나로 합친 둘러보기(12/18): 서울시 → 사장님 → 손님 → 사장님 → 서울시 → 사업 계획, 웨이팅·택시는 빼고(손님 앱에는 그대로)
-const STEPS = [ALL[0], merge(ALL[1], ALL[2], "사장님 예보·할인", "사장님 앱"), ALL[3], ALL[5], ALL[6], ALL[7], ALL[9], BIZ];
+// 하나로 합친 둘러보기(12/18): 서울시 → 사장님 → 손님 → 사장님 → 손님 귀가 → 서울시, 웨이팅은 빼고(손님 앱에는 그대로)
+// 사업 계획·데이터·AI 검증은 서비스 화면이 아니라 끝 화면에서 들어가 보게 함
+const STEPS = [ALL[0], merge(ALL[1], ALL[2], "사장님 예보·할인", "사장님 앱"), ALL[3], ALL[5], ALL[6], ALL[7], ALL[8], ALL[9]];
 // 단계 마지막 차례에 다음 단계로 넘어가는 까닭 한 줄(흐름이 끊기지 않게)
 const BRIDGE = [
   "이 예보가 낮 12시에 골목 가게 사장님 앱으로 가요, 시연은 시범 상권 종로·을지로의 지난 9월 11일(금) 밤이에요",
@@ -553,8 +534,9 @@ const BRIDGE = [
   "붐빌 시각을 봤으니, 큰길 대신 빈자리 있는 골목 코스를 받아요",
   "코스 가게에 가기 전에 자리를 물어볼 수 있어요",
   "가게에 가서 계산할 때 쿠폰 할인이 들어가요",
-  "이 계산 한 건이 서울시 화면에 바로 쌓여요",
-  "이 기록이 쌓이면 누가 얼마를 내는지 볼게요",
+  "0시, 잘 놀고 난 손님의 집 가는 길도 이어 줘요",
+  "쿠폰·계산·귀가, 이 밤의 기록이 서울시 화면에 쌓여요",
+  "다음 화면에서 사업 계획·데이터·AI 검증 결과로 들어가 볼 수 있어요",
 ];
 STEPS.forEach((s, j) => { if (BRIDGE[j]) s.bridge = BRIDGE[j]; });
 // 합친 단계는 차례가 어느 쪽에서 왔는지에 따라 사장님 앱 칸을 바꿈(낮 12시 칸 ↔ 18시 칸)
@@ -601,19 +583,26 @@ function chips() {
   if (!chipEdge.on) { chipEdge.on = 1; $("chips").addEventListener("scroll", chipEdge, { passive: true }); addEventListener("resize", chipEdge); }
 }
 function endGuide() {
-  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 예보 현황"], ["/data", "열린데이터 활용 내역"], ["/biz", "사업화 계획"]].filter((x) => x[0]);
+  // 둘러보기 끝(12/18): 서비스 밖 자료(사업 계획·데이터·AI 검증)는 여기서 들어가 보게 크게, 서비스 화면은 작게
+  const more = [["/biz", "사업화 계획", "누가 얼마를 내는지, 5년 매출과 2028년 흑자 전환(추정), 대·중견기업 시범 8주"],
+    ["/data", "열린데이터 활용 내역", "서울 생활인구·생활이동·상권 자료를 어디에 어떻게 썼는지"],
+    ["/ai", "AI 검증 결과", "붐빔 예보가 지난 밤들을 얼마나 맞혔는지, 옛 방식과 견준 숫자"]];
+  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/now", "실시간 예보 현황"]].filter((x) => x[0]);
   show([]);
-  for (const n of NAMES) delete HOLES[n];
+  for (const n of NAMES) { delete HOLES[n]; doc(n)?.getElementById("tg-pad")?.remove(); }
   const rec = STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.c)}</p><p class="rs">${esc(txt(s.ps[0].t))}</p></div><p class="rn">${r ? esc(r) : ""}</p></li>`; }).join("");
-  $("end").innerHTML = `<h2>${STEPS.length}단계로 본 오늘 밤</h2><p>방금 둘러보며 실제로 누른 기록이에요, 아래 화면은 새 탭에서 이어서 직접 눌러 볼 수 있어요</p>
-    <div class="links">${links.map(([u, t], j) => `<a class="${j === 3 ? "main1" : ""}" href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
+  $("end").innerHTML = `<h2>서비스 뒤의 근거도 들어가 보세요</h2><p>방금 본 서비스가 어떤 자료로, 얼마나 맞게, 어떻게 돈을 버는지예요, 새 탭에서 열려요</p>
+    <div class="more">${more.map(([u, t, d], j) => `<a class="${j === 0 ? "m1" : ""}" href="${esc(u)}" target="_blank" rel="noopener"><b>${esc(t)} →</b><span>${esc(d)}</span></a>`).join("")}</div>
+    <h3 class="eh">${STEPS.length}단계로 본 오늘 밤</h3><p>방금 둘러보며 실제로 누른 기록이에요, 아래 화면은 이어서 직접 눌러 볼 수 있어요</p>
+    <div class="links">${links.map(([u, t]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join("")}</div>
     <ol class="recap">${rec}</ol>`;
   $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>둘러보기 끝</b></p></div><h1 class="gt">오늘 밤 붐빌 동네를 AI가 미리 읽고, 손님을 빈자리 있는 골목 가게로 나눠요</h1>
     <dl class="rows"><div><dt>쓰인 AI</dt><dd class="ail">
       <p><span class="badge ai1">붐빔 예보 AI</span><span>서울 생활인구로 배워 오늘 밤 동네마다 붐빌 시각을 미리 알려요</span></p>
       <p><span class="badge cl">밤 비서 AI</span><span>할인 안내 문구·번역, 코스 고른 이유, 오늘 밤 행사 찾기${esc(offAI())}</span></p>
       <p><span class="badge ai2">귀가 예보 AI</span><span>수도권 생활이동으로 배워 새벽 1시쯤 구마다 갈 사람 수를 알려요</span></p></dd></div></dl>
-    <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기 →</a>
+    <div class="go"><a class="cta next" href="/biz" target="_blank" rel="noopener" style="text-decoration:none">사업화 계획 보기 →</a>
+      <div class="nav3"><a href="/data" target="_blank" rel="noopener">데이터 활용 내역</a><a href="/ai" target="_blank" rel="noopener">AI 검증 결과</a></div>
       <div class="nav2"><button data-act="prev">← 이전</button><button data-act="again">새 방에서 다시</button></div></div>`;
   chips();
 }

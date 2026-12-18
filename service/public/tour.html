@@ -7,7 +7,7 @@
 <style>html{background:#0B1020}</style>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B1020">
-<title>밤예보 AI · 서비스 둘러보기(약 4분)</title>
+<title>밤예보 AI · 서비스 둘러보기(약 3분)</title>
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
@@ -113,6 +113,17 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 .links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
 .links a { display: inline-flex; align-items: center; height: 48px; padding: 0 18px; border-radius: 24px; background: var(--r2); color: var(--t1); font-size: 16px; font-weight: 700; text-decoration: none; }
 .links a.main1 { background: var(--moon); color: #0B1020; }
+.more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-top: 16px; max-width: 920px; }
+.more a { display: flex; flex-direction: column; gap: 8px; padding: 18px 18px 20px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); color: var(--t1); text-decoration: none; }
+.more a b { font-size: 19px; font-weight: 800; }
+.more a span { font-size: 15px; line-height: 1.5; color: var(--t2); }
+.more a.m1 { background: var(--moon); border-color: var(--moon); }
+.more a.m1 b, .more a.m1 span { color: #0B1020; }
+.more a:hover { border-color: var(--moon); }
+.eh { font-size: 22px; font-weight: 800; margin-top: 34px; }
+.nav3 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.nav3 a { display: grid; place-items: center; height: 48px; border-radius: 12px; background: var(--r2); color: var(--t1); font-size: 16px; font-weight: 700; text-decoration: none; }
+@media (max-width: 700px) { .more { grid-template-columns: minmax(0, 1fr); } }
 
 @media (max-width: 1400px) { .brand span { display: none; } .main { grid-template-columns: minmax(0, 1fr) 420px; } }
 @media (max-height: 800px) and (min-width: 901px) { .gt { font-size: 22px; } .rows > div { padding: 10px 0; } .rows dd { font-size: 15px; } .good dd .big { font-size: 30px; } .guide { gap: 10px; padding-top: 14px; } }
@@ -136,7 +147,7 @@ body { background: var(--bg); color: var(--t1); overflow: hidden; }
 </head>
 <body>
 <header class="tb">
-  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI <span>서비스 둘러보기(약 4분)</span></a>
+  <a class="brand" href="/"><i aria-hidden="true"></i>밤예보 AI <span>서비스 둘러보기(약 3분)</span></a>
   <nav class="chips" id="chips" aria-label="둘러보기 단계"></nav>
   <a class="out" href="/">처음 화면</a>
 </header>
