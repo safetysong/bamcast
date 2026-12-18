@@ -366,9 +366,9 @@ await city.goto(`${BASE}/city?r=${ROOM}#today`);
 await city.waitForSelector(".band h2");
 // 띠 제목 = 판단, 사람 수를 같이 적어 「줄어드는데 왜 붐빔?」을 막음(#63 점검 6)
 ok(/종로·을지로, 23시 약간 붐빔 예상\s*[\d.]+만 명 · 평소 금요일보다 \+17%/.test(await city.innerText(".band h2")), `띠: 종로·을지로 23시 약간 붐빔 예상 n만 명 +17%(9/11 1시간 뒤 예보) ${await city.innerText(".band h2")}`);
-// 띠 둘째 줄 「왜」: 흰 알약 대신 얇은 선으로 나눈 근거 한 줄(#63 점검 20), 띠 안에서 단추처럼 보이는 것은 제안 단추 하나
-ok(/AI\s*밤에 다시 예보 · 낮 12시 \+\d+% → \+17%/.test(await city.innerText(".band .why")) && /22시 실제 \+\d+%/.test(await city.innerText(".band .why")), `띠 왜: 낮 12시 → 1시간 전 +17% · 22시 실제 ${await city.innerText(".band .why")}`);
-ok(await city.evaluate(() => [...document.querySelectorAll(".band .why span")].every((e) => getComputedStyle(e).backgroundColor === "rgba(0, 0, 0, 0)")), "띠 근거 칩은 바탕 없음(단추처럼 안 보임)");
+// 12/18 맨 위 상황 줄 세 칸: 붐빔 예보 칸에 밤에 다시 예보한 값, 22시 실제는 그래프에만(위에 겹쳐 두지 않음)
+ok(/밤에 다시 예보 · 낮 12시 예보 \+\d+% → \+17%/.test(await city.innerText(".band .kc1")) && !/22시 실제/.test(await city.innerText(".band")), `상황 줄: 낮 12시 → 1시간 전 +17%, 실제는 그래프에 ${await city.innerText(".band .kc1")}`);
+ok((await city.$$(".band .kc")).length === 3 && /^구청 할 일/.test(await city.innerText(".band .kc3")), "상황 줄 세 칸: 붐빔 예보 · 골목 가게 · 구청 할 일");
 { // 손님 폰도 같은 시각: 낮 12시 예보에서 올림 + 띠는 「지금」 칸 하나만 칠함(12/17: 23시 테두리·점선이 무슨 뜻인지 모르겠다는 지적으로 뺌)
   const vv = await page(PHONE, "22시 손님");
   await vv.goto(`${BASE}/?r=${ROOM}`);
@@ -384,7 +384,8 @@ ok(await city.locator("#chart svg path").count() === 4, "사람 수 그림 줄 �
 const cNums = (await city.innerText(".nums")).replace(/\s+/g, " ");
 ok(/코스 받은 [1-9]\d*팀/.test(cNums) && /골목 쿠폰 사용 [1-9]\d*\s*장/.test(cNums) && /골목 가게로 간 비율 \d+\s*%/.test(cNums), `서울시 화면 숫자 = 방 기록(${cNums})`);
 // 1440×900 첫 화면 안에 띠·숫자 넷·방금 일어난 일(#63 점검 2)
-ok(await city.evaluate(() => document.querySelector(".now").getBoundingClientRect().bottom <= innerHeight && document.querySelectorAll(".nums > div").length === 4 && !!document.querySelector(".evw")), "1440 첫 화면 안에 오늘 밤 지금까지 숫자 넷·방금 일어난 일");
+// 12/18 노트북 첫 화면: 10곳 지도·그래프가 먼저, 오늘 밤 지금까지 숫자 넷·방금 일어난 일은 그 아래
+ok(await city.evaluate(() => document.querySelector(".grid .map svg").getBoundingClientRect().top < innerHeight - 200 && document.querySelector(".now").getBoundingClientRect().top > document.querySelector(".grid .map svg").getBoundingClientRect().top && document.querySelectorAll(".nums > div").length === 4 && !!document.querySelector(".evw")), "1440 첫 화면에 10곳 지도, 숫자 넷·방금 일어난 일은 그 아래");
 await look(city, "서울시 판 오늘 밤");
 ok(/자료: 서울 열린데이터광장 서울 생활인구\(OA-23016\)/.test(await city.innerText(".col .src").catch(() => "")), "서울시 판 오늘 밤 출처 한 줄");
 await shot(city, "23_서울시판_오늘밤");
@@ -473,7 +474,7 @@ await acc.context().close();
 await tap(city, '[data-act="jump"][data-t="stats"]');
 await city.waitForSelector("#stats .stiles");
 ok(await repAtTop(city).then(() => true).catch(() => false), "「일·월·년 통계」 단추 → 통계 자리가 위로");
-ok(await city.locator("#stats .stiles > div").count() === 4 && await city.locator("#stats .cols .cl").count() >= 28 && await city.locator("#stats .s10 tbody tr").count() === 10, "통계: 숫자 칸 넷·일별 막대·10곳 표");
+ok(await city.locator("#stats .stiles > div").count() === 4 && await city.locator("#stats .cols .cl").count() >= 28 && await city.locator("#stats .s10 tbody tr:not(.tot)").count() === 10 && await city.locator("#stats .s10 tbody tr.tot").count() === 1, "통계: 숫자 칸 넷·일별 막대·10곳 표와 합계 줄");
 ok(await city.evaluate(() => getComputedStyle(document.querySelector("#stats")).position) === "static", "통계는 페이지 안(폰 서랍처럼 뜨지 않음)");
 // 서울시 건의 세 줄(#63 점검 5): 줄마다 출처, 시연용 값은 「시연용」
 await city.waitForSelector("#stats .adv li");

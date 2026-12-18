@@ -399,9 +399,6 @@ function today() {
   else if (ni !== hi) act = none(d.prep ? "사장님들이 오늘 할인을 고르는 중" : open ? `${h}시 할인 ${open}곳 시작, 더 제안할 가게 없음` : `${h}시 할인할 가게 없음(만석이거나 할인 0원)`);
   if (!(want && mine && !few && !pr)) S.cfm = false;
   const cp = d.cp, rd = d.rides;
-  // 막차: 상권 역 가운데 가장 이른 방향 막차(역과 시각을 같은 줄에서 짝지음)
-  const sat = d.fc.w === "토" || d.fc.w === "일", ls = d.fc.last, late = (tm) => (tm < "12" ? "3" : "") + tm; // 0~11시는 밤 24시 뒤로
-  const l0 = (ls.각역 || [[ls.역.split(", ")[0], ls.평일[0], ls.토요일[0]]]).map(([s, a, b]) => [s, sat ? b : a]).sort((a, b) => late(a[1]).localeCompare(late(b[1])))[0];
   // #64(심사 둘): 같은 분에 같은 코스를 받은 두 팀이 똑같은 줄 두 개로 보여 「중복 집계」로 읽힘 → 잇달아 같은 줄은 한 줄에 「· 2팀」, 남는 자리에 다른 일(계산 등)
   const evs = [];
   for (const e of d.events.filter((x) => ["ticket", "pay", "shop", "ride", "prop", "check", "hold"].includes(x.k))) {
@@ -410,16 +407,11 @@ function today() {
     else if (evs.length < 3) evs.push({ ...e, n: 1 });
     else break;
   }
-  const A = S.area, pa = hi >= 0 ? pctOf(AREA, "a", hi) : null;
+  const A = S.area;
   const roomy = shops.filter((s) => s.status === "여유" && !fullBy(d, s) && !closedNow(d, s)).length, filled = shops.filter((s) => fullBy(d, s)).length;
-  // 띠 둘째 줄 「왜」(#63 점검 6·20): 흰 알약을 빼고 얇은 선으로 나눈 근거 한 줄(띠 안 단추처럼 보이는 것은 제안 단추 하나만)
-  const why = [
-    chg ? `<span class="chg">${rtOn() ? "" : `<i class="ai">AI</i>`}밤에 다시 예보 · 낮 12시 ${sign(chg.n)} → ${sign(chg.r)}</span>` : "",
-    pa != null && ni !== hi ? `<span>${d.clock}시 실제 ${sign(pa)}</span>` : "",
-    `<span>골목 가게 ${shops.length}곳 중 빈자리 많음 ${roomy}곳${filled ? ` · 만석 ${filled}곳` : ""}</span>`,
-    `<span>${h}시 할인하는 가게 ${open}곳</span>`,
-    `<span>막차 ${esc(l0[0])} ${esc(l0[1])}</span>`,
-  ].join("");
+  // 맨 위 상황 줄(12/18 다시 만듦): 구청 직원에게 필요한 셋만, 얇은 선으로 나눈 세 칸(서울 실시간 도시데이터 장소 카드·관제 화면 숫자 줄 방식)
+  //   ① 1시간 뒤 붐빔 예보 ② 골목 가게 빈자리·만석·할인 ③ 구청 할 일, 지금 실제·막차·시연 말은 뺌(실제는 아래 그래프, 막차는 손님 앱)
+  const kc2 = `<div class="kc kc2"><p class="kl">골목 가게 ${shops.length}곳</p><p class="kv">빈자리 많음 <b>${roomy}</b>곳</p><p class="ks">${filled ? `만석 ${filled}곳 · ` : ""}${h}시 할인 ${open}곳</p></div>`;
   const wr = wentOf(cp), shopsN = shops.length, ch = chartHead(A, hi), eb = !noonOnly(A) && !rtOn() ? errOf(A) : null;
   // 숫자 카드 넷: 이름 · 큰 숫자 · 한 줄 설명, 기록이 하나도 없으면 0 대신 「–」와 무엇을 세는지(공용 판은 fill()이 예시 기록을 채움)
   //   예시 기록이면 칸 머리에 「시연용 예시」 한 번만(카드마다 붙이면 「다 가짜」로 읽힘)
@@ -435,19 +427,23 @@ function today() {
   const ebN = eb ? `${eb.ws.length && eb.ws.every((w) => w === "금" || w === "토") ? "가을 금·토" : "가을"} ${eb.nights}밤` : "";
   return `
   ${dbar(0)}
-  <section class="band" aria-label="지금 할 일">
-    <div class="bt"><div class="bkr"><p class="k">${isLive(d) ? "지금 할 일" : `시연 밤 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 손님·사장님 화면과 같은 밤`} · 시범 운영 동네</p></div>
-      <h2>${esc(AREA)}, ${h}시 ${esc(L.name)}${p == null ? "" : " 예상"}<em>${pv == null ? "" : `${ppl(pv)} · `}${p == null ? "" : `${esc(usual())}보다 ${sign(p)}`}</em></h2>
-      <div class="why"><div class="wi">${why}</div></div>
-      ${old && old.h !== h ? `<p class="old">지난 ${old.h}시 구청 할인 제안: ${old.n}곳 중 ${old.yes}곳 받음${old.no ? `, 안 받음 ${old.no}곳` : ""}${oldWait ? `, 응답 없이 제안 마감 ${oldWait}곳` : ""}</p>` : ""}</div>
-    ${act}
+  <section class="band kp" aria-label="지금 할 일">
+    <p class="k">${isLive(d) ? "지금 할 일" : `${d.clock}시 기준`} · 시범 운영 동네</p>
+    <div class="kr">
+      <div class="kc kc1 lv${L.lv}"><p class="kl">1시간 뒤 붐빔 예보${rtOn() ? "" : ` <i class="ai">AI</i>`}</p>
+        <h2>${esc(AREA)}, ${h}시 ${esc(L.name)}${p == null ? "" : " 예상"}<em>${pv == null ? "" : `${ppl(pv)} · `}${p == null ? "" : `${esc(usual())}보다 ${sign(p)}`}</em></h2>
+        ${chg ? `<p class="ks chg">밤에 다시 예보 · 낮 12시 예보 ${sign(chg.n)} → ${sign(chg.r)}</p>` : ""}</div>
+      ${kc2}
+      <div class="kc kc3"><p class="kl">구청 할 일</p>${act}
+        ${old && old.h !== h ? `<p class="ks old">지난 ${old.h}시 제안: ${old.n}곳 중 ${old.yes}곳 받음${old.no ? `, 안 받음 ${old.no}곳` : ""}${oldWait ? `, 응답 없이 마감 ${oldWait}곳` : ""}</p>` : ""}</div>
+    </div>
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <div class="grid${d.prep ? " noseat" : ""}">
     ${d.prep ? "" : seatBoard(d, h, L)}
     <section class="col mapc">
       <div class="sh"><h3>1시간 뒤 ${h}시 붐빔 예보</h3></div>
-      <div class="map">${mapSvg(lv)}</div>
+      <div class="map">${areaSel()}${mapSvg(lv)}</div>
       <p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "여유 −10% 아래", "보통 ±10%", "약간 붐빔 +10% 넘음", "붐빔 +30% 넘음"][k])).join("")}</p>
       <p class="lnote">단계는 평소 대비 기준, 서울시 실시간 혼잡도(여유·보통·약간 붐빔·붐빔, 사람 수 기준)와 다름${seoulLv(d, A)}</p>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === A ? "me" : ""}"><button data-act="area" data-a="${esc(x.a)}" aria-pressed="${x.a === A}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], lvOf(x.p).name)}<span class="p">${sg(x.p)}</span></button></li>`).join("")}</ol>
@@ -457,7 +453,6 @@ function today() {
       <p class="src">자료: 서울 열린데이터광장 서울 생활인구(OA-23016)</p>`}
     </section>
     <section class="col side">
-      ${areaRow()}
       <div class="sh ch"><h3>${ch.t}</h3>${ch.s ? `<p class="sub">${ch.s}</p>` : ""}</div>
       <div class="chart" id="chart">${chartSvg(hi, ni)}<div class="ctip" id="ctip" hidden></div></div>
       <p class="chleg">${noonOnly(S.area) ? `<span><i class="ln f"></i>${AIp()}낮 12시 예보${evTag(d, S.area)}</span>` : `<span><i class="ln a"></i>실제</span><span><i class="ln f"></i>${AIp()}1시간 전 예보</span><span><i class="ln n"></i>${AIp()}낮 12시 예보${evTag(d, S.area)}</span>`}<span><i class="ln u"></i>${esc(usual())}</span>${eb ? `<span><i class="bd"></i>옅은 띠: 1시간 전 예보 평균 오차 ±${(eb.e * 100).toFixed(1)}%(${ebN})</span>` : ""}</p>
@@ -531,8 +526,8 @@ function calView() {
     </ul></div>
   </div>`;
 }
-// 동네 고르기: 발달상권 10곳 합과 10곳
-const areaRow = () => `<div class="arow" role="group" aria-label="동네 고르기">${[ALL, ...Object.keys(S.D.org)].map((a) => `<button type="button" data-act="area" data-a="${esc(a)}" aria-pressed="${a === S.area}">${a === ALL ? `발달상권<small>10곳 합</small>` : esc(a)}</button>`).join("")}</div>`;
+// 동네 고르기(12/18): 단추 줄 대신 지도 왼쪽 위 빈자리에 고르기 칸 하나(발달상권 10곳 합과 10곳)
+const areaSel = () => `<label class="af"><span>동네</span><select data-ch="area">${[ALL, ...Object.keys(S.D.org)].map((a) => `<option value="${esc(a)}"${a === S.area ? " selected" : ""}>${esc(a)}</option>`).join("")}</select></label>`;
 // 고른 밤의 가장 붐빈 시각(평소 대비 실제가 가장 높은 시각)
 function peakOf(a, key = "a") {
   let i0 = -1, p0 = -1e9;
@@ -571,12 +566,11 @@ function pastView() {
       <div class="why"><div class="wi">${why}</div></div></div>
   </section>
   <p class="pnote">쿠폰·택시 합승·구청 할인 제안 기록은 ${room ? `시연 밤(${esc(room)})` : "오늘 밤"} 화면에 있어요 · 이 밤은 ${kd === "fc" ? "AI 예보만" : kd === "a" ? "생활인구만" : "생활인구와 AI 예보만"}</p>
-  ${areaRow()}
   <div class="grid noseat">
     <section class="col mapc">
       <div class="sh"><h3>${h}시 ${kd === "fc" ? "붐빔 AI 예보" : "실제 붐빔"}</h3></div>
       <div class="hrs" role="group" aria-label="시각 고르기">${H.map((x, i) => `<button type="button" data-act="ph" data-i="${i}" aria-pressed="${i === hi}">${x}시</button>`).join("")}</div>
-      <div class="map">${mapSvg(lv)}</div>
+      <div class="map">${areaSel()}${mapSvg(lv)}</div>
       <p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "여유 −10% 아래", "보통 ±10%", "약간 붐빔 +10% 넘음", "붐빔 +30% 넘음"][k])).join("")}</p>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === A ? "me" : ""}"><button data-act="area" data-a="${esc(x.a)}" aria-pressed="${x.a === A}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], lvOf(x.p).name)}<span class="p">${sg(x.p)}</span></button></li>`).join("")}</ol>
       <p class="unit">평소 = 같은 요일 지난 4주 같은 시각 평균</p>
@@ -612,11 +606,10 @@ function liveView() {
       ${head}</div>
   </section>
   <p class="pnote">오늘은 지금 한 시점의 사람 수 · 시각마다 실제 그림은 지난 날(${esc(mdOf(DAYS?.first || "2026-08-14"))}~${esc(mdOf(DAYS?.actual_last || "2026-11-29"))})을 고르면 보여요${DAYS?.days?.[td]?.f ? ` · <button type="button" class="lnk" data-act="pick" data-n="${td}">오늘 밤 AI 예보 보기</button>` : ""}</p>
-  ${areaRow()}
   <div class="grid noseat">
     <section class="col mapc">
       <div class="sh"><h3>지금 붐빔 · 실시간 도시데이터 인구</h3></div>
-      <div class="map">${mapSvg(lv)}</div>
+      <div class="map">${areaSel()}${mapSvg(lv)}</div>
       <p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "여유 −10% 아래", "보통 ±10%", "약간 붐빔 +10% 넘음", "붐빔 +30% 넘음"][k])).join("")}</p>
       <p class="unit">평소 = 실시간 도시데이터 인구 지난 ${days || "여러"}밤 같은 시각 평균</p>
       <p class="src">자료: 서울 열린데이터광장 서울시 실시간 도시데이터 인구</p>
@@ -881,7 +874,7 @@ document.addEventListener("change", (e) => {
   if (!el || !S.snap) return;
   const k = el.dataset.ch;
   if (k === "night") { const v = el.value, room = S.snap.fc.src === "rt" ? "" : S.snap.fc.night; S.pick = !v || v === room ? null : v; S.ph = null; render(); }
-  else if (k === "sta") { S.area = el.value; render(); }
+  else if (k === "sta" || k === "area") { S.area = el.value; render(); }
   else if (statsCh(el)) render();
   const again = document.querySelector(`select[data-ch="${k}"]`); if (again) again.focus(); // 다시 그린 뒤에도 고르기 칸에 초점
 });

@@ -425,6 +425,52 @@ body.dark .band.past .why .ai { border-color: currentColor; }
   .side > .arow { margin-bottom: 8px; gap: 5px; }
   .side > .arow button { min-height: 36px; padding: 0 11px; font-size: 15px; }
 }
+/* 맨 위 상황 줄(12/18 다시 만듦): 채운 보라 카드 대신 지도·그래프 칸과 같은 바탕에 얇은 선으로 나눈 세 칸(붐빔 예보 · 골목 가게 · 구청 할 일) */
+.band { background: var(--lc); color: var(--l1); border: 1.5px solid var(--lln); }
+body.dark .band { color: var(--l1); }
+.band.past .k { color: var(--l2); opacity: 1; }
+.band.kp { display: block; padding: 14px 24px 16px; }
+.kp .k { font-size: 15px; font-weight: 700; color: var(--l2); opacity: 1; }
+.kp .kr { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr) minmax(0, 1.25fr); margin-top: 10px; }
+.kp .kc { min-width: 0; padding: 2px 22px; border-left: 1px solid var(--lln); }
+.kp .kc:first-child { padding-left: 0; border-left: 0; }
+.kp .kc.kc1 { padding-left: 16px; border-left: 4px solid var(--lln); }
+.kp .kc.kc1.lv1 { border-left-color: var(--c1); } .kp .kc.kc1.lv2 { border-left-color: var(--c2); } .kp .kc.kc1.lv3 { border-left-color: var(--c3); } .kp .kc.kc1.lv4 { border-left-color: var(--c4); }
+.kp .kl { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: var(--l2); }
+.kp .kl .ai { font-style: normal; padding: 0 5px; border: 1.5px solid currentColor; border-radius: 5px; font-size: 15px; font-weight: 800; line-height: 19px; }
+.kp h2 { font-size: 25px; line-height: 1.25; margin-top: 4px; }
+.kp h2 em { display: block; margin: 4px 0 0; font-size: 18px; font-weight: 700; color: var(--l2); opacity: 1; white-space: normal; }
+.kp .kv { margin-top: 4px; font-size: 20px; font-weight: 800; line-height: 1.25; }
+.kp .kv b { font-size: 30px; margin-right: 2px; }
+.kp .ks { margin-top: 4px; font-size: 15px; color: var(--l2); }
+.kp .ks.chg { color: var(--l1); font-weight: 700; }
+.kp .sent, .kp .pgo { max-width: none; text-align: left; align-items: flex-start; }
+.kp .sent b { margin-top: 4px; font-size: 19px; line-height: 1.3; }
+.kp .sent span, .kp .pgo span { font-size: 15px; color: var(--l2); opacity: 1; }
+.kp .pgo { margin-top: 6px; gap: 6px; }
+.kp .go { height: auto; min-height: 48px; padding: 8px 18px; font-size: 16px; text-align: left; }
+body.dark .kp .go { background: var(--ink); color: #0B1020; }
+/* 동네 고르기: 지도 왼쪽 위 빈자리에 고르기 칸 하나(단추 줄 대신) */
+.map { position: relative; }
+.map .af { position: absolute; top: 4px; left: 0; z-index: 2; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 700; color: var(--l2); }
+.map .af select { min-height: 44px; padding: 0 38px 0 14px; border-radius: 12px; border: 1.5px solid var(--lln); background: var(--lc) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%239DB2FF' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 14px center; color: var(--l1); font: inherit; font-size: 16px; font-weight: 700; appearance: none; -webkit-appearance: none; cursor: pointer; color-scheme: dark; }
+.map .af select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+@media (max-width: 900px) {
+  .kp .kr { grid-template-columns: minmax(0, 1fr); }
+  .kp .kc, .kp .kc:first-child { padding: 10px 0 0; margin-top: 10px; border-left: 0; border-top: 1px solid var(--lln); }
+  .kp .kc.kc1 { margin-top: 0; padding: 0 0 0 14px; border-top: 0; }
+}
+@media (max-width: 600px) {
+  .band.kp { padding: 14px 16px; }
+  .map .af { position: static; margin-bottom: 6px; }
+  .dbar .dlk { display: none; } /* 폰: 날짜 단추가 한 줄에 들어가게(단추에 「날짜 고르기」가 있음) */
+}
+@media (min-width: 1000px) and (max-height: 820px) {
+  .band.kp { padding: 10px 22px 12px; }
+  .kp .kr { margin-top: 6px; }
+  .kp h2 { font-size: 23px; } .kp h2 em { font-size: 17px; margin-top: 2px; }
+  .kp .kv b { font-size: 26px; }
+}
 </style>
 </head>
 <body class="light dark">

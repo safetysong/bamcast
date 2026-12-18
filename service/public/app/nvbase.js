@@ -15,10 +15,24 @@ export const onNvBad = (f) => BAD.add(f);
 // 기기가 벡터 지도를 못 쓰면(네이버가 막는 그래픽 장치, 하드웨어 가속 꺼짐) 밝은 그림 타일로 떨어짐 → 그 지도만 타일을 어둡게 거름
 if (typeof document !== "undefined" && !document.getElementById("nvdark")) {
   const st = document.createElement("style"); st.id = "nvdark";
-  st.textContent = '.nvlite img[src*="pstatic.net"]{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}';
+  // nvwait: 다크 스타일이 그려지기 전(밝은 기본 지도가 1~2초 보임, 12/18 지적)에는 지도를 감추고 어두운 바탕만 보임
+//   칸을 만들 때부터 nvwait를 달고(지도를 만든 뒤에 달면 이미 한 번 밝게 그려진 칸이 0.3초 동안 사라지며 보였음), 감출 땐 바로, 보일 땐 0.3초에 걸쳐
+  st.textContent = '.nvlite img[src*="pstatic.net"]{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}.nvwait{opacity:0!important;transition:none!important}.nvshow{transition:opacity .3s}';
   document.head.appendChild(st);
 }
-export const nvDarkCheck = (map, el) => setTimeout(() => { if (el && !el.querySelector("canvas")) el.classList.add("nvlite"); }, 2500);
+// 지도를 만든 바로 뒤 부름: 다크 스타일(벡터 지도)이 그림을 다 그린 뒤(마지막 멈춤 idle + 0.7초)에 보이게, 벡터가 안 되면(그림 타일) 어둡게 거른 뒤 보이게, 늦어도 4.5초
+export const nvDarkCheck = (map, el) => {
+  if (!el) return;
+  el.classList.add("nvwait", "nvshow");
+  let shown = false;
+  const show = () => { if (!shown) { shown = true; el.classList.remove("nvwait"); } };
+  const nm = window.naver && window.naver.maps;
+  // 벡터 지도: 멈춤(idle)마다 0.7초 뒤로 미룸(다크 스타일을 받아 다시 그리면 idle이 또 옴), 마지막 idle 뒤 0.7초에 보임
+  let tm = 0;
+  if (nm && nm.Event) { const h = nm.Event.addListener(map, "idle", () => { if (shown) return nm.Event.removeListener(h); if (el.querySelector("canvas")) { clearTimeout(tm); tm = setTimeout(show, 700); } }); }
+  setTimeout(() => { if (!el.querySelector("canvas")) { el.classList.add("nvlite"); setTimeout(show, 300); } }, 2500);
+  setTimeout(show, 4500);
+};
 export function nvLoad() {
   if (P) return P;
   P = new Promise((ok, no) => {
@@ -92,7 +106,7 @@ export function nvUnder(holder, svg, view, key, onFit) {
     let k = KEEP.get(key);
     if (!k) {
       const el = document.createElement("div");
-      el.className = "nvu"; el.setAttribute("aria-hidden", "true");
+      el.className = "nvu nvwait"; el.setAttribute("aria-hidden", "true");
       holder.prepend(el);
       const map = new nm.Map(el, { gl: true, customStyleId: NV_STYLE, center: new nm.LatLng(LAT0, LON0), zoom: 17, draggable: false, pinchZoom: false, scrollWheel: false, keyboardShortcuts: false,
         disableDoubleTapZoom: true, disableDoubleClickZoom: true, disableTwoFingerTapZoom: true, disableKineticPan: true, zoomControl: false, mapTypeControl: false, scaleControl: false, logoControl: true, mapDataControl: true });
