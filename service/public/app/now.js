@@ -240,10 +240,10 @@ function render() {
       <section class="pane logc" aria-label="AI가 방금 한 일"><div class="ph"><h2><span class="badge ai1">붐빔 예보 AI</span>AI가 방금 한 일</h2><button class="rp" id="replay">다시 보기</button></div>
         <ol class="log" id="log" aria-live="polite"></ol></section>
     </div>
-    <ol class="what" aria-label="이 화면에서 보는 것"><li><b>지금 사람 수</b><span>실시간 도시데이터 인구, ${esc(EVERY)}</span></li><li><b>평소 대비</b><span>같은 요일·같은 시각 지난 밤들과 견줌</span></li><li><b>1~2시간 뒤</b><span>서울시 예측을 받아 붐빔 예보 AI가 단계로 다시 판단</span></li></ol>
+    <ol class="what" aria-label="이 화면에서 보는 것"><li><b>지금 사람 수</b><span>실시간 도시데이터 인구, ${esc(EVERY)}</span></li><li><b>평소 대비</b><span>같은 시각 지난 ${Number.isFinite(days) ? `${days}밤` : "밤들"} 평균과 견줌</span></li><li><b>1~2시간 뒤</b><span>서울시 예측을 받아 붐빔 예보 AI가 단계로 다시 판단</span></li></ol>
     <p class="use">실시간 밤에는 손님 앱 서울 지도와 사장님 시간표가 이 값을 그대로 써요 · 평소 = 같은 시각 지난 ${Number.isFinite(days) ? `${days}밤` : "밤들"} 평균${same ? "(금·토 밤은 금·토끼리)" : ""}</p>
     <div class="lst${NOFC ? " nofc" : ""}${NOAI ? " noai" : ""}" id="lst" role="table" aria-label="${NOAI ? "발달상권 10곳 지금" : "발달상권 10곳 지금과 2시간쯤 뒤"}">
-      <div class="hd" role="row"><span>발달상권</span><span>지금 실제 · 혼잡도</span><span>평소 대비(왼쪽 여유 · 오른쪽 붐빔)</span>${NOFC ? "" : "<span>실시간 도시데이터 인구 예측 · 1시간쯤 뒤</span>"}${NOAI ? "" : `<span><b class="hb">붐빔 예보 AI</b> 2시간쯤 뒤 단계</span>`}</div>
+      <div class="hd" role="row"><span>발달상권</span><span>지금 실제 · 혼잡도</span><span>평소(지난 ${Number.isFinite(days) ? `${days}밤` : "밤들"}) 대비 · 왼쪽 여유 · 오른쪽 붐빔</span>${NOFC ? "" : "<span>실시간 도시데이터 인구 예측 · 1시간쯤 뒤</span>"}${NOAI ? "" : `<span><b class="hb">붐빔 예보 AI</b> 2시간쯤 뒤 단계</span>`}</div>
       ${A.map((z, i) => row(z, i, !pin && z.area === L.home, z.area === pin)).join("")}
     </div>
     ${scanBlock(SC)}

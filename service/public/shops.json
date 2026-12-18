@@ -367,7 +367,7 @@
    "walk": 1,
    "seats": 7,
    "status": "여유",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [],
    "ll": [
     37.5660111,
@@ -395,7 +395,7 @@
    "walk": 1,
    "seats": 11,
    "status": "보통",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21,
     22
@@ -819,7 +819,7 @@
    "walk": 3,
    "seats": 4,
    "status": "보통",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21
    ],
@@ -879,7 +879,7 @@
    "walk": 3,
    "seats": 5,
    "status": "보통",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21,
     22
@@ -999,7 +999,7 @@
    "walk": 3,
    "seats": 6,
    "status": "여유",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [],
    "ll": [
     37.5652437,
@@ -1112,7 +1112,7 @@
    "walk": 3,
    "seats": 12,
    "status": "보통",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21
    ],
@@ -1144,7 +1144,7 @@
    "walk": 3,
    "seats": 4,
    "status": "보통",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21
    ],
@@ -1203,7 +1203,7 @@
    "walk": 3,
    "seats": 9,
    "status": "여유",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21
    ],
@@ -1297,7 +1297,7 @@
    "walk": 5,
    "seats": 5,
    "status": "여유",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21
    ],
@@ -1328,7 +1328,7 @@
    "walk": 6,
    "seats": 12,
    "status": "보통",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21
    ],
@@ -1450,7 +1450,7 @@
    "walk": 3,
    "seats": 4,
    "status": "보통",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21
    ],
@@ -1477,7 +1477,7 @@
    "walk": 2,
    "seats": 11,
    "status": "보통",
-   "offer": 3000,
+   "offer": 2000,
    "hours": [
     21,
     22

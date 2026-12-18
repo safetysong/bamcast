@@ -29,7 +29,7 @@ const I = {
 };
 const S = { me: null, link: "", lastMs: null, off: 0, err: "", busy: false, lock: null, res: null, resLeft: 0, gone: null,
   hold: null, edit: null, redo: false, pl: "ko", asked: false, wait: false, pitch: null, list: false, tt: false, cx: null, snd: false, noLock: false, codeAt: 0 };
-const PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30];
+const PLAN_PER = [1000, 1500, 2000], PLAN_RATE = [10, 15, 20];
 // 되돌리기 3초, 둘러보기(/tour) 안에서는 0.6초(12/16 #101 기획자 지시, 큰 단추가 누르니 되돌릴 사람이 없음)
 const IN_TOUR = (() => { try { return window.top !== window && window.top.location.pathname === "/tour"; } catch { return false; } })();
 const HOLD_MS = IN_TOUR ? 600 : 3000;
@@ -74,6 +74,9 @@ function render() {
   const P = m.prep, X = P ? null : sampleOf(m);
   // 준비가 새로 시작되면(18시를 다시 누름) 고르던 것·받은 문구를 비우고 문구를 다시 부탁
   if (!P || S.prepAt !== P.at) Object.assign(S, { prepAt: P ? P.at : 0, asked: false, pitch: null, edit: null, redo: false });
+  // 18시 준비 ↔ 영업 중이 바뀌면 맨 위로(준비 화면에서 내려간 스크롤이 남아 계산대 QR이 위로 숨던 것)
+  if (S.wasPrep !== undefined && S.wasPrep !== !!P) scrollTo(0, 0);
+  S.wasPrep = !!P;
   if (P) ask(m);
   if (!P && qrFor !== m.code) { if (qrFor) S.codeAt = Date.now(); qrFor = m.code; qrHtml = qrSvg(payUrl(SHOP, m.code), 220, `손님이 찍는 계산대 QR, 번호 ${m.code}`); }
   // 12/17 밤(영업 중) 다시 짬: 사장님 앱(배민사장님·캐치테이블 웨이팅)처럼 머리줄에 영업 상태, 그 아래 한 줄 예보 띠(누르면 오늘 밤 예보 칸으로),
@@ -637,7 +640,7 @@ function showScan(r, sound = true) {
   if (sound && S.cx && !S.busy) { S.cx = null; paintCx(); }
   paintRes();
   clearInterval(resT);
-  resT = setInterval(() => { S.resLeft--; if (S.resLeft <= 0) closeRes(); else { const b = document.getElementById("rclose"); if (b) b.innerHTML = `다음 손님 <span class="sec">${S.resLeft}초 뒤 자동으로</span>`; } }, 1000);
+  resT = setInterval(() => { S.resLeft--; if (S.resLeft <= 0) closeRes(); else { const b = document.getElementById("rclose"); if (b) b.innerHTML = `다음 손님 <span class="rsec">${S.resLeft}초 뒤 자동으로</span>`; } }, 1000);
   if (!sound) return;
   ding(r.kind === "ok" ? 1 : 2);
   try { navigator.vibrate && navigator.vibrate(r.kind === "ok" ? 200 : [120, 80, 120]); } catch { /* 진동 없음 */ }
@@ -648,7 +651,7 @@ function paintRes() {
   const r = S.res, m = S.me;
   if (!r) { $layer.innerHTML = ""; return; }
   // 「닫기」는 다음에 무엇이 되는지 말하지 않음 → 「다음 손님」(#63 점검 6)
-  const close = `<button class="resclose" data-act="rclose" id="rclose">다음 손님 <span class="sec">${S.resLeft}초 뒤 자동으로</span></button>`;
+  const close = `<button class="resclose" data-act="rclose" id="rclose">다음 손님 <span class="rsec">${S.resLeft}초 뒤 자동으로</span></button>`;
   if (r.kind === "ok") {
     // #69 기획자 고름 A 영수증형: 맨 위 「쿠폰 확인됨 · n명 팀」, 큰 숫자는 받을 돈 하나, 그 아래 영수증 세 줄(결제 금액 − 쿠폰 할인 = 받을 돈), 남은 쿠폰·중개 수수료는 칩
     const capped = r.off !== r.people * r.per;

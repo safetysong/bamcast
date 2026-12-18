@@ -35,7 +35,7 @@ export const QUOTA = 10; // 가게마다 오늘 쿠폰 10장(10팀)
 // 18시 사장님 준비: 시연 관리자 화면이 시각 18을 보내면 준비 때(영업 전), 사장님이 고칠 수 있는 1인 금액·결제 %
 // 시연 관리자 화면 「가상 손님 3팀 보내기」: 한식 4·3·2명 팀이 지금 코스를 차례로 받음(앞 팀이 자리를 채우면 다음 팀은 다른 골목 가게로)
 export const CROWD = [4, 3, 2], CROWD_MENU = "한식";
-export const PREP_H = 18, PLAN_PER = [1000, 2000, 3000], PLAN_RATE = [10, 20, 30];
+export const PREP_H = 18, PLAN_PER = [1000, 1500, 2000], PLAN_RATE = [10, 15, 20];
 export const discount = (people, per, amount, rate = RATE) => Math.min(people * per, Math.floor((amount * rate) / 1000) * 10);
 const WIN = 30e3; // 계산대 번호가 바뀌는 간격
 const HOLD = 5 * 60e3; // 번호를 찍은 뒤 금액을 넣는 데 줄 시간
@@ -1287,7 +1287,7 @@ export class LiveCore {
     }
     const o = this.offerFor(shop);
     if (!o) return { error: "오늘은 할인할 한산한 시간대가 없어요", status: 409 };
-    if (!PLAN_PER.includes(per) || !PLAN_RATE.includes(rate)) return { error: "할인율(10·20·30%)과 1인 최대 할인(1,000·2,000·3,000원)을 골라 주세요", status: 400 };
+    if (!PLAN_PER.includes(per) || !PLAN_RATE.includes(rate)) return { error: "할인율(10·15·20%)과 1인 최대 할인(1,000·1,500·2,000원)을 골라 주세요", status: 400 };
     this.putShop(shop, { offer: per, hours: o.hours });
     this.set("rate:" + shop, rate); this.set("plan:" + shop, "y");
     const pd = this.get("pd:" + shop);

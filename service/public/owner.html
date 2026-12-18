@@ -111,6 +111,7 @@ body { background: var(--bg); color: var(--t1); }
 
 <script type="module">
 import { store, api, won, stName, STATUS_LV, esc } from "/app/ui.js";
+import { closedNow } from "/app/course.js";
 const $ = (id) => document.getElementById(id);
 const KINDS = ["한식", "고기·구이", "치킨·호프", "이자카야", "분식", "양식", "중식", "카페"];
 const S = { room: null, keys: null, shops: [], waits: [], per: {}, all: false, sel: new URLSearchParams(location.search).get("s") || "" };
@@ -225,13 +226,13 @@ document.addEventListener("click", (e) => {
 // 지금 자리·할인은 방 상태 그대로(사장님 앱에서 바꾸면 20초 안에 목록에도)
 async function load() {
   const r = await fetch(`/api/live?r=${S.room}`).then((x) => x.json()).catch(() => null);
-  if (r && Array.isArray(r.shops)) { S.per = r.cp?.per || {}; S.shops = r.shops.filter((s) => S.keys[s.id]); S.waits = Object.entries(r.wait || {}).filter(([id]) => S.keys[id]).map(([id, w]) => ({ id, ...w })); paint(); }
+  if (r && Array.isArray(r.shops)) { S.snap = r; S.per = r.cp?.per || {}; S.shops = r.shops.filter((s) => S.keys[s.id]); S.waits = Object.entries(r.wait || {}).filter(([id]) => S.keys[id]).map(([id, w]) => ({ id, ...w })); paint(); }
 }
 (async () => {
   try {
     Object.assign(S, await room());
     await load();
-    if (!S.keys[S.sel]) S.sel = mixed()[0]?.s?.id || Object.keys(S.keys)[0];
+    if (!S.keys[S.sel]) { const L = mixed().filter((x) => x.s), op = L.filter((x) => !closedNow(S.snap, x.s)); S.sel = (op.find((x) => x.s.offer > 0) || op[0] || L[0])?.s?.id || Object.keys(S.keys)[0]; } // 처음 여는 가게는 지금 문을 연 할인 가게 먼저
     fit();
     if (innerWidth > 760) show(S.sel); else paint(); // 폰 폭은 바로 넘기지 않고 목록부터(누르면 show가 그 가게 앱으로)
     setInterval(load, 20e3);

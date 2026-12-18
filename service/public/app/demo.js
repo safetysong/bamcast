@@ -192,7 +192,8 @@ function stage1(d) {
   const box = [[AM.sta[0] - 20, AM.sta[1] - 40, AM.sta[0] + 130, AM.sta[1] + 15], ...teams.filter((t) => t.x).map((t) => { const [x, y] = XY(t.x.s); return x > 300 ? [x - 170, y - 50, x + 30, y + 30] : [x - 30, y - 50, x + 170, y + 30]; })];
   // 큰길 웨이팅 가게는 이 보기 안에 들어오는 곳만(보기를 넓히면 골목 핀이 작아짐), 이름은 첫 낱말(청와옥 등)
   const wl = d.wait || {};
-  const wpins = (d.main || []).filter((s) => s.join && wl[s.id] && (AM.main[s.name] || Array.isArray(s.ll))).map((s) => { const [x, y] = Array.isArray(s.ll) && s.ll.length === 2 ? xyOf(s.ll) : AM.main[s.name]; if (x < vx0 + 70 || x > vx1 - 70 || y < vy0 + 34 || y > vy1 - 4) return ""; const tx = `웨이팅 ${wl[s.id].n}팀`; return `<g class="pin jam" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(1.7)">${pinTag(s.name.split(" ")[0], tx, tx, 1.7)}</g>`; }).join("");
+  const wxy = []; // 큰길 웨이팅 핀 자리(역 이름표가 핀 이름표와 겹치면 역 이름은 뺌)
+  const wpins = (d.main || []).filter((s) => s.join && wl[s.id] && (AM.main[s.name] || Array.isArray(s.ll))).map((s) => { const [x, y] = Array.isArray(s.ll) && s.ll.length === 2 ? xyOf(s.ll) : AM.main[s.name]; if (x < vx0 + 70 || x > vx1 - 70 || y < vy0 + 34 || y > vy1 - 4) return ""; const tx = `웨이팅 ${wl[s.id].n}팀`; wxy.push([x, y]); return `<g class="pin jam" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) scale(1.7)">${pinTag(s.name.split(" ")[0], tx, tx, 1.7)}</g>`; }).join("");
   const ok = (q) => q[0] > vx0 + 50 && q[0] < vx1 - 50 && q[1] > vy0 + 18 && q[1] < vy1 - 8 && box.every(([a, b, c, e]) => q[0] < a || q[0] > c || q[1] < b || q[1] > e);
   const lab = AM.labels.map((l) => { const c = l.c.find(ok); if (!c) return ""; return `<text class="rl" x="${c[0]}" y="${c[1]}"${c[2] ? ` transform="rotate(${c[2]} ${c[0]} ${c[1]})"` : ""} text-anchor="${c[3]}">${esc(l.n[0])}</text>`; }).join("");
   // 네이버 지도 바탕을 깔 때 꼭 보일 범위: 역·가게 둘레(이름표는 핀 크기 맞춤으로 늘 같은 픽셀이라 넓게 잡지 않음)
@@ -200,7 +201,7 @@ function stage1(d) {
   const map = `<svg viewBox="${Math.round(vx0)} ${Math.round(vy0)} ${Math.round(vx1 - vx0)} ${Math.round(vy1 - vy0)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="을지로3가역 둘레 지도: 큰길 붐빔, 골목 가게 셋으로 나눠 보냄"><defs><clipPath id="s1c"><circle r="9.5"/></clipPath><filter id="s1g" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="3.2"/></filter></defs>
     <rect class="mbg" x="-400" y="-400" width="1200" height="1200" fill="#0F1528"/><path class="bld" d="${AM.bld}"/><path class="al" d="${AM.alley}"/><path class="big" d="${AM.big}"/>
     <path class="heat g" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/><path class="heat" d="${AM.band}" style="stroke:${LVC[lvl.lv] || LVC[0]}"/>${lab}${routes}
-    <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/><text x="9" y="-9">을지로3가역</text></g>${wpins}${pins}</svg>`;
+    <g class="sta" transform="translate(${AM.sta[0]},${AM.sta[1]})"><circle r="5"/>${wxy.some(([x, y]) => x > AM.sta[0] - 60 && x < AM.sta[0] + 150 && y > AM.sta[1] - 60 && y < AM.sta[1] + 5) ? "" : `<text x="9" y="-9">을지로3가역</text>`}</g>${wpins}${pins}</svg>`;
   return `<div class="st1">
     <figure class="s1c"><figcaption><b>${esc(md(fc.night))}(${dw}) 밤 ${esc(d.area || "종로·을지로")}</b><span>평소 ${dw}요일보다</span></figcaption>
       ${ni >= 0 ? `<p class="call"><b>큰길 · ${esc(hr(nx))} ${esc(lvl.name)} 예상</b><em>${p == null ? "–" : esc(sign(p)) + "%"}</em>${why ? `<small>${esc(why)}</small>` : ""}</p>` : ""}

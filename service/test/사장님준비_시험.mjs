@@ -1,6 +1,6 @@
 // 18시 사장님 준비(설계서 8-1·8-2·11장) 시험: 실제 Claude API를 부르지 않고 가짜 모델과 node:sqlite 저장소로 돌림(기획자 지시)
 //   서버가 셈: 빈 시각(가게 평소 비는 시각 중 낮 12시 예보가 평소 이상, 이어진 첫 묶음), 1인 금액(1인 가격의 20%가 2,000원 이상이면 2,000원 아니면 1,000원), 10장, 결제의 20%까지
-//   사장님: 올리기(고치기로 1인 1,000·2,000·3,000원, 결제의 10·20·30%) 또는 오늘은 안 함, 문구는 서버가 AI로 만든 초안만 옮김
+//   사장님: 올리기(고치기로 1인 1,000·1,500·2,000원, 결제의 10·15·20%) 또는 오늘은 안 함, 문구는 서버가 AI로 만든 초안만 옮김
 //   AI(/api/offer): 손님 카드 할인 줄 아래 한 줄 + 영·태·일·중, 언어마다 숫자 지킴이·길이, 꺼짐·오류면 문구 없음(앞 초안을 지우지 않음)
 // 실행: node test/사장님준비_시험.mjs
 import fs from "node:fs"; import path from "node:path"; import url from "node:url";
@@ -54,7 +54,7 @@ const offer = (room, b, e = env) => post("/api/offer", room, b, e);
 let fail = 0, pass = 0;
 const ok = (n, c, d) => { if (c) pass++; else { fail++; console.log("실패 " + n + " → " + JSON.stringify(d).slice(0, 400)); } };
 
-ok("값: 18시·1인 1,000·2,000·3,000·결제 10·20·30%·기본 20%·10장", PREP_H === 18 && PLAN_PER.join() === "1000,2000,3000" && PLAN_RATE.join() === "10,20,30" && RATE === 20 && QUOTA === 10);
+ok("값: 18시·1인 1,000·1,500·2,000·결제 10·15·20%·기본 20%·10장", PREP_H === 18 && PLAN_PER.join() === "1000,1500,2000" && PLAN_RATE.join() === "10,15,20" && RATE === 20 && QUOTA === 10);
 
 // 0) 방 열기, 준비 전에는 준비 칸 없음
 const R = core("r1234");
@@ -172,16 +172,16 @@ ok("plan 1인 2,500원 → 400", plan("na", { yes: true, per: 2500, rate: 20 }).
 ok("plan 결제 25% → 400", plan("na", { yes: true, per: 2000, rate: 25 }).status === 400);
 ok("plan 칼국수(제안 없음) 올리기 → 409", plan("ka", { yes: true, per: 2000, rate: 20 }).status === 409);
 // 몸통에 문구를 넣어도 무시(서버가 만든 초안만)
-r = plan("na", { yes: true, per: 3000, rate: 30, pitch: { ko: "손님 폰이 보낸 가짜 문구" } });
-ok("올리기: 1인 3,000원·결제 30%·21·22시", r.myShop && r.myShop.prep.plan === "y" && r.myShop.prep.now.per === 3000 && r.myShop.prep.now.rate === 30 && r.myShop.prep.now.hours.join() === "21,22", r.myShop?.prep);
+r = plan("na", { yes: true, per: 1500, rate: 15, pitch: { ko: "손님 폰이 보낸 가짜 문구" } });
+ok("올리기: 1인 1,500원·결제 15%·21·22시", r.myShop && r.myShop.prep.plan === "y" && r.myShop.prep.now.per === 1500 && r.myShop.prep.now.rate === 15 && r.myShop.prep.now.hours.join() === "21,22", r.myShop?.prep);
 let na = R.shopRow("na");
-ok("올리기: 손님 가게 줄 할인 3,000원·30%·plan y", na.offer === 3000 && na.rate === 30 && na.plan === "y" && na.hours.join() === "21,22", na);
+ok("올리기: 손님 가게 줄 할인 1,500원·15%·plan y", na.offer === 1500 && na.rate === 15 && na.plan === "y" && na.hours.join() === "21,22", na);
 ok("올리기: 문구 = 서버 초안(보낸 글 무시)", na.pitch?.ko && na.pitch.ko === JSON.parse(R.get("pd:na")).ko && !/가짜/.test(JSON.stringify(na.pitch)), na.pitch);
-ok("올리기: 기록 한 줄", R.call("snapshot", "v", { rm: true }).events.some((e) => e.k === "plan" && /을지정육 오늘 할인 등록: 결제 금액의 30%\(1인 최대 3,000원\), 21:00부터 2시간, 10장/.test(e.text)), R.call("snapshot", "v", { rm: true }).events.slice(0, 3));
+ok("올리기: 기록 한 줄", R.call("snapshot", "v", { rm: true }).events.some((e) => e.k === "plan" && /을지정육 오늘 할인 등록: 결제 금액의 15%\(1인 최대 1,500원\), 21:00부터 2시간, 10장/.test(e.text)), R.call("snapshot", "v", { rm: true }).events.slice(0, 3));
 // 준비 때 자리 상태를 바꿔도 할인이 덮이지 않음(바꾼 칸만 씀)
 r = R.call("status", "o", { rm: true, shop: "na", key: K.na, status: "보통" });
 na = R.shopRow("na");
-ok("준비 중 상태 바꿈: 할인·시각 그대로", !r.error && na.status === "보통" && na.offer === 3000 && na.hours.join() === "21,22", { r: r.error, na });
+ok("준비 중 상태 바꿈: 할인·시각 그대로", !r.error && na.status === "보통" && na.offer === 1500 && na.hours.join() === "21,22", { r: r.error, na });
 // 안 고른 가게의 상태를 바꿔도 가린 값(0)이 저장되지 않음
 R.call("status", "o", { rm: true, shop: "da", key: K.da, status: "보통" });
 ok("안 고른 가게 상태 바꿈: 저장값 기본 할인 그대로", R.rawShop("da").offer === 2000 && R.rawShop("da").hours.join() === "21", R.rawShop("da"));
@@ -213,15 +213,15 @@ const S = Object.fromEntries(snap.shops.map((s) => [s.id, s]));
 ok("22시: prep 꺼짐·시계 22시", !snap.prep && snap.clock === 22, { prep: snap.prep, clock: snap.clock });
 ok("22시: 가게 줄에 plan 칸 없음", !("plan" in S.na));
 ok("22시: 안 고른 순대국집은 기본값(2,000원·21시)", S.da.offer === 2000 && S.da.hours.join() === "21" && S.da.rate === 20, S.da);
-ok("22시: 을지정육은 고른 값(3,000원·30%·문구)", S.na.offer === 3000 && S.na.rate === 30 && S.na.pitch?.ko, S.na);
+ok("22시: 을지정육은 고른 값(1,500원·15%·문구)", S.na.offer === 1500 && S.na.rate === 15 && S.na.pitch?.ko, S.na);
 ok("22시: 사장님 화면 prep 없음", R.ownerView("na", K.na).prep === null);
 ok("22시: plan → 409", plan("na", { yes: false }).status === 409);
-// 4명 2만 원: 1인 3,000원 × 4 = 12,000원, 결제의 30% = 6,000원 → 6,000원
+// 4명 2만 원: 1인 1,500원 × 4 = 6,000원, 결제의 15% = 3,000원 → 3,000원
 const T = R.call("ticket", "v", { rm: true, people: 4, stops: ["na"] }).ticket;
 const code = R.ownerView("na", K.na).code;
 const hold = R.call("check", "v", { rm: true, ticket: T.id, code: "na." + code }).hold;
 const paid = R.call("pay", "v", { rm: true, ticket: T.id, hold, amount: 20000 });
-ok("쿠폰: 4명 2만 원 → 6,000원(가게가 고른 30%)", paid.ok && paid.off === 6000 && paid.rate === 30 && paid.per === 3000, paid);
+ok("쿠폰: 4명 2만 원 → 3,000원(가게가 고른 15%)", paid.ok && paid.off === 3000 && paid.rate === 15 && paid.per === 1500, paid);
 // 우기식당 1인 1,000원·10%: 2명 5만 원 → min(2,000, 5,000) = 2,000원
 const T2 = R.call("ticket", "v", { rm: true, people: 2, stops: ["ba"] }).ticket;
 const hold2 = R.call("check", "v", { rm: true, ticket: T2.id, code: "ba." + R.ownerView("ba", K.ba).code }).hold;

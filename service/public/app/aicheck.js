@@ -49,7 +49,7 @@ function headOld(V) {
     <div class="big3">
       <div><p class="v">${a.맞음}<small>%</small></p><p class="l">「붐빔」이라 한 예보가 맞음</p><p class="c">AI 없이 흐름만 따라가면 ${f.맞음}%</p></div>
       <div><p class="v">${num(a.헛경보)}<small>번</small></p><p class="l">잘못된 경보 · 적을수록 좋음</p><p class="c">${fc}</p></div>
-      ${N ? `<div><p class="v">${num(N.ai)}<small>개</small></p><p class="l">새로 붐빌 곳을 저녁 6시에 미리 잡음</p><p class="c">${esc(N.이름 || "겨울·봄 24주")} · 흐름 따라가기 ${num(N.흐름)}개, 지금 그대로 ${num(N.그대로)}개</p></div>` : ""}
+      ${N ? `<div><p class="v">${num(N.ai)}<small>개</small></p><p class="l">새로 붐빌 곳을 저녁 6시에 미리 맞힘</p><p class="c">${esc(N.이름 || "겨울·봄 24주")} · 흐름 따라가기 ${num(N.흐름)}개, 지금 그대로 ${num(N.그대로)}개</p></div>` : ""}
     </div>`;
 }
 
@@ -136,7 +136,7 @@ function scanSec(S) {
 function fresh(V) {
   const N = V.새붐빔; if (!N) return "";
   const row = (t, x) => `<div class="card"><p class="d">${t} · 새로 붐빈 ${num(x.모두)}개</p>
-      <p class="n">AI ${num(x.ai)}<small>개 미리 잡음</small></p><p class="c">${V.한눈 ? `${SC.BASE} ${num(x.그대로)}개` : `흐름 따라가기 ${num(x.흐름)}개 · 지금 그대로 ${num(x.그대로)}개`}</p></div>`;
+      <p class="n">AI ${num(x.ai)}<small>개 미리 맞힘</small></p><p class="c">${V.한눈 ? `${SC.BASE} ${num(x.그대로)}개` : `흐름 따라가기 ${num(x.흐름)}개 · 지금 그대로 ${num(x.그대로)}개`}</p></div>`;
   const P = V.기간, when = (n) => { const q = P[String(n).split(" ")[0]]; return q ? `${esc(n)}(${dotd(q[0])}~${dotd(q[1])})` : esc(n); };
   const cards = Array.isArray(N.철) ? N.철.map((x) => row(when(x.이름), x)).join("")
     : `${row(esc(V.가을.이름), N.가을)}${row(`겨울·봄 24주(${dotd(P.겨울[0])}~${dotd(P.봄[1])})`, N.겨울봄)}`;
