@@ -253,6 +253,7 @@ const T = {
   aiTag: ["원문", "AI translation", "แปลโดย AI", "AI翻訳", "AI翻译"],
   langAria: ["언어 바꾸기", "Change language", "เปลี่ยนภาษา", "言語を変える", "切换语言"],
   langH: ["언어", "Language", "ภาษา", "言語", "语言"],
+  langMore: ["화면 메뉴는 다섯 언어예요, AI에게 묻고 답하기는 다른 언어로도 돼요", "Menus come in these 5 languages, but you can ask the AI in any language", "เมนูมี 5 ภาษานี้ แต่ถาม AI ได้ทุกภาษา", "メニューはこの5言語ですが、AIへの質問はほかの言語でもできます", "菜单只有这5种语言，但可以用任何语言向AI提问"],
   loading: ["불러오는 중", "Loading", "กำลังโหลด", "読み込み中", "加载中"],
   noroomH: ["없는 방이에요", "Room not found", "ไม่พบห้องนี้", "部屋が見つかりません", "找不到房间"],
   noroomP: [(r) => `참여 코드 ${r}를 다시 확인해 주세요. 시연 방은 연 지 24시간 뒤 지워져요.`, (r) => `Please check room number ${r}. Demo rooms are deleted 24 hours after they open.`, (r) => `โปรดตรวจหมายเลขห้อง ${r} อีกครั้ง ห้องสาธิตจะถูกลบหลังเปิด 24 ชั่วโมง`, (r) => `部屋番号${r}をもう一度確認してください。デモ用の部屋は24時間後に消えます。`, (r) => `请再次确认房间号${r}。演示房间开启24小时后会被删除。`],
