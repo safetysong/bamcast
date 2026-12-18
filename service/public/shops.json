@@ -65,6 +65,9 @@
    "src": [
     "https://www.tabling.co.kr/place/677ccb8966de5f06987d6afa",
     "https://polle.com/place/39gDxy"
+   ],
+   "kinds": [
+    "국밥·탕"
    ]
   },
   {
@@ -92,6 +95,9 @@
    "src": [
     "https://polle.com/place/1Qp7Tg",
     "https://www.diningcode.com/profile.php?rid=jqrH5QYgWhRL"
+   ],
+   "kinds": [
+    "찌개·전골"
    ]
   },
   {
@@ -111,6 +117,9 @@
    "src": [
     "https://www.daangn.com/kr/local-profile/%EC%B2%AD%EC%99%80%EC%98%A5-%EC%9D%84%EC%A7%80%EB%A1%9C3%EA%B0%80%EC%A7%81%EC%98%81%EC%A0%90-jnewdyy6gfat/",
     "https://www.diningcode.com/profile.php?rid=toU9eP2P8MIK"
+   ],
+   "kinds": [
+    "국밥·탕"
    ]
   },
   {
@@ -158,6 +167,9 @@
    "src": [
     "https://tabling.co.kr/restaurant/10425",
     "https://polle.com/place/21Ap7r"
+   ],
+   "kinds": [
+    "해물·생선"
    ]
   },
   {
@@ -203,6 +215,10 @@
    "close": "24:00",
    "src": [
     "https://polle.com/place/58ygW0"
+   ],
+   "kinds": [
+    "닭요리",
+    "일식"
    ]
   },
   {
@@ -274,6 +290,9 @@
    "src": [
     "https://polle.com/place/498Kvg",
     "https://www.diningcode.com/profile.php?rid=RO0gRPbxk4xS"
+   ],
+   "kinds": [
+    "면 요리"
    ]
   },
   {
@@ -329,6 +348,10 @@
     "https://www.diningcode.com/profile.php?rid=XGBFl4Ziz83H",
     "https://polle.com/place/4AmeJt/%EB%A7%A5%ED%8C%8C%EC%9D%B4",
     "https://heypop.kr/?p=111373"
+   ],
+   "kinds": [
+    "피자",
+    "수제맥주"
    ]
   },
   {
@@ -354,6 +377,9 @@
    "src": [
     "https://www.diningcode.com/profile.php?rid=sp1PUlMLT1ot",
     "https://polle.com/place/1UKAq1/%EC%9D%84%EC%A7%80%20%EC%86%90%EC%B9%BC%EA%B5%AD%EC%88%98"
+   ],
+   "kinds": [
+    "면 요리"
    ]
   },
   {
@@ -383,7 +409,11 @@
     "https://polle.com/place/45fGn9/%EB%AC%B4%EB%AC%B4",
     "https://www.diningcode.com/list.dc?query=%EC%9D%84%EC%A7%80%EB%A1%9C3%EA%B0%80%EC%97%AD+%EC%95%BC%ED%82%A4%ED%86%A0%EB%A6%AC"
    ],
-   "closeGuess": true
+   "closeGuess": true,
+   "kinds": [
+    "닭요리",
+    "일식"
+   ]
   },
   {
    "id": "xaf",
@@ -408,6 +438,9 @@
    "src": [
     "https://www.wikitree.co.kr/articles/1134055",
     "https://polle.com/place/5zmaOL/%EA%B2%BD%EC%9D%BC%EC%98%A5%20%ED%95%8F%EC%A0%9C%EB%A6%AC%EC%95%84"
+   ],
+   "kinds": [
+    "피자"
    ]
   },
   {
@@ -460,6 +493,9 @@
    "src": [
     "https://www.diningcode.com/profile.php?rid=I3awhEKEmJ9z",
     "https://polle.com/place/17D8X9/%EB%A7%88%ED%8F%AC%20%EC%AD%88%EA%BE%B8%EB%AF%B8"
+   ],
+   "kinds": [
+    "해물·생선"
    ]
   },
   {
@@ -486,6 +522,10 @@
     "https://polle.com/place/3dd92r/%EB%8F%99%EA%B2%BD%EC%9A%B0%EB%8F%99",
     "https://www.diningcode.com/profile.php?rid=YvSlBWFMHujx",
     "https://www.siksinhot.com/P/251593"
+   ],
+   "kinds": [
+    "면 요리",
+    "일식"
    ]
   },
   {
@@ -513,6 +553,9 @@
    "src": [
     "https://www.siksinhot.com/P/446897",
     "https://www.diningcode.com/list.dc?query=%EC%B4%88%EB%8F%99"
+   ],
+   "kinds": [
+    "국밥·탕"
    ]
   },
   {
@@ -539,7 +582,10 @@
     "https://www.diningcode.com/list.dc?query=%EC%9D%84%EC%A7%80%EB%A1%9C+%EC%B6%94%EC%96%B4%ED%83%95"
    ],
    "closeGuess": true,
-   "priceGuess": true
+   "priceGuess": true,
+   "kinds": [
+    "국밥·탕"
+   ]
   },
   {
    "id": "xan",
@@ -567,6 +613,9 @@
    "src": [
     "https://www.diningcode.com/profile.php?rid=l8vEugcyvW5o",
     "https://www.siksinhot.com/P/346608"
+   ],
+   "kinds": [
+    "해물·생선"
    ]
   },
   {
@@ -596,7 +645,11 @@
     "https://www.diningcode.com/list.dc?query=%EC%9D%84%EC%A7%80%EB%A1%9C+%EB%A7%A4%EC%9A%B4%ED%83%95"
    ],
    "closeGuess": true,
-   "priceGuess": true
+   "priceGuess": true,
+   "kinds": [
+    "해물·생선",
+    "찌개·전골"
+   ]
   },
   {
    "id": "xaq",
@@ -624,7 +677,10 @@
     "https://www.siksinhot.com/P/1265900",
     "https://www.instagram.com/sgyang_ejr3/"
    ],
-   "closeGuess": true
+   "closeGuess": true,
+   "kinds": [
+    "곱창·대창"
+   ]
   },
   {
    "id": "xar",
@@ -653,6 +709,9 @@
     "https://polle.com/place/1cemSm/%EB%8C%80%EB%8F%99%EC%98%A5",
     "https://kr.trip.com/moments/detail/seoul-234-126910520/",
     "https://www.diningcode.com/profile.php?rid=qHKA3ZUrmU6a"
+   ],
+   "kinds": [
+    "국밥·탕"
    ]
   },
   {
@@ -682,6 +741,9 @@
     "https://polle.com/place/4gPFL1/%EC%9C%A0%EB%A9%94%EC%98%A4%EB%8E%85",
     "https://www.diningcode.com/profile.php?rid=iOq25CUmwaAE",
     "https://www.siksinhot.com/P/1563926"
+   ],
+   "kinds": [
+    "일식"
    ]
   },
   {
@@ -710,6 +772,9 @@
    "src": [
     "https://polle.com/place/5xSBS2/%EB%8D%94%20%ED%83%80%EC%BD%94%EB%B6%80%EC%8A%A4",
     "https://autoreserve.com/en/restaurants/BivE4vcPxt8HxPPMRTDB"
+   ],
+   "kinds": [
+    "멕시칸"
    ]
   },
   {
@@ -736,6 +801,9 @@
     "https://polle.com/place/4I8bzz/%ED%98%B8%ED%85%94%20%EC%88%98%EC%84%A0%ED%99%94",
     "https://junsu.kim/cafe-soosunhwa/",
     "https://mangoplate.com/restaurants/8B90kk_3rUWK"
+   ],
+   "kinds": [
+    "디저트"
    ]
   },
   {
@@ -764,6 +832,9 @@
     "https://polle.com/place/1GCQZO/%EC%9D%84%EC%A7%80%EB%A1%9C%20%EC%A0%84%EC%A3%BC%EC%98%A5",
     "https://www.diningcode.com/profile.php?rid=LDSymW7WGhjO",
     "https://bmworld.landlord77.com/entry/%EC%9D%84%EC%A7%80%EB%A1%9C-%EC%A0%84%EC%A3%BC%EC%98%A5-%EB%A6%AC%EB%B7%B0-%EC%98%A4%EC%A7%95%EC%96%B4%EB%B6%88%EA%B0%88%EB%B9%84%EC%B0%9C-%EB%A7%9B%EC%A7%91%EC%9D%98-%EC%A7%84%EC%A7%9C-%ED%9B%84%EA%B8%B0"
+   ],
+   "kinds": [
+    "해물·생선"
    ]
   },
   {
@@ -789,6 +860,10 @@
    "src": [
     "https://www.tabling.co.kr/restaurant/11906",
     "https://polle.com/place/3AZAUI/%EC%9D%84%EC%A7%80%EA%B9%90%EA%B9%90"
+   ],
+   "kinds": [
+    "면 요리",
+    "해물·생선"
    ]
   },
   {
@@ -818,6 +893,10 @@
     "https://polle.com/place/4q86Al/%EB%8B%A4%EC%BC%80%EC%98%A4%20%ED%98%B8%EB%A5%B4%EB%AA%AC%20%EB%8D%B0%ED%8C%90%EC%95%BC%EB%81%BC",
     "https://www.diningcode.com/profile.php?rid=R2s8xw60t99p",
     "https://autoreserve.com/fr/restaurants/Jzyk8fsHAVyGCGR823S1"
+   ],
+   "kinds": [
+    "곱창·대창",
+    "일식"
    ]
   },
   {
@@ -845,6 +924,9 @@
    "src": [
     "https://www.tabling.co.kr/restaurant/93u4sare4h5syt1048sap",
     "https://polle.com/place/24HdRZ/%ED%9A%A8%EA%B3%84"
+   ],
+   "kinds": [
+    "닭요리"
    ]
   },
   {
@@ -870,6 +952,9 @@
    "src": [
     "https://polle.com/place/1dGIYQ/%EC%9D%84%EC%A7%80%EB%A7%A5%EC%98%A5",
     "https://www.diningcode.com/profile.php?rid=Q7ZV9j67LaE3"
+   ],
+   "kinds": [
+    "수제맥주"
    ]
   },
   {
@@ -924,6 +1009,10 @@
    "src": [
     "https://polle.com/place/3jsws6/%EC%9E%A5%EC%88%98%EC%82%BC%EA%B3%84%ED%83%95",
     "https://www.diningcode.com/list.dc?query=%EC%9D%84%EC%A7%80%EB%A1%9C3%EA%B0%80+%EC%82%BC%EA%B3%84%ED%83%95"
+   ],
+   "kinds": [
+    "닭요리",
+    "국밥·탕"
    ]
   },
   {
@@ -950,6 +1039,10 @@
     "https://polle.com/place/59P2wS/%EB%B6%80%ED%83%80%EC%9D%B4%20%EC%A0%9C2%EB%A7%89",
     "https://www.diningcode.com/profile.php?rid=oElJ40sgEohL",
     "https://www.mangoplate.com/en/restaurants/oohKKqt3Tlkh"
+   ],
+   "kinds": [
+    "면 요리",
+    "일식"
    ]
   },
   {
@@ -1032,6 +1125,10 @@
     "https://polle.com/place/3ocmzI/%EB%B3%B8%EA%B0%80%20%EB%8B%AD%ED%95%9C%EB%A7%88%EB%A6%AC",
     "https://www.diningcode.com/profile.php?rid=ovTsf9OtBB9i",
     "https://moneypin.biz/bizno/detail/2010123205/"
+   ],
+   "kinds": [
+    "닭요리",
+    "찌개·전골"
    ]
   },
   {
@@ -1058,6 +1155,10 @@
    "close": "22:00",
    "src": [
     "https://www.diningcode.com/profile.php?rid=O6zYs2mHKCo7"
+   ],
+   "kinds": [
+    "찌개·전골",
+    "일식"
    ]
   },
   {
@@ -1084,6 +1185,9 @@
     "https://polle.com/place/2JXcJO/%EC%98%AC%EB%94%94%EC%8A%A4%20%ED%83%80%EC%BD%94",
     "https://www.zoomansa.com/parking-info/11295",
     "https://www.allurekorea.com/?p=201030"
+   ],
+   "kinds": [
+    "멕시칸"
    ]
   },
   {
@@ -1112,6 +1216,9 @@
     "https://polle.com/place/1Vtelv/%EB%86%8D%EA%B0%80%20%EC%88%9C%EB%8C%80%EA%B5%AD",
     "https://wanderlog.com/place/details/9993954/%EB%86%8D%EA%B0%80%EC%88%9C%EB%8C%80%EA%B5%AD",
     "https://www.diningcode.com/profile.php?rid=sqZJeqw0BbnD"
+   ],
+   "kinds": [
+    "국밥·탕"
    ]
   },
   {
@@ -1141,6 +1248,9 @@
     "https://polle.com/place/1HZWTB/%EC%9B%90%EC%A1%B0%20%EC%98%81%EB%9D%BD%EA%B3%A8%EB%B1%85%EC%9D%B4",
     "https://magister1318.blog/ja/euljiro-golbaengi-alley-price-2026/",
     "https://www.keyzard.cc/mey_yoon/nb/223638130214"
+   ],
+   "kinds": [
+    "해물·생선"
    ]
   },
   {
@@ -1169,6 +1279,9 @@
    "src": [
     "https://www.diningcode.com/profile.php?rid=HffRc1SIkmcX",
     "https://magister1318.blog/ja/euljiro-golbaengi-alley-price-2026/"
+   ],
+   "kinds": [
+    "해물·생선"
    ]
   },
   {
@@ -1197,6 +1310,9 @@
     "https://www.diningcode.com/profile.php?rid=JsWBELWt9vDH",
     "https://mary3.ahreumdri.com/entry/%EC%9D%84%EC%A7%80%EB%A1%9C-%EB%A7%9B%EC%A7%91-%ED%98%B8%EB%9E%AD%EC%9D%B4-%EB%BC%88%EB%8B%A4%EA%B7%80-%ED%95%B4%EC%9E%A5%EA%B5%AD-%EB%A7%9B%EC%A7%91-%EC%A0%90%EC%8B%AC-%EC%B6%94%EC%B2%9C",
     "https://www.junggu.seoul.kr/synap/j_179/127411_202404241728273590.xls.files/1.xhtml"
+   ],
+   "kinds": [
+    "국밥·탕"
    ]
   },
   {
@@ -1226,7 +1342,10 @@
     "https://www.siksinhot.com/P/763270"
    ],
    "closeGuess": true,
-   "priceGuess": true
+   "priceGuess": true,
+   "kinds": [
+    "국밥·탕"
+   ]
   },
   {
    "id": "xbu",
@@ -1282,6 +1401,9 @@
    "src": [
     "https://polle.com/place/1gcitq/%EC%8B%AD%EB%B6%84%EC%9D%98%20%EC%9D%BC",
     "https://www.diningcode.com/profile.php?rid=z5QLcGfku1ON"
+   ],
+   "kinds": [
+    "와인바"
    ]
   },
   {
@@ -1310,6 +1432,9 @@
     "https://polle.com/place/4RLUZR/%EB%B3%B4%EC%84%9D",
     "https://www.diningcode.com/profile.php?rid=2IYLFd1tWM9K",
     "https://app.catchtable.co.kr/ct/shop/euljiloboseog"
+   ],
+   "kinds": [
+    "오마카세"
    ]
   },
   {
@@ -1407,6 +1532,9 @@
     "https://polle.com/place/2j5EmM/%EC%82%B0%EC%88%98%EA%B0%91%EC%82%B0",
     "https://www.ktriptips.com/kor/food/2914110",
     "https://www.segye.com/newsView/20190111003289"
+   ],
+   "kinds": [
+    "국밥·탕"
    ]
   },
   {
@@ -1448,7 +1576,34 @@
     "https://polle.com/place/48oeZz/%EC%98%A4%ED%95%9C%EC%88%98%20%EC%9A%B0%EC%9C%A1%EB%A9%B4%EA%B0%80"
    ],
    "closeGuess": true,
-   "priceGuess": true
+   "priceGuess": true,
+   "kinds": [
+    "면 요리"
+   ]
   }
- ]
+ ],
+ "kinds": [
+  "한식",
+  "고기·구이",
+  "국밥·탕",
+  "찌개·전골",
+  "면 요리",
+  "닭요리",
+  "곱창·대창",
+  "해물·생선",
+  "일식",
+  "이자카야",
+  "치킨·호프",
+  "수제맥주",
+  "와인바",
+  "양식",
+  "피자",
+  "멕시칸",
+  "중식",
+  "오마카세",
+  "분식",
+  "카페",
+  "디저트"
+ ],
+ "kindsNote": "kinds = 세부 음식 종류(한 가게에 여럿), 이름은 네이버 지도 업종(국밥·찌개,전골·곱창,막창,양·닭요리·해물,생선요리·멕시코,남미음식·와인 등)을 줄여 씀, 대표 메뉴(sig)로 붙임, 손님 앱 「음식 종류」 판은 menu와 kinds를 이 순서로 보임"
 }

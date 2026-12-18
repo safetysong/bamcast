@@ -15,7 +15,7 @@ const src = fs.readFileSync(path.join(dir, "../src/live.js"), "utf8")
 const tmp = path.join(dir, ".가상손님_시험.mjs"); fs.writeFileSync(tmp, src);
 const { LiveCore, CROWD } = await import(tmp + "?" + Date.now());
 fs.unlinkSync(tmp);
-const { pickCourse, filledBy, freeSeats } = await import("../public/app/course.js");
+const { pickCourse, filledBy, freeSeats, courseOptions, mainOk } = await import("../public/app/course.js");
 
 const mk = () => { const db = new DatabaseSync(":memory:"); return { exec: (q, ...v) => { const st = db.prepare(q); return st.columns().length ? st.all(...v) : (st.run(...v), []); } }; };
 let t = Date.parse("2026-12-18T13:00:10Z"); // 22:00:10 KST
@@ -123,5 +123,18 @@ const d4 = snap();
 ok("처음 상태로: 티켓 0 · 가상 0", d4.cp.tickets === 0 && d4.cp.fake === 0, d4.cp);
 ok("처음 상태로 뒤 표도 비었음", R.sql.exec("SELECT count(*) AS n FROM tkfake")[0].n === 0);
 
+// 12/18 넓힘: 3차까지·세부 종류·가격대 하한(1차만)
+{
+  const d = snap();
+  const c3 = pickCourse(d, { people: 2 }, 3), c2 = pickCourse(d, { people: 2 });
+  ok("3차: 세 곳, 앞 두 곳은 2차 코스와 같음, 같은 가게 없음", c3.length === 3 && c3[0].id === c2[0].id && c3[1].id === c2[1].id && new Set(c3.map((s) => s.id)).size === 3, c3.map((s) => s.name));
+  ok("3차는 2차와 업종이 다름", c3[2].menu !== c3[1].menu, c3.map((s) => s.menu));
+  ok("다른 코스 후보도 세 곳씩", courseOptions(d, { people: 2 }, 3).every((c) => c.length === 3), courseOptions(d, { people: 2 }, 3).map((c) => c.length));
+  const k = pickCourse(d, { people: 2, menu: "국밥·탕" }, 3);
+  ok("세부 종류 국밥·탕: 1차가 그 종류", k[0] && (k[0].kinds || []).includes("국밥·탕"), k.map((s) => [s.name, s.kinds]));
+  ok("가격대 하한은 1차만: 3만 원 이상이면 1차 가격 3만 원 넘음", mainOk({ menu: "한식", price: 30000 }, { budget: -30000 }) && !mainOk({ menu: "한식", price: 29000 }, { budget: -30000 }));
+  const lo = pickCourse(d, { people: 2, budget: -20000 });
+  ok("2만 원 이상: 1차는 2만 원 넘는 곳, 2차는 가격 상관없음", lo[0] && lo[0].price >= 20000, lo.map((s) => [s.name, s.price]));
+}
 console.log(`가상 손님 시험: 통과 ${pass} · 실패 ${fail}`);
 process.exit(fail ? 1 : 0);

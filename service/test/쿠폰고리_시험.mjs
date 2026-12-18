@@ -56,7 +56,7 @@ ok("판 번호 같아도 사장님 화면은 번호를 줌", R.call("snapshot", 
 
 // 4 티켓
 ok("인원 0명 막음", R.call("ticket", "v", { rm: true, people: 0, stops: ["na"] }).status === 400);
-ok("갈 곳 3곳 막음", R.call("ticket", "v", { rm: true, people: 2, stops: ["na", "da", "ra"] }).status === 400);
+ok("갈 곳 4곳 막음(1~3곳까지)", R.call("ticket", "v", { rm: true, people: 2, stops: ["na", "da", "ra", "ka"] }).status === 400);
 ok("같은 곳 두 번 막음", R.call("ticket", "v", { rm: true, people: 2, stops: ["na", "na"] }).status === 400);
 ok("큰길 가게 막음", R.call("ticket", "v", { rm: true, people: 2, stops: ["ga"] }).status === 400);
 let r = R.call("ticket", "v", { rm: true, people: 4, stops: ["na", "aa"], lang: "en" });
