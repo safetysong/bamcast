@@ -261,9 +261,9 @@ const myWait = () => { try { return JSON.parse(doc("guest")?.defaultView.localSt
 //   holes 볼 곳, via 이 차례로 올 때 큰 단추가 대신 하는 일({l 단추 글, run, done}), lead via 없이 올 때 단추 글, note 단추 위 한 줄, q 핵심에도 넣음
 const P = {};
 P.venue = { q: false, t: "지금 대회장 성수부터 봐요",
-  see: "서울시 실시간 인구로 본 성수카페거리의 지금 사람 수, 평소보다 몇 %, 2시간쯤 뒤 붐빔 단계",
-  ai: () => [[B.ai1, "서울시 실시간 인구 예측을 받아 2시간쯤 뒤 붐빔 단계를 다시 판단해요"]],
-  good: () => { const v = T.venue; return v ? { n: num(v.now), u: "명 지금 성수카페거리", cap: `서울시 실시간 인구 ${v.t} 받음${v.pct == null ? "" : ` · 평소보다 ${sgn(v.pct)}%`}${v.ai ? ` · 2시간쯤 뒤 「${v.ai}」` : ""}`, short: `지금 성수 ${num(v.now)}명` } : null; },
+  see: "실시간 도시데이터 인구로 본 성수카페거리의 지금 사람 수, 평소보다 몇 %, 2시간쯤 뒤 붐빔 단계",
+  ai: () => [[B.ai1, "실시간 도시데이터 인구 예측을 받아 2시간쯤 뒤 붐빔 단계를 다시 판단해요"]],
+  good: () => { const v = T.venue; return v ? { n: num(v.now), u: "명 지금 성수카페거리", cap: `실시간 도시데이터 인구 ${v.t} 받음${v.pct == null ? "" : ` · 평소보다 ${sgn(v.pct)}%`}${v.ai ? ` · 2시간쯤 뒤 「${v.ai}」` : ""}`, short: `지금 성수 ${num(v.now)}명` } : null; },
   holes: () => ({ city: [".rw.pin"] }) };
 P.scan = { lead: "AI가 찾은 오늘 밤 행사 보기", t: "AI가 웹에서 오늘 밤 행사를 찾아요",
   see: "하루 두 번(12시·17시) 웹 검색으로 찾은 오늘 밤 서울 행사, 대회장 성수 행사가 맨 위",
@@ -407,7 +407,7 @@ P.paid = { via: { l: "68,000원 넣고 할인 받기", done: () => !!doc("guest"
 // 택시 합승
 P.ride = { t: "막차 즈음엔 같은 방향끼리 택시 합승",
   see: "0시가 되면 손님 앱에 「택시 합승」, 집 방향이 같은 사람끼리 묶어요",
-  ai: () => [[B.ai2, "서울 생활이동(서울 열린데이터광장)으로 배운 AI가 오늘 밤 1시쯤 이 동네에서 구마다 갈 사람 수를 예보해요"]],
+  ai: () => [[B.ai2, "수도권 생활이동(서울 열린데이터광장)으로 배운 AI가 오늘 밤 1시쯤 이 동네에서 구마다 갈 사람 수를 예보해요"]],
   good: () => { const x = T.dir; return x?.fc ? { n: `${num(x.fc)}명`, u: "", cap: `오늘 밤 1시쯤 종로·을지로에서 ${x.gu}로 갈 사람 AI 예보`, short: `${x.gu} 방향 ${num(x.fc)}명 예보` } : null; },
   holes: () => ({ guest: [(d) => d.querySelector('[data-act="ride"]')] }) };
 P.rdir = { q: false, via: { l: "「택시 합승」 열기", done: () => !!doc("guest")?.querySelector('[data-act="rdir"], [data-act="rgo"], .plate'), run: async () => { await tap("guest", '[data-act="ride"]'); await waitFor("guest", '[data-act="rdir"]'); } },
@@ -546,7 +546,7 @@ function chips() {
   if (!chipEdge.on) { chipEdge.on = 1; $("chips").addEventListener("scroll", chipEdge, { passive: true }); addEventListener("resize", chipEdge); }
 }
 function endGuide() {
-  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 예보 현황"], ["/data", "서울시 데이터 활용 내역"], ["/biz", "사업화 계획"]].filter((x) => x[0]);
+  const links = [[`/?r=${ROOM}`, "손님 앱"], [T.shop ? ownerUrl(T.shop.id) : "", "사장님 앱"], [`/city?r=${ROOM}`, "서울시 화면"], ["/ai", "AI 검증 결과"], ["/now", "실시간 예보 현황"], ["/data", "열린데이터 활용 내역"], ["/biz", "사업화 계획"]].filter((x) => x[0]);
   show([]);
   for (const n of NAMES) delete HOLES[n];
   const rec = STEPS.map((s, j) => { const r = T.rec[j]; return `<li><b>${j + 1}</b><div><p class="rt">${esc(s.c)}</p><p class="rs">${esc(txt(s.ps[0].t))}</p></div><p class="rn">${r ? esc(r) : ""}</p></li>`; }).join("");
@@ -556,7 +556,7 @@ function endGuide() {
   $("guide").innerHTML = `<div class="gtop"><p class="gn"><b>둘러보기 끝</b></p></div><h1 class="gt">오늘 밤 붐빌 동네를 AI가 미리 읽고, 손님을 빈자리 있는 골목 가게로 나눠요</h1>
     <dl class="rows"><div><dt>이 서비스의 AI 셋</dt><dd class="ail">
       <p><span class="badge ai1">붐빔 예보 AI</span>서울 생활인구로 배움, 낮 12시·저녁 6시·밤 1시간마다</p>
-      <p><span class="badge ai2">귀가 예보 AI</span>서울 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
+      <p><span class="badge ai2">귀가 예보 AI</span>수도권 생활이동으로 배움, 1시쯤 구마다 갈 사람 수</p>
       <p><span class="badge cl">밤 비서 AI</span>할인 문구·번역, 코스 이유, 오늘 밤 행사 찾기${esc(offAI())}</p></dd></div></dl>
     <div class="go"><a class="cta next" href="/ai" target="_blank" rel="noopener" style="text-decoration:none">AI 검증 결과 보기 →</a>
       <div class="nav2"><button data-act="prev">← 이전</button><button data-act="again">새 방에서 다시</button>${Q ? `<a href="/tour">전체 둘러보기 · ${ALL.length}단계</a>` : `<a href="/tour?q=1">핵심만 둘러보기</a>`}</div></div>`;

@@ -7,7 +7,7 @@ import pandas as pd
 CSV, NIGHT, DJ, AJ = sys.argv[1:5]
 HM = pd.read_csv(CSV, encoding='utf-8-sig')
 HM = HM[~HM['도착구'].str.startswith('기타')]
-HOMED = {'night': NIGHT, 'src': '서울 생활이동(OA-22300)으로 배운 AI가 처음 보는 밤에 번화가를 떠난 사람의 도착 구를 시각대마다 예보한 시험', 'g': {}}
+HOMED = {'night': NIGHT, 'src': '수도권 생활이동(OA-22300)으로 배운 AI가 처음 보는 밤에 번화가를 떠난 사람의 도착 구를 시각대마다 예보한 시험', 'g': {}}
 for (g, h), X in HM.groupby(['권역', 'h']):
     X = X.sort_values('예보', ascending=False).head(8)
     HOMED['g'].setdefault(g, {})[str(int(h))] = [[r['도착구'], round(float(r['y'])), round(float(r['예보']))] for _, r in X.iterrows()]

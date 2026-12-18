@@ -1,5 +1,5 @@
 // 밤 시계 셋 브라우저 시험: 진행판 「보여 줄 밤」(9월 11일 다시 보기 · 어젯밤 · 지금 실제)을 누르면
-//   서울시 판·손님·사장님 화면이 그 밤 서울 실시간 인구로 바뀌는지, 숫자가 넣은 자료로 손으로 셈한 값과 같은지,
+//   서울시 판·손님·사장님 화면이 그 밤 실시간 도시데이터 인구로 바뀌는지, 숫자가 넣은 자료로 손으로 셈한 값과 같은지,
 //   자료가 모자라면 9월 11일로 보이고 진행판에 까닭이 뜨는지, 실시간 밤 그림 이름표가 선·다른 이름표·그림 밖에 닿지 않는지
 // 쓰는 법: 내 컴퓨터 서버를 가짜 자료 넣기를 켜고 띄운 뒤(wrangler dev --var LOCAL_SEED:1)
 //   node test/밤시계_화면시험.mjs [주소] [그림 폴더]  (또는 BASE=주소 node test/밤시계_화면시험.mjs [그림 폴더])
@@ -82,7 +82,7 @@ ok("처음은 9월 11일(금) 다시 보기", (await pc.$eval('[data-act="mode"]
 ok("처음 줄: 생활인구", (await say()).includes("서울 생활인구로 지난 밤을 다시 봄"), await say());
 
 // 2 어젯밤 다시 보기
-await pick("yday", "서울 실시간 인구");
+await pick("yday", "실시간 도시데이터 인구");
 const s1 = await snap(), f1 = s1.fc, e22 = exp("종로·을지로", 22);
 ok("어젯밤: 실시간 인구로 셈(방 → 기본 판에서 받음)", f1.src === "rt" && f1.mode === "yday" && f1.night === yday, { src: f1.src, night: f1.night, short: f1.short });
 ok("어젯밤: 받은 마지막 시각 03:30", f1.got === "03:30", f1.got);
@@ -108,7 +108,7 @@ ok("그림 아래: 이 밤 예보 오차", (await city.$eval(".acc", (e) => e.in
 // #38 실시간 밤 예보는 AI 모델이 아니라 지난 4주 같은 요일 변화로 셈: 범례·확인 창·진행판에 「AI」를 붙이지 않음
 const leg = await city.$eval(".chleg", (e) => e.innerText);
 ok("실시간 밤: 그림 범례에 AI 없음(AI 모델 예보 아님)", !/AI/.test(leg) && /1시간 전 예보/.test(leg) && /낮 12시 예보/.test(leg), leg);
-ok("실시간 밤: 시연 관리자 화면 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("1시간 뒤 예보는 서울시 실시간 인구 예측을 받아 씀"), await pc.$eval(".say", (e) => e.innerText));
+ok("실시간 밤: 시연 관리자 화면 장면 1 「AI가 한 일」에 AI 모델 아님을 밝힘", (await pc.$eval(".say", (e) => e.innerText)).includes("1시간 뒤 예보는 실시간 도시데이터 인구 예측을 받아 씀"), await pc.$eval(".say", (e) => e.innerText));
 // #63 이름표에 시각을 붙임(「22시 실제 7.4만」 「23시 예보 7.5만」), 그림 위 한 줄(.ann)은 따로
 const labs = (await city.$$eval("svg[aria-label*='사람 수'] text:not(.ann)", (ts) => ts.map((t) => t.textContent))).filter((t) => /^(\d+시 실제|\d+시 예보|평소)/.test(t));
 ok("그림: 실제·예보·평소 이름표", labs.length === 3 && labs.some((t) => /^\d+시 실제 /.test(t)) && labs.some((t) => /^\d+시 예보 /.test(t)) && labs.includes("평소"), labs);
@@ -219,7 +219,7 @@ if (hNow >= 6 && hNow < 19) {
   ok("진행판: 19시 전이라 시각 단추로 미리 봄, 단추 됨", (await say()).includes("19시 전이라 시각 단추로 오늘 밤을 미리 봄") && !(await pc.$eval('[data-act="clock"][data-h="0"]', (b) => b.disabled)), await say());
   await vis.waitForFunction(() => document.querySelector(".eyebrow")?.innerText.startsWith("지금 ·"), null, { timeout: 10000 }).catch(() => {});
   const [, tm, td] = tonight.split("-").map(Number), tw = "일월화수목금토"[dowOf(tonight)];
-  ok("손님: 지금 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)) === `지금 · ${tm}월 ${td}일(${tw}) 밤 서울 실시간 인구`, await vis.$eval(".eyebrow", (e) => e.innerText));
+  ok("손님: 지금 한 줄", (await vis.$eval(".eyebrow", (e) => e.innerText)) === `지금 · ${tm}월 ${td}일(${tw}) 밤 실시간 도시데이터 인구`, await vis.$eval(".eyebrow", (e) => e.innerText));
   ok("손님: 띠 숫자 모두 %(낮 12시 예보)", (await vis.$$eval(".strip .v", (xs) => xs.map((x) => x.innerText))).every((t) => /%$/.test(t)));
   await city.waitForFunction(() => document.querySelector(".navr")?.innerText.includes("지금 실제"), null, { timeout: 8000 }).catch(() => {});
   ok("서울시 판: 지금 실제 머리", (await city.$eval(".navr", (e) => e.innerText)).includes(`지금 실제 · ${tm}월 ${td}일(${tw}) 밤 실시간 인구 12:30 받음`), await city.$eval(".navr", (e) => e.innerText));
