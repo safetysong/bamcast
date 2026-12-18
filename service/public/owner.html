@@ -14,12 +14,21 @@
    서비스 머리줄 그대로 → 왼쪽: 종류 칸 + 골목 가게 8곳 카드(대표 메뉴·지금 자리·할인), 오른쪽: 고른 가게의 사장님 앱(폰 그림)
    가게 열쇠는 방 하나를 열어 받음(첫 화면 「사장님 앱」과 같은 방식, 24시간 안에 연 방이 있으면 다시 씀), 폰 폭에서는 목록만 보이고 누른 가게 사장님 앱으로 */
 body { background: var(--bg); color: var(--t1); }
-.kinds { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
-.kinds button { height: 44px; padding: 0 16px; border-radius: 22px; background: var(--r2); color: var(--t2); font-size: 16px; font-weight: 700; display: inline-flex; align-items: center; gap: 6px; transition: background .15s, color .15s; }
-.kinds button small { font-size: 15px; font-weight: 600; color: var(--t3); }
-.kinds button:hover { background: var(--r3); color: var(--t1); }
-.kinds button[aria-pressed="true"] { background: var(--moon); color: #0B1020; }
-.kinds button[aria-pressed="true"] small { color: #0B1020; }
+/* 기능 설명(12/18 09:21 기획자 지시): 하루 흐름 세 칸(영업 전·영업 중·마감 뒤), 큰길 가게 웨이팅은 아래 한 줄 */
+.feat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "a b" "c b"; gap: 12px; margin-top: 22px; }
+.feat .fa { grid-area: a; } .feat .fb { grid-area: b; } .feat .fc { grid-area: c; }
+.feat section { padding: 16px 18px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); }
+.feat .w { font-size: 15px; font-weight: 700; color: var(--moon2); }
+.feat ul { list-style: none; margin-top: 8px; display: grid; gap: 10px; }
+.feat ul li { font-size: 16px; line-height: 1.45; color: var(--t2); }
+.feat ul b { display: block; font-size: 17px; color: var(--t1); font-weight: 800; }
+.lh { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin-top: 32px; }
+.lh h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.lh span { font-size: 15px; color: var(--t3); }
+.morew { margin-top: 12px; }
+.morew button { height: 48px; padding: 0 20px; border-radius: 24px; background: var(--r2); color: var(--t1); font-size: 16px; font-weight: 700; }
+.morew button:hover { background: var(--r3); }
+@media (max-width: 640px) { .feat { grid-template-columns: minmax(0, 1fr); grid-template-areas: "a" "b" "c"; } }
 .shops { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 16px; list-style: none; }
 .shops button { width: 100%; height: 100%; text-align: left; display: grid; gap: 6px; padding: 16px 18px; border-radius: 16px; background: var(--r1); border: 1.5px solid var(--ln); transition: border-color .15s, background .15s, transform .15s; }
 .shops button:hover { background: var(--r2); }
@@ -64,10 +73,24 @@ body { background: var(--bg); color: var(--t1); }
   <section class="pvl">
     <p class="eb">사장님 앱</p>
     <h1>오늘 밤 시간표·빈자리</h1>
-    <p class="sub">오늘 밤 예보, 계산대 QR, 방문 예정, 오늘 실적, 할인·쿠폰, 손님 문의 추천 답변, 큰길 웨이팅 가게는 웨이팅 관리</p>
-    <p class="dn">가게 이름은 실제, 빈자리·할인·웨이팅은 시연용 예시</p>
-    <div class="kinds" id="kinds" role="group" aria-label="가게 종류"></div>
-    <ul class="shops" id="shops" aria-label="골목 가게"><li class="ld">가게 여는 중</li></ul>
+    <p class="sub">골목 가게 사장님이 빈자리를 알리고, 오는 손님을 맞고, 실적을 봐요</p>
+    <div class="feat" role="list" aria-label="사장님 앱 기능">
+        <section class="fa" role="listitem"><p class="w">영업 전 · 낮 12시</p><ul>
+          <li><b>오늘 밤 예보</b>몇 시에 자리가 빌지 AI가 알려 줘요</li>
+          <li><b>할인 제안</b>빌 시각에만 할인을 걸어요</li></ul></section>
+        <section class="fc" role="listitem"><p class="w">마감 뒤</p><ul>
+          <li><b>오늘 실적</b>쿠폰 쓴 손님과 결제액</li>
+          <li><b>앞으로 사흘 예보</b>재료를 얼마나 준비할지</li></ul></section>
+      <section class="fb" role="listitem"><p class="w">영업 중</p><ul>
+        <li><b>빈자리 알리기</b>한 번 누르면 손님 앱 추천에 떠요</li>
+        <li><b>방문 예정</b>오는 팀과 인원이 바로 떠요</li>
+        <li><b>계산대 QR</b>쿠폰 확인과 할인 계산이 30초</li>
+        <li><b>손님 문의</b>AI가 쓴 답을 골라 보내요</li>
+        <li><b>웨이팅 관리 · 큰길 가게</b>원격 줄서기와 호출</li></ul></section>
+    </div>
+    <div class="lh"><h2>모의 가게 목록</h2><span id="lcnt"></span><span>가게 이름은 실제, 빈자리·할인·웨이팅은 시연용 예시</span></div>
+    <ul class="shops" id="shops" aria-label="모의 가게"><li class="ld">가게 여는 중</li></ul>
+    <p class="morew" id="morew" hidden><button type="button" id="more">가게 더 보기</button></p>
     <p class="err" id="err" hidden></p>
   </section>
   <div class="pvr">
@@ -79,9 +102,8 @@ body { background: var(--bg); color: var(--t1); }
 <script type="module">
 import { store, api, won, stName, STATUS_LV, esc } from "/app/ui.js";
 const $ = (id) => document.getElementById(id);
-const WK = "큰길 웨이팅"; // 큰길 참여 가게 묶음(웨이팅 관리판)
 const KINDS = ["한식", "고기·구이", "치킨·호프", "이자카야", "분식", "양식", "중식", "카페"];
-const S = { room: null, keys: null, shops: [], waits: [], per: {}, kind: "", sel: new URLSearchParams(location.search).get("s") || "" };
+const S = { room: null, keys: null, shops: [], waits: [], per: {}, all: false, sel: new URLSearchParams(location.search).get("s") || "" };
 
 // 가게 열쇠: 24시간 안에 이 브라우저가 연 방이 있으면 다시 씀, 없으면 새 방(첫 화면 「사장님 앱」 단추와 같은 저장 자리)
 async function room() {
@@ -107,15 +129,36 @@ const shopUrl = (id) => `/${isWait(id) ? "wait" : "shop"}?r=${S.room}&s=${encode
 
 // 가게마다 오늘 숫자 한 줄(사장님 앱 「오늘 실적」·「방문 예정」과 같은 값, 12/17): 쿠폰 쓴 손님·방문 예정, 둘 다 0이면 줄 없음
 const cnt = (p) => (p && (p.used || p.coming?.teams) ? `<span class="cnt">${[p.used ? `쿠폰 쓴 손님 <b>${p.used}팀</b>` : "", p.coming?.teams ? `방문 예정 <b>${p.coming.teams}팀</b>` : ""].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(" · ")}</span>` : "");
+// 목록 순서(12/18): 종류·빈자리 상태를 골고루 섞음, 메뉴 종류를 번갈아 하나씩 뽑되 같은 종류 안에서는 여유 → 보통 → 만석을 돌아가며
+//   큰길 웨이팅 가게는 맨 앞에 두지 않고 5번째부터 5칸마다(우리 서비스의 주인공은 골목 가게)
+const STO = ["여유", "보통", "만석"];
+function mixed() {
+  const by = {};
+  for (const s of S.shops) (by[s.menu] ||= []).push(s);
+  for (const k in by) {
+    const g = STO.map((st) => by[k].filter((s) => s.status === st));
+    const out = [];
+    while (g.some((x) => x.length)) for (const x of g) if (x.length) out.push(x.shift());
+    by[k] = out;
+  }
+  const order = [...KINDS.filter((k) => by[k]), ...Object.keys(by).filter((k) => !KINDS.includes(k))];
+  const out = [];
+  while (order.some((k) => by[k].length)) for (const k of order) if (by[k].length) out.push({ s: by[k].shift() });
+  S.waits.forEach((w, i) => out.splice(Math.min(out.length, 4 + i * 5), 0, { w }));
+  return out;
+}
+const MORE = 12;
 function paint() {
-  const n = (k) => (k === WK ? S.waits.length : S.shops.filter((s) => !k || s.menu === k).length + (k ? 0 : S.waits.length));
-  $("kinds").innerHTML = [["", "전체"], [WK, "큰길 웨이팅 가게"], ...KINDS.map((k) => [k, k])].filter(([k]) => n(k)).map(([k, nm]) => `<button type="button" data-k="${esc(k)}" aria-pressed="${S.kind === k}">${esc(nm)} <small>${n(k)}</small></button>`).join("");
-  const wcards = !S.kind || S.kind === WK ? S.waits.map((w) => `<li><button type="button" data-s="${esc(w.id)}" aria-current="${w.id === S.sel}">
-    <span class="k">큰길 웨이팅 가게</span><span class="n">${esc(w.name)}</span><span class="m">원격 줄서기 · 호출 · 착석</span>
-    <span class="row"><span class="st s4">웨이팅 ${w.n}팀</span><span class="off">약 ${w.min}분</span></span></button></li>`).join("") : "";
-  $("shops").innerHTML = wcards + S.shops.filter((s) => S.kind !== WK && (!S.kind || s.menu === S.kind)).map((s) => `<li><button type="button" data-s="${esc(s.id)}" aria-current="${s.id === S.sel}">
-    <span class="k">${esc(s.menu)}</span><span class="n">${esc(s.name)}</span><span class="m">${esc(s.sig)} · ${won(s.price)}</span>
+  const list = mixed(), selAt = list.findIndex((x) => (x.s || x.w).id === S.sel);
+  const shown = S.all || selAt >= MORE ? list : list.slice(0, MORE);
+  $("lcnt").textContent = `골목 가게 ${S.shops.length}곳 · 큰길 가게 ${S.waits.length}곳`;
+  $("shops").innerHTML = shown.map(({ s, w }) => w ? `<li><button type="button" data-s="${esc(w.id)}" aria-current="${w.id === S.sel}">
+    <span class="k">큰길 가게 · 웨이팅 관리</span><span class="n">${esc(w.name)}</span><span class="m">원격 줄서기 · 호출 · 착석</span>
+    <span class="row"><span class="st s4">웨이팅 ${w.n}팀</span><span class="off">약 ${w.min}분</span></span></button></li>` : `<li><button type="button" data-s="${esc(s.id)}" aria-current="${s.id === S.sel}">
+    <span class="k">골목 가게 · ${esc(s.menu)}</span><span class="n">${esc(s.name)}</span><span class="m">${esc(s.sig)} · ${won(s.price)}</span>
     <span class="row"><span class="st s${STATUS_LV[s.status] || 2}">${esc(stName(s.status))}</span>${s.offer > 0 && s.hours?.length ? `<span class="off">${s.hours.map((h) => h + "시").join("·")} 할인</span>` : ""}</span>${cnt(S.per[s.id])}</button></li>`).join("");
+  $("morew").hidden = shown.length >= list.length;
+  if (!$("morew").hidden) $("more").textContent = `가게 더 보기 (${list.length - shown.length}곳)`;
 }
 let ifr = null;
 function show(id) {
@@ -158,8 +201,7 @@ function noBar() {
 }
 addEventListener("resize", fit);
 document.addEventListener("click", (e) => {
-  const k = e.target.closest("[data-k]");
-  if (k) { S.kind = k.dataset.k; paint(); return; }
+  if (e.target.closest("#more")) { S.all = true; paint(); return; }
   const b = e.target.closest("[data-s]");
   if (b) show(b.dataset.s);
 });
@@ -172,7 +214,7 @@ async function load() {
   try {
     Object.assign(S, await room());
     await load();
-    if (!S.keys[S.sel]) S.sel = S.shops[0]?.id || Object.keys(S.keys)[0];
+    if (!S.keys[S.sel]) S.sel = mixed()[0]?.s?.id || Object.keys(S.keys)[0];
     fit();
     if (innerWidth > 760) show(S.sel); else paint(); // 폰 폭은 바로 넘기지 않고 목록부터(누르면 show가 그 가게 앱으로)
     setInterval(load, 20e3);
