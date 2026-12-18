@@ -120,15 +120,19 @@ const clockT = (hm) => {
 
 function proof(v) {
   // 12/16 23시 기획자 지시: 장면 2 숫자 칸을 첫 화면 큰 숫자 카드와 같은 말·숫자로(SC.top, 1시간 뒤 붐빔 예보, 견줄 상대 기존 방식)
-  const T = SC.top(v), e1 = SC.pick(v, /1시간/);
-  if (T && e1 && e1.ai) {
-    $("n1k").textContent = "경보 정확도"; $("n1").textContent = `${T.acc}%`; $("n1s").textContent = `${SC.OLD} ${T.accOld}%`;
-    $("n2k").textContent = "잘못된 경보 비율"; $("n2").textContent = `약 ${T.k}배 낮음`; $("n2s").textContent = `밤예보 AI ${T.far}%, ${SC.OLD} ${T.farOld}%`;
-    $("n3").textContent = SC.pct(e1.ai.인원정확도);
+  // 12/18 밤: 발표 5·11쪽과 같은 말·숫자로(1시간 앞 경보 정확도와 잘못된 경보 비율은 생활인구만 볼 때와 견줌, 셋째 칸은 6시 뒤 갑자기 붐빈 곳 미리 잡음, verify.json 새붐빔)
+  const e1 = SC.pick(v, /1시간/), NB = v && v.새붐빔 && v.새붐빔.전체, BS = `${SC.BASE_SHORT} 볼 때`;
+  if (e1 && e1.ai && e1.지속성) {
+    $("n1k").textContent = "경보 정확도"; $("n1").textContent = SC.pct(SC.hit(e1.ai)); $("n1s").textContent = `${BS} ${SC.pct(SC.hit(e1.지속성))}`;
+    $("n2k").textContent = "잘못된 경보 비율"; $("n2").textContent = SC.pct(e1.ai.오보율); $("n2s").textContent = `${BS} ${SC.pct(e1.지속성.오보율)}`;
     all("n1k").forEach((el) => { el.textContent = "경보 정확도"; });
-    all("n1").forEach((el) => { el.textContent = `${T.acc}%`; });
-    all("n1s").forEach((el) => { el.textContent = `${SC.OLD} ${T.accOld}%`; });
-    all("n3").forEach((el) => { el.textContent = SC.pct(e1.ai.인원정확도); });
+    all("n1").forEach((el) => { el.textContent = SC.pct(SC.hit(e1.ai)); });
+    all("n1s").forEach((el) => { el.textContent = `${BS} ${SC.pct(SC.hit(e1.지속성))}`; });
+    if (NB && NB.모두 > 0) {
+      $("n3").innerHTML = `${esc(num(NB.ai))}<small>개 / ${esc(num(NB.모두))}개 중</small>`; $("n3s").textContent = `${BS} ${num(NB.그대로 ?? 0)}개`;
+      all("n3").forEach((el) => { el.textContent = `${num(NB.모두)}개 중 ${num(NB.ai)}개`; });
+      all("n3s").forEach((el) => { el.textContent = `${BS} ${num(NB.그대로 ?? 0)}개`; });
+    }
     return;
   }
   const e = SC.pick(v);
@@ -137,10 +141,8 @@ function proof(v) {
   $("n1").innerHTML = `${esc(n1)}`;
   if (e.지속성) $("n1s").textContent = `${SC.BASE} ${SC.pct(SC.hit(e.지속성))}`;
   if (e.지속성) $("n2").textContent = SC.part(e.ai.오보, e.지속성.오보);
-  $("n3").textContent = SC.pct(e.ai.인원정확도);
   all("n1").forEach((el) => { el.textContent = n1; });
   if (e.지속성) all("n1s").forEach((el) => { el.textContent = `${SC.BASE} ${SC.pct(SC.hit(e.지속성))}`; });
-  all("n3").forEach((el) => { el.textContent = SC.pct(e.ai.인원정확도); });
 }
 
 
@@ -259,11 +261,11 @@ function build(V) {
   const exm = document.querySelector(".exm");
   if (exm) FN.push((t) => { exm.style.opacity = win(t, B(3), B(8), 0.4); });
   /* 장면 0 (−7.5~0초), 12/18 시안 A 지도 빛기둥: 서울 동 경계(비스듬히 본 지도) 위에 상권 1,577곳 점이 찍히고(0.4초~) →
-     번화가 249곳 점이 분홍으로 물듦(1.5초) → 점마다 밤 매출 빛기둥이 솟음(1.9초~, 번화가 중앙값이 골목의 14배) →
+     번화가 249곳 점이 주황으로 물듦(1.5초, 골목 등 나머지는 파랑, 발표 2쪽 지도와 같은 색) → 점마다 밤 매출 빛기둥이 솟음(1.9초~, 번화가 중앙값이 골목의 14배) →
      오른쪽에 63%(2.8초)와 14배(4.6초), 점 자리는 그림용(img/v/s0.json, 숫자는 서울시 상권분석서비스) */
   const cv0 = $("cv0"), S0 = window.__S0;
   if (cv0 && S0) {
-    const [bx0, by0, bx1] = S0.bbox, MX = 84, MY = 262, MS = 700 / (bx1 - bx0), SQ = 0.6;
+    const [bx0, by0, bx1] = S0.bbox, MX = 84, MY = 240, MS = 700 / (bx1 - bx0), SQ = 0.6;
     const px = (x) => MX + (x - bx0) * MS, py = (y) => MY + (y - by0) * MS * SQ;
     const map = document.createElement("canvas"); map.width = 2560; map.height = 1440;   // 크게 보기(1920 폭)에서도 또렷하게 2배로 그림
     {
@@ -292,10 +294,10 @@ function build(V) {
       for (const q of pts) {
         const a = P(t, 0.4 + 0.8 * q.r, 0.25); if (a <= 0) continue;
         if (q.hot) {
-          g.fillStyle = `rgba(${Math.round(lerp(201, 255, col))},${Math.round(lerp(213, 95, col))},${Math.round(lerp(255, 162, col))},${a})`;
+          g.fillStyle = `rgba(${Math.round(lerp(201, 255, col))},${Math.round(lerp(213, 181, col))},${Math.round(lerp(255, 71, col))},${a})`;
           g.beginPath(); g.arc(q.x, q.y, 2.2 + 1.3 * col, 0, 7); g.fill();
         } else {
-          g.fillStyle = `rgba(${Math.round(lerp(201, 45, col))},${Math.round(lerp(213, 212, col))},${Math.round(lerp(255, 191, col))},${a * 0.75 * dimA})`;
+          g.fillStyle = `rgba(${Math.round(lerp(201, 90, col))},${Math.round(lerp(213, 162, col))},${Math.round(lerp(255, 240, col))},${a * 0.75 * dimA})`;
           g.beginPath(); g.arc(q.x, q.y, 2, 0, 7); g.fill();
         }
       }
@@ -304,14 +306,14 @@ function build(V) {
         const u = ec(P(t, 1.9 + 0.8 * q.d, 1.1)); if (u <= 0) continue;
         if (q.hot) {
           const h = Math.min(200, H0 * q.v) * u, w = 3.4, gr = g.createLinearGradient(0, q.y, 0, q.y - h);
-          gr.addColorStop(0, "rgba(255,190,220,.62)"); gr.addColorStop(0.3, "rgba(255,95,165,.45)"); gr.addColorStop(1, "rgba(214,31,105,0)");
+          gr.addColorStop(0, "rgba(255,226,170,.62)"); gr.addColorStop(0.3, "rgba(255,181,71,.45)"); gr.addColorStop(1, "rgba(230,130,20,0)");
           g.fillStyle = gr; g.beginPath(); g.moveTo(q.x - w, q.y); g.lineTo(q.x + w, q.y); g.lineTo(q.x, q.y - h); g.closePath(); g.fill();
           const rg = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 10);
-          rg.addColorStop(0, `rgba(255,95,162,${0.18 * u})`); rg.addColorStop(1, "rgba(255,95,162,0)");
+          rg.addColorStop(0, `rgba(255,181,71,${0.18 * u})`); rg.addColorStop(1, "rgba(255,181,71,0)");
           g.fillStyle = rg; g.fillRect(q.x - 10, q.y - 10, 20, 20);
         } else {
           const h = Math.min(34, H0 * q.v) * u; if (h < 1) continue;
-          g.fillStyle = "rgba(45,212,191,.38)"; g.fillRect(q.x - 0.75, q.y - h, 1.5, h);
+          g.fillStyle = "rgba(90,162,240,.38)"; g.fillRect(q.x - 0.75, q.y - h, 1.5, h);
         }
       }
       g.globalCompositeOperation = "source-over";
@@ -324,6 +326,7 @@ function build(V) {
   inn($("r02"), T0 + 1.6, { dy: 14, d: 0.5, b: 0 });
   inn($("r03"), T0 + 2.8, { dy: 14, d: 0.5, b: 0 });
   inn($("r04"), T0 + 4.6, { dy: 14, d: 0.5, b: 0 });
+  inn($("lgm"), T0 + 1.7, { dy: 0, d: 0.5, b: 0 });   // 지도 아래 범례: 점이 주황·파랑으로 물들 때
   inn($("nt0"), T0 + 5.2, { dy: 0, d: 0.5, b: 0 });
   inn($("src0"), T0 + 0.4, { dy: 0, d: 0.5, b: 0 });
 
@@ -360,6 +363,7 @@ function build(V) {
     FN.push((t) => { const r = win(t, B(2) + 3.9, B(3), 0.3); pi.style.boxShadow = r > 0.01 ? `0 0 0 ${3 * r}px #fff, 0 0 ${26 * r}px ${4 * r}px rgba(244,114,182,.6)` : ""; });
   } else base(call, { o: 0 });
   ["m1", "m2", "m3"].forEach((id, i) => inn($(id), B(2) + 5.0 + i * 0.9, { dx: 30, dy: 0 }));
+  inn($("m4"), B(2) + 7.0, { dy: 0, b: 0 });
 
   // 폰 그림 배율(폰 화면 폭 ÷ 찍은 폰 폭)과 누르는 곳 자리(v.json, 찍은 폰 기준 CSS px)
   const KP = ($("o3p").offsetWidth || 320) / (V.phone?.w || 390);
