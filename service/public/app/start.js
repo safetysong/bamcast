@@ -206,13 +206,13 @@ const fly = (tok, a, b, t, t0, fd, lift = 60) => {
 // #117(12/17): 장면 1·3~8은 실제 서비스 화면 그림, 시계는 그림 속 시각과 맞춤(장면 1은 찍은 시각으로 시작 때 바꿈)
 // 12/17 밤 영상 계획(발표/소개영상_제작계획.md, 승인): 9장면 약 73초, 장면 제목은 「기능 + 장점」 한 줄, 웨이팅·질문하기·택시 합승을 넣고 서울시는 한 장
 //   장면 안 움직임은 그 장면 시작(B(i))에서 몇 초 뒤로 적음(장면 길이를 바꿔도 안이 함께 옮겨짐)
-const T0 = -6.5;
+const T0 = -7.5;   // 12/18 장면 0을 시안 A(지도 빛기둥, 7.5초)로 바꿈
 const CH = [
   [T0, "해결하려는 문제", "밤 매출 63%가 번화가 상권 16%에 몰려요", "", 1],
   [0, "서울시 데이터", "서울시 데이터 14종을 AI가 읽어요", "낮 12:00", 0],
   [6, "오늘 밤 예보", "오늘 밤 10시, 종로·을지로가 약간 붐벼요", "", 1],   // 12/17 새벽 점검: 막대는 밤에 1시간 앞 예보(fc.r)라 「낮 12:00」 시계와 안 맞음 → 시계 없이, 말풍선에 「1시간 앞 AI 예보」
   [15, "사장님 할인", "사장님은 예보 보고 할인 한 번", "저녁 6:00", 1],
-  [23, "손님 골목으로", "줄 서지 말고 골목 빈자리로", "밤 10:00", 1],
+  [23, "손님 골목으로", "AI가 고른 골목 빈자리 코스로", "밤 10:00", 1],
   [33.5, "웨이팅", "큰길 맛집은 웨이팅", "밤 10:00", 1],
   [40.5, "문의하고 예약", "가게에 바로 묻고 예약까지", "밤 10:06", 1],
   [52, "택시 합승", "막차 놓쳐도 같은 방향끼리 합승", "밤 12:00", 1],
@@ -243,7 +243,9 @@ function build(V) {
     const k = i === 0 && t < s + 0.5 ? 1 : Math.min(P(t, s, 0.45), 1 - P(t, e - 0.35, 0.35));
     cap.style.opacity = k; cap.style.transform = `translateY(${(1 - eo(k)) * 14}px)`;
     const kk = i ? `${i} · ${CH[i][1]}` : CH[i][1];
-    if (capK.textContent !== kk) { capK.textContent = kk; capH.textContent = CH[i][2]; }
+    const hh = i === 0 && t < T0 + 4.0 ? "서울 밤 매출은 어디로 몰릴까요?" : CH[i][2];   // 장면 0: 답을 먼저 말하지 않고 그림이 답을 보인 뒤 답 문장
+    if (capK.textContent !== kk) capK.textContent = kk;
+    if (capH.textContent !== hh) capH.textContent = hh;
     if (clkT.textContent !== CH[i][3]) { clkT.textContent = CH[i][3]; clk.classList.toggle("nt", !!CH[i][4]); clk.classList.toggle("am", i === CH.length - 1); }
     clk.style.opacity = CH[i][3] ? k : 0;
   });
@@ -256,34 +258,74 @@ function build(V) {
   });
   const exm = document.querySelector(".exm");
   if (exm) FN.push((t) => { exm.style.opacity = win(t, B(3), B(8), 0.4); });
-  /* 장면 0 (−6.5~0초), 12/17 밤 다시: 상권 수 막대가 왼쪽부터 차고(숫자가 0에서 올라감) → 같은 범주끼리 곡선 띠가 아래로 흐름 →
-     밤 매출 막대가 차며 발달상권이 16%에서 63%로 넓어짐 → 14배 칸에 상권 하나 밤 매출 가운데값 두 막대를 실제 길이 비율로 */
-  const svg0 = $("ch0");
-  if (svg0) {
-    const crA = $("cr0a"), crB = $("cr0b"), crR = $("cr0r"), lbA = $("lb0a"), lbB = $("lb0b"), rb0 = $("rb0");
-    const pcA = [...svg0.querySelectorAll("g[clip-path='url(#cp0a)'] .pc")], pcB = [...svg0.querySelectorAll("g[clip-path='url(#cp0b)'] .pc")];
-    const tA = T0 + 0.3, tR = T0 + 1.1, tB = T0 + 1.8, tG = T0 + 2.7;
-    const cnt = (els, t0) => { const u = eo(P(t, t0, 0.9)); els.forEach((e) => { const v = Math.round(+e.dataset.n * u) + "%"; if (e.textContent !== v) e.textContent = v; }); };
-    let t = 0;
+  /* 장면 0 (−7.5~0초), 12/18 시안 A 지도 빛기둥: 서울 동 경계(비스듬히 본 지도) 위에 상권 1,577곳 점이 찍히고(0.4초~) →
+     번화가 249곳 점이 분홍으로 물듦(1.5초) → 점마다 밤 매출 빛기둥이 솟음(1.9초~, 번화가 가운데값이 골목의 14배) →
+     오른쪽에 63%(2.8초)와 14배(4.6초), 점 자리는 그림용(img/v/s0.json, 숫자는 서울시 상권분석서비스) */
+  const cv0 = $("cv0"), S0 = window.__S0;
+  if (cv0 && S0) {
+    const [bx0, by0, bx1] = S0.bbox, MX = 84, MY = 262, MS = 700 / (bx1 - bx0), SQ = 0.6;
+    const px = (x) => MX + (x - bx0) * MS, py = (y) => MY + (y - by0) * MS * SQ;
+    const map = document.createElement("canvas"); map.width = 2560; map.height = 1440;   // 크게 보기(1920 폭)에서도 또렷하게 2배로 그림
+    {
+      const m = map.getContext("2d");
+      m.setTransform(2 * MS, 0, 0, 2 * MS * SQ, 2 * (MX - bx0 * MS), 2 * (MY - by0 * MS * SQ));
+      m.shadowColor = "rgba(157,178,255,.35)"; m.shadowBlur = 24;
+      for (const d0 of S0.paths) { m.fillStyle = "#1A2446"; m.fill(new Path2D(d0)); }
+      m.shadowBlur = 0; m.lineWidth = 0.7 / MS; m.strokeStyle = "rgba(157,178,255,.16)";
+      for (const d0 of S0.paths) m.stroke(new Path2D(d0));
+    }
+    const pts = S0.pts.map((q) => ({ x: px(q[0]), y: py(q[1]), hot: q[2] === 1, v: q[3], r: 0, d: 0 }));
+    S0.order.forEach((k, r) => { if (pts[k]) pts[k].r = r / pts.length; });
+    let sd = 7; const rnd = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    pts.forEach((q) => { q.d = rnd(); });
+    const byY = pts.slice().sort((a, b) => a.y - b.y);
+    const H0 = 78, g = cv0.getContext("2d"), lerp = (a, b, u) => a + (b - a) * u, ec = (u) => 1 - Math.pow(1 - u, 3);
+    const n01 = $("n01"), n03 = $("n03");
+    let last = null;
     FN.push((tt) => {
-      t = tt;
-      lbA.style.opacity = P(tt, tA - 0.1, 0.3); lbB.style.opacity = P(tt, tB - 0.1, 0.3);
-      crA.setAttribute("width", (1000 * eo(P(tt, tA, 0.9))).toFixed(1));
-      crB.setAttribute("width", (1000 * eo(P(tt, tB, 0.9))).toFixed(1));
-      crR.setAttribute("height", (146 * eio(P(tt, tR, 0.9))).toFixed(1));
-      cnt(pcA, tA); cnt(pcB, tB);
-      const g = Math.sin(Math.PI * P(tt, tG, 1.4));   // 다 차오른 뒤 발달상권 띠가 한 번 밝아짐
-      rb0.style.filter = g > 0.02 ? `drop-shadow(0 0 ${12 * g}px rgba(244,114,182,.65))` : "none";
+      const t = tt - T0;
+      if (t > 8.5) return;                      // 장면 0이 끝난 뒤엔 다시 그리지 않음
+      const key = Math.round(t * 60); if (key === last) return; last = key;
+      g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 2560, 1440);
+      g.globalAlpha = ec(P(t, 0.2, 0.9)); g.drawImage(map, 0, 0); g.globalAlpha = 1; g.setTransform(2, 0, 0, 2, 0, 0);
+      const col = ec(P(t, 1.5, 0.5)), dimA = 1 - 0.35 * col;
+      for (const q of pts) {
+        const a = P(t, 0.4 + 0.8 * q.r, 0.25); if (a <= 0) continue;
+        if (q.hot) {
+          g.fillStyle = `rgba(${Math.round(lerp(201, 255, col))},${Math.round(lerp(213, 95, col))},${Math.round(lerp(255, 162, col))},${a})`;
+          g.beginPath(); g.arc(q.x, q.y, 2.2 + 1.3 * col, 0, 7); g.fill();
+        } else {
+          g.fillStyle = `rgba(${Math.round(lerp(201, 45, col))},${Math.round(lerp(213, 212, col))},${Math.round(lerp(255, 191, col))},${a * 0.75 * dimA})`;
+          g.beginPath(); g.arc(q.x, q.y, 2, 0, 7); g.fill();
+        }
+      }
+      g.globalCompositeOperation = "lighter";
+      for (const q of byY) {
+        const u = ec(P(t, 1.9 + 0.8 * q.d, 1.1)); if (u <= 0) continue;
+        if (q.hot) {
+          const h = Math.min(200, H0 * q.v) * u, w = 3.4, gr = g.createLinearGradient(0, q.y, 0, q.y - h);
+          gr.addColorStop(0, "rgba(255,190,220,.62)"); gr.addColorStop(0.3, "rgba(255,95,165,.45)"); gr.addColorStop(1, "rgba(214,31,105,0)");
+          g.fillStyle = gr; g.beginPath(); g.moveTo(q.x - w, q.y); g.lineTo(q.x + w, q.y); g.lineTo(q.x, q.y - h); g.closePath(); g.fill();
+          const rg = g.createRadialGradient(q.x, q.y, 0, q.x, q.y, 10);
+          rg.addColorStop(0, `rgba(255,95,162,${0.18 * u})`); rg.addColorStop(1, "rgba(255,95,162,0)");
+          g.fillStyle = rg; g.fillRect(q.x - 10, q.y - 10, 20, 20);
+        } else {
+          const h = Math.min(34, H0 * q.v) * u; if (h < 1) continue;
+          g.fillStyle = "rgba(45,212,191,.38)"; g.fillRect(q.x - 0.75, q.y - h, 1.5, h);
+        }
+      }
+      g.globalCompositeOperation = "source-over";
+      const v1 = Math.round(1577 * ec(P(t, 0.4, 1.0))).toLocaleString("ko-KR"), v3 = String(Math.round(63 * ec(P(t, 2.8, 1.0))));
+      if (n01.textContent !== v1) n01.textContent = v1;
+      if (n03.textContent !== v3) n03.textContent = v3;
     });
   }
-  inn($("k14"), T0 + 3.0, { dy: 14 });
-  inn($("src0"), T0 + 3.6, { dy: 0, b: 0 });
-  const k14b = $("k14")?.querySelector("b"), kbA = $("kbA"), kbB = $("kbB");
-  FN.push((t) => {
-    const u = eo(P(t, T0 + 3.3, 0.9)), n = String(Math.max(1, Math.round(14 * u)));
-    if (k14b && k14b.firstChild && k14b.firstChild.nodeValue !== n) k14b.firstChild.nodeValue = n;
-    [[kbA, T0 + 3.3], [kbB, T0 + 3.5]].forEach(([el, t0]) => { if (!el) return; const v = eo(P(t, t0, 0.8)); el.style.clipPath = v >= 1 ? "none" : `inset(0 ${((1 - v) * 100).toFixed(2)}% 0 0 round 4px)`; });
-  });
+  inn($("r01"), T0 + 0.4, { dy: 14, d: 0.4, b: 0 });
+  inn($("r02"), T0 + 1.6, { dy: 14, d: 0.5, b: 0 });
+  inn($("r03"), T0 + 2.8, { dy: 14, d: 0.5, b: 0 });
+  inn($("r04"), T0 + 4.6, { dy: 14, d: 0.5, b: 0 });
+  inn($("nt0"), T0 + 5.2, { dy: 0, d: 0.5, b: 0 });
+  inn($("src0"), T0 + 0.4, { dy: 0, d: 0.5, b: 0 });
 
   /* 장면 1 (0~6초): 서울시 자료 14종(대표 셋 + 그 밖 11종)이 차례로 밝아지고, 오른쪽 실제 「실시간 예보 현황」 화면은 AI가 한 줄씩 채워 가는 모습(찍은 그림 n0~n8)
      12/17 밤: 날아가는 말 조각 넷은 뺌(설명이 길고 기능이 아님) */
@@ -590,7 +632,8 @@ $("close").onclick = () => setFull(false);
 addEventListener("keydown", (e) => { if (full && e.key === "Escape") setFull(false); });
 
 /* ---------- 시작 ---------- */
-const [d, v, V0] = await Promise.all([getJson("/api/live"), getJson("/verify.json"), getJson("/img/v/v.json")]);
+const [d, v, V0, S0] = await Promise.all([getJson("/api/live"), getJson("/verify.json"), getJson("/img/v/v.json"), getJson("/img/v/s0.json")]);
+window.__S0 = S0;   // 장면 0 지도·상권 점
 const V = V0 || {};
 try { loadV(V); } catch (x) { console.error(x); }
 // 장면 1 시계는 실시간 예보 현황을 찍은 시각(그림 속 「AI가 방금 한 일」 시각과 같음)

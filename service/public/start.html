@@ -167,6 +167,27 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .k14 .kb.dv u { background: var(--c4); } .k14 .kb.al u { background: rgba(45,212,191,.75); }
 .k14 .kb em { font-style: normal; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .k14 .kb.dv em { color: #FF9CC8; } .k14 .kb.al em { color: #CFFAF3; }
+/* 장면 0(12/18 시안 A 지도 빛기둥): 서울 동 경계 위 상권 1,577곳 점, 번화가 249곳에서 밤 매출 빛기둥이 솟음 */
+#g0 .cv0 { position: absolute; left: 0; top: 0; width: 1280px; height: 720px; }
+#g0 .rp0 { position: absolute; left: 872px; width: 360px; }
+#g0 .lb0 { font-size: 22px; font-weight: 700; color: var(--t2); }
+#r01 { top: 168px; }
+#r01 b { display: block; font-size: 50px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-top: 2px; }
+#r01 b small { font-size: 26px; margin-left: 2px; }
+#r02 { top: 268px; display: grid; gap: 8px; }
+#g0 .lg0 { display: flex; align-items: center; gap: 10px; font-size: 23px; font-weight: 800; }
+#g0 .lg0 i { flex: none; width: 14px; height: 14px; border-radius: 50%; }
+#g0 .lg0.dv i { background: #FF5FA2; box-shadow: 0 0 10px rgba(255,95,162,.9); } #g0 .lg0.dv { color: #FF9CC8; }
+#g0 .lg0.al i { background: rgba(45,212,191,.8); } #g0 .lg0.al { color: #CFFAF3; font-weight: 700; }
+#g0 .lg0 span { font-weight: 700; color: var(--t2); }
+#r03 { top: 368px; }
+#r03 .big { display: flex; align-items: baseline; gap: 12px; }
+#r03 b { font-size: 104px; font-weight: 800; letter-spacing: -0.04em; line-height: 1; background: linear-gradient(180deg, #fff, #FF9CC8 60%, #FF5FA2); -webkit-background-clip: text; background-clip: text; color: transparent; }
+#r03 b small { font-size: 52px; }
+#r03 p { font-size: 24px; font-weight: 800; line-height: 1.3; }
+#r04 { top: 546px; font-size: 22px; font-weight: 700; line-height: 1.4; color: var(--t1); padding: 12px 16px; border-radius: 16px; background: var(--r1); border: 1px solid var(--ln); }
+#r04 em { font-style: normal; font-weight: 800; font-size: 30px; color: #FF9CC8; }
+#g0 .nt0 { position: absolute; left: 64px; top: 606px; font-size: 17px; color: var(--t3); }
 .src0 { position: absolute; left: 64px; right: 64px; top: 636px; font-size: 16px; line-height: 1.5; color: var(--t2); }
 
 /* 장면 2: 오늘 밤 예보 막대 + 성적 */
@@ -469,8 +490,12 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
 
         <!-- 장면 0 (해결하려는 문제): 기획안 3-1 「큰길은 붐비고 골목은 비고」, 상권 수 16%인 발달상권이 상권 밤 매출 63%, 12/17 밤 곡선 띠 그래프로 다시(같은 범주끼리 위아래를 이음) -->
         <div class="g" id="g0">
-          <svg class="ch0" id="ch0" viewBox="0 0 1152 300" aria-hidden="true"><defs><clipPath id="cp0a"><rect id="cr0a" x="168" y="-2" width="0" height="80"/></clipPath><clipPath id="cp0b"><rect id="cr0b" x="168" y="222" width="0" height="80"/></clipPath><clipPath id="cp0r"><rect id="cr0r" x="160" y="78" width="1000" height="0"/></clipPath><linearGradient id="gr0d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#D61F69" stop-opacity=".30"/><stop offset="1" stop-color="#D61F69" stop-opacity=".62"/></linearGradient><linearGradient id="gr0a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2DD4BF" stop-opacity=".26"/><stop offset="1" stop-color="#2DD4BF" stop-opacity=".12"/></linearGradient></defs><g class="lb" id="lb0a"><text class="rl" x="0" y="34">상권 수</text><text class="rs" x="0" y="62">서울 1,577곳</text></g><g class="lb" id="lb0b"><text class="rl" x="0" y="258">밤 매출</text><text class="rs" x="0" y="286">밤 9시~새벽 6시</text></g><g class="rb" id="rb0" clip-path="url(#cp0r)"><path class="et" d="M973.4 80 C973.4 150 983.2 150 983.2 220 L1152.0 220 C1152.0 150 1152.0 150 1152.0 80 Z"/><path class="al" d="M326.2 80 C326.2 150 788.8 150 788.8 220 L979.2 220 C979.2 150 969.4 150 969.4 80 Z"/><path class="dv" d="M168.0 80 C168.0 150 168.0 150 168.0 220 L784.8 220 C784.8 150 322.2 150 322.2 80 Z"/></g><g clip-path="url(#cp0a)"><rect class="dv" x="168.0" y="0" width="154.2" height="76" rx="4"/><text class="pc dv" x="184.0" y="36" data-n="16">16%</text><text class="nm dv" x="184.0" y="62">발달상권</text><rect class="al" x="326.2" y="0" width="643.2" height="76" rx="4"/><text class="pc al" x="342.2" y="36" data-n="66">66%</text><text class="nm al" x="342.2" y="62">골목상권</text><rect class="et" x="973.4" y="0" width="178.6" height="76" rx="4"/><text class="nm et" x="989.4" y="45">전통시장·관광특구</text></g><g clip-path="url(#cp0b)"><rect class="dv" x="168.0" y="224" width="616.8" height="76" rx="4"/><text class="pc dv" x="184.0" y="260" data-n="63">63%</text><text class="nm dv" x="184.0" y="286">발달상권</text><rect class="al" x="788.8" y="224" width="190.3" height="76" rx="4"/><text class="pc al" x="804.8" y="260" data-n="20">20%</text><text class="nm al" x="804.8" y="286">골목상권</text><rect class="et" x="983.2" y="224" width="168.8" height="76" rx="4"/><text class="nm et" x="999.2" y="269">그 밖</text></g></svg>
-          <div class="k14 o" id="k14"><div class="kl"><b>14<small>배</small></b><p>상권 하나 밤 매출,<br>발달상권이 골목상권의 14배</p></div><div class="kr"><p class="kh">상권 하나 밤 매출 가운데값</p><div class="kb dv"><span>발달상권</span><i><u id="kbA"></u></i><em>128.4억 원</em></div><div class="kb al"><span>골목상권</span><i><u id="kbB" style="--w:7.32%"></u></i><em>9.4억 원</em></div></div></div>
+          <canvas class="cv0" id="cv0" width="2560" height="1440" aria-hidden="true"></canvas>
+          <div class="rp0 o" id="r01"><p class="lb0">서울 상권</p><b><span id="n01">0</span><small>곳</small></b></div>
+          <div class="rp0 o" id="r02"><p class="lg0 dv"><i></i>번화가 249곳 <span>상권 수 16%</span></p><p class="lg0 al"><i></i>골목 등 나머지 상권</p></div>
+          <div class="rp0 o" id="r03"><p class="lb0">밤 매출(밤 9시~새벽 6시)</p><div class="big"><b><span id="n03">0</span><small>%</small></b><p>번화가<br>249곳 몫</p></div></div>
+          <div class="rp0 o" id="r04">상권 하나 밤 매출,<br>번화가가 골목의 <em>14배</em>(가운데값)</div>
+          <p class="nt0 o" id="nt0">점은 상권 1,577곳(자리는 그림용), 숫자는 서울시 실제 자료</p>
           <p class="src0 o" id="src0">자료: 서울시 상권분석서비스 추정매출 상권(2025년 4개 분기, OA-15572)</p>
         </div>
 
