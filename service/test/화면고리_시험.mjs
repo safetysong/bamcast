@@ -459,7 +459,7 @@ await acc.goto(`${BASE}/ai#seoul`);
 await acc.waitForSelector("#seoul");
 // 12/17 승인 표 B20: 맨 위는 첫 화면과 같은 1시간 뒤 예보 숫자, 서울 생활인구와 견준 줄은 그 아래 제목(h1)
 const accTk = (await acc.innerText(".topk")).replace(/\s+/g, " ");
-ok(/^1시간 전 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && /밤 인원 예보 정확도 \d+%/.test(accTk) && (await acc.innerText("h1")) === "언제 내도, 견준 두 방법보다 밤예보 AI가 붐빔을 더 잘 맞혀요", `정확도 결론: 맨 위 숫자 셋(경보 정확도·잘못된 경보 배수·인원 정확도)과 한 줄 제목 ${accTk} | ${await acc.innerText("h1")}`);
+ok(/^1시간 전 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 생활인구만 볼 때 \d+%/.test(accTk) && /잘못된 경보 비율 \d+% 생활인구만 볼 때 \d+%/.test(accTk) && /밤 인원 예보 정확도 \d+%/.test(accTk) && (await acc.innerText("h1")) === "언제 내도, 견준 두 방법보다 밤예보 AI가 붐빔을 더 잘 맞혀요", `정확도 결론: 맨 위 숫자 셋(경보 정확도·잘못된 경보 배수·인원 정확도)과 한 줄 제목 ${accTk} | ${await acc.innerText("h1")}`);
 // 12/18 남의 눈 심사: 화면마다 다른 숫자로 읽히지 않게 비교 상대 둘을 한 표에(예보를 낸 때 × 밤예보 AI·지난주 그대로·서울 생활인구만)
 const vs = await acc.$$eval("table.st.vs3 tbody tr", (rs) => rs.map((r) => [...r.querySelectorAll("td")].map((td) => ({ v: parseFloat(td.innerText), w: td.classList.contains("win") }))));
 ok(vs.length === VJ.한눈.때.length && vs.every((r) => r.length === 3 && r[0].w && r[0].v > r[1].v && r[0].v > r[2].v), `비교 한 표: 예보한 때마다 밤예보 AI가 두 상대보다 높음 ${JSON.stringify(vs)}`);
@@ -641,7 +641,7 @@ const sc1 = await pc.innerText('[data-act="scene"][data-n="1"]');
 ok(/\d+월 \d+일 밤, 1시간 뒤 (큰길 붐빔 예보|붐빔 예보)와 골목 가게 빈자리/.test(sc1) && !/어젯밤/.test(sc1), `장면 1 제목 = 시연 밤 날짜(${sc1.replace(/\s+/g, " ")})`);
 const say1 = (await pc.innerText(".say")).replace(/\s+/g, " ");
 ok(/볼 것/.test(say1) && /AI가 한 일/.test(say1) && /좋은 점/.test(say1), "장면 설명 세 칸");
-ok(/경보 정확도 \d+%/.test(say1) && /1시간 전 붐빔 예보 · 지난주 그대로 예측 \d+% · 잘못된 경보 비율 약 \d+배 낮음/.test(say1) && /밤예보 AI \d+%/.test(say1) && /지난주 그대로 예측 \d+%/.test(say1) && !/오보|임계성공지수/.test(say1), `장면 1 좋은 점: 경보 정확도·잘못된 경보 비율 배수, 기존 방식 뜻은 안 씀(12/16 기획자 20:31·20:36) ${say1.slice(-160)}`);
+ok(/경보 정확도 \d+%/.test(say1) && /1시간 전 붐빔 예보 · 생활인구만 볼 때 \d+% · 잘못된 경보 비율 \d+%\(생활인구만 볼 때 \d+%\)/.test(say1) && /밤예보 AI \d+%/.test(say1) && /생활인구만 볼 때 \d+%/.test(say1) && !/오보|임계성공지수/.test(say1), `장면 1 좋은 점: 경보 정확도·잘못된 경보 비율, 생활인구만 볼 때와 견줌(12/18 밤 발표 PDF와 같게) ${say1.slice(-160)}`);
 ok(await pc.locator('[data-act="rec"]').count() === 0, "녹화본 파일 없으면 단추 안 보임");
 // 영상이 빠졌는지 발표 전에 알게 회색 「녹화본 없음」(#63 점검 22)
 ok((await pc.innerText(".norec").catch(() => "")) === "녹화본 없음", "녹화본 파일 없으면 회색 「녹화본 없음」");

@@ -43,7 +43,7 @@ const SCENES = [
       // 대표 성적 한 벌(score.js top, 첫 화면·서울시 화면과 같은 말): 1시간 전 붐빔 예보 경보 정확도(지난주 그대로 예측) · 잘못된 경보 비율 배수, 지난주 그대로 예측의 뜻은 /ai에만
       //   「서울 생활인구만 볼 때」와 견주던 옛 분기는 뺌(같은 AI를 화면마다 다른 상대와 견주면 36%냐 79%냐 헷갈림)
       const T = SC.top(V);
-      if (T) return { n: `경보 정확도 ${T.acc}%`, t: `1시간 전 붐빔 예보 · ${SC.OLD} ${T.accOld}% · 잘못된 경보 비율 약 ${T.k}배 낮음`, bars: [["밤예보 AI", T.far, `${T.far}%`], [SC.OLD, T.farOld, `${T.farOld}%`]], bt: `잘못된 경보 비율(붐빈다 했는데 붐비지 않은 비율) · ${SC.TESTED}` };
+      if (T) return { n: `경보 정확도 ${T.acc}%`, t: `1시간 전 붐빔 예보 · ${SC.CMP} ${T.accOld}% · 잘못된 경보 비율 ${T.far}%(${SC.CMP} ${T.farOld}%)`, bars: [["밤예보 AI", T.far, `${T.far}%`], [SC.CMP, T.farOld, `${T.farOld}%`]], bt: `잘못된 경보 비율(붐빈다 했는데 붐비지 않은 비율) · ${SC.TESTED}` };
       if (A && Sx && Sx.헛경보 > A.헛경보) return { n: `잘못된 경보 ${num(Sx.헛경보)} : ${num(A.헛경보)}`, t: `서울시 혼잡도 예측 ${num(Sx.헛경보)}번, 밤예보 AI ${num(A.헛경보)}번 · 실시간 ${D.시험밤}밤 · 혼잡 단계 맞힘 서울시 ${Math.round(Sx.같음)}%, 밤예보 AI ${Math.round(A.같음)}%`, bars: [["밤예보 AI", A.헛경보, `${num(A.헛경보)}번`], ["서울시 혼잡도 예측", Sx.헛경보, `${num(Sx.헛경보)}번`]], bt: `잘못된 경보(붐빈다 했는데 붐비지 않음) · 서울시 실시간 도시데이터 ${D.시험밤}밤` }; // 받침 근거(48주 검증 틀린 예보 63% 적음)는 AI 검증 결과 페이지에
       return a && fl ? { n: `${Math.round(a.맞음 / 10)}번 대 ${Math.round(fl.맞음 / 10)}번`, t: "저녁 6시 「오늘 밤 붐빔」 예보 10번 중 맞은 수, AI 대 AI 없이 흐름만 따라가기", s: `잘못된 경보 ${num(a.헛경보)}번 대 ${num(fl.헛경보)}번${NB(V) ? ` · 새로 붐빌 곳을 저녁 6시에 미리 잡음 ${num(NB(V).ai)}개 대 ${num(NB(V).흐름)}개(${NB(V).이름 || "겨울·봄 24주"})` : ""} · 학습에 안 쓴 ${V.가을.이름}` } : null; },
     acts: () => [`<a class="act" href="/city?r=${esc(ROOM)}#today" target="_blank" rel="noopener">서울시 화면 「오늘 밤」 열기</a>`, scanBox()] },

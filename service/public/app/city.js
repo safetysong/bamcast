@@ -672,7 +672,7 @@ function accLine() {
   if (!S.V) return S.vBad ? "검증 숫자는 「AI 검증 결과」에 있어요" : "검증 숫자 불러오는 중";
   const T = SC.top(S.V);
   if (!T) return "검증 숫자는 「AI 검증 결과」에 있어요";
-  return `1시간 전 붐빔 예보 경보 정확도 <b>${T.acc}%</b>(${SC.OLD} ${T.accOld}%) · 잘못된 경보 비율 약 ${T.k}배 낮음 · ${SC.TESTED}`;
+  return `1시간 전 붐빔 예보 경보 정확도 <b>${T.acc}%</b>(${SC.CMP} ${T.accOld}%) · 잘못된 경보 비율 ${T.far}%(${SC.CMP} ${T.farOld}%) · ${SC.TESTED}`;
 }
 // 실시간 밤: 이 밤 시연 시각까지 예보와 실제 차이(평소 대비 %p 평균, 실제가 있는 시각만)
 function rtAcc(d, hi) {

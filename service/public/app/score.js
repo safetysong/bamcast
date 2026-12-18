@@ -20,18 +20,20 @@ export const part = (a, b) => { if (!(b > 0)) return "–"; const r = a / b; for
 export const cut = (e) => Math.round((1 - e.ai.틀린예보 / e.지속성.틀린예보) * 100);
 export const times = (a, b) => (b > 0 ? (Math.round((a / b) * 10) / 10).toFixed(1) : "–");
 export const pct = (x) => `${Math.round(x)}%`;
-// 12/16 기획자 지시, 기존 방식(지난주 같은 시각 인원 그대로)의 뜻은 AI 검증 화면(/ai)에 적음
-//   첫 화면·진행판 큰 숫자: 1시간 앞 붐빔 예보의 경보 정확도(경보맞음)와 잘못된 경보 비율(오보율) 배수, 견줄 상대는 verify.json 「한눈.때[].지난주」(기존 방식)
+// 12/16 첫 판은 지난주 그대로 예측과 견줌, 12/18 밤 발표 PDF와 같게 생활인구만 볼 때와 견줌(아래 CMP)
+//   첫 화면·진행판 큰 숫자: 1시간 앞 붐빔 예보의 경보 정확도(경보맞음)와 잘못된 경보 비율(오보율) 배수, 견줄 상대는 verify.json 「한눈.때[].지속성」(생활인구만 볼 때)
 //   값이 모자라거나 배수가 1.5배 아래면 null(옛 판 숫자로 돌아감)
 // 견줄 상대 이름: 무엇과 견줬는지 이름만 보고 알게(지난주 같은 요일·같은 시각 인원을 그대로 쓰는 예측, verify.json 한눈.뜻.지난주)
 export const OLD = "지난주 그대로 예측";
-export const top = (V) => { const e = pick(V, /1시간/), a = e && e.ai, b = e && e.지난주;
+// 12/18 밤: 대표 숫자의 견줄 상대를 발표 PDF와 같게(서울 생활인구만 볼 때, 89% 대 79%, 잘못된 경보 비율 11% 대 21%), 지난주 그대로 예측은 AI 검증 표에만
+export const CMP = "생활인구만 볼 때";
+export const top = (V) => { const e = pick(V, /1시간/), a = e && e.ai, b = e && e.지속성;
   if (!a || !b || !(a.오보율 > 0) || !(b.오보율 >= a.오보율 * 1.5) || !(hit(a) > hit(b))) return null;
-  return { acc: Math.round(hit(a)), accOld: Math.round(hit(b)), far: Math.round(a.오보율), farOld: Math.round(b.오보율), k: Math.round(b.오보율 / a.오보율), how: (V.한눈.뜻 && V.한눈.뜻.지난주) || "" }; };
+  return { acc: Math.round(hit(a)), accOld: Math.round(hit(b)), far: Math.round(a.오보율), farOld: Math.round(b.오보율), k: Math.round(b.오보율 / a.오보율), how: (V.한눈.뜻 && V.한눈.뜻.지속성) || BASE_HOW }; };
 // 맨 위 한 줄(첫 화면·검증·서울시 화면)
 export const title = (e) => `저녁 6시에 낸 그날 밤 예보, 더 까다로운 상대 「${BASE}」와 견줘도 틀린 예보 ${cut(e)}% 적음`;
-// 대표 숫자 한 줄(첫 화면·서울시·둘러보기·시연 관리자 화면이 같은 말): 1시간 전 붐빔 예보, 지난주 그대로 예측과 견줌
-export const topLine = (V) => { const T = top(V); return T ? `1시간 전 붐빔 예보 경보 정확도 ${T.acc}%(${OLD} ${T.accOld}%) · 잘못된 경보 비율 약 ${T.k}배 낮음` : ""; };
+// 대표 숫자 한 줄(첫 화면·서울시·둘러보기·시연 관리자 화면이 같은 말): 1시간 전 붐빔 예보, 생활인구만 볼 때와 견줌
+export const topLine = (V) => { const T = top(V); return T ? `1시간 전 붐빔 예보 경보 정확도 ${T.acc}%(${CMP} ${T.accOld}%) · 잘못된 경보 비율 ${T.far}%(${CMP} ${T.farOld}%)` : ""; };
 // 한 줄 요약(첫 화면·시연 관리자 화면·둘러보기)
 export const line = (e) => `경보 정확도 ${pct(hit(e.ai))}(${BASE} ${pct(hit(e.지속성))}) · 잘못된 경보 ${part(e.ai.오보, e.지속성.오보)}`;
 // 큰 숫자 셋(서울시 화면·AI 검증 같은 칸): [큰 글, 작은 단위, 이름표, 아래 비교 줄]

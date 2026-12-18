@@ -349,7 +349,7 @@ P.pv = { via: { l: "「할인 등록」 누르기", done: () => !!doc("owner")?.
 P.seoul = { t: "밤 10시, 손님은 서울 번화가 10곳 예보부터 봐요",
   see: "서울 지도 위 번화가 10곳의 23시 붐빔 예보, 동네마다 평소보다 몇 %",
   ai: () => [[B.ai1, "저녁 6시에 그 밤을 다시 예보하고, 밤에는 1시간마다 지금 인구를 넣어 고쳐요"]],
-  good: () => { const k = SC.top(T.V); return k ? { n: `${k.acc}%`, u: "경보 정확도", cap: `1시간 전 붐빔 예보, 잘못된 경보 비율은 ${SC.OLD}보다 약 ${k.k}배 낮음(${SC.OLD} 경보 정확도 ${k.accOld}%)`, short: `경보 정확도 ${k.acc}%, 잘못된 경보 비율 약 ${k.k}배 낮음` } : null; },
+  good: () => { const k = SC.top(T.V); return k ? { n: `${k.acc}%`, u: "경보 정확도", cap: `1시간 전 붐빔 예보, ${SC.CMP} ${k.accOld}% · 잘못된 경보 비율 ${k.far}%(${SC.CMP} ${k.farOld}%)`, short: `경보 정확도 ${k.acc}%(${SC.CMP} ${k.accOld}%)` } : null; },
   holes: () => ({ guest: [".smap"] }) };
 P.hero = { via: { l: "붐빌 동네 종로·을지로 누르기", done: () => { const d = doc("guest"); return !!d?.querySelector("section.hero") && !d.querySelector(".smap"); }, run: async () => { await tap("guest", '.arow[data-a="종로·을지로"]'); label("guest", "손님 앱 · 종로·을지로"); await waitFor("guest", "section.hero"); } },
   t: "종로·을지로, 23시 큰길 붐빔과 골목 빈자리",

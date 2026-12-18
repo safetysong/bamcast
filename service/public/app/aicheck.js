@@ -16,15 +16,15 @@ function head(V) {
   const H = V.한눈, e = SC.pick(V), T = SC.top(V);
   if (!e || !e.지속성) return headOld(V);
   // 12/17 새벽 화면 점검: 첫 화면 89% 카드의 「자세히 보기」로 오면 맨 위가 76%라 다른 숫자로 읽힘 → 첫 화면과 같은 숫자 셋을 맨 위에(같은 기준·같은 말)
-  const e1 = SC.pick(V, /1시간/), o1 = e1 && e1.지난주;
+  const e1 = SC.pick(V, /1시간/), o1 = e1 && e1.지속성;
   const tk = T && o1 ? `<section class="topk" id="topdef" aria-label="1시간 전 붐빔 예보">
       <p class="tkh">1시간 전 붐빔 예보 · ${esc(SC.TESTED)}</p>
       <div class="big3">
-        <div><p class="l">경보 정확도</p><p class="v">${T.acc}<small>%</small></p><p class="c">${SC.OLD} ${T.accOld}%</p></div>
-        <div><p class="l">잘못된 경보 비율</p><p class="v">약 ${T.k}배<small>낮음</small></p><p class="c">밤예보 AI ${T.far}% · ${SC.OLD} ${T.farOld}%</p></div>
-        <div><p class="l">밤 인원 예보 정확도</p><p class="v">${Math.round(e1.ai.인원정확도)}<small>%</small></p><p class="c">${SC.OLD} ${Math.round(o1.인원정확도)}%</p></div>
+        <div><p class="l">경보 정확도</p><p class="v">${T.acc}<small>%</small></p><p class="c">${SC.CMP} ${T.accOld}%</p></div>
+        <div><p class="l">잘못된 경보 비율</p><p class="v">${T.far}<small>%</small></p><p class="c">${SC.CMP} ${T.farOld}%</p></div>
+        <div><p class="l">밤 인원 예보 정확도</p><p class="v">${e1.ai.인원정확도.toFixed(1)}<small>%</small></p><p class="c">${SC.CMP} ${o1.인원정확도.toFixed(1)}%</p></div>
       </div>
-      <p class="def">${SC.OLD}: ${esc(T.how)}</p>
+      <p class="def">${SC.CMP}: ${esc(T.how)}</p>
     </section>` : "";
   // 비교 상대 둘을 한 표에: 화면마다 다른 숫자로 읽히지 않게(첫 화면 89%·지난주 36%, 그 밖 숫자도 모두 이 표의 칸)
   const L = (x) => (x ? SC.pct(SC.hit(x)) : "–");
@@ -33,7 +33,7 @@ function head(V) {
   return `<p class="eb">AI 검증 결과 · 붐빔 예보 AI</p>
     ${tk}
     <h1>언제 내도, 견준 두 방법보다 밤예보 AI가 붐빔을 더 잘 맞혀요</h1>
-    <p class="how">경보 정확도(「붐빔」 경보가 실제로 맞은 비율) · AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${dotd(V.가을.첫밤)}~${dotd(V.가을.끝밤)}) ${num(H.칸)}개(동·시간) · ${SC.OLD}: ${esc((T && T.how) || "지난주 같은 요일·시각 인원을 그대로 씀")} · ${SC.BASE}: ${SC.BASE_HOW}</p>
+    <p class="how">경보 정확도(「붐빔」 경보가 실제로 맞은 비율) · AI가 학습하지 않은 ${esc(V.가을.이름)} ${V.가을.밤}밤(${dotd(V.가을.첫밤)}~${dotd(V.가을.끝밤)}) ${num(H.칸)}개(동·시간) · ${SC.OLD}: ${esc((H.뜻 && H.뜻.지난주) || "지난주 같은 요일·시각 인원을 그대로 씀")} · ${SC.BASE}: ${SC.BASE_HOW}</p>
     ${tbl}
     <p class="row3">1시간 앞은 지금 인원이 많은 것을 알려 줘 「${SC.BASE_SHORT}」도 ${L(e1 && e1.지속성)}로 높지만 AI는 ${L(e1 && e1.ai)}, 일찍 낼수록 차이가 커져 낮 12시에는 ${L((SC.pick(V, /낮 12시/) || {}).ai)} 대 ${L((SC.pick(V, /낮 12시/) || {}).지속성)}</p>
     <p class="def">경보 정확도: ${esc(H.뜻.경보맞음 || "")} · 잘못된 경보: ${esc(H.뜻.잘못된경보 || "")} · 밤 인원 예보 정확도: ${esc(H.뜻.인원정확도)}</p>
@@ -218,7 +218,7 @@ function three(V) {
   return `<section class="sec"><div class="sh"><h2>이 서비스의 AI 셋</h2><p>서울 열린데이터광장 데이터로 배운 예보 AI 둘, 행사를 찾고 안내 글을 쓰는 AI 하나</p></div>
     <div class="ai3">
       <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 실시간 도시데이터 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울시 실시간 도시데이터로 배움)</p>
-        ${(() => { const T = SC.top(V); return T ? `<p class="n">${T.acc}%<small>경보 정확도</small></p><p class="c">1시간 전 붐빔 예보, ${SC.OLD} ${T.accOld}% · 잘못된 경보 비율 약 ${T.k}배 낮음 · ${esc(SC.TESTED)}</p>` : `<p class="n">${V.저녁6시.줄[0].맞음}%<small>경보 정확도</small></p><p class="c">저녁 6시 붐빔 예보, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p>`; })()}</div>
+        ${(() => { const T = SC.top(V); return T ? `<p class="n">${T.acc}%<small>경보 정확도</small></p><p class="c">1시간 전 붐빔 예보, ${SC.CMP} ${T.accOld}% · 잘못된 경보 비율 ${T.far}%(${SC.CMP} ${T.farOld}%) · ${esc(SC.TESTED)}</p>` : `<p class="n">${V.저녁6시.줄[0].맞음}%<small>경보 정확도</small></p><p class="c">저녁 6시 붐빔 예보, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p>`; })()}</div>
       <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">수도권 생활이동(OA-22300) ${esc(G.배운밤)}으로 학습, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
         <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 고른 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · <a class="inl" href="#home">어떻게 만들었나 ↓</a></p></div>
       <div class="card"><span class="badge cl">밤 비서 AI</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유를 씀</p>
