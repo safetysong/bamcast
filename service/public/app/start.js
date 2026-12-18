@@ -656,20 +656,7 @@ CH[1][3] = "";
 try { picture(d, V); } catch (x) { console.error(x); }
 try { proof(v); } catch (x) { console.error(x); }
 try { GA = v?.귀가?.줄?.find((r) => r.종류 === "ai") || null; } catch { GA = null; }
-// 첫 화면 숫자 카드: 경보 정확도와 잘못된 경보 비율 배수(verify.json 「한눈」 1시간 앞, /app/score.js top, 손으로 쓴 숫자 없음)
-// 12/16 20:36 기획자: 기존 방식이 무엇인지는 첫 화면에 쓰지 않고 AI 검증 결과(/ai)에만
-try {
-  const T = SC.top(v);
-  if (T) {
-    $("p1a").textContent = T.acc; $("p1b").textContent = `약 ${T.k}배`;
-    $("p1av").textContent = `${SC.OLD} ${T.accOld}%`;
-    const mx = Math.max(T.far, T.farOld, 1);
-    $("p1b1").style.width = `${Math.max(3, (T.far / mx) * 100)}%`; $("p1b1t").textContent = `${T.far}%`;
-    $("p1b2").style.width = `${Math.max(3, (T.farOld / mx) * 100)}%`; $("p1b2t").textContent = `${T.farOld}%`;
-    $("p1c").textContent = SC.TESTED;
-    $("proof1").hidden = false;
-  }
-} catch (x) { console.error(x); }
+// 첫 화면 오른쪽 위 칸은 12/18 23시부터 고정 글(번화가 몰림 → 골목 가게 매출 증가, start.html)
 try { build(V); } catch (x) { console.error(x); }
 st.classList.add("ready");
 window.__render = (x) => { t = x; render(x); paintPlay(); };   // 시험용: 원하는 시각의 모습
