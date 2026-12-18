@@ -366,9 +366,9 @@ await city.goto(`${BASE}/city?r=${ROOM}#today`);
 await city.waitForSelector(".band h2");
 // 띠 제목 = 판단, 사람 수를 같이 적어 「줄어드는데 왜 붐빔?」을 막음(#63 점검 6)
 ok(/종로·을지로, 23시 약간 붐빔 예상\s*[\d.]+만 명 · 평소 금요일보다 \+17%/.test(await city.innerText(".band h2")), `띠: 종로·을지로 23시 약간 붐빔 예상 n만 명 +17%(9/11 1시간 뒤 예보) ${await city.innerText(".band h2")}`);
-// 띠 둘째 줄 「왜」: 흰 알약 대신 얇은 선으로 나눈 근거 한 줄(#63 점검 20), 띠 안에서 단추처럼 보이는 것은 제안 단추 하나
-ok(/AI\s*밤에 다시 예보 · 낮 12시 \+\d+% → \+17%/.test(await city.innerText(".band .why")) && /22시 실제 \+\d+%/.test(await city.innerText(".band .why")), `띠 왜: 낮 12시 → 1시간 전 +17% · 22시 실제 ${await city.innerText(".band .why")}`);
-ok(await city.evaluate(() => [...document.querySelectorAll(".band .why span")].every((e) => getComputedStyle(e).backgroundColor === "rgba(0, 0, 0, 0)")), "띠 근거 칩은 바탕 없음(단추처럼 안 보임)");
+// 12/18 맨 위 상황 줄 세 칸: 붐빔 예보 칸에 밤에 다시 예보한 값, 22시 실제는 그래프에만(위에 겹쳐 두지 않음)
+ok(/밤에 다시 예보 · 낮 12시 예보 \+\d+% → \+17%/.test(await city.innerText(".band .kc1")) && !/22시 실제/.test(await city.innerText(".band")), `상황 줄: 낮 12시 → 1시간 전 +17%, 실제는 그래프에 ${await city.innerText(".band .kc1")}`);
+ok((await city.$$(".band .kc")).length === 3 && /^구청 할 일/.test(await city.innerText(".band .kc3")), "상황 줄 세 칸: 붐빔 예보 · 골목 가게 · 구청 할 일");
 { // 손님 폰도 같은 시각: 낮 12시 예보에서 올림 + 띠는 「지금」 칸 하나만 칠함(12/17: 23시 테두리·점선이 무슨 뜻인지 모르겠다는 지적으로 뺌)
   const vv = await page(PHONE, "22시 손님");
   await vv.goto(`${BASE}/?r=${ROOM}`);

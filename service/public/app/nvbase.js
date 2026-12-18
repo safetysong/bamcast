@@ -15,10 +15,21 @@ export const onNvBad = (f) => BAD.add(f);
 // 기기가 벡터 지도를 못 쓰면(네이버가 막는 그래픽 장치, 하드웨어 가속 꺼짐) 밝은 그림 타일로 떨어짐 → 그 지도만 타일을 어둡게 거름
 if (typeof document !== "undefined" && !document.getElementById("nvdark")) {
   const st = document.createElement("style"); st.id = "nvdark";
-  st.textContent = '.nvlite img[src*="pstatic.net"]{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}';
+  // nvwait: 다크 스타일이 그려지기 전(밝은 기본 지도가 1~2초 보임, 12/18 지적)에는 지도를 감추고 어두운 바탕만 보임
+  st.textContent = '.nvlite img[src*="pstatic.net"]{filter:invert(1) hue-rotate(180deg) brightness(.95) contrast(.9) saturate(.6)}.nvwait{opacity:0!important}.nvshow{transition:opacity .3s}';
   document.head.appendChild(st);
 }
-export const nvDarkCheck = (map, el) => setTimeout(() => { if (el && !el.querySelector("canvas")) el.classList.add("nvlite"); }, 2500);
+// 지도를 만든 바로 뒤 부름: 다크 스타일(벡터 지도)이 첫 그림을 다 그린 뒤(멈춤 idle + 0.4초)에 보이게, 벡터가 안 되면(그림 타일) 어둡게 거른 뒤 보이게, 늦어도 4초
+export const nvDarkCheck = (map, el) => {
+  if (!el) return;
+  el.classList.add("nvwait", "nvshow");
+  let shown = false;
+  const show = () => { if (!shown) { shown = true; el.classList.remove("nvwait"); } };
+  const nm = window.naver && window.naver.maps;
+  if (nm && nm.Event) { const h = nm.Event.addListener(map, "idle", () => { if (el.querySelector("canvas")) { nm.Event.removeListener(h); setTimeout(show, 400); } }); }
+  setTimeout(() => { if (!el.querySelector("canvas")) { el.classList.add("nvlite"); setTimeout(show, 300); } }, 2500);
+  setTimeout(show, 4000);
+};
 export function nvLoad() {
   if (P) return P;
   P = new Promise((ok, no) => {
