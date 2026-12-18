@@ -316,7 +316,7 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 
 /* 아래: 화면 바로 열기 */
 /* 사업화 계획: 기획안 7장 숫자 그대로(12/16 밤) */
-/* 서울 열린데이터광장 데이터와 다른 점(12/17 제안 1, 서울시 이름은 서울시 실시간 도시데이터 안내 그대로) */
+/* 서울 열린데이터광장 데이터 활용 방법(12/18 밤, 서울시 이름은 서울시 실시간 도시데이터 안내 그대로) */
 .diff { max-width: 1240px; margin: 0 auto; padding: 40px max(4vw, 16px) 0; }
 .diff .dfh p { font-size: 16px; font-weight: 700; color: var(--moon); }
 .diff h2 { font-size: clamp(24px, 3vw, 34px); font-weight: 800; letter-spacing: -0.02em; line-height: 1.25; margin-top: 4px; }
@@ -347,7 +347,8 @@ h1 { font-size: clamp(32px, min(4.1vw, 6.4svh), 58px); line-height: 1.15; letter
 .dsb .dfn { color: var(--moon2); }
 .dsn { background: var(--r1); }
 .dsn em { font-style: normal; font-size: clamp(28px, 2.6vw, 36px); font-weight: 800; letter-spacing: -0.02em; color: #2DD4BF; line-height: 1.1; white-space: nowrap; }
-.diff > .dfe { margin-top: 14px; font-size: 17px; font-weight: 800; color: #2DD4BF; }
+.diff > .dfe { margin-top: 14px; font-size: 16px; font-weight: 600; line-height: 1.6; color: var(--t2); }
+.diff > .dfe b { font-weight: 800; color: #5EEAD4; }
 @media (max-width: 860px) { .dth { display: none; } .dtr { grid-template-columns: minmax(0, 1fr); gap: 6px; padding-bottom: 8px; } }
 @media (max-width: 860px) { .dfg { grid-template-columns: minmax(0, 1fr); } }
 .biz { max-width: 1240px; margin: 0 auto; padding: 40px max(4vw, 16px) 8px; }
@@ -644,9 +645,9 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
   </div></div>
 
   <section class="diff" aria-labelledby="diffH">
-    <div class="dfh"><p>서울 열린데이터광장 데이터와 다른 점</p><h2 id="diffH">서울 열린데이터광장 데이터는 지금을 보여 주고, 밤예보 AI는 앞을 예보해요</h2></div>
-    <div class="dft" role="table" aria-label="서울 열린데이터광장 데이터와 밤예보 AI 비교">
-      <div class="dtr dth" role="row"><p role="columnheader">서울 열린데이터광장 데이터가 주는 것</p><p role="columnheader">밤예보 AI가 더한 것</p><p role="columnheader">검증 결과</p></div>
+    <div class="dfh"><p>서울 열린데이터광장 데이터 활용 방법</p><h2 id="diffH">서울 열린데이터광장 데이터 3종을 AI가 배워 밤을 미리 예보해요</h2></div>
+    <div class="dft" role="table" aria-label="서울 열린데이터광장 데이터 활용 방법">
+      <div class="dtr dth" role="row"><p role="columnheader">활용한 데이터</p><p role="columnheader">밤예보 AI 활용 방법</p><p role="columnheader">검증 결과</p></div>
       <div class="dtr" role="row">
         <div class="dtc dsa" role="cell"><p class="dfn">서울 생활인구</p><b>동네별·시간별 인구 기록</b><span>2017년부터 쌓인 지난 기록</span></div>
         <div class="dtc dsb" role="cell"><p class="dfn">붐빔 예보 AI</p><b>기록을 배워 밤 붐빔을 미리 경보</b><span>낮 12시·저녁 6시·1시간 전에 동네마다</span></div>
@@ -659,12 +660,12 @@ button.card { font: inherit; color: inherit; text-align: left; cursor: pointer; 
       </div>
       <div class="dtr" role="row">
         <div class="dtc dsa" role="cell"><p class="dfn">수도권 생활이동</p><b>어디서 어디로 옮겨 갔는지</b><span>지난 이동 기록</span></div>
-        <div class="dtc dsb" role="cell"><p class="dfn">귀가 예보 AI</p><b>새벽 귀가 방향을 미리 알아 합승 출발편</b><span>새벽 1시쯤 자치구마다 귀가 인원</span></div>
-        <div class="dtc dsn" role="cell"><em>81%</em><span>연 출발편 중 실제로 모인 비율<br>지난주 같은 요일 그대로 66%</span></div>
+        <div class="dtc dsb" role="cell"><p class="dfn">귀가 예보 AI</p><b>새벽 귀가 방향을 미리 알아 택시 합승 연결</b><span>새벽 1시쯤 자치구마다 귀가 인원</span></div>
+        <div class="dtc dsn" role="cell"><em>81%</em><span>AI가 만든 합승 중 3명 이상 모인 비율<br>지난주 같은 요일 그대로 66%</span></div>
       </div>
     </div>
-    <p class="dfe">큰길이 붐비기 1시간 전에 손님에게 빈자리 있는 골목 가게를 알려 드려요</p>
-    <a class="more" href="/data">서울 열린데이터광장 데이터 14종의 자세한 활용 내역 보기 →</a>
+    <p class="dfe"><b>이 외에도 11종을 활용했어요</b>: 상권분석서비스 추정매출, 단기체류 외국인, 지하철 첫차·막차, 지하철 역 위치, 지하철 시간대 승하차, 버스 정류장별 승하차, 버스 정류소 위치, 상권 영역, 상권 추정매출(행정동), S-DoT 소음 센서, 문화행사 정보</p>
+    <a class="more" href="/data">데이터 14종의 자세한 활용 내역 보기 →</a>
   </section>
 
   <section class="biz" aria-labelledby="bizH">
