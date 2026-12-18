@@ -6,6 +6,18 @@
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+// 12/18 동네 화면 두 단계: 조건 고르기 → 「추천 받기」를 눌러야 코스·쿠폰 단추가 나옴(티켓 화면이면 그대로)
+// #145(12/18): 음식 종류는 필터 줄 「음식 종류 ▾」를 눌러 판에서 고르고 「추천 받기」 → 추천 칸
+async function pickMenu(p, m) {
+  if (await p.$('[data-act="redo"]')) await p.click('[data-act="redo"]');
+  await p.click('.fbar [data-act="menus"]');
+  await p.click(`.sheet [data-act="menu"][data-m="${m}"]`);
+  await p.waitForTimeout(300);
+  await p.click('.dock [data-act="rec"]');
+  await p.waitForSelector('[data-act="take"], .empty', { timeout: 8000 });
+}
+async function toRec(p) { await p.waitForSelector('[data-act="take"], [data-act="rec"], [data-act="scan"]'); if (await p.locator('[data-act="rec"]').count()) { await p.locator('[data-act="rec"]').click(); await p.waitForSelector('[data-act="take"], .empty'); } }
+
 const { chromium } = createRequire(import.meta.url)("playwright");
 // 주소는 다른 화면 시험처럼 첫 인자로도 받음(node test/이 파일 http://127.0.0.1:8788 [그림 폴더]), 예전처럼 BASE=주소 + 첫 인자 그림 폴더도 됨
 //   (주소를 첫 인자로 주면 그 주소를 그림 폴더로 여겨 「http:」 빈 폴더를 만들고 8787에 붙다 멈추던 것)
@@ -54,7 +66,7 @@ ok("가상 손님은 장면 2 누를 것 ①", (await text(pc, ".acts > li:first
 // 손님 폰: 보내기 전 코스
 const v = await page(PHONE, "손님");
 await v.goto(`${BASE}/?r=${ROOM}`);
-await v.waitForSelector('[data-act="take"]');
+await toRec(v); await v.waitForSelector('[data-act="take"]');
 const first = () => v.$eval(".course .stop .nm", (e) => e.innerText);
 // #121 가게 넓히기 뒤: 1차는 밥집, 2차는 술집(course.js) → 2명 아무거나 첫 가게는 우기식당
 ok("보내기 전 손님 첫 가게 우기식당 을지로점", (await first()) === "우기식당 을지로점", await first());
@@ -97,8 +109,7 @@ ok("손님: 2차도 자리만큼 나눔(참프루 2차 7석 다 차서 2차는 �
 ok("손님 폰 가로 넘침 없음(390)", (await wide(v)) <= 0);
 await v.evaluate(() => document.querySelector(".mainout.full")?.scrollIntoView({ block: "center" }));
 if (OUT) await v.screenshot({ path: `${OUT}/2_손님_자리찬곳.png` });
-await v.click('[data-act="menus"]'); // #63: 메뉴는 「메뉴 ▾」 아래 판에서 고름
-await v.click('[data-act="menu"][data-m="한식"]');
+await pickMenu(v, "한식");
 // #121 가게 넓히기 뒤 22시엔 우기식당이 자리 차도 다른 골목 한식집(대동옥 등)이 있어 한식 코스가 나옴(그 전 #118엔 코스 없음)
 await v.waitForFunction(() => document.querySelector(".course .stop .nm")?.innerText && document.querySelector(".course .stop .nm").innerText !== "우기식당 을지로점", null, { timeout: 5000 }).catch(() => {});
 ok("손님 한식: 자리 찬 우기식당 대신 다른 골목 한식집으로 코스", !!(await v.$('[data-act="take"]')) && (await first().catch(() => "")) !== "우기식당 을지로점" && !!(await first().catch(() => "")), await first().catch(() => ""));
@@ -120,6 +131,7 @@ ok("손님 가게 목록: 자리 찬 우기식당은 만석처럼 뒤로(빈자�
 ok("360 가게 목록 가로 넘침 없음", (await wide(v360)) <= 0);
 const en = await page({ ...PHONE, locale: "en-US" }, "손님 영어");
 await en.goto(`${BASE}/?r=${ROOM}`);
+await toRec(en); // #145: 「자리 찬 곳은 뺐어요」 줄은 추천 칸에
 await en.waitForSelector(".mainout.full", { timeout: 8000 }).catch(() => {});
 const enl = await text(en, ".mainout.full");
 ok("영어: 자리 찬 줄", /^Skipped places already filled by incoming guests: \S/.test(enl) && !/[가-힣]/.test(enl), enl);
@@ -182,9 +194,8 @@ await city.click('[data-act="jump"][data-t="stats"]');
 ok("통계 자리: 일·월·년 통계와 서울시 건의", await city.waitForSelector("#stats .stiles", { timeout: 8000 }).then(() => true).catch(() => false) && /일·월·년 통계/.test(await text(city, "#stats .sth")), await text(city, "#stats .sth"));
 
 // 손님이 직접 티켓 → 가상 수는 그대로(메뉴를 아무거나로 돌려 받음)
-await v.click('[data-act="menus"]');
-await v.click('[data-act="menu"][data-m=""]');
-await v.waitForSelector('[data-act="take"]', { timeout: 8000 });
+await pickMenu(v, "");
+await toRec(v); await v.waitForSelector('[data-act="take"]', { timeout: 8000 });
 await v.click('[data-act="take"]');
 await v.waitForSelector(".tk", { timeout: 8000 });
 await pc.waitForFunction(() => /쿠폰 받은 팀\s*4팀 · 가상 3팀 포함/.test(document.querySelector(".nums")?.innerText.replace(/\s+/g, " ") || ""), null, { timeout: 8000 }).catch(() => {});
@@ -208,10 +219,9 @@ await pc.click('[data-act="reset"]');
 await pc.waitForFunction(() => !document.querySelector(".crowd ol") && /티켓\s*0팀/.test(document.querySelector(".nums")?.innerText.replace(/\s+/g, " ") || ""), null, { timeout: 8000 }).catch(() => {});
 ok("처음 상태로: 목록 없음, 티켓 0팀", !(await pc.$(".crowd ol")) && !/가상/.test(await text(pc, ".nums")), await text(pc, ".nums"));
 await v.goto(`${BASE}/?r=${ROOM}`);
-await v.waitForSelector('[data-act="take"]');
+await toRec(v); await v.waitForSelector('[data-act="take"]');
 // 한식으로 다시 고름 → 한식 1차였던 우기식당(가상 손님으로 자리 참)이 처음 상태로 뒤 다시 1차
-await v.click('[data-act="menus"]');
-await v.click('[data-act="menu"][data-m="한식"]');
+await pickMenu(v, "한식");
 await v.waitForFunction(() => document.querySelector(".course .stop .nm")?.innerText === "우기식당 을지로점", null, { timeout: 5000 }).catch(() => {});
 ok("처음 상태로 뒤 손님(한식) 첫 가게 다시 우기식당 을지로점·자리 찬 줄 없음", (await first().catch(() => "")) === "우기식당 을지로점" && (await v.$$(".mainout.full")).length === 0, await first().catch(() => ""));
 

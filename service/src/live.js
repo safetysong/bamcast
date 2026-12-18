@@ -1,7 +1,7 @@
 // 공용 저장소(본선 MVP, 12/08): 방문객 폰·사장님 앱·서울시 PC가 같은 값을 봄, Cloudflare Durable Object 하나(이름 "live") 안의 SQLite
 //   가게 상태: 골목 참여 가게(shops.json street 골목)마다 사장님 앱이 올린 여유·보통·만석, 빈자리, 혜택, 혜택 시간
 //   쿠폰: 방문객이 받으면 그 가게 빈자리를 인원만큼 잡아 둠, 사장님 앱이 QR(또는 글자 6개)을 찍으면 사용 완료와 청구 1,000원
-//   귀가: 같은 방향·출발편·성별 신청을 2~3명씩 묶음(동의한 방향·성별만 받음, 6시간 지나면 지움, 서울시 화면에는 성별 안 보임)
+//   귀가: 같은 방향·출발편·성별 신청을 2~3명씩 묶음(본인 인증한 폰만, 성별은 인증 결과로만, 6시간 지나면 지움, 서울시 화면에는 성별 안 보임)
 //   시연 시각: 서울시 화면에서 바꾸면 모든 폰의 추천·혜택 시간이 그 시각 기준으로 바뀜
 // 모든 쓰기는 고를 수 있는 값만 받음(자유 글 없음), 한 사람(IP)이 5분에 40번 넘게 쓰면 막음
 // 이 파일은 Cloudflare 전용 기능을 쓰지 않음: sql.exec(쿼리, ...값) → 행 배열만 받으면 돌아가서 node 시험(node:sqlite)에서도 그대로 씀
@@ -23,6 +23,9 @@ export const STATUS = ["여유", "보통", "만석"];
 export const OFFER = [2000, 1000, 0];
 export const SLOTS = ["1:00", "1:30", "2:00"];
 export const GENDERS = ["여", "남"];
+// 합승 성별은 손님이 고르지 않고 휴대폰 본인 인증 결과로만 정함(고르게 두면 다른 성별로 속여 들어올 수 있음, 12/18)
+//   실제 서비스는 통신사 본인확인 결과의 성별, 시연판은 통신사 연결이 없어 대역: 누가 인증해도 시연 계정(여성)
+export const ID_DEMO_GENDER = "여";
 export const AREA = "종로·을지로"; // 시연 상권(기획안 시범 1순위, 밤 외국인 14.4%), 기획자 12/10 지시로 홍대·합정에서 바꿈
 export const FEE = 1000; // 사용 완료 1건 청구
 // 새 앱(12/08 처음부터 설계): 손님이 계산대 폰의 QR(30초마다 바뀜)을 찍고 결제 금액을 넣으면 할인을 셈
@@ -118,6 +121,7 @@ const kst = (t) => new Date(t + 9 * 3600e3).toISOString().slice(11, 16);
 const hh = (h) => String(h).padStart(2, "0") + ":00";
 const won = (x) => Math.round(x).toLocaleString("ko-KR") + "원";
 const RIDE_KEEP = 6 * 3600e3, RIDE_AFTER = 3600e3, RIDE_MAX = 10 * 3600e3, MAX_COUPON = 3000, MAX_RIDE = 600, MAX_EVENT = 200;
+const VRF_KEEP = 12 * 3600e3, MAX_VRF = 600; // 본인 인증 기록: 12시간 지나면 다시 인증
 const RT_KEEP = 60 * 864e5;
 // 본선 행사장은 심사위원·팀이 같은 와이파이(한 IP)일 수 있어 넉넉히, 막는 것은 한 곳에서 몰아 누르기만
 const WRITE_LIMIT = 300, WRITE_WINDOW = 300e3;
@@ -140,6 +144,8 @@ export class LiveCore {
     q("CREATE TABLE IF NOT EXISTS shop (id TEXT PRIMARY KEY, status TEXT, seats INTEGER, offer INTEGER, hours TEXT, t INTEGER)");
     q("CREATE TABLE IF NOT EXISTS coupon (code TEXT PRIMARY KEY, shop TEXT, people INTEGER, off INTEGER, lang TEXT, hour INTEGER, t INTEGER, used INTEGER)");
     q("CREATE TABLE IF NOT EXISTS ride (id TEXT PRIMARY KEY, dir TEXT, slot TEXT, gender TEXT, grp TEXT, fake INTEGER, t INTEGER, exp INTEGER)");
+    // 본인 인증 기록: 폰에는 인증 번호만 주고 성별은 이 표에만 둠(합승 신청 때 서버가 꺼내 씀)
+    q("CREATE TABLE IF NOT EXISTS vrf (id TEXT PRIMARY KEY, gender TEXT, t INTEGER)");
     // 옛 방(exp 칸이 없던 때 만든 표)에 칸을 더함, 이미 있으면 그냥 넘어감
     try { q("ALTER TABLE ride ADD COLUMN exp INTEGER"); } catch { /* 이미 있음 */ }
     q("CREATE TABLE IF NOT EXISTS ev (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, k TEXT, text TEXT)");
@@ -576,7 +582,7 @@ export class LiveCore {
     // 18시 혜택 문구: 입구(/api/offer)만 부름(LIVE_POST에 없어 손님 앱이 직접 못 부름), 문구는 서버가 AI로 만든 것만 저장
     if (name === "offerFacts") return this.offerFacts(body);
     if (name === "planDraft") return this.planDraft(body);
-    const fn = { wait: this.waitJoin, waitPush: this.waitPush, waitOut: this.waitOut, waitCall: this.waitCall, waitSeat: this.waitSeat, waitNo: this.waitNo, shop: this.setShop, coupon: this.issue, scan: this.scan, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, mode: this.setMode, stage: this.setStage, reset: (b) => this.reset(false, b),
+    const fn = { wait: this.waitJoin, waitPush: this.waitPush, waitOut: this.waitOut, waitCall: this.waitCall, waitSeat: this.waitSeat, waitNo: this.waitNo, shop: this.setShop, coupon: this.issue, scan: this.scan, verify: this.verify, ride: this.ride, fake: this.fake, cancel: this.cancel, clock: this.setClock, mode: this.setMode, stage: this.setStage, reset: (b) => this.reset(false, b),
       claim: this.claim, ticket: (b) => this.ticket(b), crowd: this.crowd, crowdPay: this.crowdPay, check: this.check, pay: this.pay, unpay: this.unpay, status: this.ownerStatus, undo: this.undo, propose: this.propose, answer: this.answer, plan: this.plan, pause: this.pause, dm: this.dmAsk, dmr: this.dmReply }[name];
     if (!fn) return { error: "없는 요청", status: 404 };
     if (!this.allow(ip || "x")) return { error: "잠시 뒤에 다시 눌러 주세요", status: 429 };
@@ -630,14 +636,27 @@ export class LiveCore {
     return { ok: true, coupon: this.couponView(c.code), shopUsed: u, shopBill: u * FEE };
   }
 
-  // 방문객: 귀가 묶기 신청(동의한 사람만), 같은 방향·출발편·성별의 덜 찬 묶음에 먼저 들어감
+  // 방문객: 휴대폰 본인 인증(합승 전 한 번), 택시발전법 시행규칙 제11조의2(본인 여부 확인, 경형·소형·중형은 같은 성별끼리)
+  //   성별은 인증 결과로만 정함(손님이 고르는 칸 없음), 시연판은 통신사 본인확인 대신 시연 계정(여성)으로 인증
+  verify() {
+    this.sql.exec("DELETE FROM vrf WHERE t < ?", this.now() - VRF_KEEP);
+    const id = rnd(10);
+    this.sql.exec("INSERT INTO vrf (id, gender, t) VALUES (?, ?, ?)", id, ID_DEMO_GENDER, this.now());
+    this.sql.exec("DELETE FROM vrf WHERE id IN (SELECT id FROM vrf ORDER BY t DESC LIMIT -1 OFFSET ?)", MAX_VRF);
+    this.log("ride", "합승 본인 인증(시연 계정)");
+    return { verify: { id, gender: ID_DEMO_GENDER, demo: true } };
+  }
+  // 방문객: 귀가 묶기 신청(동의하고 본인 인증한 폰만), 같은 방향·출발편·인증된 성별의 덜 찬 묶음에 먼저 들어감
+  //   폰이 성별을 보내도 쓰지 않고 인증 번호(vid)로 서버 표의 성별만 씀
   //   rq: 폰이 만든 신청 번호(답이 끊겨 다시 눌러도 같은 번호라 나와 나를 묶지 않음, #62), 기록 줄에는 방향을 남기지 않음(귀가 줄을 지운 뒤에도 남는 기록)
-  ride({ dir, slot, gender, consent, rq }) {
-    if (consent !== true) return { error: "방향·성별을 합승 매칭에만 쓰는 데 동의해 주세요", status: 400 };
-    if (!DIRS.some((d) => d.gu === dir) || !SLOTS.includes(slot) || !GENDERS.includes(gender)) return { error: "방향·출발 시각·성별을 골라 주세요", status: 400 };
+  ride({ dir, slot, vid, consent, rq }) {
+    if (consent !== true) return { error: "방향·인증한 성별을 합승 매칭에만 쓰는 데 동의해 주세요", status: 400 };
+    if (!DIRS.some((d) => d.gu === dir) || !SLOTS.includes(slot)) return { error: "방향·출발 시각을 골라 주세요", status: 400 };
     const key = typeof rq === "string" && RID.test(rq) ? rq : null;
     if (key) { const was = this.rideView(key); if (!was.gone) return { ride: was }; }
-    const id = this.join(dir, slot, gender, 0, key || undefined);
+    const me = typeof vid === "string" && RID.test(vid) ? this.sql.exec("SELECT gender FROM vrf WHERE id=? AND t >= ?", vid, this.now() - VRF_KEEP)[0] : null;
+    if (!me || !GENDERS.includes(me.gender)) return { error: "휴대폰 본인 인증을 먼저 해 주세요", status: 403 };
+    const id = this.join(dir, slot, me.gender, 0, key || undefined);
     const r = this.rideView(id);
     this.log("ride", r.n >= 2 ? `귀가 ${slot} 출발 합승 매칭 ${r.n}명` : `귀가 ${slot} 출발 신청(같은 방향 기다림)`);
     return { ride: r };
@@ -1305,7 +1324,7 @@ export class LiveCore {
     if (this.waitLine(shop).length >= MAX_WAIT) return { error: "지금은 웨이팅이 너무 많아요", status: 409 };
     const id = this.waitAdd(shop, people, false, typeof lang === "string" ? lang.slice(0, 5) : "ko");
     const me = this.waitMine(id);
-    this.log("wait", `${s.name} 원격 줄서기 ${people}명 (${me.no}번, 앞 ${me.ahead}팀)`);
+    this.log("wait", `${s.name} 웨이팅 ${people}명 (${me.no}번, 앞 ${me.ahead}팀)`);
     return { wait: me };
   }
   // 손님: 순서 미루기(맨 뒤로, 최대 2번, 호출 전만)

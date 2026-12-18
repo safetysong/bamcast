@@ -45,6 +45,36 @@ export function pickCourse(d, cond = {}) {
   return second ? [first, second] : [first];
 }
 
+// 「다른 코스 추천」 후보: 첫째는 늘 pickCourse와 같고(서버 말로 찾기·가상 손님과 같은 답), 그 뒤는 같은 점수 규칙으로 고른 다른 묶음
+//   n=1이면 1차 한 곳씩, n=2면 1차+2차 묶음, 앞에서 보인 가게가 덜 겹치는 묶음을 먼저(같은 가게만 돌지 않게), 많아야 max개
+export function courseOptions(d, cond = {}, n = 2, max = 6) {
+  const base = pickCourse(d, cond).slice(0, n);
+  if (!base.length) return [];
+  const pen1 = (s) => score(d, s) + (DRINK.has(s.menu) ? 30 : 0), pen2 = (s) => score(d, s) + (DRINK.has(s.menu) ? 0 : 30);
+  const firsts = d.shops.filter((s) => fits(s, cond, d) && mainOk(s, cond)).sort((a, b) => pen1(a) - pen1(b)).slice(0, 8);
+  let cands;
+  if (n < 2) cands = firsts.map((f) => ({ c: [f], v: pen1(f) }));
+  else {
+    cands = [];
+    for (const f of firsts) {
+      const sec = d.shops.filter((s) => s.id !== f.id && s.menu !== f.menu && fits(s, cond, d, true)).sort((a, b) => pen2(a) - pen2(b)).slice(0, 4);
+      if (!sec.length) cands.push({ c: [f], v: pen1(f) + 200 });
+      for (const s of sec) cands.push({ c: [f, s], v: pen1(f) + pen2(s) });
+    }
+    cands.sort((a, b) => a.v - b.v);
+  }
+  const key = (c) => c.map((s) => s.id).join();
+  const out = [base], seen = new Set([key(base)]), used = new Set(base.map((s) => s.id));
+  let rest = cands.filter((x) => !seen.has(key(x.c)));
+  while (out.length < max && rest.length) {
+    const i = Math.max(0, rest.findIndex((x) => x.c.every((s) => !used.has(s.id))));
+    const nx = rest.splice(i, 1)[0];
+    out.push(nx.c); nx.c.forEach((s) => used.add(s.id));
+    rest = rest.filter((x) => key(x.c) !== key(nx.c));
+  }
+  return out;
+}
+
 // 빈 코스일 때 예산을 얼마로 올리면 몇 곳이 더 맞는지(예산 때문에 빠진 것만, 없으면 null)
 export function budgetHint(d, cond = {}) {
   if (!cond.budget) return null;

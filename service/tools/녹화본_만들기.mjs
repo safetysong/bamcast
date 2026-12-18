@@ -68,7 +68,7 @@ const digits = async (p, act, ds) => { for (const d of ds) { await tap(p, `[data
 await OWNER.p.setContent(`<meta name="viewport" content="width=device-width"><body style="margin:0;background:#F4F5FA;font:600 22px/1.5 sans-serif;color:#1D2030;display:grid;place-items:center;height:100vh;text-align:center"><div>사장님 폰<br><span style="font-weight:400;font-size:18px;color:#4A4F66">계산대에 세워 둠</span></div></body>`);
 await CITY.p.goto(`${BASE}/city?r=${ROOM}#today`); // 맨 위 「오늘 밤」부터
 await JUDGE.p.goto(`${BASE}/?r=${ROOM}`);
-await JUDGE.p.waitForSelector('[data-act="take"]');
+await JUDGE.p.waitForSelector('[data-act="rec"]'); // #145(12/18): 들어가면 조건 고르는 칸
 
 const caps = []; // {a,b,kind,text}
 let step = null;
@@ -103,7 +103,7 @@ await hold(SHORT ? 4 : 6);
 await say1("서울시 판: 1시간 뒤 붐빔 예보와 실제, 지도와 골목 가게 빈자리");
 await CITY.p.mouse.wheel(0, 360);
 await wait(10);
-await say1("심사위원 폰: 첫 화면 맨 위에 1시간 뒤 붐빔 예보, 그 아래 오늘 밤 코스");
+await say1("심사위원 폰: 첫 화면 맨 위에 1시간 뒤 붐빔 예보, 그 아래 오늘 밤 코스 고르기");
 await JUDGE.p.mouse.wheel(0, 300);
 await wait(SHORT ? 6 : 9);
 await JUDGE.p.mouse.wheel(0, -300);
@@ -116,9 +116,12 @@ if (!SHORT) {
   await tap(demo, '[data-act="crowd"]');
   await wait(9);
 }
-await say1("심사위원 폰: 4명으로 바꾸면 코스가 다시 나옴, 지도는 실제 을지로3가 골목");
+await say1("심사위원 폰: 4명·2차까지를 고르고 「추천 받기」, 지도는 실제 을지로3가 골목");
 for (let i = 0; i < 2; i++) { await tap(JUDGE.p, '[data-act="ppl"][data-d="1"]'); await new Promise((r) => setTimeout(r, 500)); }
-await wait(8);
+await wait(3);
+await tap(JUDGE.p, '.dock [data-act="rec"]');
+await JUDGE.p.waitForSelector('[data-act="take"]');
+await wait(6);
 await say1("이 코스로 티켓 받기: 가입·전화번호 없이 바로");
 await tap(JUDGE.p, '[data-act="take"]');
 await JUDGE.p.waitForSelector('[data-act="scan"]');
@@ -155,17 +158,18 @@ if (!SHORT) {
   // 귀가: 진행판 시각을 0시로 → 티켓 맨 아래 「같이 타기」 줄(티켓이 없을 때만 첫 화면 맨 위 띠) → 같이 타기
   await say1("0시 막차 전: 티켓 맨 아래 「같이 타기」에 막차 시각과 1인 요금");
   await tap(demo, '[data-act="clock"][data-h="0"]');
-  await JUDGE.p.goto(`${BASE}/?r=${ROOM}`);
+  await JUDGE.p.goto(`${BASE}/?r=${ROOM}#t=${tk}`); // 다시 들어오면 처음부터(12/18) → 티켓 링크로
   const ride = JUDGE.p.locator('[data-act="ride"]').first();
   await ride.waitFor();
   await ride.scrollIntoViewIfNeeded();
   await wait(6);
   await ride.click();
   await JUDGE.p.waitForSelector('[data-act="rdir"]');
-  await say1("집 방향과 성별을 고르면 같은 방향·같은 성별끼리 2~3명 묶음(동의 뒤, 타면 지움)");
+  await say1("집 방향을 고르고 휴대폰 본인 인증, 인증한 성별로 같은 방향·같은 성별끼리 2~3명 묶음(동의 뒤, 타면 지움)");
   await tap(JUDGE.p, '[data-act="rdir"]');
   await wait(3);
-  await tap(JUDGE.p, '[data-act="rgen"][data-v="여"]');
+  await tap(JUDGE.p, '[data-act="rverify"]');
+  await JUDGE.p.waitForSelector(".idok");
   await wait(3);
   await tap(JUDGE.p, '[data-act="rgo"]');
   await wait(4);

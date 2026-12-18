@@ -63,15 +63,21 @@ for (const W of [390, 360]) {
     await p.click('.arow[data-a="종로·을지로"]');
     await p.waitForSelector(".amap svg", { timeout: 15000 });
     await p.evaluate("document.fonts.ready");
-    // 메뉴 칩은 「메뉴」 아래 판 안에 있음(12/10 #63), 칩을 누르면 판이 닫히고 코스가 바뀜
-    await p.click('[data-act="menus"]');
+    // #145(12/18): 들어가면 조건 고르는 칸(음식 종류는 필터 줄 판에서), 「추천 받기」를 눌러야 코스·지도 번호가 나옴
+    await p.waitForSelector('.fbar [data-act="menus"]', { timeout: 5000 });
+    await p.click('.fbar [data-act="menus"]');
     await p.waitForSelector('.sheet [data-act="menu"]', { timeout: 5000 });
     const chips = await p.$$eval('.sheet [data-act="menu"]', (bs) => bs.map((b) => b.dataset.m));
     await p.click('.sheet [data-act="close"]');
+    await p.waitForTimeout(300);
     ok(chips.length >= 5, `${W} ${lang}: 메뉴 칩 ${chips.length}개`);
     for (const m of chips) {
-      await p.click('[data-act="menus"]');
+      if (await p.$('[data-act="redo"]')) await p.click('[data-act="redo"]');
+      await p.click('.fbar [data-act="menus"]');
       await p.click(`.sheet [data-act="menu"][data-m="${m}"]`);
+      await p.waitForTimeout(250);
+      await p.click('.dock [data-act="rec"]');
+      await p.waitForSelector('[data-act="take"], .empty', { timeout: 5000 });
       await p.waitForTimeout(150);
       const has = await p.$(".amap svg");
       if (!has) { ok(await p.$(".empty"), `${W} ${lang} ${m || "아무거나"}: 코스도 빈 칸도 없음`); continue; }

@@ -348,7 +348,7 @@ function playRec() {
 // 택시 합승(성별은 안 보임): 방향 · 출발편 · 몇 명, 3명 안 찬 합승에 가상 손님 넣기
 function rideList(d) {
   const g = d.rides.groups;
-  return `<div class="rides"><div class="rh"><h3>택시 합승</h3><p>신청 ${d.rides.people}명 · 매칭 ${d.rides.matched}건 · 매칭 기다림 ${d.rides.waiting}명 · 같은 성별끼리만 매칭(성별은 안 보임)</p></div>
+  return `<div class="rides"><div class="rh"><h3>택시 합승</h3><p>신청 ${d.rides.people}명 · 매칭 ${d.rides.matched}건 · 매칭 기다림 ${d.rides.waiting}명 · 본인 인증한 같은 성별끼리만 매칭(성별은 안 보임)</p></div>
     ${g.length ? `<ul>${g.map((x) => `<li><b>${esc(x.dir)} · ${esc(x.slot)}</b><span>${x.n}명${x.fake ? `(가상 손님 ${x.fake}명 포함)` : ""} · ${x.n >= 2 ? "매칭 완료" : "기다림"} · ${esc(x.t)} 신청</span>
       ${mine && x.n < 3 && x.n > x.fake ? `<button data-act="fake" data-g="${esc(x.g)}" ${S.busy ? "disabled" : ""}>가상 손님 한 명</button>` : ""}</li>`).join("")}</ul>`
       : `<p class="none">아직 신청 없음, 손님 앱 첫 화면 막차 띠나 내 코스의 「귀가」 줄에서 택시 합승을 눌러 보세요</p>`}</div>`;

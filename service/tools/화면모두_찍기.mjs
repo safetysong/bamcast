@@ -48,6 +48,8 @@ async function shot(p, f, full = false) {
   catch (e) { missed.push(`${f}: ${e.message.split("\n")[0]}`); }
 }
 // 누르기 전에 화면 가운데로 옮김(아래 고정 단추에 가려 못 누르는 일 막음), 보이는 것만
+// #145(12/18): 손님 앱은 들어가면 조건 고르는 칸, 「추천 받기」를 눌러야 추천 코스·쿠폰 단추
+async function toRec(p) { await p.waitForSelector('[data-act="take"], [data-act="rec"], [data-act="scan"]'); if (await p.locator('.dock [data-act="rec"]').count()) { await p.locator('.dock [data-act="rec"]').click(); await p.waitForSelector('[data-act="take"], .empty'); await sleep(500); } }
 async function tap(loc, i = 0) { const el = loc.locator("visible=true").nth(i); await el.evaluate((e) => e.scrollIntoView({ block: "center" })); await sleep(150); await el.click(); }
 async function step(name, fn) { try { await fn(); } catch (e) { missed.push(`${name}: ${e.message.split("\n")[0]}`); } }
 const post = async (name, room, body) => (await fetch(`${BASE}/api/live/${name}?r=${room}`, { method: "POST", body: JSON.stringify(body) })).json();
@@ -93,24 +95,32 @@ await step("서울시", async () => {
 // ---------- 손님 폰(한국어 390): 첫 화면 → 고르기 → 가게 목록 → 가게 → 말로 찾기
 const v = await page(PHONE, "손님");
 await v.goto(`${BASE}/?r=${ROOM}`);
-await v.waitForSelector('[data-act="take"]');
-await shot(v, "v01_첫화면");
+await v.waitForSelector('[data-act="rec"]');
+await shot(v, "v01_첫화면"); // #145: 들어가면 조건 고르는 칸
 await shot(v, "v01b_첫화면_전체", true);
 await step("고르기", async () => {
   await tap(v.locator('[data-act="ppl"][data-d="1"]')); await sleep(200); await tap(v.locator('[data-act="ppl"][data-d="1"]'));
   await sleep(300);
-  await tap(v.locator('[data-act="menus"]')); // 메뉴는 「메뉴 ▾」 아래 판(#63)
-  await v.waitForSelector('.sheet [data-act="menu"]');
-  await sleep(400);
-  await shot(v, "v02a_메뉴판");
+  await tap(v.locator('.fbar [data-act="menus"]'));
+  await sleep(300);
   await tap(v.locator('.sheet [data-act="menu"]'), 1);
-  await sleep(500);
-  await shot(v, "v02_인원메뉴_고름");
-  await tap(v.locator('[data-act="buds"]'));
-  await v.waitForSelector('.sheet [data-act="bud"]');
+  await sleep(300);
+  await tap(v.locator('.fbar [data-act="buds"]'));
+  await sleep(300);
+  await tap(v.locator('.sheet [data-act="bud"]'), 0);
   await sleep(400);
-  await shot(v, "v02c_예산판");
-  await v.locator('.sheet [data-act="close"]').first().click({ force: true });
+  await shot(v, "v02_인원메뉴_고름");
+  await tap(v.locator('.dock [data-act="rec"]'));
+  await v.waitForSelector('[data-act="take"], .empty');
+  await sleep(700);
+  await shot(v, "v02b_추천코스");
+  await tap(v.locator('[data-act="redo"]'));
+  await v.waitForSelector(".qform");
+  await tap(v.locator('.fbar [data-act="buds"]'));
+  await sleep(300);
+  await tap(v.locator('.sheet [data-act="nobudget"]'));
+  await tap(v.locator('.dock [data-act="rec"]'));
+  await v.waitForSelector('[data-act="take"], .empty');
   await sleep(300);
 });
 await step("말로찾기", async () => {
@@ -131,13 +141,13 @@ await step("가게목록", async () => {
   await sleep(300);
 });
 await step("가게자세히", async () => {
-  await v.goto(`${BASE}/?r=${ROOM}`); await v.waitForSelector('[data-act="take"]');
+  await v.goto(`${BASE}/?r=${ROOM}`); await toRec(v);
   const sh = v.locator('[data-act="shop"]');
   if (await sh.count()) { await tap(sh); await sleep(500); await shot(v, "v05_가게자세히"); await v.locator('[data-act="close"], [data-act="back"]').first().click({ force: true }).catch(() => {}); await sleep(300); }
   else missed.push("가게자세히: 단추 없음");
 });
 await step("언어판", async () => {
-  await v.goto(`${BASE}/?r=${ROOM}`); await v.waitForSelector('[data-act="take"]');
+  await v.goto(`${BASE}/?r=${ROOM}`); await toRec(v);
   await tap(v.locator('[data-act="lang"]'));
   await sleep(300);
   await shot(v, "v06_언어고르기");
@@ -150,7 +160,7 @@ await step("언어판", async () => {
 let TK = null, myShop = null;
 await step("티켓", async () => {
   await v.goto(`${BASE}/?r=${ROOM}`);
-  await v.waitForSelector('[data-act="take"]');
+  await toRec(v);
   await v.locator('[data-act="take"]').click();
   await v.waitForSelector('[data-act="scan"]');
   await sleep(600);
@@ -211,8 +221,8 @@ await step("사장님상태", async () => {
   if (await b.count() > 2) { await b.nth(2).click(); await sleep(800); await shot(o, "o04_사장님_상태바꿈"); }
 });
 await step("티켓_쓴뒤", async () => {
-  await v.goto(`${BASE}/?r=${ROOM}`);
-  await v.waitForSelector('[data-act="scan"], [data-act="take"]');
+  await v.goto(`${BASE}/?r=${ROOM}${TK ? "#t=" + (TK.id || TK) : ""}`); // 다시 들어오면 처음부터(12/18) → 티켓 링크로 엶
+  await v.waitForSelector('[data-act="scan"], [data-act="take"], [data-act="rec"]');
   await sleep(600);
   await shot(v, "v14_티켓_한곳쓴뒤");
 });
@@ -235,7 +245,8 @@ await step("같이타기", async () => {
   await tap(v.locator('[data-act="rdir"]:not([data-v="@other"])'));
   await sleep(300);
   await shot(v, "v16c_같이타기_방향고름");
-  await tap(v.locator('[data-act="rgen"]'));
+  await tap(v.locator('[data-act="rverify"]'));
+  await v.waitForSelector(".idok");
   await sleep(300);
   await tap(v.locator('[data-act="rgo"]'));
   await sleep(1500);
@@ -265,7 +276,7 @@ for (const [lang, loc] of [["en", "en-US"], ["th", "th-TH"], ["ja", "ja-JP"], ["
     await p.goto(`${BASE}/?r=${ROOM}`);
     await p.evaluate((l) => localStorage.setItem("bamcast.lang", JSON.stringify(l)), lang);
     await p.reload();
-    await p.waitForSelector('[data-act="take"]');
+    await toRec(p);
     await sleep(500);
     await shot(p, `v20_첫화면_${lang}`);
     if (lang === "th" || lang === "en") {
@@ -281,9 +292,11 @@ for (const [lang, loc] of [["en", "en-US"], ["th", "th-TH"], ["ja", "ja-JP"], ["
 await step("작은폰", async () => {
   const p = await page({ ...PHONE, viewport: { width: 360, height: 640 } }, "360");
   await p.goto(`${BASE}/?r=${ROOM}`);
-  await p.waitForSelector('[data-act="take"]');
+  await p.waitForSelector('[data-act="rec"]');
   await sleep(500);
   await shot(p, "v22_첫화면_360x640");
+  await toRec(p);
+  await shot(p, "v22b_추천_360x640");
 });
 // 진행판: 장면 2·3, 서울시 판 쿠폰 쓰인 뒤
 await step("진행판 장면", async () => {

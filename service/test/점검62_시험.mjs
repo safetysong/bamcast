@@ -108,10 +108,12 @@ const room = () => { const R = new LiveCore(mk(), () => t); const c = R.call("cl
 
 // 4 귀가: 다시 누름(rq)·지울 때(출발 + 1시간)·취소 뒤 묶기·기록 줄에 방향 없음
 {
+  // 본인 인증(12/18): 인증 번호로만 성별을 정함, 남성 폰은 시험에서만 표를 고쳐 흉내 냄
+  const VID = (X, g = "여") => { const v = X.call("verify", "v", { rm: true }).verify.id; if (g !== "여") X.sql.exec("UPDATE vrf SET gender=? WHERE id=?", g, v); return v; };
   const { R } = room();
   const rq = "ABCDEFGHJK";
-  const a = R.call("ride", "v", { rm: true, dir: "은평구", slot: "1:30", gender: "여", consent: true, rq }).ride;
-  const b = R.call("ride", "v", { rm: true, dir: "은평구", slot: "1:30", gender: "여", consent: true, rq }).ride;
+  const a = R.call("ride", "v", { rm: true, dir: "은평구", slot: "1:30", vid: VID(R, "여"), consent: true, rq }).ride;
+  const b = R.call("ride", "v", { rm: true, dir: "은평구", slot: "1:30", vid: VID(R, "여"), consent: true, rq }).ride;
   ok("답이 끊겨 다시 눌러도 같은 신청(나와 나를 묶지 않음, 1명)", a.id === rq && b.id === rq && b.n === 1, b);
   ok("기록 줄에 방향(구 이름) 없음", R.call("snapshot", "v", { rm: true }).events.filter((e) => e.k === "ride").every((e) => !/은평구|동대문구|강북구|광진구/.test(e.text)));
   // 19:30에 2:00 출발 신청 → 01:31에도 남고, 03:01에는 지움
@@ -122,13 +124,13 @@ const room = () => { const R = new LiveCore(mk(), () => t); const c = R.call("cl
   {
     t = Date.parse("2026-12-18T18:10:00Z"); // 03:10에 이미 지난 2:00 신청(화면엔 안 나오지만 직접 보냄)
     const R4 = new LiveCore(mk(), () => t); R4.call("claim", "a", { rm: true });
-    const x = R4.call("ride", "v", { rm: true, dir: "광진구", slot: "2:00", gender: "남", consent: true }).ride;
+    const x = R4.call("ride", "v", { rm: true, dir: "광진구", slot: "2:00", vid: VID(R4, "남"), consent: true }).ride;
     const e = R4.sql.exec("SELECT exp FROM ride WHERE id=?", x.id)[0].exp;
     ok("귀가 신청은 아무리 길어도 10시간 안에 지움(다음 날 밤까지 안 남김)", e <= t + 10 * 3600e3, (e - t) / 3600e3);
   }
   const R2 = new LiveCore(mk(), () => t); R2.call("claim", "a", { rm: true });
   t = t0;
-  const me = R2.call("ride", "v", { rm: true, dir: "동대문구", slot: "2:00", gender: "남", consent: true }).ride;
+  const me = R2.call("ride", "v", { rm: true, dir: "동대문구", slot: "2:00", vid: VID(R2, "남"), consent: true }).ride;
   t = Date.parse("2026-12-18T16:31:00Z"); // 01:31
   ok("01:31(출발 전)에는 내 신청이 남음", !R2.call("snapshot", "v", { rm: true, ride: me.id }).myRide.gone);
   t = Date.parse("2026-12-18T18:01:00Z"); // 03:01
@@ -136,7 +138,7 @@ const room = () => { const R = new LiveCore(mk(), () => t); const c = R.call("cl
   // 다섯 명이 같은 방향 → A·B·D 취소 → C·E가 한 묶음
   t = Date.parse("2026-12-18T14:00:00Z");
   const R3 = new LiveCore(mk(), () => t); R3.call("claim", "a", { rm: true });
-  const ids = ["A", "B", "C", "D", "E"].map(() => { t += 1000; return R3.call("ride", "v", { rm: true, dir: "강북구", slot: "2:00", gender: "여", consent: true }).ride.id; });
+  const ids = ["A", "B", "C", "D", "E"].map(() => { t += 1000; return R3.call("ride", "v", { rm: true, dir: "강북구", slot: "2:00", vid: VID(R3, "여"), consent: true }).ride.id; });
   for (const i of [0, 1, 3]) R3.call("cancel", "v", { rm: true, id: ids[i] });
   const c = R3.rideView(ids[2]), e = R3.rideView(ids[4]);
   ok("취소 뒤 남은 둘(C·E)이 한 묶음", c.n === 2 && e.n === 2 && c.car === e.car, [c, e]);

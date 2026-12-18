@@ -43,11 +43,16 @@ ok("출발편 셋", SLOTS.join() === "1:00,1:30,2:00", SLOTS);
 const R = new LiveCore(mk(), () => t);
 const c1 = R.call("claim", "a", { rm: true }), A = c1.admin;
 const D = DIRS[0].gu, D2 = DIRS[1].gu;
-const go = (b, ip = "v") => R.call("ride", ip, { rm: true, consent: true, ...b });
+// 본인 인증(12/18): 성별은 인증 결과로만, 시연 인증은 늘 시연 계정(여성), 남성 폰은 시험에서만 표를 고쳐 흉내 냄(실제는 통신사 본인확인 결과)
+const vidOf = (g, X = R) => { const v = X.call("verify", "v", { rm: true }).verify.id; if (g !== "여") X.sql.exec("UPDATE vrf SET gender=? WHERE id=?", g, v); return v; };
+const go = (b, ip = "v") => { const { gender, ...o } = b; return R.call("ride", ip, { rm: true, consent: true, ...(gender ? { vid: vidOf(gender) } : {}), ...o }); };
 ok("동의 없으면 거절", R.call("ride", "v", { rm: true, dir: D, slot: "1:30", gender: "여" }).status === 400);
 ok("없는 방향 거절", go({ dir: "부산", slot: "1:30", gender: "여" }).status === 400);
 ok("없는 출발편 거절", go({ dir: D, slot: "3:00", gender: "여" }).status === 400);
-ok("성별 안 고르면 거절", go({ dir: D, slot: "1:30", gender: "" }).status === 400);
+ok("본인 인증 안 하면 거절", go({ dir: D, slot: "1:30", gender: "" }).status === 403);
+ok("모르는 인증 번호 거절", R.call("ride", "v", { rm: true, consent: true, dir: D, slot: "1:30", vid: "ABCDEFGHJK" }).status === 403);
+const vf = R.call("verify", "v", { rm: true }).verify;
+ok("시연 인증은 시연 계정 여성, 폰에는 인증 번호만", vf.gender === "여" && vf.demo === true && /^[A-HJ-NP-Z2-9]{10}$/.test(vf.id), vf);
 
 // 4 묶기: 같은 방향·출발편·성별끼리, 3명까지
 const a = go({ dir: D, slot: "1:30", gender: "여" }).ride;

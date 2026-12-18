@@ -7,6 +7,9 @@
 import { createRequire } from "node:module";
 import { execSync } from "node:child_process";
 import fs from "node:fs";
+// 12/18 동네 화면 두 단계: 조건 고르기 → 「추천 받기」를 눌러야 코스·쿠폰 단추가 나옴(티켓 화면이면 그대로)
+async function toRec(p) { await p.waitForSelector('[data-act="take"], [data-act="rec"], [data-act="scan"]'); if (await p.locator('[data-act="rec"]').count()) { await p.locator('[data-act="rec"]').click(); await p.waitForSelector('[data-act="take"], .empty'); } }
+
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 const BASE = process.argv[2] || "http://127.0.0.1:8787";
@@ -36,9 +39,9 @@ const ls = (p, k) => p.evaluate((k) => localStorage.getItem("bamcast." + k), k);
 // 첫 화면(코스·티켓 받기)으로: 티켓이 있으면 앱이 티켓 화면으로 열려 「갈 곳」을 누름
 async function home(p) {
   await p.goto(`${BASE}/?r=${ROOM}`);
-  await p.waitForSelector('[data-act="take"], [data-act="scan"]');
-  if (!(await p.locator('[data-act="take"]').count())) await p.locator('[data-act="home"]').first().click();
-  await p.waitForSelector('[data-act="take"]');
+  await p.waitForSelector('[data-act="take"], [data-act="rec"], [data-act="scan"]');
+  if (await p.locator('[data-act="scan"]').count()) await p.locator('[data-act="home"]').first().click();
+  await toRec(p); await p.waitForSelector('[data-act="take"]');
 }
 
 const R = await post("room", "", {});
@@ -48,6 +51,7 @@ console.log("방", ROOM);
 // ① 손님 폰: 티켓 받기 → 다시 받기(같은 폰) → 서버에 쿠폰이 한 번만 잡힘
 const v = await page(PHONE, "손님");
 await v.goto(`${BASE}/?r=${ROOM}`);
+await toRec(v);
 await v.locator('[data-act="take"]').click();
 await v.waitForFunction((r) => localStorage.getItem("bamcast.t." + r), ROOM);
 const tk1 = JSON.parse(await ls(v, "t." + ROOM));
@@ -109,7 +113,7 @@ await shot(n, "3_티켓없음_안내");
 for (const [w, h] of [[375, 553], [360, 640]]) {
   const p = await page({ ...PHONE, viewport: { width: w, height: h } }, `작은폰${w}`);
   await p.goto(`${BASE}/?r=${ROOM}`);
-  await p.waitForSelector('[data-act="take"]');
+  await toRec(p); await p.waitForSelector('[data-act="take"]');
   await p.locator('[data-act="take"]').click();
   await p.waitForSelector('[data-act="scan"]');
   const sid = (await snap(ROOM, "&t=" + JSON.parse(await ls(p, "t." + ROOM)))).myTicket.stops[0].id;
@@ -128,7 +132,7 @@ for (const lang of ["en", "th"]) {
   await p.goto(`${BASE}/?r=${ROOM}`);
   await p.evaluate((l) => localStorage.setItem("bamcast.lang", JSON.stringify(l)), lang);
   await p.reload();
-  await p.waitForSelector('[data-act="take"]');
+  await toRec(p); await p.waitForSelector('[data-act="take"]');
   await p.locator('[data-act="take"]').click();
   await p.waitForSelector('[data-act="scan"]');
   await home(p);
@@ -153,7 +157,7 @@ ok((await ls(v, "rideGender")) === null, "전에 남은 성별 값은 열자마�
 await v.locator('[data-act="ride"]').first().click();
 await v.waitForSelector('[data-act="rdir"]');
 await v.locator('[data-act="rdir"]').first().click();
-await v.locator('[data-act="rgen"][data-v="여"]').click();
+await v.locator('[data-act="rverify"]').click(); await v.waitForSelector(".idok");
 await v.locator('[data-act="rgo"]').click();
 await v.waitForFunction((r) => localStorage.getItem("bamcast.r." + r), ROOM, { timeout: 10000 });
 ok((await ls(v, "rideGender")) === null && (await ls(v, "q." + ROOM)) === null, "신청 뒤 성별·다시 누름 번호가 폰에 없음");
@@ -178,7 +182,8 @@ await sleep(2500);
 ok(await w.evaluate(() => document.querySelector(".how")?.open === true), "다른 폰이 눌러 다시 그려도 「예보 보는 법」 열린 채");
 
 // ⑧ 찍기 화면에서 카메라 켠 뒤 언어를 바꾸면 카메라를 끄고 「카메라 켜기」 단추가 다시 나옴
-await v.goto(`${BASE}/?r=${ROOM}`);
+// 다시 들어오면 처음부터(12/18)라 받은 티켓은 링크로 엶
+await v.goto(`${BASE}/?r=${ROOM}#t=${JSON.parse(await ls(v, "m." + ROOM))}`);
 await v.waitForSelector('[data-act="scan"]');
 await v.locator('[data-act="scan"]').first().click();
 await v.locator('[data-act="cam"]').click();

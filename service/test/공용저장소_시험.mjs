@@ -63,28 +63,36 @@ ok("방문객 폰: 내 쿠폰 사용 완료로 보임", s.myCoupon.used === "22:
 ok("판에는 쿠폰 글자가 안 보임", !JSON.stringify(s.coupons).includes(code));
 ok("기록 흐름에 쿠폰 사용이 위에", s.events[0].k === "scan", s.events[0]);
 
-// 5 귀가 묶기
-ok("동의 없으면 막음", L.call("ride", "r1", { dir: G, slot: "1:00", gender: "여" }).status === 400);
-const a1 = L.call("ride", "r1", { dir: G, slot: "1:00", gender: "여", consent: true }).ride;
+// 5 귀가 묶기(본인 인증한 폰만, 성별은 인증 결과로만, 남성 폰은 시험에서만 표를 고쳐 흉내 냄)
+const V = (g = "여") => { const v = L.call("verify", "r0", {}).verify.id; if (g !== "여") L.sql.exec("UPDATE vrf SET gender=? WHERE id=?", g, v); return v; };
+ok("동의 없으면 막음", L.call("ride", "r1", { dir: G, slot: "1:00", vid: V() }).status === 400);
+const a1 = L.call("ride", "r1", { dir: G, slot: "1:00", vid: V(), consent: true }).ride;
 ok("혼자: 기다림, 혼자 요금만", a1.n === 1 && a1.each === null && a1.alone === fare(DIRS[0].km), a1);
-const b1 = L.call("ride", "r2", { dir: G, slot: "1:00", gender: "남", consent: true }).ride;
+const b1 = L.call("ride", "r2", { dir: G, slot: "1:00", vid: V("남"), consent: true }).ride;
 ok("성별 다르면 다른 묶음", b1.n === 1, b1);
-const a2 = L.call("ride", "r3", { dir: G, slot: "1:00", gender: "여", consent: true }).ride;
+const a2 = L.call("ride", "r3", { dir: G, slot: "1:00", vid: V(), consent: true }).ride;
 ok("같은 방향·출발편·성별이면 2명 묶임, 1인 = 미터/2 + 3,000원", a2.n === 2 && a2.each === each(a2.alone, 2), a2);
 ok("앞 사람 화면도 2명으로", L.rideView(a1.id).n === 2);
 const a3 = L.call("fake", "r1", { id: a1.id }).ride;
 ok("가상 신청자로 3명, 다 참", a3.n === 3 && a3.full && a3.fake === 1, a3);
 ok("다 찬 묶음에 가상 더 못 넣음", L.call("fake", "r1", { id: a1.id }).status === 409);
-const a4 = L.call("ride", "r4", { dir: G, slot: "1:00", gender: "여", consent: true }).ride;
+const a4 = L.call("ride", "r4", { dir: G, slot: "1:00", vid: V(), consent: true }).ride;
 ok("4번째 사람은 새 묶음", a4.n === 1, a4);
-ok("다른 출발편은 다른 묶음", L.call("ride", "r5", { dir: G, slot: "1:30", gender: "여", consent: true }).ride.n === 1);
-ok("없는 방향 막음", L.call("ride", "r5", { dir: "부산", slot: "1:00", gender: "여", consent: true }).status === 400);
+ok("다른 출발편은 다른 묶음", L.call("ride", "r5", { dir: G, slot: "1:30", vid: V(), consent: true }).ride.n === 1);
+ok("없는 방향 막음", L.call("ride", "r5", { dir: "부산", slot: "1:00", vid: V(), consent: true }).status === 400);
 s = L.call("snapshot", "a", {});
 ok("서울시 판: 묶음 수·사람 수, 성별은 안 보임", s.rides.matched === 1 && s.rides.people === 6 && !JSON.stringify(s.rides).match(/"(여|남)"/), s.rides);
 const c = L.call("cancel", "r2", { id: b1.id });
 ok("취소하면 지워짐", c.ride.gone && L.rideView(b1.id).gone);
 t += 7 * 3600e3; L.call("snapshot", "a", {});
 ok("6시간 지난 귀가 신청은 지움", L.rideView(a1.id).gone);
+ok("본인 인증 없으면 막음", L.call("ride", "r6", { dir: G, slot: "2:00", consent: true }).status === 403);
+const vf = L.call("verify", "r6", {}).verify;
+const x1 = L.call("ride", "r6", { dir: G, slot: "2:00", vid: vf.id, gender: "남", consent: true }).ride;
+ok("폰이 성별을 보내도 인증한 성별(시연 계정 여성)로", x1.gender === "여" && vf.gender === "여", x1);
+L.call("cancel", "r6", { id: x1.id });
+L.sql.exec("UPDATE vrf SET t=? WHERE id=?", t - 13 * 3600e3, vf.id);
+ok("12시간 지난 인증은 다시", L.call("ride", "r7", { dir: G, slot: "2:00", vid: vf.id, consent: true }).status === 403);
 
 // 6 시연 시각·지킴이·처음으로
 ok("시각 1시로", L.call("clock", "s", { h: 1 }).clock === 1 && L.call("snapshot", "a", {}).clock === 1);
