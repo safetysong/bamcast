@@ -62,6 +62,19 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
 .who b { font-size: 20px; font-weight: 800; }
 .who span { font-size: 15px; color: var(--t2); line-height: 1.45; }
 .who i { display: block; width: 100%; height: 6px; border-radius: 3px; margin-bottom: 6px; }
+.rv { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-top: 14px; }
+.rv article { padding: 18px 20px 16px; border-radius: 20px; background: var(--r1); border: 1px solid var(--ln); border-top: 6px solid var(--c); display: grid; gap: 10px; align-content: start; }
+.rv h3 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 20px; font-weight: 800; }
+.rv h3 small { font-size: 15px; font-weight: 700; color: var(--t3); }
+.rv h3 em { font-style: normal; margin-left: auto; font-size: 18px; color: var(--c); white-space: nowrap; }
+.rv dl { display: grid; grid-template-columns: 5.4em minmax(0, 1fr); gap: 8px 12px; margin: 0; font-size: 15px; line-height: 1.5; }
+.rv dt { font-weight: 700; color: var(--t3); }
+.rv dd { margin: 0; color: var(--t2); }
+.rv dd b { color: var(--t1); }
+.rv .ex { padding: 10px 12px; border-radius: 12px; background: var(--r3); font-size: 15px; line-height: 1.5; color: var(--t1); }
+.rv .ex b { color: var(--c); margin-right: 4px; }
+.rv .now { font-size: 15px; color: var(--t3); line-height: 1.45; }
+.rv .now b { color: #5EEAD4; font-weight: 700; }
 .nt { font-size: 15px; color: var(--t3); margin-top: 10px; line-height: 1.55; }
 
 .two { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 14px; margin-top: 14px; }
@@ -111,7 +124,7 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
 .src a { color: var(--moon2); }
 
 @media (max-width: 960px) { .top, .two { grid-template-columns: minmax(0, 1fr); } .who, .pil { grid-template-columns: repeat(2, minmax(0, 1fr)); } .tl { grid-template-columns: minmax(0, 1fr); gap: 4px; } .tl::before { left: 7px; right: auto; top: 0; bottom: 0; width: 3px; height: auto; } .tl div { padding: 0 0 12px 32px; } }
-@media (max-width: 600px) { .who, .pil { grid-template-columns: minmax(0, 1fr); } table { font-size: 15px; } }
+@media (max-width: 600px) { .who, .pil, .rv { grid-template-columns: minmax(0, 1fr); } .rv dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .rv dd { margin-bottom: 6px; } table { font-size: 15px; } }
 </style>
 </head>
 <body>
@@ -131,7 +144,7 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
 <main>
   <p class="eb">사업화 계획</p>
   <div class="ht"><h1>2028년 흑자 전환, 2031년 매출 연 70.6억 원</h1><span class="est">추정</span></div>
-  <p class="how">골목 가게는 <b>보낸 손님만큼</b>, 자치구는 <b>인파 예보·골목 통계</b>로, 관광 기업은 <b>자기 손님용 밤 안내</b>로, 택시 플랫폼은 <b>귀가 연결</b>로 돈을 내요</p>
+  <p class="how">골목 가게는 <b>보낸 손님만큼</b>, 자치구는 <b>인파 예보·골목 통계</b>로, 기업은 <b>쌓인 밤 인파 예보 자료</b>로, 택시 플랫폼은 <b>귀가 연결</b>로 돈을 내요</p>
 
   <div class="top">
     <figure class="ch" id="chart" aria-label="5년 매출(수익원별)과 비용, 억 원, 추정">
@@ -148,9 +161,52 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
   </div>
 
   <section class="sec" aria-labelledby="wH">
-    <h2 id="wH">누가 무엇에 얼마를 내나요</h2>
-    <div class="who" id="who"></div>
-    <p class="nt">값 근거: 자치구는 통신사 지자체 관광분석 상품 2,000만~5,000만 원 중 최저, 관광 기업은 해외 호텔 AI 안내 월 99~499달러</p>
+    <h2 id="wH">누가 무엇을 받고, 왜, 얼마를 내나요</h2>
+    <p class="sb">돈을 내는 곳은 넷이에요, 모두 공짜로 볼 수 없는 것을 받고 그 값을 내요</p>
+    <div class="rv">
+      <article style="--c:#9DB2FF">
+        <h3>골목 가게<small>2027 시범 뒤</small><em>온 손님 한 팀 1,000원</em></h3>
+        <dl>
+          <dt>받는 것</dt><dd>낮 12시 오늘 밤 예보, 한산한 시간에만 여는 할인, <b>빈자리만큼 보내 주는 손님</b></dd>
+          <dt>왜 내나</dt><dd>빈 시간에 온 한 팀이 4만 원을 쓰면 <b>남는 돈 약 2만 3천 원</b>, 손님이 안 오면 0원이라 손해가 없음</dd>
+          <dt>받는 법</dt><dd>계산대 QR 쿠폰 사용 1건에 1,000원씩 달마다 청구, 간편결제 연결 뒤엔 결제액 3%(건당 최대 1,500원)</dd>
+        </dl>
+        <p class="ex"><b>예</b>금요일 낮 12시 을지로 호프집이 「21~23시 한산」 예보를 보고 1인 1,000원 할인을 엶 → 2명 한 팀이 QR 쿠폰을 쓰고 4만 원 결제(2,000원 할인) → 달말 1,000원 청구</p>
+        <p class="now"><b>지금 서비스에 있음</b> 사장님 앱 예보·할인 열기, 계산대 QR 쿠폰</p>
+      </article>
+      <article style="--c:#5EEAD4">
+        <h3>자치구·서울시<small>2027 시범 뒤</small><em>구당 연 2,000만 원</em></h3>
+        <dl>
+          <dt>받는 것</dt><dd>행사 날 인파 예보와 골목으로 나눠 보내는 안내, <b>일·월·년 골목 통계 보고서</b></dd>
+          <dt>왜 내나</dt><dd>안전 인력 둘 곳과 시간을 낮에 미리 정함, 골목 상권 지원이 매출로 얼마나 이어졌는지 숫자로 보고</dd>
+          <dt>값 근거</dt><dd>통신사 지자체 관광분석 상품 연 2,000만~5,000만 원 중 가장 낮은 값</dd>
+        </dl>
+        <p class="ex"><b>예</b>행사 날 낮 12시 예보로 21시 큰길 붐빔을 보고 구청이 안내 인력을 골목 입구에 미리 둠 → 다음 날 서울시 화면 「지난 밤」에서 골목 쿠폰 사용과 붐빔을 확인</p>
+        <p class="now"><b>지금 서비스에 있음</b> 서울시 화면(오늘 밤, 지난 밤, 일·월·년 통계)</p>
+      </article>
+      <article style="--c:#FDE68A">
+        <h3>기업 데이터<small>2028~</small><em>기업당 연 600만 원</em></h3>
+        <dl>
+          <dt>받는 것</dt><dd>서비스에선 <b>오늘 밤 하루치</b>만 보여요, 기업은 <b>쌓인 자료</b>를 받아요: 골목·시간별 밤 인파 예보와 실제 인구(주·월 단위), 행사 밤 기록, 쿠폰이 쓰인 시간·업종, 다음 주 밤 예보</dd>
+          <dt>누가</dt><dd>카드·간편결제사, 주류·음료 회사, 호텔·여행 앱, 프랜차이즈·팝업 기획사</dd>
+          <dt>왜 내나</dt><dd>광고·할인을 <b>사람이 몰릴 골목과 시간에만</b> 켜서 헛돈을 줄임, 새 매장·팝업 자리와 여는 시간을 정함, 쿠폰 사용 기록으로 효과를 바로 잼</dd>
+          <dt>값 근거</dt><dd>통신사 관광분석 상품(연 2,000만 원부터)의 3분의 1 아래, 골목·시간 예보만 따로 팖</dd>
+        </dl>
+        <p class="ex"><b>예</b>여행 앱이 「다음 주 금요일 을지로 21~23시 붐빔」 예보를 보고 그 시간 골목 가게 밤 투어 쿠폰을 외국인 사용자에게 보냄 → 쿠폰이 쓰인 수로 효과 확인</p>
+        <p class="now"><b>지금 서비스에 있음</b> 매일 예보와 실제를 견줘 쌓는 중(AI 검증 결과), 기업용 자료 받는 화면은 시범 뒤 · 자료는 상권·시간 단위로 묶어 사람과 가게를 알 수 없게 함</p>
+      </article>
+      <article style="--c:#F9A8D4">
+        <h3>귀가 연결<small>2027 하반기~</small><em>연결 1명당 500원</em></h3>
+        <dl>
+          <dt>받는 것</dt><dd>막차 뒤 <b>같은 방향 손님 2~3명을 한 차로</b> 묶은 손님</dd>
+          <dt>왜 내나</dt><dd>택시 플랫폼은 기사 한 번 수입 48% 더, 심야 빈 차를 줄임, 손님은 택시비를 나눠 냄</dd>
+          <dt>받는 법</dt><dd>묶여 탄 손님 1명에 500원, 택시 플랫폼·심야 운송이 냄</dd>
+        </dl>
+        <p class="ex"><b>예</b>새벽 1시 을지로에서 같은 방향 3명을 한 차로 묶음 → 플랫폼이 1,500원</p>
+        <p class="now"><b>지금 서비스에 있음</b> 손님 앱 택시 합승(본인 인증)</p>
+      </article>
+    </div>
+    <p class="nt">값은 모두 추정, 5년 표의 금액과 같음</p>
   </section>
 
   <section class="sec" aria-labelledby="gH">
@@ -181,8 +237,8 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
     <div class="tl">
       <div class="on"><b>2027 상반기</b><p>시범 8주: 종로·을지로, 홍대·합정 · <em>가게 100곳</em> · 첫 투자 3억 원</p></div>
       <div><b>2027 하반기</b><p>주요 번화가 10곳, 달빛야장 상권·달빛상품권 가맹점 연결 · <em>가게 1,000곳</em> · 택시 귀가 연결</p></div>
-      <div><b>2028</b><p>6개 자치구 계약 · <em>가게 1,500곳</em> · 관광 기업 10개 · <em>흑자 전환</em></p></div>
-      <div><b>2029</b><p>15개 자치구 · <em>가게 4,500곳</em> · 관광 기업 30개 · 전국 확대 투자 10억 원</p></div>
+      <div><b>2028</b><p>6개 자치구 계약 · <em>가게 1,500곳</em> · 데이터 기업 10곳 · <em>흑자 전환</em></p></div>
+      <div><b>2029</b><p>15개 자치구 · <em>가게 4,500곳</em> · 데이터 기업 30곳 · 전국 확대 투자 10억 원</p></div>
       <div><b>2031</b><p>서울 25개 구, 6대 광역시·주요 도시, 제주·경주 등 관광지 · <em>매출 연 70.6억 원</em></p></div>
     </div>
     <p class="nt">쌓이는 힘: 골목으로 간 방문객·결제 기록으로 쓸수록 정확해지는 예보, 쌓이는 가게·자치구 계약</p>
@@ -219,7 +275,7 @@ td.g { font-weight: 800; color: #5EEAD4; white-space: nowrap; }
         <tr><td><b>통신</b></td><td>시범 2곳 실시간 유동인구로 매시간 예보, 적중률 비교</td><td>통신 자료의 상권 예보 활용 사례</td></tr>
         <tr><td><b>결제</b></td><td>골목 가게 QR 쿠폰을 결제에 붙여 바로 정산, 외국인 카드 할인 자동 적용</td><td>골목 가맹점·외국인 결제 늘림</td></tr>
         <tr><td><b>택시</b></td><td>막차 뒤 같은 방향 귀가 방문객 묶음 시범 배차</td><td>기사 한 번 수입 48% 더, 심야 빈 차 줄임</td></tr>
-        <tr><td><b>호텔·여행</b></td><td>호텔 이름 단 투숙객 전용 밤 안내(5개 언어, 투숙객만 받는 골목 혜택), 여행 앱 안에 오늘 밤 붐빔 예보 연결</td><td>프런트 「밤에 어디 가요」 응대 줄임, 투숙객 만족·여행 앱 밤 일정 늘림</td></tr>
+        <tr><td><b>호텔·여행</b></td><td>시범 상권 다음 주 밤 붐빔 예보를 받아 투숙객·앱 사용자에게 붐빌 시간 골목 쿠폰을 보냄</td><td>밤 할인 반응을 쿠폰 사용으로 바로 잼, 외국인 밤 일정 늘림</td></tr>
       </tbody>
     </table></div>
   </section>
@@ -232,7 +288,6 @@ import { S, legendHtml, ariaText, mountBizChart } from "/app/bizchart.js";
 try { if (window.top !== window) document.body.classList.add("inframe"); } catch { document.body.classList.add("inframe"); }
   // 5년 그래프는 /app/bizchart.js(첫 화면 사업화 칸과 같은 그림)
   document.getElementById("lg").innerHTML = legendHtml();
-  document.getElementById("who").innerHTML = S.map((s) => `<div><i style="background:${s[1]}"></i><p>${s[3]}<small>${s[4]}</small></p><b>${s[5]}</b><span>${s[6]}</span></div>`).join("");
   document.getElementById("chart").setAttribute("aria-label", ariaText());
   mountBizChart(document.getElementById("plot"));
   function place(el, box, x, y) {
