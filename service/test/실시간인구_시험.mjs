@@ -1,4 +1,4 @@
-// 서울 실시간 인구(src/seoul.js)와 공용 저장소 쌓기·보기(rtSave·rtView) 시험
+// 실시간 도시데이터 인구(src/seoul.js)와 공용 저장소 쌓기·보기(rtSave·rtView) 시험
 // 실제 서울 API·배포한 곳은 부르지 않음: 응답은 12/08 샘플 키로 받은 test/서울실시간_샘플.json을 고쳐 씀
 // 실행: node test/실시간인구_시험.mjs
 import fs from "node:fs"; import path from "node:path"; import url from "node:url";
@@ -135,7 +135,7 @@ L.rtSave([row("강남역", "2027-02-19 22:00", 50000)]);
 ok("60일 지난 줄 지움", sql.exec("SELECT count(*) AS n FROM rt WHERE t < '2026-12-22'")[0].n === 0, sql.exec("SELECT count(*) AS n FROM rt")[0]);
 
 // 7 시연 상권 자세히(실시간 도시데이터 전체 citydata, 인구 밖 칸, 12/14): 큰 목록 빼고 줄여 통째로 저장, 인구 쌓기와 따로
-//   아래 응답은 서울 실시간 도시데이터 안내서의 칸 이름으로 만든 가짜(실제 응답은 배포 뒤 /api/live/rt?x=1로 확인)
+//   아래 응답은 서울시 실시간 도시데이터 안내서의 칸 이름으로 만든 가짜(실제 응답은 배포 뒤 /api/live/rt?x=1로 확인)
 const FULL = { CITYDATA: { AREA_NM: FULL_PLACE, AREA_CD: "POI0", LIVE_PPLTN_STTS: [{ AREA_CONGEST_LVL: "보통", AREA_PPLTN_MIN: "40000", AREA_PPLTN_MAX: "42000", PPLTN_TIME: "2026-12-18 22:10", FCST_PPLTN: Array.from({ length: 12 }, (_, i) => ({ FCST_TIME: "x" + i })) }],
   LIVE_CMRCL_STTS: { AREA_CMRCL_LVL: "분주한", AREA_SH_PAYMENT_CNT: "1200", AREA_SH_PAYMENT_AMT_MIN: "30000000", CMRCL_RSB: Array.from({ length: 30 }, (_, i) => ({ RSB_LRG_CTGR: "음식", RSB_MID_CTGR: "업종" + i, RSB_SH_PAYMENT_CNT: String(i) })) },
   ROAD_TRAFFIC_STTS: { AVG_ROAD_DATA: { ROAD_TRAFFIC_IDX: "서행", ROAD_TRAFFIC_SPD: 17 }, ROAD_TRAFFIC_STTS: Array.from({ length: 200 }, (_, i) => ({ LINK_ID: "L" + i, ROAD_NM: "종로".repeat(30), SPD: i })) },

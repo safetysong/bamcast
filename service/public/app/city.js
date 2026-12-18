@@ -44,7 +44,7 @@ const dayOf = (id, w) => { const [, m, d] = id.split("-").map(Number); return `$
 // 9월 11일 다시 보기는 data.json 생활인구(동 합), 실시간 밤(어젯밤·지금 실제)은 서버가 센 발달상권 사람 수(fc.abs), 없는 시각은 null
 // S.pick: 「다른 밤 보기」로 고른 지난 밤(시각마다 AI 예보와 실제가 있는 밤, data.json night.nights), 고르면 그 밤 생활인구로 셈
 // 날마다 자료(city_days.json, tools/서울시_날마다_넣기.py): 2026-08-14~11-29 모든 요일, 동마다 19~3시 a·b·n·r(10명 단위), data.json 금·토 32밤과 같은 예보 파일
-//   S.pick = "live"는 오늘 실시간(판의 live, 서울 실시간 도시데이터 지금 인구), 날짜면 그 밤
+//   S.pick = "live"는 오늘 실시간(판의 live, 서울시 실시간 도시데이터 지금 인구), 날짜면 그 밤
 let DAYS = null;
 const DREC = {};
 function dayRec(k) {
@@ -339,7 +339,7 @@ function nav() {
 }
 
 // 지금 실제 밤인지(아니면 9월 11일·어젯밤 다시 보기): 구청 주무관 대역이 큰 탭 「오늘 밤」·「지금 할 일」을 보고 오늘인 줄 앎(12/10)
-// 서울 실시간 도시데이터 혼잡도(그 장소 지금 사람 수 기준 4단계)를 참고로(12/11 기획자 지시): 지금 실제 밤에만, 받은 자료가 있을 때만
+// 서울시 실시간 도시데이터 혼잡도(그 장소 지금 사람 수 기준 4단계)를 참고로(12/11 기획자 지시): 지금 실제 밤에만, 받은 자료가 있을 때만
 //   값은 밤 셈(fc.abs[발달상권].lv, 기본 판 rtPack이 넘김), 방은 자기 rt가 비어 있어 d.live로는 못 씀
 const seoulLv = (d, A) => { const x = isLive(d) && d.fc.abs?.[A]?.lv; return x && x.lvl ? ` · 참고 서울시 지금 ${esc(A)} <b>${esc(x.lvl)}</b>(${esc(String(x.t).slice(11, 16))})` : ""; };
 const isLive = (d) => d.fc.src === "rt" && d.fc.mode === "live";
@@ -434,13 +434,13 @@ function today() {
   ].join("");
   const ebN = eb ? `${eb.ws.length && eb.ws.every((w) => w === "금" || w === "토") ? "가을 금·토" : "가을"} ${eb.nights}밤` : "";
   return `
+  ${dbar(0)}
   <section class="band" aria-label="지금 할 일">
-    <div class="bt"><div class="bkr"><p class="k">${isLive(d) ? "지금 할 일" : `시연 밤 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 손님·사장님 화면과 같은 밤`} · 시범 운영 동네</p>${picker()}</div>
+    <div class="bt"><div class="bkr"><p class="k">${isLive(d) ? "지금 할 일" : `시연 밤 ${esc(dayOf(d.fc.night, d.fc.w))} ${d.clock}시 · 손님·사장님 화면과 같은 밤`} · 시범 운영 동네</p></div>
       <h2>${esc(AREA)}, ${h}시 ${esc(L.name)}${p == null ? "" : " 예상"}<em>${pv == null ? "" : `${ppl(pv)} · `}${p == null ? "" : `${esc(usual())}보다 ${sign(p)}`}</em></h2>
       <div class="why"><div class="wi">${why}</div></div>
       ${old && old.h !== h ? `<p class="old">지난 ${old.h}시 구청 할인 제안: ${old.n}곳 중 ${old.yes}곳 받음${old.no ? `, 안 받음 ${old.no}곳` : ""}${oldWait ? `, 응답 없이 제안 마감 ${oldWait}곳` : ""}</p>` : ""}</div>
     ${act}
-    ${calView()}
   </section>
   ${S.err ? `<p class="err">${esc(S.err)}</p>` : ""}
   <section class="now" aria-label="오늘 밤 지금까지">
@@ -461,8 +461,8 @@ function today() {
       <p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "여유 −10% 아래", "보통 ±10%", "약간 붐빔 +10% 넘음", "붐빔 +30% 넘음"][k])).join("")}</p>
       <p class="lnote">단계는 평소 대비 기준, 서울시 실시간 혼잡도(여유·보통·약간 붐빔·붐빔, 사람 수 기준)와 다름${seoulLv(d, A)}</p>
       <ol class="rank">${rows.map((x, i) => `<li class="${x.a === A ? "me" : ""}"><button data-act="area" data-a="${esc(x.a)}" aria-pressed="${x.a === A}"><span class="r">${i + 1}</span><b>${esc(x.a)}</b>${lvTag(lv[x.a], lvOf(x.p).name)}<span class="p">${sg(x.p)}</span></button></li>`).join("")}</ol>
-      ${rtOn() ? `<p class="unit">평소 = 서울 실시간 인구 지난 ${d.fc.days}밤 같은 시각 평균(${esc(usual())})</p>
-      <p class="src">자료: 서울 열린데이터광장 서울 실시간 도시데이터 인구, 1시간 전 예보: 서울시가 한 시간 전에 낸 실시간 인구 예측(없을 땐 그 시각 인구 × 생활인구 OA-23016 지난 4주 같은 요일 시각별 변화)</p>`
+      ${rtOn() ? `<p class="unit">평소 = 실시간 도시데이터 인구 지난 ${d.fc.days}밤 같은 시각 평균(${esc(usual())})</p>
+      <p class="src">자료: 서울 열린데이터광장 서울시 실시간 도시데이터 인구, 1시간 전 예보: 서울시가 한 시간 전에 낸 실시간 인구 예측(없을 땐 그 시각 인구 × 생활인구 OA-23016 지난 4주 같은 요일 시각별 변화)</p>`
       : `<p class="unit">평소 = 같은 요일 지난 4주 같은 시각 평균</p>
       <p class="src">자료: 서울 열린데이터광장 서울 생활인구(OA-23016)</p>`}
     </section>
@@ -478,7 +478,7 @@ function today() {
   </div>`;
 }
 // ---------- 서울 야간경제 데이터: 날짜 고르기 ----------
-// 고를 수 있는 날 = 오늘(서울 실시간 도시데이터 지금 인구) + 2026-08-14~11-29 날마다(서울 생활인구 시각마다 실제·평소·AI 낮 12시·1시간 전 예보, city_days.json)
+// 고를 수 있는 날 = 오늘(서울시 실시간 도시데이터 지금 인구) + 2026-08-14~11-29 날마다(서울 생활인구 시각마다 실제·평소·AI 낮 12시·1시간 전 예보, city_days.json)
 //   11-30부터 어제까지는 생활인구를 아직 받아 두지 않아 흐리게(지어내지 않음), 시연 밤(이 판의 밤)을 고르면 처음 화면으로
 const WD = "일월화수목금토";
 const wOf = (k) => WD[new Date(k + "T00:00:00Z").getUTCDay()];
@@ -489,6 +489,11 @@ function picker() {
   const d = S.snap, k = curDay(), room = d.fc.src === "rt" ? "" : d.fc.night;
   const t = k === "live" ? `오늘 ${dayOf(todayId(), wOf(todayId()))} 실시간` : `${dayOf(k, wOf(k))} 밤${k === room ? " · 시연 밤" : ""}`;
   return `<div class="npk"><button type="button" class="npb" data-act="cal" aria-expanded="${S.cal}" aria-controls="cal">${esc(t)}<span>날짜 고르기</span></button></div>`;
+}
+// 날짜 고르기 줄(12/18 지적: 큰 띠 안 날짜 고르기가 어색함): 큰 띠 밖 위 한 줄, 왼쪽 날짜 고르기 · 오른쪽 시연 밤(오늘 밤)으로 돌아가기, 달력은 그 줄 바로 아래
+function dbar(go, room = "") {
+  const back = go ? `<button type="button" class="gob" data-act="unpick">${room ? `시연 밤(${esc(room)})으로 돌아가기` : "오늘 밤으로 돌아가기"}</button>` : "";
+  return `<div class="dbar"><div class="dl"><span class="dlk">볼 날짜</span>${picker()}</div>${back}</div>${calView()}`;
 }
 function calView() {
   if (!S.cal) return "";
@@ -541,7 +546,7 @@ function nightGap(a, k) {
 }
 function pastView() {
   const d = S.snap, H = S.D.night.h, n = H.length, N = dayRec(S.pick);
-  if (!N) return `<section class="band past" aria-label="서울 야간경제 데이터"><div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터</p>${picker()}</div><h2>날마다 자료 불러오는 중</h2></div>${calView()}</section>`;
+  if (!N) return `${dbar(0)}<section class="band past" aria-label="서울 야간경제 데이터"><div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터</p></div><h2>날마다 자료 불러오는 중</h2></div></section>`;
   const day = dayOf(S.pick, N.w), A = S.area, nm = nameOf(A);
   // 갈래(kindOf): fc = 앞으로 밤(AI 예보만), a = 실제·평소만, "" = 실제와 AI 예보 둘 다
   const kd = kindOf(N), K = kd === "fc" ? "n" : "a", made = mdOf(N.f), lag = DAYS?.lag || "서울 생활인구는 4~5일 늦게 공개돼요";
@@ -559,12 +564,11 @@ function pastView() {
     : `<p class="acc">이 밤 ${esc(nm)} 예보 오차(시각마다 평소 대비 % 차이 평균): AI 1시간 전 예보 <b>${nightGap(A, "r")}%p</b> · AI 낮 12시 예보 ${nightGap(A, "n")}%p · 작을수록 잘 맞음<br>이 밤 예보도 그 전 밤까지 자료로만 학습한 AI가 냄(이 밤 자료는 학습에 안 씀)</p>`;
   const room = d.fc.src === "rt" ? "" : dayOf(d.fc.night, d.fc.w);
   return `
+  ${dbar(1, room)}
   <section class="band past" aria-label="서울 야간경제 데이터">
-    <div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터 · ${esc(day)} 밤${N.tag ? ` · ${esc(N.tag)}` : ""}</p>${picker()}</div>
+    <div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터 · ${esc(day)} 밤${N.tag ? ` · ${esc(N.tag)}` : ""}</p></div>
       <h2>${esc(A)}, 가장 붐${kd === "fc" ? "빌" : "빈"} ${pk.i >= 0 ? `${H[pk.i]}시` : ""} ${esc(L.name)}${kd === "fc" && pk.p != null ? " 예상" : ""}<em>${v == null ? "" : `${ppl(v)} · `}${pk.p == null ? "" : `${esc(usual())}보다 ${sign(pk.p)}`}</em></h2>
       <div class="why"><div class="wi">${why}</div></div></div>
-    <button type="button" class="go" data-act="unpick">${room ? `시연 밤(${esc(room)})으로` : "오늘 밤으로"}</button>
-    ${calView()}
   </section>
   <p class="pnote">쿠폰·택시 합승·구청 할인 제안 기록은 ${room ? `시연 밤(${esc(room)})` : "오늘 밤"} 화면에 있어요 · 이 밤은 ${kd === "fc" ? "AI 예보만" : kd === "a" ? "생활인구만" : "생활인구와 AI 예보만"}</p>
   ${areaRow()}
@@ -587,7 +591,7 @@ function pastView() {
     </section>
   </div>`;
 }
-// 오늘 실시간: 판이 받은 서울 실시간 도시데이터(d.live, 번화가마다 지금 사람 수·지난 밤들 같은 시각 평균), 시각마다 그림은 없음(지금 한 시점)
+// 오늘 실시간: 판이 받은 서울시 실시간 도시데이터(d.live, 번화가마다 지금 사람 수·지난 밤들 같은 시각 평균), 시각마다 그림은 없음(지금 한 시점)
 function liveView() {
   const d = S.snap, L = d.live || {}, xs = (L.areas || []).filter((x) => !x.none), A = S.area, nm = nameOf(A);
   const td = todayId(), day = dayOf(td, wOf(td));
@@ -599,24 +603,23 @@ function liveView() {
   const me = A === ALL ? (all ? { now: all.now, pct: Math.round((all.now / all.usual - 1) * 100) } : null) : one(A);
   const lv = {}, rows = Object.keys(S.D.org).map((a) => { const x = one(a), p = x?.pct ?? null; lv[a] = lvOf(p).lv; return { a, p, now: x?.now }; }).sort((x, y) => (y.p ?? -1e9) - (x.p ?? -1e9));
   const room = d.fc.src === "rt" ? "" : dayOf(d.fc.night, d.fc.w), days = Math.min(...xs.map((x) => x.days || 0));
-  const head = !xs.length ? `<h2>서울시 실시간 인구를 기다리는 중이에요</h2>`
+  const head = !xs.length ? `<h2>실시간 도시데이터 인구를 기다리는 중이에요</h2>`
     : `<h2>${esc(A)}, ${esc(atL)}${at.slice(0, 10) === td ? " 지금" : ""} ${esc(lvOf(me?.pct ?? null).name)}<em>${me ? `${ppl(me.now)}${me.pct == null ? "" : ` · 평소보다 ${sign(me.pct)}`}` : ""}</em></h2>`;
   return `
+  ${dbar(1, room)}
   <section class="band past" aria-label="서울 야간경제 데이터">
-    <div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터 · 오늘 ${esc(day)} · 서울 실시간 인구${at ? ` ${esc(atL)} 기준` : ""}</p>${picker()}</div>
+    <div class="bt"><div class="bkr"><p class="k">서울 야간경제 데이터 · 오늘 ${esc(day)} · 실시간 도시데이터 인구${at ? ` ${esc(atL)} 기준` : ""}</p></div>
       ${head}</div>
-    <button type="button" class="go" data-act="unpick">${room ? `시연 밤(${esc(room)})으로` : "오늘 밤으로"}</button>
-    ${calView()}
   </section>
   <p class="pnote">오늘은 지금 한 시점의 사람 수 · 시각마다 실제 그림은 지난 날(${esc(mdOf(DAYS?.first || "2026-08-14"))}~${esc(mdOf(DAYS?.actual_last || "2026-11-29"))})을 고르면 보여요${DAYS?.days?.[td]?.f ? ` · <button type="button" class="lnk" data-act="pick" data-n="${td}">오늘 밤 AI 예보 보기</button>` : ""}</p>
   ${areaRow()}
   <div class="grid noseat">
     <section class="col mapc">
-      <div class="sh"><h3>지금 붐빔 · 서울 실시간 인구</h3></div>
+      <div class="sh"><h3>지금 붐빔 · 실시간 도시데이터 인구</h3></div>
       <div class="map">${mapSvg(lv)}</div>
       <p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "여유 −10% 아래", "보통 ±10%", "약간 붐빔 +10% 넘음", "붐빔 +30% 넘음"][k])).join("")}</p>
-      <p class="unit">평소 = 서울 실시간 인구 지난 ${days || "여러"}밤 같은 시각 평균</p>
-      <p class="src">자료: 서울 열린데이터광장 서울 실시간 도시데이터 인구</p>
+      <p class="unit">평소 = 실시간 도시데이터 인구 지난 ${days || "여러"}밤 같은 시각 평균</p>
+      <p class="src">자료: 서울 열린데이터광장 서울시 실시간 도시데이터 인구</p>
     </section>
     <section class="col side">
       <div class="sh ch"><h3>발달상권 10곳 지금 사람 수</h3>${all ? `<p class="sub">${esc(ALLN)} ${ppl(all.now)}, 평소보다 ${sign(Math.round((all.now / all.usual - 1) * 100))}</p>` : ""}</div>
@@ -627,7 +630,7 @@ function liveView() {
 // 아래 「일·월·년 통계」 + 이 방 밤의 서울시 건의(심야버스·행사 분산·소음, /api/advice)
 function statsSec(d) {
   const tail = `<h3>서울시 건의 · ${esc(dayOf(d.fc.night, d.fc.w))} 밤 자료로</h3>${advice(d)}`;
-  return statsSection({ area: S.area === ALL ? AREA : S.area, areas: Object.keys(S.D.org), picks: new Set([...Object.keys(S.D.night.nights), ...Object.keys(DAYS?.days || {})]), tail });
+  return statsSection({ area: S.area, areas: Object.keys(S.D.org), picks: new Set([...Object.keys(S.D.night.nights), ...Object.keys(DAYS?.days || {})]), tail });
 }
 // 자리만큼 나눠 보냄(이 팀만의 것): 공고 예시처럼 모두에게 같은 알림을 보내면 한 가게로 다시 몰림, 우리는 가게마다 빈자리만큼만 코스에 넣고 차면 다음 가게로
 //   외부 전문가 심사(12/10) 「숫자 띠 + 할인 쿠폰이라 공고 예시와 같은 앱으로 읽힘, 자리만큼 나눠 보냄은 작은 글자뿐」 → 빈자리 칸에 오는 손님을 채워 그림으로
@@ -737,20 +740,20 @@ function advice(d) {
   const fc = d.fc, rows = [], N = S.D.night.nights, day = dayOf(fc.night, fc.w);
   const bw = N[X.bus.night]?.w, bus = X.bus.list.slice(0, 2).map((x) => `${esc(x.도착)} 약 ${num(Math.round(x.예보 / 10) * 10)}명`).join(", ");
   if (bus) rows.push(["올빼미버스(심야버스)", `새벽 1시대 ${esc(AREA)}에서 ${bus} 귀가 예보 → 반딧불이버스·올빼미버스 배차 근거로 넘김`,
-    `택시 합승 신청 ${d.rides.people}명(시연용) · 서울 생활이동(OA-22300)으로 학습한 귀가 예보 AI, ${esc(bw ? dayOf(X.bus.night, bw) : X.bus.night)} 밤${X.bus.night !== fc.night ? " 기준" : ""}`]);
+    `택시 합승 신청 ${d.rides.people}명(시연용) · 수도권 생활이동(OA-22300)으로 학습한 귀가 예보 AI, ${esc(bw ? dayOf(X.bus.night, bw) : X.bus.night)} 밤${X.bus.night !== fc.night ? " 기준" : ""}`]);
   const busy = fc.h.filter((_, i) => fc.a[i] != null && fc.a[i] > 10), me = X.areas?.find((x) => x.상권 === AREA);
   if (busy.length) {
     const mx = Math.max(...fc.h.map((_, i) => fc.a[i] ?? -1e9));
     const alt = me?.나눌곳 ? `, 가장 붐빈 ${esc(me.가장.동)} ${me.가장.시각}시 ${sign(me.가장.p)}일 때 같은 시각 ${esc(me.나눌곳.동)}은 ${sign(me.나눌곳.p)}` : "";
     rows.push(["행사 분산", `다음 ${esc(fc.w)}요일 ${hoursTxt(busy)} 대비: 지난밤 이 시각 평소보다 최대 ${sign(mx)}${alt} → 그 시각 골목 가게 ${d.shops.length}곳에 미리 할인 제안`,
-      `${fc.src === "rt" ? "서울 실시간 도시데이터 인구" : "서울 생활인구(OA-23016)"} ${esc(day)} 밤 실제`]);
-  } else rows.push(["행사 분산", `지난밤은 평소보다 10% 넘게 붐빈 시각 없음 → 다음 ${esc(fc.w)}요일은 미리 제안 안 함`, `${fc.src === "rt" ? "서울 실시간 도시데이터 인구" : "서울 생활인구(OA-23016)"} ${esc(day)} 밤 실제`]);
+      `${fc.src === "rt" ? "서울시 실시간 도시데이터 인구" : "서울 생활인구(OA-23016)"} ${esc(day)} 밤 실제`]);
+  } else rows.push(["행사 분산", `지난밤은 평소보다 10% 넘게 붐빈 시각 없음 → 다음 ${esc(fc.w)}요일은 미리 제안 안 함`, `${fc.src === "rt" ? "서울시 실시간 도시데이터 인구" : "서울 생활인구(OA-23016)"} ${esc(day)} 밤 실제`]);
   if (X.late) {
     const by = {};
     for (const x of X.late) by[x.동] = (by[x.동] || 0) + 1;
     rows.push(["소음", X.late.length ? `0~2시 평소보다 10% 넘게 붐빈 「동 하나 × 1시간」 ${X.late.length}칸(${Object.entries(by).map(([n, k]) => `${esc(n)} ${k}칸`).join(", ")}) → 그 동 골목상권에는 늦은 밤 보내는 인원 줄임`
       : "0~2시 평소보다 10% 넘게 붐빈 동 없음 → 늦은 밤 보내는 인원 그대로", `서울 생활인구(OA-23016) ${esc(day)} 밤 실제`]);
-  } else rows.push(["소음", "0~2시 동마다 붐빔은 동마다 나눈 생활인구 밤(9월 11일 다시 보기)에서 계산", "서울 실시간 도시데이터는 발달상권마다 장소 하나라 동마다 못 나눔"]);
+  } else rows.push(["소음", "0~2시 동마다 붐빔은 동마다 나눈 생활인구 밤(9월 11일 다시 보기)에서 계산", "서울시 실시간 도시데이터는 발달상권마다 장소 하나라 동마다 못 나눔"]);
   return `<ol class="adv">${rows.map(([k, t, s]) => `<li><i class="tg">${k}</i><p>${t}<small>${s}</small></p></li>`).join("")}</ol>`;
 }
 function render() {

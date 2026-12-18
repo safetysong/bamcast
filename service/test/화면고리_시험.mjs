@@ -299,7 +299,7 @@ ok(/본인 인증 완료 · 여성/.test(await textOf(r1)) && await r1.locator('
 await shot(r1, "18_손님_같이타기_고르기");
 ok(/자료: 서울 열린데이터광장 생활이동/.test(await r1.innerText(".pane .src").catch(() => "")), "귀가 화면 출처 한 줄");
 await r1.evaluate(() => document.querySelectorAll(".pane details.how").forEach((x) => { x.open = true; })); // #63: 정확도 근거는 「예보 근거」 접힘 안
-ok(/갈 사람 AI 예보 [\d,]+명\s*통신 데이터로 추정한 전체 귀가 인원\(택시 합승 신청자 수가 아님\)\s*(예보 근거\s*)?AI가 고른 출발편의 81%는 실제로 3명 이상 모임\(서울 생활이동 1,398밤으로 학습하고 학습에 안 쓴 56밤으로 확인, 귀가자 10명 중 1명이 신청한다고 보고 계산\)/.test(await r1.innerText(".pane").catch(() => "")), "택시 합승: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
+ok(/갈 사람 AI 예보 [\d,]+명\s*통신 데이터로 추정한 전체 귀가 인원\(택시 합승 신청자 수가 아님\)\s*(예보 근거\s*)?AI가 고른 출발편의 81%는 실제로 3명 이상 모임\(수도권 생활이동 1,398밤으로 학습하고 학습에 안 쓴 56밤으로 확인, 귀가자 10명 중 1명이 신청한다고 보고 계산\)/.test(await r1.innerText(".pane").catch(() => "")), "택시 합승: 갈 사람 예보 아래 무엇을 센 숫자인지·근거");
 await look(r1, "같이 타기 고르기");
 await tap(r1, '[data-act="rgo"]');
 ok(await waitText(r1, /합승할 사람 찾는 중/), "첫 신청: 찾는 중");
@@ -451,15 +451,15 @@ await other.waitForSelector(".band h2");
 ok(await other.locator('[data-act="propose"]').count() === 0, "다른 기기엔 제안 단추 없음");
 // 예보 정확도는 AI 검증 결과(/ai, 같은 verify.json 숫자)에서, 서울시 판에는 정확도 탭·링크 없음(일·월·년 통계 한 장)
 ok(await city.locator('[data-act="tab"][data-t="acc"]').count() === 0 && await city.locator('.tabs2 a[href="/ai#seoul"]').count() === 0, "서울시 판: 예보 정확도 탭·링크 없음");
-// 12/15 기획자(13:09 서울시 데이터만 볼 때와 견주기, 13:36 「잘못된 경보」·모르는 사람도 아는 말과 숫자로): 맨 위 한 줄 + 큰 숫자 셋(경보 맞음 N번 중 M번·잘못된 경보 몇 분의 1·인원 정확도) + 표 둘(예보한 때마다, 철마다), 숫자는 /verify.json 「한눈」
+// 12/15 기획자(13:09 서울 열린데이터광장 데이터만 볼 때와 견주기, 13:36 「잘못된 경보」·모르는 사람도 아는 말과 숫자로): 맨 위 한 줄 + 큰 숫자 셋(경보 맞음 N번 중 M번·잘못된 경보 몇 분의 1·인원 정확도) + 표 둘(예보한 때마다, 철마다), 숫자는 /verify.json 「한눈」
 const VJ = await (await fetch(`${BASE}/verify.json`)).json();
 const acc = await page({ viewport: { width: 1440, height: 900 }, locale: "ko-KR" }, "AI 검증 결과(정확도)");
 await acc.goto(`${BASE}/ai#seoul`);
 await acc.waitForSelector("#seoul");
-// 12/17 승인 표 B20: 맨 위는 첫 화면과 같은 1시간 뒤 예보 숫자, 서울시 생활인구와 견준 줄은 그 아래 제목(h1)
+// 12/17 승인 표 B20: 맨 위는 첫 화면과 같은 1시간 뒤 예보 숫자, 서울 생활인구와 견준 줄은 그 아래 제목(h1)
 const accTk = (await acc.innerText(".topk")).replace(/\s+/g, " ");
 ok(/^1시간 전 붐빔 예보 · /.test(accTk) && /경보 정확도 \d+% 지난주 그대로 예측 \d+%/.test(accTk) && /잘못된 경보 비율 약 \d+배 ?낮음/.test(accTk) && /밤 인원 예보 정확도 \d+%/.test(accTk) && (await acc.innerText("h1")) === "언제 내도, 견준 두 방법보다 밤예보 AI가 붐빔을 더 잘 맞혀요", `정확도 결론: 맨 위 숫자 셋(경보 정확도·잘못된 경보 배수·인원 정확도)과 한 줄 제목 ${accTk} | ${await acc.innerText("h1")}`);
-// 12/18 남의 눈 심사: 화면마다 다른 숫자로 읽히지 않게 비교 상대 둘을 한 표에(예보를 낸 때 × 밤예보 AI·지난주 그대로·서울시 생활인구만)
+// 12/18 남의 눈 심사: 화면마다 다른 숫자로 읽히지 않게 비교 상대 둘을 한 표에(예보를 낸 때 × 밤예보 AI·지난주 그대로·서울 생활인구만)
 const vs = await acc.$$eval("table.st.vs3 tbody tr", (rs) => rs.map((r) => [...r.querySelectorAll("td")].map((td) => ({ v: parseFloat(td.innerText), w: td.classList.contains("win") }))));
 ok(vs.length === VJ.한눈.때.length && vs.every((r) => r.length === 3 && r[0].w && r[0].v > r[1].v && r[0].v > r[2].v), `비교 한 표: 예보한 때마다 밤예보 AI가 두 상대보다 높음 ${JSON.stringify(vs)}`);
 const accSt = acc.locator("table.st:not(.vs3)");
@@ -479,7 +479,7 @@ ok(await city.evaluate(() => getComputedStyle(document.querySelector("#stats")).
 await city.waitForSelector("#stats .adv li");
 const adv = await city.evaluate(() => [...document.querySelectorAll("#stats .adv li")].map((x) => ({ tg: x.querySelector(".tg")?.textContent, src: x.querySelector("small")?.textContent || "", t: x.innerText.replace(/\s+/g, " ") })));
 ok(adv.length === 3 && adv.map((x) => x.tg).join() === "올빼미버스(심야버스),행사 분산,소음" && adv.every((x) => x.src.length > 8), `건의 셋·줄마다 출처 ${JSON.stringify(adv)}`);
-ok(/은평구 약 130명/.test(adv[0]?.t) && /시연용/.test(adv[0]?.src) && /OA-22300/.test(adv[0]?.src) && /OA-23016/.test(adv[2]?.src), "건의: 심야버스 은평구 약 130명(서울 생활이동)·같이 타기 시연용·소음 출처");
+ok(/은평구 약 130명/.test(adv[0]?.t) && /시연용/.test(adv[0]?.src) && /OA-22300/.test(adv[0]?.src) && /OA-23016/.test(adv[2]?.src), "건의: 심야버스 은평구 약 130명(수도권 생활이동)·같이 타기 시연용·소음 출처");
 ok(await city.locator('[data-act="copy"], [data-act="print"]').count() === 0, "보고서 복사·인쇄 단추 없음(통계 한 장)");
 await look(city, "서울시 판 통계");
 await shot(city, "27_서울시판_통계");

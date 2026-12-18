@@ -12,7 +12,7 @@ const md = (s) => { const [y, m, d] = s.split("-").map(Number); return { y, m, d
 const dotd = (s) => { const x = md(s); return `${x.y}.${x.m}.${x.d}`; };
 
 function head(V) {
-  // 12/15 기획자: 서울시 데이터만 볼 때와 견주기(13:09), 처음 보는 사람이 바로 아는 말과 숫자로(13:36) → 글은 /app/score.js 한 벌, 숫자는 verify.json 「한눈」
+  // 12/15 기획자: 서울 열린데이터광장 데이터만 볼 때와 견주기(13:09), 처음 보는 사람이 바로 아는 말과 숫자로(13:36) → 글은 /app/score.js 한 벌, 숫자는 verify.json 「한눈」
   const H = V.한눈, e = SC.pick(V), T = SC.top(V);
   if (!e || !e.지속성) return headOld(V);
   // 12/17 새벽 화면 점검: 첫 화면 89% 카드의 「자세히 보기」로 오면 맨 위가 76%라 다른 숫자로 읽힘 → 첫 화면과 같은 숫자 셋을 맨 위에(같은 기준·같은 말)
@@ -58,7 +58,7 @@ const NOTE = {
   "흐름 따라가기": "지금 인구 × 지난 4주 같은 요일 변화, AI 없음",
   "지금 그대로": "서울 생활인구를 그대로 봄, 지금 붐비면 밤에도 붐빈다고 봄",
 };
-// 12/15 기획자(13:23 처음 보는 사람 입장, 13:36 쉬운 말로): 「한눈」이 있으면 비교 표와 철마다 표를 밤예보 AI 대 서울시 생활인구만 볼 때로
+// 12/15 기획자(13:23 처음 보는 사람 입장, 13:36 쉬운 말로): 「한눈」이 있으면 비교 표와 철마다 표를 밤예보 AI 대 서울 생활인구만 볼 때로
 function compareHN(V) {
   const H = V.한눈, B = SC.BASE;
   const cell = (t, f, raw, low) => `<td class="${(low ? raw(t.ai) < raw(t.지속성) : raw(t.ai) > raw(t.지속성)) ? "win" : ""}"><b>${f(t.ai)}</b><span>${f(t.지속성)}</span></td>`;
@@ -91,21 +91,21 @@ function compare(V) {
   </section>`;
 }
 
-// 실시간 밤: 서울 실시간 도시데이터의 실시간 인구 예측을 받아 붐빔 예보 AI가 혼잡 단계를 다시 판단(analysis/고도화/결과14_서울시예측.md, verify.json 「서울시예측.단계」)
+// 실시간 밤: 서울시 실시간 도시데이터의 실시간 인구 예측을 받아 붐빔 예보 AI가 혼잡 단계를 다시 판단(analysis/고도화/결과14_서울시예측.md, verify.json 「서울시예측.단계」)
 //   세 방법 모두 AI가 1등인 칸(단계 맞힘·잘못된 경보·종합)과 1~3시간 뒤 모두 서울시 혼잡도 예측보다 높은 종합 점수만 보임
 function seoul(V) {
   const S = V.서울시예측; if (!S || !S.단계) return "";
   const D = S.단계, F = D.앞마다F1, K = ["1", "2", "3"], H = S["1시간전"] && S["1시간전"].후 < S["1시간전"].전 ? S["1시간전"] : null;
-  const R = [["붐빔 예보 AI", "서울시 실시간 인구 예측·지금 인구·시각·장소로 단계를 다시 판단", D.AI, "ai"], ["서울시 혼잡도 예측", "서울시가 예측 칸에 붙인 단계 이름 그대로", D.서울시표시, "sc"], ["지금 단계 그대로", "지금 단계가 그 시각에도 이어진다고 봄", D.그대로, ""]];
+  const R = [["붐빔 예보 AI", "실시간 도시데이터 인구 예측·지금 인구·시각·장소로 단계를 다시 판단", D.AI, "ai"], ["서울시 혼잡도 예측", "서울시가 예측 칸에 붙인 단계 이름 그대로", D.서울시표시, "sc"], ["지금 단계 그대로", "지금 단계가 그 시각에도 이어진다고 봄", D.그대로, ""]];
   const mx = Math.max(...R.map((r) => r[2].헛경보));
   const bar = (v, w, u, lb) => `<div class="bw"><span class="lb">${lb}</span><div class="bk"><i style="width:${Math.max(1, Math.round(w))}%"></i></div><p class="bv">${v}<small>${u}</small></p></div>`;
   const byK = F && K.every((k) => F[k] && F[k].AI > F[k].서울시표시) ? ` · 1·2·3시간 뒤 모두 종합 점수가 서울시 혼잡도 예측보다 높음(${K.map((k) => r1(F[k].AI)).join("·")} 대 ${K.map((k) => r1(F[k].서울시표시)).join("·")})` : "";
-  return `<section class="sec" id="seoul"><div class="sh"><h2>실시간 밤: 서울시 실시간 인구 예측을 받아 AI가 1~3시간 뒤 혼잡 단계를 다시 판단</h2><p>서울 실시간 도시데이터 ${S.장소수}곳 · ${dotd(S.밤[0])}~${dotd(S.밤[1])} · 그 시각 서울시가 실제로 낸 단계와 비교</p></div>
+  return `<section class="sec" id="seoul"><div class="sh"><h2>실시간 밤: 실시간 도시데이터 인구 예측을 받아 AI가 1~3시간 뒤 혼잡 단계를 다시 판단</h2><p>서울시 실시간 도시데이터 ${S.장소수}곳 · ${dotd(S.밤[0])}~${dotd(S.밤[1])} · 그 시각 서울시가 실제로 낸 단계와 비교</p></div>
     <div class="cmp" role="table" aria-label="1~3시간 뒤 혼잡 단계 세 방법 비교">
       <div class="hd" role="row"><span>방법</span><span>정확도</span><span>잘못된 경보(적을수록 좋음)</span><span style="text-align:right">종합 점수</span></div>
       ${R.map(([n, d, x, c]) => `<div class="rw ${c}" role="row"><p class="nm">${n}<small>${d}</small></p>${bar(r1(x.같음), x.같음, "%", "단계 맞힘")}${bar(x.헛경보, (x.헛경보 / mx) * 100, "번", "잘못된 경보")}<p class="f1">${r1(x.F1)}</p></div>`).join("")}
     </div>
-    <p class="note"><b>AI는 잘못된 경보를 ${D.서울시표시.헛경보}번에서 ${D.AI.헛경보}번으로 줄이고, 혼잡 단계 맞힘 비율은 ${r1(D.서울시표시.같음)}%에서 ${r1(D.AI.같음)}%로 올림(12월 둘째 주 시험 ${D.시험밤 || 5}밤)</b>${byK} · 앞 밤들로만 배우고 학습하지 않은 다음 밤으로 검증(${num(D.AI.건수)}번 판단, 「약간 붐빔 이상」 기준) · 서울시 실시간 인구 예측(1~12시간 뒤)은 10분마다 받아 그대로 씀</p>
+    <p class="note"><b>AI는 잘못된 경보를 ${D.서울시표시.헛경보}번에서 ${D.AI.헛경보}번으로 줄이고, 혼잡 단계 맞힘 비율은 ${r1(D.서울시표시.같음)}%에서 ${r1(D.AI.같음)}%로 올림(12월 둘째 주 시험 ${D.시험밤 || 5}밤)</b>${byK} · 앞 밤들로만 배우고 학습하지 않은 다음 밤으로 검증(${num(D.AI.건수)}번 판단, 「약간 붐빔 이상」 기준) · 실시간 도시데이터 인구 예측(1~12시간 뒤)은 10분마다 받아 그대로 씀</p>
     ${H ? `<p class="note"><b>1시간 전 인구 예보도 서울시 예측을 받아 오차 ${r1(H.전)}% → ${r1(H.후)}%, 붐빔 맞힘 종합 점수 ${r1(H.F1전)} → ${r1(H.F1후)}</b> · 서울시 예측의 그 시각·다음 시각 칸을 3:1로 이음, 지난 4주 같은 요일 흐름으로 셀 때와 비교, 시험 밤 ${H.밤.length}개 ${num(H.칸)}개</p>` : ""}
   </section>`;
 }
@@ -190,7 +190,7 @@ function homeSec(V) {
   const a = G.줄.find((r) => r.종류 === "ai"), b = G.줄.find((r) => r.이름.startsWith("지난주"));
   if (!a || !b) return "";
   const R = (x) => Math.round(x);
-  return `<section class="sec" id="home"><div class="sh"><h2>귀가 예보 AI: 새벽에 어느 동네로 몇 명이 귀가할지 미리 알아 택시 합승 출발편을 열어요</h2><p>${esc(G.배운밤)} 서울 생활이동으로 학습</p></div>
+  return `<section class="sec" id="home"><div class="sh"><h2>귀가 예보 AI: 새벽에 어느 동네로 몇 명이 귀가할지 미리 알아 택시 합승 출발편을 열어요</h2><p>${esc(G.배운밤)} 수도권 생활이동으로 학습</p></div>
     <div class="hm">
       <div class="hmc"><p class="hk">하는 일</p><ul>
         <li>새벽 1시쯤 발달상권에서 <b>자치구마다 몇 명이 귀가할지</b> 예보</li>
@@ -215,11 +215,11 @@ function homeSec(V) {
 
 function three(V) {
   const G = V.귀가, a = G.줄.find((r) => r.종류 === "ai"), b = G.줄.find((r) => r.이름.startsWith("지난주"));
-  return `<section class="sec"><div class="sh"><h2>이 서비스의 AI 셋</h2><p>서울 데이터로 배운 예보 AI 둘, 행사를 찾고 안내 글을 쓰는 AI 하나</p></div>
+  return `<section class="sec"><div class="sh"><h2>이 서비스의 AI 셋</h2><p>서울 열린데이터광장 데이터로 배운 예보 AI 둘, 행사를 찾고 안내 글을 쓰는 AI 하나</p></div>
     <div class="ai3">
-      <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 서울시 실시간 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울 실시간 도시데이터로 배움)</p>
+      <div class="card"><span class="badge ai1">붐빔 예보 AI</span><p class="d">서울 생활인구(OA-23016)로 배움, 낮 12시·저녁 6시·1시간 전에 그날 밤 동네마다 평소보다 몇 % 붐빌지 · 실시간 밤에는 실시간 도시데이터 인구 예측을 받아 1~3시간 뒤 혼잡 단계를 다시 판단(서울시 실시간 도시데이터로 배움)</p>
         ${(() => { const T = SC.top(V); return T ? `<p class="n">${T.acc}%<small>경보 정확도</small></p><p class="c">1시간 전 붐빔 예보, ${SC.OLD} ${T.accOld}% · 잘못된 경보 비율 약 ${T.k}배 낮음 · ${esc(SC.TESTED)}</p>` : `<p class="n">${V.저녁6시.줄[0].맞음}%<small>경보 정확도</small></p><p class="c">저녁 6시 붐빔 예보, AI가 학습하지 않은 ${esc(V.가을.이름)}로 검증</p>`; })()}</div>
-      <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">서울 생활이동(OA-22300) ${esc(G.배운밤)}으로 학습, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
+      <div class="card"><span class="badge ai2">귀가 예보 AI</span><p class="d">수도권 생활이동(OA-22300) ${esc(G.배운밤)}으로 학습, 새벽 1시쯤 발달상권에서 구마다 귀가할 사람 수, 택시 합승 출발편을 엶</p>
         <p class="n">${Math.round(a.맞음)}%<small>모임</small></p><p class="c">AI가 고른 출발편 중 실제로 3명 이상 모인 비율, ${esc(SC.mname(b.이름))}이면 ${Math.round(b.맞음)}% · 3명이 안 모인 출발편 ${Math.round(b.헛연)}% → ${Math.round(a.헛연)}% · <a class="inl" href="#home">어떻게 만들었나 ↓</a></p></div>
       <div class="card"><span class="badge cl">밤 비서 AI</span><p class="d">하루 두 번(12시·17시) 웹을 검색해 발달상권 10곳의 오늘~사흘 밤 행사를 출처와 함께 찾고, 사장님 할인 문구·손님 말로 찾기(다국어 5개)·코스 이유를 씀</p>
         <p class="n">웹에서 찾아 씀<small>숫자는 지어내지 않음</small></p><p class="c">행사는 검색 결과에 실제로 있던 주소만 남기고, 숫자는 모두 AI 예보와 그 방 기록에서 옴 · 모델·값은 아래 표</p></div>
@@ -238,8 +238,8 @@ function aiCost(M, U) {
   const free = `<b>0달러</b><span>서버에서 바로 계산</span>`;
   const rows = [
     ["붐빔 예보", "낮 12시·저녁 6시·1시간 전, 동네마다", "붐빔 예보 AI", "서울 생활인구로 학습", "학습하지 않은 기간으로 검증(위 표)", free],
-    ["실시간 혼잡 단계", "1~3시간 뒤, 발달상권 10곳", "붐빔 예보 AI", "서울 실시간 도시데이터로 학습", "서울시 실시간 예측을 받아 다시 판단", free],
-    ["귀가 예보", "새벽 1시쯤, 구마다", "귀가 예보 AI", "서울 생활이동으로 학습", "택시 합승 출발편을 열 곳을 고름", free],
+    ["실시간 혼잡 단계", "1~3시간 뒤, 발달상권 10곳", "붐빔 예보 AI", "서울시 실시간 도시데이터로 학습", "서울시 실시간 예측을 받아 다시 판단", free],
+    ["귀가 예보", "새벽 1시쯤, 구마다", "귀가 예보 AI", "수도권 생활이동으로 학습", "택시 합승 출발편을 열 곳을 고름", free],
     ["손님 말로 찾기·코스 이유", "다국어 5개", "밤 비서 AI", cl, "아래 6조합 중 모든 검사를 통과한 가장 싼 조합", one("말로 찾기", "약 0.02달러")],
     ["사장님 혜택 문구", "가게마다", "밤 비서 AI", cl, "같은 비교", one("혜택 문구", "약 0.01달러")],
     ["오늘 밤 행사 조사", "하루 두 번(12시·17시), 웹 검색", "밤 비서 AI", `Claude ${esc(G.모델)} · effort medium`, "검색 결과에 실제로 있던 주소만 남기도록 깊게 찾음", one("오늘 밤 조사", "약 0.9달러")],

@@ -26,8 +26,8 @@ export function briefFacts(d) {
   const fc = d.fc, cp = d.cp, rd = d.rides, pr = d.prop, i = peak(fc);
   return {
     동네: AREA, 밤: dayOf(fc.night, fc.w),
-    자료: fc.src === "rt" ? "서울 실시간 도시데이터 인구" : "서울 생활인구",
-    평소: `${fc.src === "rt" ? `서울 실시간 인구 지난 ${fc.days}밤 같은 시각 평균(${usualOf(fc)})` : "같은 요일 지난 4주 같은 시각 평균"}, 평소보다 10% 넘게 많으면 약간 붐빔, 30% 넘으면 붐빔`,
+    자료: fc.src === "rt" ? "서울시 실시간 도시데이터 인구" : "서울 생활인구",
+    평소: `${fc.src === "rt" ? `실시간 도시데이터 인구 지난 ${fc.days}밤 같은 시각 평균(${usualOf(fc)})` : "같은 요일 지난 4주 같은 시각 평균"}, 평소보다 10% 넘게 많으면 약간 붐빔, 30% 넘으면 붐빔`,
     시각별_평소대비: fc.h.map((h, j) => ({ 시각: h + "시", 실제: sg(fc.a[j]), 낮12시_예보: sg(fc.n[j]), 한시간앞_예보: sg(fc.r[j]) })),
     가장_많았던_시각: i < 0 ? "실제 아직 없음" : { 시각: fc.h[i] + "시", 실제: sign(fc.a[i]), 단계: lv(fc.a[i]), ...(fcAt(fc, i) ? { 예보: `${fcAt(fc, i)[0]} ${sign(fcAt(fc, i)[1])}`, 예보와_실제_차이: Math.abs(fcAt(fc, i)[1] - fc.a[i]) + "%p" } : {}) },
     예보가_빗나간_평균_폭_평소대비_퍼센트차이: { 낮12시_예보: gapOf(fc, "n") + "%p", 한시간앞_예보: gapOf(fc, "r") + "%p" },

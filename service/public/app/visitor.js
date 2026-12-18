@@ -59,8 +59,9 @@ const NBUS = { 을지로3가: ["N15 N26 N30 N31 N37 N62 N73", 73], 종로3가: [
 
 // 다시 들어오면 처음부터(12/18): 시연 서비스라 손님 기록(티켓·코스 조건·쓰던 글·줄서기·합승 신청)을 다음 방문까지 남기지 않음
 //   예외 둘: 폰 기본 카메라로 계산대 QR을 찍어 들어온 주소(#pay=, 받은 티켓으로 바로 할인) / 둘러보기·진행판 안에 넣은 화면(iframe, 단계 사이 이어짐)
+//   PC 손님 페이지(/guest)의 폰 틀 안 화면은 iframe이어도 fresh=1을 붙여 처음부터(12/18 16시 47분 지적: 지난 코스가 남아 첫 화면이 안 나옴)
 //   고른 언어(lang)와 진행판 열쇠(demo.*)는 손님 기록이 아니라 그대로 둠
-if (!/(^#|&)pay=/.test(location.hash) && window.top === window) {
+if (!/(^#|&)pay=/.test(location.hash) && (window.top === window || new URLSearchParams(location.search).get("fresh") === "1")) {
   const r = ROOM || "live";
   // m.(이 폰이 받은 티켓 번호)만 남김: 처음부터 다시 받아도 옛 티켓의 안 쓴 쿠폰·오는 중 자리를 돌려놓게(take의 prev)
   for (const k of ["t.", "r.", "w.", "q.", "k.", "c.", "h.", "n."]) store.set(k + r, null);

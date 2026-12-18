@@ -76,7 +76,7 @@ import { qrSvg } from "/app/ui.js";
 const ph = document.getElementById("ph");
 const f = document.createElement("iframe");
 f.title = "손님 앱";
-f.src = "/?app=1&lang=ko"; // 둘레 페이지가 한국어라 폰 안도 한국어로 시작(앱 안 언어 단추로 바꿀 수 있음)
+f.src = "/?app=1&lang=ko&fresh=1"; // 둘레 페이지가 한국어라 폰 안도 한국어로 시작(앱 안 언어 단추로 바꿀 수 있음)
 f.addEventListener("load", () => { ph.querySelector(".wait")?.remove(); noBar(); });
 ph.append(f);
 // 폰 그림: 앱 안 화면은 갤럭시 S25 크기(360×780 CSS px) 그대로 두고, 폰 틀 전체를 PC 화면 높이에 맞춰 키움(사장님 화면과 같은 규칙)

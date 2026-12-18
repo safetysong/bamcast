@@ -9,8 +9,8 @@ import AI from "./ai.json";
 import SHOPDATA from "../public/shops.json";
 import { PLACES, HOME, nightOf, lvAt } from "./seoul.js";
 import { pickCourse, filledBy, openFor, aiMenus } from "../public/app/course.js"; // 가상 손님 팀도 손님 앱과 같은 코스 규칙
-import { RATIO, ratioOf, usualMix } from "../src/usualfill.js"; // 평소 채움: 같은 요일 묶음 밤이 2밤 안 될 때 서울시 생활인구 금·토 비율로 채움(analysis/고도화/결과18)
-import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 가운데값, analysis/고도화/실시간모양.py)
+import { RATIO, ratioOf, usualMix } from "../src/usualfill.js"; // 평소 채움: 같은 요일 묶음 밤이 2밤 안 될 때 서울 생활인구 금·토 비율로 채움(analysis/고도화/결과18)
+import SHAPE from "./shape.json"; // 번화가·요일·시각별 1시간 변화 비율(생활인구 지난 4주 같은 요일 중앙값, analysis/고도화/실시간모양.py)
 import AHEAD from "./ahead.json"; // 앞으로 사흘 AI 예보: 시연 밤마다 그날 낮 12시에 1·2·3일 뒤 밤을 예보한 것(tools/앞으로사흘_넣기.py, 학습에 안 쓴 밤)
 import { scanView, SCAN_PRE, SCAN_0911, evBoost, boostPct } from "../src/scan.js"; // AI 오늘 밤 조사로 찾은 행사를 실시간 밤 낮 12시 예보에 반영(12/16)
 import { QIDS, HOLD_MIN, HOLD_ANS, sugA, dmText } from "../public/app/dm.js"; // 손님·사장님 묻기·방문 예약(A안, 12/15): 정해진 틀만 주고받음
@@ -83,7 +83,7 @@ function aheadOf(fc) {
 }
 const BASE = Object.fromEntries(ALLEY.map((s) => [s.id, { status: s.status, seats: s.seats || 0, offer: s.offer || 0, hours: s.hours || [] }]));
 // 밤 시계 셋(#25, 설계서 「밤 시계 셋」, 시연 관리자 화면에서 고름): replay = 9월 11일 다시 보기(생활인구, 기본이자 자료·와이파이가 안 될 때 대본 몫),
-//   yday = 어젯밤 다시 보기, live = 지금 실제(둘 다 서울 실시간 인구 rt로 셈)
+//   yday = 어젯밤 다시 보기, live = 지금 실제(둘 다 실시간 도시데이터 인구 rt로 셈)
 export const MODES = ["replay", "yday", "live"];
 const SEQ = [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0, 1, 2, 3]; // 낮 12시 예보를 1시간씩 이어 계산
 const WD = ["일", "월", "화", "수", "목", "금", "토"];
@@ -92,7 +92,7 @@ const PAST = 28; // 평소 = 그 밤 앞 4주 안의 밤들
 const kstT = (t) => new Date(t + 9 * 3600e3).toISOString().slice(0, 16).replace("T", " ");
 const addDay = (night, d) => new Date(Date.parse(night + "T00:00:00Z") + d * 864e5).toISOString().slice(0, 10);
 
-// 귀가 방향: 시연 상권에서 새벽 1시대 떠난 사람이 많은 도착 구 4곳(서울 생활이동 예보 data.json home), 거리는 구 안 동들의 가운데까지 길 거리(직선 × 1.3)
+// 귀가 방향: 시연 상권에서 새벽 1시대 떠난 사람이 많은 도착 구 4곳(수도권 생활이동 예보 data.json home), 거리는 구 안 동들의 가운데까지 길 거리(직선 × 1.3)
 const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) * AI.mpp / 1000 * 1.3;
 function center(gu) {
   const xs = Object.values(AI.dongs).filter((d) => d[1] === gu).map((d) => d[2]);
@@ -149,7 +149,7 @@ export class LiveCore {
     // 옛 방(exp 칸이 없던 때 만든 표)에 칸을 더함, 이미 있으면 그냥 넘어감
     try { q("ALTER TABLE ride ADD COLUMN exp INTEGER"); } catch { /* 이미 있음 */ }
     q("CREATE TABLE IF NOT EXISTS ev (n INTEGER PRIMARY KEY AUTOINCREMENT, t INTEGER, k TEXT, text TEXT)");
-    // 서울 실시간 인구(10분마다 쌓음, 처음으로 되돌리기에도 지우지 않음, 60일 지나면 지움)
+    // 실시간 도시데이터 인구(10분마다 쌓음, 처음으로 되돌리기에도 지우지 않음, 60일 지나면 지움)
     q("CREATE TABLE IF NOT EXISTS rt (place TEXT, t TEXT, night TEXT, h INTEGER, wk INTEGER, mn INTEGER, mx INTEGER, lvl TEXT, fc TEXT, PRIMARY KEY (place, t))");
     q("CREATE INDEX IF NOT EXISTS rt_ph ON rt (place, h)");
     // 밤으로 찾기(rtPack)·60일 지난 것 지우기(rtSave)가 표 전체를 훑지 않게(무료 읽기 한도, #62)
@@ -276,8 +276,8 @@ export class LiveCore {
   // ---------- 서버 안에서 부름(맞춤 추천이 사장님들이 올린 값으로 순서를 냄) ----------
   shopMap() { return { clock: this.clock, shops: Object.fromEntries(this.shops().map((s) => [s.id, { status: s.status, seats: s.seats, offer: s.offer, hours: s.hours }])) }; }
 
-  // ---------- 서울 실시간 인구: 예약 실행이 넣고(rtSave), 판에 번화가마다 지금·평소·평소 대비를 냄(rtView) ----------
-  // 모은 서울 실시간 인구 한 밤치(분석용 읽기 전용, 공개 자료): 장소·시각·실제 최소~최대·붐빔 단계·서울시 12시간 예측(fc), 모은 밤 목록
+  // ---------- 실시간 도시데이터 인구: 예약 실행이 넣고(rtSave), 판에 번화가마다 지금·평소·평소 대비를 냄(rtView) ----------
+  // 모은 실시간 도시데이터 인구 한 밤치(분석용 읽기 전용, 공개 자료): 장소·시각·실제 최소~최대·붐빔 단계·서울시 12시간 예측(fc), 모은 밤 목록
   rtDump({ night, x } = {}) {
     const fcOf = (x) => { try { return JSON.parse(x || "[]"); } catch { return []; } };
     const rows = this.sql.exec("SELECT place, t, h, mn, mx, lvl, fc FROM rt WHERE night=? ORDER BY place, t", String(night || "")).map((r) => ({ ...r, fc: fcOf(r.fc) }));
@@ -393,13 +393,13 @@ export class LiveCore {
       const cur = this.sql.exec("SELECT * FROM rt WHERE place=? ORDER BY t DESC LIMIT 1", p)[0];
       if (!cur) return null;
       // 평소: 같은 시(時)의 지난 밤들 평균, 같은 요일 묶음(금·토 밤 / 그 밖)이 2밤 넘으면 그것만,
-      //   모자라면 다른 묶음 평균 × 서울시 생활인구 금·토 비율로 채움(usualMix, 결과18)
+      //   모자라면 다른 묶음 평균 × 서울 생활인구 금·토 비율로 채움(usualMix, 결과18)
       const rows = this.sql.exec("SELECT night, max(wk) AS wk, avg((mn + mx) / 2.0) AS m FROM rt WHERE place=? AND h=? AND night<>? GROUP BY night", p, cur.h, cur.night);
       const u = usualMix(rows, cur.wk, ratioOf(RATIO, area, cur.wk, cur.h)), same = u.ns >= 2;
       let fcs = [];
       try { fcs = JSON.parse(cur.fc || "[]"); } catch { fcs = []; }
       const fc = fcs[0];
-      // 2시간 뒤 단계: 붐빔 예보 AI가 서울시 실시간 인구 예측을 받아 서울시 실제 단계 기준으로 다시 판단(src/lvai.js, 결과14)
+      // 2시간 뒤 단계: 붐빔 예보 AI가 실시간 도시데이터 인구 예측을 받아 서울시 실제 단계 기준으로 다시 판단(src/lvai.js, 결과14)
       const ai = lvAt(cur, fcs, 2);
       return { place: p, t: cur.t, now: mid(cur), lvl: cur.lvl, usual: u.v, days: same ? u.ns : u.ns + u.no, same, fill: u.fill, next: fc ? { t: fc[0].slice(11), v: (fc[1] + fc[2]) / 2, lvl: fc[3] } : null,
         ai: ai ? { t: ai.t.slice(11), lvl: ai.lvl, seoul: ai.seoul, hot: ai.hot } : null };
@@ -425,7 +425,7 @@ export class LiveCore {
     });
   }
 
-  // ---------- 밤 시계 셋: 서울 실시간 인구로 센 한 밤(rtPack), 지금 쓰는 밤 예보(fc) ----------
+  // ---------- 밤 시계 셋: 실시간 도시데이터 인구로 센 한 밤(rtPack), 지금 쓰는 밤 예보(fc) ----------
   get mode() { const m = this.get("mode"); return MODES.includes(m) ? m : "replay"; }
   // 지금 실제 = 지금 한국 시각의 밤(새벽 0~5시는 전날 밤), 어젯밤 = 그 하루 전
   rtNight(m = this.mode) { const k = nightOf(kstT(this.now())); return m === "live" ? k.night : addDay(k.night, -1); }
@@ -446,7 +446,7 @@ export class LiveCore {
     // 장소마다 이 밤 마지막으로 받은 서울시 혼잡도(여유·보통·약간 붐빔·붐빔), 방은 rt가 비어 있어 여기서 같이 넘김(서울시 화면 참고 한 줄, 12/11)
     const lastLv = {};
     for (const r of this.sql.exec("SELECT place, t, lvl FROM rt WHERE night=? AND lvl IS NOT NULL ORDER BY t DESC", night)) lastLv[r.place] ||= { t: r.t, lvl: r.lvl };
-    // 1시간 전 예보(12/15 결과16): 그 시각 한 시간 앞에 받은 줄에 실린 서울시 실시간 인구 예측(FCST_PPLTN)
+    // 1시간 전 예보(12/15 결과16): 그 시각 한 시간 앞에 받은 줄에 실린 실시간 도시데이터 인구 예측(FCST_PPLTN)
     //   실제 a는 그 시(時)에 받은 값들 평균이고 서울시는 정각·30분에 새로 내므로 그 시 평균 ≈ 15분쯤 값
     //   → 그 정각 칸과 다음 정각 칸을 3:1로 이음(다음 칸이 없으면 정각 칸만), 그 칸이 없을 때만 흐름 규칙(SHAPE)
     //   실제 모인 밤 5개(12/10~14, 번화가 10곳 344칸, 이 함수로 셈) 1시간 전 오차: 흐름 규칙 7.35% → 3:1 이음 5.25%, 다섯 밤 모두 줄어듦(정각 칸만 쓰면 12/11은 흐름보다 큼)
@@ -1136,7 +1136,7 @@ export class LiveCore {
       return { ticket, people: tk.people, lang: tk.lang, msgs, wait: w ? { n: w.n, k: w.k, ms: w.ms } : null, sug: w ? sugA(w.k, { ...this.dmCtx(shop, tk), m: w.p.m }) : null };
     }).filter(Boolean).sort((a, b) => (a.wait ? 0 : 1) - (b.wait ? 0 : 1) || (a.wait && b.wait ? a.wait.ms - b.wait.ms : 0));
   }
-  // 서울시 화면: 오늘 밤 묻기·방문 예약 수, 사장님이 답한 수와 걸린 시간(초, 가운데값), 외국어 손님 질문 수
+  // 서울시 화면: 오늘 밤 묻기·방문 예약 수, 사장님이 답한 수와 걸린 시간(초, 중앙값), 외국어 손님 질문 수
   dmStats() {
     const g = this.sql.exec("SELECT d.n, d.k, d.t, t.lang FROM dm d LEFT JOIN tk t ON t.id = d.ticket WHERE d.who='g'");
     const o = this.sql.exec("SELECT re, k, t FROM dm WHERE who='o'"), by = new Map(o.map((x) => [x.re, x]));

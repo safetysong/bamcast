@@ -276,7 +276,7 @@ function reportInput(key) {
 // 서울시 화면 일일 보고서의 번화가 10곳 표와 서울시 건의(GET /api/advice?night=, #63 점검 5·16): AI 없이 reportInput과 같은 셈, 화면이 쓰기 좋게 숫자로 돌려줌
 //   areas 상권마다 실제 붐빈 칸·1시간 전 맞힌 칸·가장 붐빈 동과 시각·같은 시각 손님을 나눌 동(서울 생활인구 OA-23016, 그 밤 자료가 있는 밤만)
 //   late 시범 상권(종로·을지로) 동마다 0~2시 실제 붐빈 칸(주민 소음 주의), lateAll 번화가 10곳 합
-//   bus 반딧불이 버스(심야버스) 근거: 시범 상권에서 새벽 1시대 떠나는 사람의 도착 구 귀가 예보(서울 생활이동 OA-22300으로 배운 AI), 귀가 예보는 9월 11일 밤만 있어 그 밤 기준이라고 밝힘
+//   bus 반딧불이 버스(심야버스) 근거: 시범 상권에서 새벽 1시대 떠나는 사람의 도착 구 귀가 예보(수도권 생활이동 OA-22300으로 배운 AI), 귀가 예보는 9월 11일 밤만 있어 그 밤 기준이라고 밝힘
 function adviceOf(key) {
   const n = N.nights[key] || null;
   const areas = n ? ORGS.map((k) => {
@@ -924,7 +924,7 @@ async function live(req, env, u) {
     if (u.searchParams.has("r") && !room) return json({ error: "없는 방이에요" }, 404);
     return liveStub(env, room).fetch(req);
   }
-  // 모아 둔 서울 실시간 인구 한 밤치 읽기(공개 자료, 기본 판만, 읽기 전용): 서울시 자체 12시간 예측과 실제를 견주는 분석용(12/14 ①)
+  // 모아 둔 실시간 도시데이터 인구 한 밤치 읽기(공개 자료, 기본 판만, 읽기 전용): 서울시 자체 12시간 예측과 실제를 견주는 분석용(12/14 ①)
   if (req.method === "GET" && u.pathname === "/api/live/rt") {
     const night = u.searchParams.get("night") || "";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(night)) return json({ error: "night=YYYY-MM-DD 로 물어 주세요" }, 400);
@@ -959,7 +959,7 @@ async function live(req, env, u) {
     if (!env.ADMIN_PIN || !b || b.pin !== env.ADMIN_PIN) return json({ error: "운영 비밀번호가 달라요" }, 403);
     return json(await liveStub(env).call("keys", ip, {}));
   }
-  // 로컬 시험만: 서울 실시간 인구 가짜 자료 넣기(wrangler dev --var LOCAL_SEED:1이고 주소가 127.0.0.1일 때만, 배포에는 이 값이 없어 「없는 요청」)
+  // 로컬 시험만: 실시간 도시데이터 인구 가짜 자료 넣기(wrangler dev --var LOCAL_SEED:1이고 주소가 127.0.0.1일 때만, 배포에는 이 값이 없어 「없는 요청」)
   if (req.method === "POST" && name === "dev-rt") {
     if (env.LOCAL_SEED !== "1" || !["127.0.0.1", "localhost"].includes(u.hostname)) return json({ error: "없는 요청" }, 404);
     let b = {};
@@ -978,7 +978,7 @@ async function live(req, env, u) {
 }
 
 export default {
-  // 10분마다(wrangler.toml triggers): 서울 실시간 인구를 받아 공용 저장소에 쌓음, 인증키(SEOUL_API_KEY)가 없으면 그냥 끝
+  // 10분마다(wrangler.toml triggers): 실시간 도시데이터 인구를 받아 공용 저장소에 쌓음, 인증키(SEOUL_API_KEY)가 없으면 그냥 끝
   async scheduled(event, env, ctx) {
     if (!env.LIVE || !env.SEOUL_API_KEY) return;
     const r = await collect(env, new Date(event.scheduledTime).getUTCMinutes());

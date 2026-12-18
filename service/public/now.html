@@ -10,8 +10,8 @@
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="/app/tokens.css">
 <style>
-/* 실시간 보기(12/14 기획자 지시): 서울 실시간 도시데이터(OA-21285)를 10분마다 받아 쌓은 값(GET /api/live 기본 판 live)
-   발달상권 10곳 한 줄씩: 지금 실제 · 평소 대비 · 서울시 실시간 인구 예측(1시간쯤 뒤) · 2시간쯤 뒤 단계(붐빔 예보 AI), 1분마다 다시 읽음(읽기만, 방·쓰기 없음)
+/* 실시간 보기(12/14 기획자 지시): 서울시 실시간 도시데이터(OA-21285)를 10분마다 받아 쌓은 값(GET /api/live 기본 판 live)
+   발달상권 10곳 한 줄씩: 지금 실제 · 평소 대비 · 실시간 도시데이터 인구 예측(1시간쯤 뒤) · 2시간쯤 뒤 단계(붐빔 예보 AI), 1분마다 다시 읽음(읽기만, 방·쓰기 없음)
    12/14: 「1시간 뒤 우리 예보(규칙)」 칸을 뺌, 인구는 더 정확한 서울시 예측을 받아 쓰고 AI는 단계를 다시 판단(src/lvai.js) */
 body { background: var(--bg); color: var(--t1); }
 .nav { display: flex; align-items: center; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; max-width: 1240px; margin: 0 auto; padding: 18px max(4vw, 16px) 10px; }
@@ -214,9 +214,9 @@ h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.22; letter-spacing: -0.03
       <li><a class="sl go2" href="/tour">전체 둘러보기</a></li>
     </ul></nav>
   </div>
-  <div class="ssub"><div class="in"><nav class="tabs2" aria-label="AI·데이터 안 화면"><a href="/now" aria-current="page">실시간 예보 현황</a><a href="/ai">AI 검증 결과</a><a href="/data">서울시 데이터 활용 내역</a></nav></div></div>
+  <div class="ssub"><div class="in"><nav class="tabs2" aria-label="AI·데이터 안 화면"><a href="/now" aria-current="page">실시간 예보 현황</a><a href="/ai">AI 검증 결과</a><a href="/data">열린데이터 활용 내역</a></nav></div></div>
 </header>
-<main id="app"><p class="eb">실시간 예보 현황</p><h1>서울 실시간 인구를 불러오는 중이에요</h1></main>
+<main id="app"><p class="eb">실시간 예보 현황</p><h1>실시간 도시데이터 인구를 불러오는 중이에요</h1></main>
 <script type="module" src="/app/now.js"></script>
 <script type="module" src="/app/nwdate.js"></script>
 </body>

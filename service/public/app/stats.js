@@ -6,6 +6,13 @@
 import { esc, num, level, lvTag } from "./ui.js";
 
 export const ST = { j: null, bad: false, mode: "day", ym: "", y: 0 };
+// 발달상권 10곳 합(서울시 화면 동네 고르기 첫 칸과 같은 이름): 밤마다 10곳 값을 더함, 한 곳이라도 빈 밤은 비움
+export const TOT = "발달상권 10곳 합";
+function addTot(j) {
+  const ks = Object.keys(j.areas).filter((k) => k !== TOT), L = j.areas[ks[0]].n.length, t = {};
+  for (const k of ["n", "l"]) t[k] = Array.from({ length: L }, (_, i) => { let s = 0; for (const x of ks) { const v = j.areas[x][k]?.[i]; if (v == null) return null; s += v; } return s; });
+  j.areas[TOT] = t;
+}
 // 첫 화면 달: 마지막 달은 자료가 덜 차 「붐빈 밤 0번」·빈 막대로 열려 통계가 비어 보임 →
 //   시범 동네(area) 자료가 그 달 모든 밤에 있고 붐빈 밤이 한 번 이상인 가장 최근 달(24달 안), 없으면 마지막 달
 //   월별·연도별 첫 해도 그 달의 해(일별과 같은 해로 열림)
@@ -24,6 +31,7 @@ function firstYm(area) {
 }
 export function loadStats(done, area = "종로·을지로") {
   fetch("/stats.json").then((r) => (r.ok ? r.json() : Promise.reject(r.status))).then((j) => {
+    addTot(j);
     ST.j = j;
     ST.ym = firstYm(area);
     ST.y = +ST.ym.slice(0, 4);
@@ -146,7 +154,7 @@ export function statsSection({ area, areas, picks, tail = "" }) {
   if (ST.bad) return `<section class="sts" id="stats" aria-label="일·월·년 통계">${head}<p class="none">통계 자료를 못 읽었어요, 새로 고쳐 주세요</p>${tail}</section>`;
   if (!ST.j) return `<section class="sts" id="stats" aria-label="일·월·년 통계">${head}<p class="none">통계 자료 불러오는 중</p>${tail}</section>`;
   const [fy, fm] = ST.j.from.split("-").map(Number), [ty, tm] = ST.j.to.split("-").map(Number);
-  const P = period(), a = areas.includes(area) ? area : areas[0], g = agg(a, P.from, P.to), q = yoy(a, P.from, P.to);
+  const P = period(), a = area === TOT || areas.includes(area) ? area : areas[0], g = agg(a, P.from, P.to), q = yoy(a, P.from, P.to);
   const months = [];
   for (let y = ty; y >= fy; y--) for (let m = y === ty ? tm : 12; m >= (y === fy ? fm : 1); m--) months.push(`${y}-${String(m).padStart(2, "0")}`);
   const years = [];
@@ -154,7 +162,7 @@ export function statsSection({ area, areas, picks, tail = "" }) {
   const pick = ST.mode === "day"
     ? `<label class="sel2"><span>달</span><select data-ch="stym">${months.map((k) => { const [y, m] = k.split("-"); return `<option value="${k}"${k === ST.ym ? " selected" : ""}>${y}년 ${+m}월</option>`; }).join("")}</select></label>`
     : `<label class="sel2"><span>해</span><select data-ch="sty">${years.map((y) => `<option value="${y}"${y === ST.y ? " selected" : ""}>${y}년${y === ty && tm < 12 ? `(1~${tm}월)` : ""}</option>`).join("")}</select></label>`;
-  const ctl = `<div class="sctl"><label class="sel2"><span>동네</span><select data-ch="sta">${areas.map((x) => `<option${x === a ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>${pick}</div>`;
+  const ctl = `<div class="sctl"><label class="sel2"><span>동네</span><select data-ch="sta">${[TOT, ...areas].map((x) => `<option${x === a ? " selected" : ""}>${esc(x)}</option>`).join("")}</select></label>${pick}</div>`;
   const mx = g.mx;
   const tiles = `<div class="stiles">
     <div><p class="l">밤 평균 인구</p><p class="v">${man(g.avg)}<small>명</small></p><p class="c">19시~새벽 3시 · 늦은 밤(0~3시) ${ppl(g.late)}</p></div>
@@ -165,9 +173,10 @@ export function statsSection({ area, areas, picks, tail = "" }) {
     ? `<p class="leg">${[1, 2, 3, 4].map((k) => lvTag(k, ["", "여유 −10% 아래", "보통 ±10%", "약간 붐빔 +10% 넘음", "붐빔 +30% 넘음"][k])).join("")}<span class="pkl"><i></i>점 있는 밤: 눌러서 시각별 AI 예보와 실제 보기</span></p>`
     : `<p class="leg">${ST.mode === "year" || ST.y <= 2022 ? `<span class="ob"><i></i>옅은 막대 2017~2022년: 옛 생활인구를 지금 방식에 맞춘 값</span>` : ""}${ST.mode === "year" ? `<span class="nb"><i></i>진한 막대 2023년부터: 서울 생활인구 그대로</span>` : ""}${ST.mode === "year" ? `<span>${ty}년은 1~${tm}월 · 막대를 누르면 그해 표</span>` : `<span>아래 숫자: 전년 같은 달 대비</span>`}</p>`;
   const rows = areas.map((x) => ({ x, g: agg(x, P.from, P.to), q: yoy(x, P.from, P.to) })).sort((u, v) => (v.g.avg || 0) - (u.g.avg || 0));
+  rows.push({ x: TOT, g: agg(TOT, P.from, P.to), q: yoy(TOT, P.from, P.to), tot: 1 });   // 맨 아래 합계 줄(10곳을 더한 밤마다 값으로 셈, 붐빈 밤도 합한 인구 기준)
   const table = `<h3>발달상권 10곳 · ${esc(P.name)}</h3>
     <div class="tw"><table class="s10"><thead><tr><th>동네</th><th>밤 평균 인구</th><th>전년 대비</th><th>붐빈 밤</th><th>늦은 밤(0~3시)</th><th>가장 붐빈 밤</th></tr></thead>
-      <tbody>${rows.map(({ x, g: r, q: rq }) => `<tr${x === a ? ' class="me"' : ""}><td><button type="button" data-act="sta" data-a="${esc(x)}" aria-pressed="${x === a}">${esc(x)}</button></td><td>${ppl(r.avg)}</td><td class="${rq > 0 ? "pl" : rq < 0 ? "mn" : ""}">${sg(rq)}</td><td>${r.busy}번</td><td>${ppl(r.late)}</td><td>${r.mx ? `${esc(dayTxt(r.mx.i))}${r.mx.p != null ? ` ${sg(r.mx.p)}` : ""}` : "–"}</td></tr>`).join("")}</tbody></table></div>`;
+      <tbody>${rows.map(({ x, g: r, q: rq, tot }) => `<tr${[x === a ? "me" : "", tot ? "tot" : ""].filter(Boolean).length ? ` class="${[x === a ? "me" : "", tot ? "tot" : ""].filter(Boolean).join(" ")}"` : ""}><td><button type="button" data-act="sta" data-a="${esc(x)}" aria-pressed="${x === a}">${esc(x)}</button></td><td>${ppl(r.avg)}</td><td class="${rq > 0 ? "pl" : rq < 0 ? "mn" : ""}">${sg(rq)}</td><td>${r.busy}번</td><td>${ppl(r.late)}</td><td>${r.mx ? `${esc(dayTxt(r.mx.i))}${r.mx.p != null ? ` ${sg(r.mx.p)}` : ""}` : "–"}</td></tr>`).join("")}</tbody></table></div>`;
   const pol = `<h3>정책에 쓰는 곳</h3><ul class="pol">
     <li><b>붐빈 밤 · 가장 붐빈 밤</b><span>현장 안전 관리 인력을 둘 날과 동네를 고를 때</span></li>
     <li><b>늦은 밤(0~3시) 인구</b><span>올빼미버스(심야버스) 노선·배차를 검토할 때</span></li>
