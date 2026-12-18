@@ -425,7 +425,7 @@ export function nvMount() {
     if (!NV.box) {
       // 상자(.nvb) 안에 지도 칸·내 위치 단추·앱 길찾기·알림 한 줄
       NV.box = document.createElement("div"); NV.box.className = "nvb";
-      NV.box.innerHTML = `<div class="nvm"></div><button type="button" class="nvloc"><span aria-hidden="true"></span></button><a class="nvapp" hidden></a><button type="button" class="nvbig" aria-expanded="false"><span aria-hidden="true"></span><b></b></button><p class="nvt" role="status" hidden></p>`;
+      NV.box.innerHTML = `<div class="nvm nvwait"></div><button type="button" class="nvloc"><span aria-hidden="true"></span></button><a class="nvapp" hidden></a><button type="button" class="nvbig" aria-expanded="false"><span aria-hidden="true"></span><b></b></button><p class="nvt" role="status" hidden></p>`;
       mw.appendChild(NV.box);
       NV.msg = NV.box.querySelector(".nvt"); NV.app = /Android|iPhone|iPad/i.test(navigator.userAgent) ? NV.box.querySelector(".nvapp") : null;
       NV.map = new nm.Map(NV.box.querySelector(".nvm"), { gl: true, customStyleId: NV_STYLE, center: new nm.LatLng(STA_LL[0], STA_LL[1]), zoom: 17, scaleControl: false, mapDataControl: false, zoomControl: false, scrollWheel: false, keyboardShortcuts: false, disableDoubleClickZoom: true, maxZoom: 19, minZoom: 12 });

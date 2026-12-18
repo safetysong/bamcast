@@ -122,7 +122,7 @@ if (OUT) await (await city.$("#chart")).screenshot({ path: `${OUT}/3_그림_이�
 await city.click('.rank [data-act="area"][data-a="종로·을지로"]');
 // 일·월·년 통계(한 장 아래 자리): 어떤 밤을 보든 같은 통계 자료(stats.json)
 await city.click('[data-act="jump"][data-t="stats"]');
-ok("통계 자리: 숫자 칸 넷·10곳 표", await city.waitForSelector("#stats .stiles", { timeout: 8000 }).then(() => true).catch(() => false) && (await city.$$("#stats .stiles > div")).length === 4 && (await city.$$("#stats .s10 tbody tr")).length === 10);
+ok("통계 자리: 숫자 칸 넷·10곳 표", await city.waitForSelector("#stats .stiles", { timeout: 8000 }).then(() => true).catch(() => false) && (await city.$$("#stats .stiles > div")).length === 4 && (await city.$$("#stats .s10 tbody tr:not(.tot)")).length === 10);
 ok("통계 출처: 서울 생활인구", (await city.$eval("#stats", (e) => e.innerText)).includes("생활인구"), (await city.$eval("#stats .src", (e) => e.innerText).catch(() => "없음")));
 await city.click('[data-act="jump"][data-t="today"]');
 
